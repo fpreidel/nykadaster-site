@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New York Kadaster</title>
+<meta name="description" content="Every building in New York City, on solid ground.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kadaster">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
+    --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#22262a; --muted:#7d838a; --brass:#c4a052; --brass2:#e2c983;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:300 14px/1.5 "Helvetica Neue", -apple-system, "SF Pro Text", Arial, sans-serif;
+         color:var(--ink); background:var(--k8); -webkit-font-smoothing:antialiased; }
+  .lbl { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:400; }
+  .num { font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+
+  /* readout band */
+  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:18px 32px 0; }
+  .band .top { display:flex; justify-content:space-between; align-items:baseline; }
+  .band .brand { font-size:11px; letter-spacing:.32em; text-transform:uppercase; font-weight:400; }
+  .band .brand b { font-weight:500; }
+  .band .tag { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:#7b8188; }
+  .band .readout { text-align:center; font-size:34px; font-weight:200; margin:18px 0 4px; }
+  .band .readout small { display:block; font-size:9px; letter-spacing:.3em; color:#7b8188; text-transform:uppercase; margin-top:2px; }
+  .ruler { height:26px; margin:10px -32px 0; position:relative;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 1px, transparent 1px 64px) bottom/100% 12px no-repeat,
+      repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, transparent 1px 8px) bottom/100% 6px no-repeat; }
+  .ruler::after { content:""; position:absolute; left:50%; bottom:0; width:1px; height:26px; background:#fff; }
+  .search { position:relative; max-width:760px; margin:22px auto 0; padding-bottom:22px; }
+  .search input { width:100%; padding:12px 2px; font:300 17px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
+    background:transparent; border:0; border-bottom:1px solid #4a4f55; outline:none; letter-spacing:.02em; }
+  .search input::placeholder { color:#6d737a; }
+  .search input:focus { border-bottom-color:var(--brass); }
+  .results { position:absolute; left:0; right:0; top:52px; background:var(--k1); border:1px solid var(--k3); z-index:1000;
+    max-height:360px; overflow:auto; }
+  .results div { padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--k2); color:#dfe4e8; font-size:13px; letter-spacing:.03em; }
+  .results div:hover { background:var(--k2); }
+  .results small { color:#7b8188; margin-left:10px; font-size:10px; letter-spacing:.12em; }
+
+  /* grey step strip under the band */
+  .steps { display:grid; grid-template-columns:repeat(6, 1fr); }
+  .steps div { padding:14px 18px; font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+  .steps div:nth-child(1) { background:var(--k2); color:#b9bfc5; } .steps div:nth-child(2) { background:var(--k3); color:#c9ced3; }
+  .steps div:nth-child(3) { background:var(--k4); color:#e3e7ea; } .steps div:nth-child(4) { background:var(--k5); color:#f6f8fa; }
+  .steps div:nth-child(5) { background:var(--k6); color:#3d4146; } .steps div:nth-child(6) { background:var(--k7); color:#4d5258; }
+  .steps b { display:block; font-size:18px; font-weight:200; letter-spacing:.02em; text-transform:none; margin-top:4px; }
+
+  main { max-width:1180px; margin:0 auto; padding:28px 32px 60px; }
+  .hint { color:var(--muted); font-size:12px; letter-spacing:.04em; max-width:760px; }
+  .card { background:var(--k9); border:1px solid var(--line); margin-top:26px; }
+  .card .head { padding:22px 24px 16px; border-bottom:1px solid var(--line); }
+  .card h2 { margin:6px 0 2px; font-weight:300; font-size:26px; letter-spacing:.01em; }
+  .sub { color:var(--muted); font-size:11px; letter-spacing:.08em; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); }
+  .fact { padding:14px 24px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .fact .k { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .fact .v { font-size:17px; font-weight:300; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .fact .s { color:#a7adb3; font-size:9px; letter-spacing:.1em; text-transform:uppercase; margin-top:2px; }
+  .body { padding:18px 24px; }
+  .addr { padding:8px 0; border-bottom:1px solid var(--k7); font-size:13px; letter-spacing:.02em; }
+  #map { height:340px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--k7); }
+  #map .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
+  a { color:var(--ink); text-decoration:none; cursor:pointer; border-bottom:1px solid var(--k6); }
+  a:hover { border-bottom-color:var(--brass); }
+  .chip { display:inline-block; padding:1px 9px; border:1px solid var(--k6); border-radius:20px; font-size:9px;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:2px 4px 2px 0; }
+  .chip.odd { border-color:var(--brass); color:#8a6d2c; } .chip.even { border-color:var(--k4); color:var(--k3); }
+  .odd { color:#8a6d2c; } .even { color:var(--k3); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-weight:400; color:var(--muted); font-size:9px; text-transform:uppercase; letter-spacing:.14em;
+    padding:9px 6px; border-bottom:1px solid var(--line); }
+  td { padding:8px 6px; border-bottom:1px solid var(--k7); }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.hl td { background:#f6efdc; }
+  .sides { display:grid; grid-template-columns:1fr 1fr; gap:0; }
+  .sides > div { padding:18px 24px; }
+  .sides > div + div { border-left:1px solid var(--line); }
+  .sides h3 { margin:0 0 8px; font-size:10px; font-weight:400; letter-spacing:.16em; text-transform:uppercase; }
+  .stats { display:grid; grid-template-columns:repeat(5, 1fr); }
+  .stats div { padding:16px 20px; }
+  .stats div:nth-child(1) { background:var(--k1); color:#dfe4e8; } .stats div:nth-child(2) { background:var(--k3); color:#e6eaee; }
+  .stats div:nth-child(3) { background:var(--k4); color:#f2f5f7; } .stats div:nth-child(4) { background:var(--k6); color:#2b2f33; }
+  .stats div:nth-child(5) { background:var(--k7); color:#2b2f33; }
+  .stats b { display:block; font-size:24px; font-weight:200; font-variant-numeric:tabular-nums; }
+  .stats span { font-size:9px; letter-spacing:.14em; text-transform:uppercase; opacity:.75; }
+  .note { color:var(--muted); font-size:11px; letter-spacing:.03em; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
+  .loading { color:var(--muted); padding:22px 24px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+  footer { max-width:1180px; margin:0 auto; padding:0 32px 40px; color:var(--muted); font-size:11px; letter-spacing:.03em; }
+  @media (max-width:760px) {
+    .band, main { padding-left:18px; padding-right:18px; } .ruler { margin:10px -18px 0; }
+    .steps { grid-template-columns:repeat(3, 1fr); } .stats { grid-template-columns:repeat(2, 1fr); }
+    .sides { grid-template-columns:1fr; } .sides > div + div { border-left:0; border-top:1px solid var(--line); }
+    .band .readout { font-size:28px; }
+  }
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top"><span class="brand"><b>New York</b> Kadaster</span><span class="tag">Every fact, on solid ground</span></div>
+  <div class="readout num">855,842<small>Tax lots · New York City</small></div>
+  <div class="ruler"></div>
+  <div class="search">
+    <input id="q" placeholder="Search an address — 1567 Broadway, 104-01 34 Avenue, 123 East 97 Street" autocomplete="off">
+    <div id="results" class="results" hidden></div>
+  </div>
+</div>
+<div class="steps">
+  <div>Buildings<b class="num">855,842</b></div><div>Addresses<b class="num">1,180,939</b></div>
+  <div>Stretches<b class="num">56,987</b></div><div>Linked<b class="num">99.7%</b></div>
+  <div>Boroughs<b class="num">5</b></div><div>Status<b>Early preview</b></div>
+</div>
+<main>
+  <p class="hint">Each address sits on a stretch: both sides of one street, between two crossings. Search an address to see the building, its stretch and its neighbours.</p>
+  <div id="view"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits:0});
+const num = v => v == null || v === "" ? "—" : Number(v).toLocaleString("en-US", {maximumFractionDigits:1});
+const plain = v => v == null || v === "" ? "—" : String(v).replace(/^\+0*/, "");   // DOF writes "+100513"
+const LABEL = { year_built:["Year built",plain], floors:["Floors",num], units_res:["Residential units",num], units_total:["Total units",num],
+  building_class:["Building class",plain], land_use:["Land use",plain], bldg_area_sqft:["Building area (sq ft)",num],
+  lot_area_sqft:["Lot area (sq ft)",num], lot_frontage_ft:["Lot frontage (ft)",num], lot_depth_ft:["Lot depth (ft)",num],
+  zoning_district:["Zoning",plain], historic_district:["Historic district",plain], landmark_status:["Landmark",plain],
+  owner_name:["Owner of record",plain], tax_class:["Tax class",plain], market_assessed_value:["DOF market value",money],
+  assessed_value:["Assessed value",money], zip_code:["ZIP",plain], coop_number:["Co-op number",plain], condo_number:["Condo number",plain],
+  built_far:["Built FAR",num], residential_far:["Allowed residential FAR",num] };
+const v = (f, k) => f && f[k] ? f[k].v : null;
+let map, layer, timer;
+
+const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
+async function rpc(fn, body) {
+  const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + KEY, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  return r.json();
+}
+const norm = s => s.trim().toUpperCase().replace(/\s+/g, " ")
+  .replace(/^(\S+) W /, "$1 WEST ").replace(/^(\S+) E /, "$1 EAST ").replace(/^(\S+) N /, "$1 NORTH ").replace(/^(\S+) S /, "$1 SOUTH ")
+  .replace(/ ST$/, " STREET").replace(/ AVE?$/, " AVENUE").replace(/ PL$/, " PLACE").replace(/ RD$/, " ROAD").replace(/ BLVD$/, " BOULEVARD")
+  .replace(/ (\d+)(ST|ND|RD|TH)\b/, " $1");
+
+$("#q").addEventListener("input", e => {
+  clearTimeout(timer);
+  const t = e.target.value.trim();
+  if (t.length < 3) { $("#results").hidden = true; return; }
+  timer = setTimeout(async () => {
+    $("#results").hidden = false; $("#results").innerHTML = '<div class="loading">Searching…</div>';
+    const rows = await rpc("kad_search", {q: norm(t)});
+    $("#results").innerHTML = rows.length ? rows.map(r => `<div data-bbl="${r.bbl}">${r.address}<small>BBL ${r.bbl}</small></div>`).join("")
+                                         : '<div class="loading">No address starts like that.</div>';
+    $("#results").querySelectorAll("[data-bbl]").forEach(d => d.onclick = () => { $("#results").hidden = true; showBuilding(d.dataset.bbl); });
+  }, 350);
+});
+
+async function showBuilding(bbl) {
+  $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>';
+  const b = await rpc("kad_building", {p_bbl: bbl});
+  if (!b) { $("#view").innerHTML = '<div class="card">Not found.</div>'; return; }
+  const f = b.facts, main = b.addresses[0];
+  const blank = x => /^[+0\s.]*$/.test(x || "");          // DOF writes "+000000" for "none"
+  const facts = Object.keys(LABEL).filter(k => f[k] && !blank(f[k].v)).map(k =>
+    `<div class="fact"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div><div class="s">${f[k].src}${f[k].date ? " · " + f[k].date : ""}</div></div>`).join("");
+  const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${main ? main.address : "BBL " + b.bbl}</h2>
+    <div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div></div>
+    <div class="grid">${facts}</div>
+    <div class="body"><div class="lbl" style="margin-bottom:6px">Addresses and stretches</div>${addrs}</div>
+    <p class="note">Each fact shows where it came from and when. No fact is shown without its source.</p></div>
+    <div id="stretchview"></div>`;
+  document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
+  if (main && main.stretch_id) showStretch(main.stretch_id, bbl);
+}
+
+async function showStretch(id, hl) {
+  const box = $("#stretchview") || $("#view");
+  box.innerHTML = '<div class="card"><div class="loading">Loading stretch</div></div>';
+  const d = await rpc("kad_stretch", {p_id: id});
+  const s = d.stretch, rows = d.rows;
+  const byB = {}; rows.forEach(r => { (byB[r.bbl] = byB[r.bbl] || {...r, addrs:[]}).addrs.push(r.address); });
+  const bl = Object.values(byB);
+  const units = bl.reduce((a, r) => a + (+v(r.facts, "units_res") || 0), 0);
+  const years = bl.map(r => +v(r.facts, "year_built")).filter(x => x > 1700).sort((a, b) => a - b);
+  const med = years.length ? years[Math.floor(years.length / 2)] : null;
+  const mv = bl.reduce((a, r) => a + (+v(r.facts, "market_assessed_value") || 0), 0);
+  const area = bl.reduce((a, r) => a + (+v(r.facts, "bldg_area_sqft") || 0), 0);
+  const side = name => {
+    const list = rows.filter(r => r.side === name);
+    const seen = new Set();
+    const body = list.filter(r => !seen.has(r.address) && seen.add(r.address)).map(r => `<tr${r.bbl === hl ? ' class="hl"' : ""}>
+      <td><a data-b="${r.bbl}">${r.address}</a></td><td class="n">${plain(v(r.facts, "year_built"))}</td>
+      <td class="n">${num(v(r.facts, "floors"))}</td><td class="n">${num(v(r.facts, "units_res"))}</td><td>${plain(v(r.facts, "building_class"))}</td></tr>`).join("");
+    return `<div><h3 class="${name}">${name === "odd" ? "Odd" : "Even"} side · ${list.length} addresses</h3>
+      <table><tr><th>Address</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Units</th><th>Class</th></tr>${body || '<tr><td colspan="5" class="sub">No addresses on this side</td></tr>'}</table></div>`;
+  };
+  box.innerHTML = `<div class="card"><div class="head"><span class="lbl">Stretch</span><h2>${s.street} — ${s.ends.join(" to ")}</h2>
+    <div class="sub">${s.code}</div></div>
+    <div class="stats"><div><b>${bl.length}</b><span>buildings</span></div><div><b>${num(units)}</b><span>residential units</span></div>
+      <div><b>${med || "—"}</b><span>median year built</span></div><div><b>${money(mv)}</b><span>DOF market value, total</span></div>
+      <div><b>${area ? money(mv / area) : "—"}</b><span>DOF market value per sq ft</span></div></div>
+    <div id="map"></div><div class="sides">${side("odd")}${side("even")}</div>
+    <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
+      DOF market value is the city's assessment figure, not a sale price.</p></div>`;
+  document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  map = L.map("map"); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:"© OpenStreetMap contributors", maxZoom:19}).addTo(map);
+  const pts = [];
+  bl.forEach(r => { const la = +v(r.facts, "latitude"), lo = +v(r.facts, "longitude"); if (la && lo) {
+    pts.push([la, lo]); L.circleMarker([la, lo], {radius: r.bbl === hl ? 8 : 5, color: r.side === "odd" ? "#c4a052" : "#3d4146", weight:2, fillOpacity:.6})
+      .bindTooltip(r.addrs[0]).on("click", () => showBuilding(r.bbl)).addTo(map); }});
+  if (pts.length) map.fitBounds(pts, {padding:[30, 30], maxZoom:18}); else map.setView([40.73, -73.99], 13);
+}
+</script>
+<footer>Early preview. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
