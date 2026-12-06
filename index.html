@@ -94,14 +94,6 @@
   .stats div:nth-child(5) { background:var(--k7); color:#0a0b0d; }
   .stats b { display:block; font-size:26px; font-weight:300; font-variant-numeric:tabular-nums; }
   .stats span { font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
-  .photos { padding:18px 24px; border-top:1px solid var(--line); }
-  .photos .row { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:16px; margin-top:10px; }
-  .photo { background:#fff; border:1px solid var(--line); }
-  .photo img { display:block; width:100%; height:200px; object-fit:cover; background:var(--k7); }
-  .photo .cap { padding:9px 11px; font-size:13px; line-height:1.4; }
-  .photo .cap .credit { color:var(--muted); font-size:12px; margin-top:3px; }
-  .tagm { display:inline-block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:500; padding:1px 8px; border-radius:20px; }
-  .tagm.same { background:var(--brass); color:#0a0b0d; } .tagm.near { border:1px solid var(--k5); color:var(--muted); }
   .note { color:var(--muted); font-size:13px; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
   .loading { color:var(--muted); padding:22px 24px; font-size:14px; letter-spacing:.08em; text-transform:uppercase; }
   footer { max-width:1180px; margin:0 auto; padding:0 32px 40px; color:var(--muted); font-size:13px; }
@@ -183,72 +175,10 @@ async function showBuilding(bbl) {
     <div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div></div>
     <div class="grid">${facts}</div>
     <div class="body"><div class="lbl" style="margin-bottom:6px">Addresses and stretches</div>${addrs}</div>
-    <div id="photos" class="photos"><div class="lbl">Photographs</div><div class="sub" style="margin-top:6px">Looking on Wikimedia Commons…</div></div>
     <p class="note">Each fact shows where it came from and when. No fact is shown without its source.</p></div>
     <div id="stretchview"></div>`;
   document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
   if (main && main.stretch_id) showStretch(main.stretch_id, bbl);
-  showPhotos(b);
-}
-
-
-// ---- Photographs from Wikimedia Commons (free, credited; read live, nothing stored) ----
-const ORD = t => t.replace(/\b(\d+)(ST|ND|RD|TH)\b/g, "$1");
-const normT = t => ORD(" " + t.toUpperCase().replace(/[_.,()]/g, " ").replace(/\s+/g, " ") + " ")
-  .replace(/ W /g, " WEST ").replace(/ E /g, " EAST ").replace(/ N /g, " NORTH ").replace(/ S /g, " SOUTH ")
-  .replace(/ ST /g, " STREET ").replace(/ AVE /g, " AVENUE ").replace(/ PL /g, " PLACE ").replace(/ BLVD /g, " BOULEVARD ");
-function namesAddress(title, addresses) {
-  const t = normT(title.replace(/^File:/, "").replace(/\.[a-z]+$/i, ""));
-  return addresses.some(a => {
-    const m = normT(a).trim().match(/^(\d+(?:-\d+)?)[A-Z]? (.+)$/);
-    if (!m) return false;
-    const [num, street] = [m[1], m[2].trim()];
-    if (t.includes(" " + num + " " + street + " ")) return true;
-    // a range in the title, "48-58 West 10th Street", that holds this number on the same side
-    const r = t.match(new RegExp(" (\\d+)-(\\d+) " + street.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " "));
-    if (r && !num.includes("-")) { const n = +num, lo = +r[1], hi = +r[2]; return n >= lo && n <= hi && n % 2 === lo % 2; }
-    return false;
-  });
-}
-// a title that names another house number on one of this building's streets shows a different building
-function namesOther(title, addresses) {
-  const t = normT(title.replace(/^File:/, "").replace(/\.[a-z]+$/i, ""));
-  return addresses.some(a => {
-    const m = normT(a).trim().match(/^(\d+(?:-\d+)?)[A-Z]? (.+)$/);
-    if (!m) return false;
-    const street = m[2].trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(" \\d+(?:-\\d+)? " + street + " ").test(t);
-  });
-}
-const strip = h => (h || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-async function showPhotos(b) {
-  const box = document.querySelector("#photos"); if (!box) return;
-  const la = +v(b.facts, "latitude"), lo = +v(b.facts, "longitude");
-  if (!la || !lo) { box.innerHTML = '<div class="lbl">Photographs</div><div class="sub" style="margin-top:6px">No location for this building, so no photographs can be looked up.</div>'; return; }
-  const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch" +
-    `&ggscoord=${la}|${lo}&ggsradius=60&ggslimit=40&ggsnamespace=6&prop=imageinfo|coordinates` +
-    "&iiprop=url|extmetadata&iiurlwidth=640&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|DateTimeOriginal";
-  let pages = [];
-  try { const r = await fetch(u); const d = await r.json(); pages = Object.values((d.query || {}).pages || {}); }
-  catch (e) { box.innerHTML = '<div class="lbl">Photographs</div><div class="sub" style="margin-top:6px">Wikimedia Commons did not answer.</div>'; return; }
-  const addrs = b.addresses.map(a => a.address);
-  const dist = p => { const c = (p.coordinates || [])[0]; if (!c) return 999;
-    return Math.round(Math.hypot((c.lat - la) * 110540, (c.lon - lo) * 111320 * Math.cos(la * Math.PI / 180))); };
-  const items = pages.filter(p => p.imageinfo && /\.(jpe?g|png|webp)$/i.test(p.title))
-    .map(p => ({p, same: namesAddress(p.title, addrs), other: namesOther(p.title, addrs), d: dist(p)}))
-    .filter(x => x.same)
-    .sort((a, b) => (b.same - a.same) || (a.d - b.d)).slice(0, 8);
-  if (!items.length) { box.innerHTML = '<div class="lbl">Photographs</div><div class="sub" style="margin-top:6px">No photograph of this building on Wikimedia Commons yet.</div>'; return; }
-  box.innerHTML = '<div class="lbl">Photographs · Wikimedia Commons</div><div class="row">' + items.map(({p, same, d}) => {
-    const i = p.imageinfo[0], m = i.extmetadata || {};
-    const who = strip((m.Artist || {}).value) || "unknown", lic = strip((m.LicenseShortName || {}).value) || "see source";
-    const when = strip((m.DateTimeOriginal || {}).value).slice(0, 10);
-    const name = p.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "").replace(/_/g, " ");
-    return `<div class="photo"><a href="${i.descriptionurl}" target="_blank" rel="noopener" style="border:0"><img loading="lazy" src="${i.thumburl}" alt="${name.replace(/"/g, "")}"></a>
-      <div class="cap"><span class="tagm same">This address</span>
-      <div style="margin-top:5px">${name}</div>
-      <div class="credit">${when ? when + " · " : ""}${who} · <a href="${(m.LicenseUrl || {}).value || i.descriptionurl}" target="_blank" rel="noopener">${lic}</a></div></div></div>`;
-  }).join("") + '</div><p class="sub" style="margin-top:10px">Shown only when the title of the photograph names this address. Click a photo for the original and its licence.</p>';
 }
 
 async function showStretch(id, hl) {
