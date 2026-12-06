@@ -94,6 +94,8 @@
   .stats div:nth-child(5) { background:var(--k7); color:#0a0b0d; }
   .stats b { display:block; font-size:26px; font-weight:300; font-variant-numeric:tabular-nums; }
   .stats span { font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
+  .gphotos { display:inline-block; margin-top:12px; padding:7px 14px; border:1px solid var(--k4); border-radius:20px; color:var(--ink); font-size:14px; }
+  .gphotos:hover { border-color:var(--brass); background:#fff; }
   .note { color:var(--muted); font-size:13px; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
   .loading { color:var(--muted); padding:22px 24px; font-size:14px; letter-spacing:.08em; text-transform:uppercase; }
   footer { max-width:1180px; margin:0 auto; padding:0 32px 40px; color:var(--muted); font-size:13px; }
@@ -137,6 +139,7 @@ const LABEL = { year_built:["Year built",plain], floors:["Floors",num], units_re
   assessed_value:["Assessed value",money], zip_code:["ZIP",plain], coop_number:["Co-op number",plain], condo_number:["Condo number",plain],
   built_far:["Built FAR",num], residential_far:["Allowed residential FAR",num] };
 const v = (f, k) => f && f[k] ? f[k].v : null;
+const BORO = {"1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5": "Staten Island"};
 let map, layer, timer;
 
 const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
@@ -172,7 +175,7 @@ async function showBuilding(bbl) {
     `<div class="fact"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div><div class="s">${f[k].src}${f[k].date ? " · " + f[k].date : ""}</div></div>`).join("");
   const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${main ? main.address : "BBL " + b.bbl}</h2>
-    <div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div></div>
+    <div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div>${main ? `<a class="gphotos" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(main.address + ", " + BORO[b.bbl[0]] + ", NY")}" target="_blank" rel="noopener noreferrer">Photos on Google ↗</a><div class="sub" style="margin-top:6px">Opens Google Images in a new tab. Those photos belong to others and are not part of New York Kadaster.</div>` : ""}</div>
     <div class="grid">${facts}</div>
     <div class="body"><div class="lbl" style="margin-bottom:6px">Addresses and stretches</div>${addrs}</div>
     <p class="note">Each fact shows where it came from and when. No fact is shown without its source.</p></div>
