@@ -260,13 +260,17 @@
   .setgrid input::placeholder { color:#8f959b; }
   @media (max-width:760px) { .nav .tag { display:none; } .setgrid { grid-template-columns:1fr; } .settings { margin:14px -18px 0; padding:18px; }
     .navb { padding:8px 10px; letter-spacing:.1em; } }
+  /* V23: icons instead of words; the count sits on the corner of the dashboard icon */
+  .navb.icon { position:relative; padding:0; width:46px; height:46px; justify-content:center; border-radius:50%; border-color:#4f555b; }
+  .navb.icon .badge { position:absolute; top:-6px; right:-8px; box-shadow:0 0 0 2px var(--k0); }
+  @media (max-width:760px) { .navb.icon { width:40px; height:40px; padding:0; } }
 </style>
 </head>
 <body>
 <div class="band">
   <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
-    <button class="navb" id="nav_dash" type="button" hidden>Dashboard<span class="badge" id="dashcount" hidden></span></button>
-    <button class="navb" id="nav_set" type="button" hidden aria-expanded="false">Settings</button></div></div>
+    <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
+    <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
     <div class="sethead"><span class="lbl">Your details</span><span class="sub" id="set_who"></span></div>
     <p class="sub" style="margin:4px 0 14px">Shown on what you send - listings, e-mails, agreements - once those are built. Only you see this page.</p>
@@ -623,7 +627,8 @@ function actionCount() {
   // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
   const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0);
   $("#dashcount").textContent = n; $("#dashcount").hidden = !n;
-  $("#nav_dash").title = n ? n + " things need your action" : "Dashboard";
+  $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
+  $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
 }
 async function dashboard() {
   actionCount();
