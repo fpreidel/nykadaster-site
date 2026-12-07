@@ -502,11 +502,9 @@ async function showBuilding(bbl) {
   const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   const addrLine = main ? main.address : "BBL " + b.bbl;
   const searchQ = encodeURIComponent(addrLine + ", " + BORO[b.bbl[0]] + ", NY");
-  const idLine = `BBL ${fmtBbl(b.bbl)}${b.bin ? " · BIN " + b.bin : ""}`;
-  // kad_code (the building's own KAD# - a column on `building` already, not a new field) is not populated for
-  // any building yet (checked: every row's kad_code is null) - Frans asked for it first on this line, but there
-  // is no value to show until he decides the format and it is generated. Left out here, named in chat, not
-  // guessed at.
+  // KAD# first (Frans 2026-12-07: format "borough letter + sequence", backfilled for every building at once -
+  // see 20261215000000_building_kad_code.sql), then BBL, boro-block-lot dashed, then BIN.
+  const idLine = `${b.kad_code ? "KAD# " + b.kad_code + " · " : ""}BBL ${fmtBbl(b.bbl)}${b.bin ? " · BIN " + b.bin : ""}`;
   // COLLAPSE THE BUILDINGS PANEL TO ONE LINE (Frans 2026-12-07: "the search bar should be reduced to a single
   // line... with an expand icon") - only when the open Buildings search panel is what got you here (a search,
   // an autocomplete pick, a results-table row); showStretch()'s own building links reach here with the panel
