@@ -105,6 +105,92 @@
   .note { color:var(--muted); font-size:13px; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
   .loading { color:var(--muted); padding:22px 24px; font-size:14px; letter-spacing:.08em; text-transform:uppercase; }
   footer { max-width:1180px; margin:0 auto; padding:0 32px 40px; color:var(--muted); font-size:13px; }
+
+  /* V8: search panel and dashboard */
+  [hidden] { display:none !important; }
+  .choices { display:grid; grid-template-columns:repeat(3, 1fr); margin:20px -32px 0; }
+  .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
+    display:flex; flex-direction:column; justify-content:flex-start; }
+  .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
+  .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
+  .choice[data-t=sales] { background:var(--k2); color:#eef1f4; } .choice[data-t=sales] .d { color:#c3c9cf; }
+  .choice[data-t=rentals] { background:var(--k4); color:#fff; } .choice[data-t=rentals] .d { color:#eef1f4; }
+  .choice[data-t=buildings] { background:var(--k6); color:var(--k0); } .choice[data-t=buildings] .d { color:var(--k2); }
+  .choice:hover { filter:brightness(1.08); }
+  .choice.on { border-bottom-color:var(--brass); }
+  .choices.picked .choice:not(.on) { opacity:.72; }
+  .saved { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 6px; }
+  .saved .lbl { margin-right:6px; }
+  .schip { display:inline-flex; align-items:center; gap:8px; background:var(--k9); border:1px solid var(--line); border-radius:20px;
+    padding:6px 8px 6px 14px; font-size:14px; cursor:pointer; }
+  .schip:hover { border-color:var(--brass); background:#fff; }
+  .schip small { color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .schip .x { border:0; background:none; color:var(--k4); cursor:pointer; font-size:15px; padding:0 4px; }
+  .schip.recent { background:transparent; border-style:dashed; }
+  .savebox { display:none; gap:10px; align-items:center; margin-top:12px; }
+  .savebox.open { display:flex; }
+  .savebox input { max-width:340px; }
+  .tabs { display:flex; gap:0; max-width:1116px; margin:20px auto 0; border-bottom:1px solid var(--k3); }
+  .tabs button { background:none; border:0; color:#b4bac0; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.2em;
+    text-transform:uppercase; padding:12px 26px 11px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tabs button.on { color:#fff; border-bottom-color:var(--brass); }
+  .tabs .count { margin-left:auto; align-self:center; color:#b4bac0; font-size:12px; letter-spacing:.08em; }
+  .panel { max-width:1116px; margin:0 auto; padding:18px 0 22px; color:#e8ecef; }
+  .row { display:grid; grid-template-columns:2.2fr 1fr; gap:18px 24px; margin-bottom:14px; }
+  .crit { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px 24px; }
+  .grp .lbl { color:#b4bac0; display:block; margin-bottom:7px; }
+  .panel input[type=text], .panel input[type=number], .panel select { width:100%; padding:9px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif;
+    color:#f1f4f6; background:transparent; border:0; border-bottom:1px solid #6d737a; outline:none; }
+  .panel select option { color:#111; }
+  .panel input:focus, .panel select:focus { border-bottom-color:var(--brass); }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .opts { display:flex; flex-wrap:wrap; gap:6px; }
+  .opts label { border:1px solid #5a6067; border-radius:20px; padding:5px 12px; font-size:13px; letter-spacing:.03em; cursor:pointer;
+    color:#dde2e7; user-select:none; }
+  .opts input { display:none; }
+  .opts label:has(input:checked) { background:var(--brass); border-color:var(--brass); color:#15171a; }
+  .go { display:flex; gap:12px; align-items:center; margin-top:18px; }
+  .btn { background:var(--brass); color:#15171a; border:0; padding:11px 30px; font:600 13px "Helvetica Neue", Arial, sans-serif;
+    letter-spacing:.18em; text-transform:uppercase; cursor:pointer; }
+  .btn.ghost { background:transparent; color:#dde2e7; border:1px solid #6d737a; font-weight:500; }
+  .go .sub { color:#b4bac0; }
+  .more { display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--k3); }
+  .more.open { display:block; }
+  .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
+
+  .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
+  .tile { background:var(--k9); border:1px solid var(--line); padding:14px 16px 13px; min-height:104px; }
+  .tile .v { font-size:30px; font-weight:300; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .tile .k { font-size:14px; margin-top:4px; }
+  .tile .s { color:var(--muted); font-size:13px; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .tile.live { cursor:pointer; border-top:3px solid var(--brass); }
+  .tile.live:hover { background:#fff; }
+  .tile.dark { background:var(--k1); color:#f1f4f6; border-color:var(--k1); } .tile.dark .s { color:#b4bac0; }
+  .tile.off { background:transparent; border:1px dashed var(--k5); }
+  .tile.off .v { color:var(--k5); }
+  .tile.off .s { font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  .pager { display:flex; gap:10px; align-items:center; padding:14px 24px; border-top:1px solid var(--line); }
+  .pager button { background:none; border:1px solid var(--k4); padding:6px 14px; cursor:pointer; font-size:13px; }
+
+  /* V14: white page, grey tiles by section, numbers in Signal yellow #FFD400 */
+  :root { --yel:#FFD400; }
+  .dsec h2.sec { margin:30px 0 10px; }
+  .dsec .tile, .dsec .tile.off { border:0; color:#f1f4f6; min-height:112px; }
+  .dsec:nth-of-type(1) .tile { background:#15171a; } .dsec:nth-of-type(2) .tile { background:#24272b; }
+  .dsec:nth-of-type(3) .tile { background:#3d4146; } .dsec:nth-of-type(4) .tile { background:#4d5258; }
+  .dsec .tile .v, .dsec .tile.off .v { color:var(--yel); font-weight:400; font-size:34px; }
+  .dsec .tile .k { color:#f1f4f6; font-size:15px; }
+  .dsec .tile .s, .dsec .tile.off .s { color:#dde2e7; font-size:13px; letter-spacing:0; text-transform:none; }
+  .dsec .tile.live { border-top:0; cursor:pointer; }
+  .dsec .tile.live:hover { filter:brightness(1.18); }
+  .dsec:nth-of-type(4) .tile.dark { background:#24272b; }
+  .dsec .tile.off .v { opacity:.6; }
+  .dsec .tile.off .s { font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  .samplenote { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#8a5a00; background:#fff3c4;
+    padding:2px 8px; margin-left:10px; vertical-align:1px; }
+  .swatch { display:inline-block; width:12px; height:12px; background:var(--yel); vertical-align:-1px; margin-right:6px; }
+  @media (max-width:760px) { .choices { margin:16px -18px 0; } .choice { padding:16px 14px; } .choice .t { font-size:16px; letter-spacing:.08em; } .choice .d { font-size:11px; } .tiles { grid-template-columns:1fr 1fr; } .tile { min-height:0; } .tile .v { font-size:24px; } .row { grid-template-columns:1fr; } .crit { grid-template-columns:1fr 1fr; } .tabs button { padding:12px 12px; } .tabs .count { display:none; } }
   @media (max-width:760px) {
     .band, main { padding-left:18px; padding-right:18px; } .ruler { margin:10px -18px 0; }
     .steps { grid-template-columns:repeat(3, 1fr); } .stats { grid-template-columns:repeat(2, 1fr); }
@@ -116,21 +202,79 @@
 <body>
 <div class="band">
   <div class="top"><span class="brand"><b>New York</b> Kadaster</span><span class="tag">Every fact, on solid ground</span></div>
-  <div class="readout num">855,842<small>Tax lots · New York City</small></div>
-  <div class="ruler"></div>
-  <div class="search">
-    <input id="q" placeholder="Search an address — 1567 Broadway, 104-01 34 Avenue, 123 East 97 Street" autocomplete="off">
-    <div id="results" class="results" hidden></div>
+  <div class="choices" id="tabs">
+    <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d">Apartments and townhouses for sale</span></button>
+    <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
+    <button class="choice" data-t="buildings" type="button"><span class="t">Buildings</span><span class="d" id="sub_buildings">Every residential building in the city</span></button>
   </div>
-</div>
-<div class="steps">
-  <div>Buildings<b class="num">855,842</b></div><div>Addresses<b class="num">1,180,939</b></div>
-  <div>Stretches<b class="num">56,987</b></div><div>Linked<b class="num">99.7%</b></div>
-  <div>Boroughs<b class="num">5</b></div><div>Status<b>Early preview</b></div>
+  <form class="panel" id="panel" onsubmit="return false" hidden>
+    <div class="row">
+      <div class="grp"><span class="lbl">Address or building name</span><input type="text" id="f_q" placeholder="1567 Broadway, 104-01 34 Avenue, 123 East 97 Street" autocomplete="off"></div>
+      <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" inputmode="numeric" maxlength="5" placeholder="10023"></div>
+    </div>
+    <div class="grp" style="margin-bottom:16px"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
+
+    <div class="crit" data-for="sales">
+      <div class="grp"><span class="lbl">Price</span><div class="pair"><input type="text" placeholder="Min $"><input type="text" placeholder="Max $"></div></div>
+      <div class="grp"><span class="lbl">Bedrooms</span><div class="opts"><label><input type="checkbox" name="s_beds" value="0">Studio</label><label><input type="checkbox" name="s_beds" value="1">1</label><label><input type="checkbox" name="s_beds" value="2">2</label><label><input type="checkbox" name="s_beds" value="3">3</label><label><input type="checkbox" name="s_beds" value="4">4+</label></div></div>
+      <div class="grp"><span class="lbl">Bathrooms</span><div class="opts"><label><input type="radio" name="s_baths" value="1">1+</label><label><input type="radio" name="s_baths" value="1.5">1½+</label><label><input type="radio" name="s_baths" value="2">2+</label><label><input type="radio" name="s_baths" value="3">3+</label></div></div>
+      <div class="grp"><span class="lbl">Monthly costs, at most</span><input type="text" placeholder="Maintenance or common charges + taxes"></div>
+      <div class="grp"><span class="lbl">Ownership</span><div class="opts"><label><input type="checkbox" name="s_own" value="coop">Co-op</label><label><input type="checkbox" name="s_own" value="condo">Condo</label><label><input type="checkbox" name="s_own" value="condop">Condop</label><label><input type="checkbox" name="s_own" value="townhouse">Townhouse</label></div></div>
+      <div class="grp"><span class="lbl">Square feet</span><div class="pair"><input type="text" placeholder="Min"><input type="text" placeholder="Max"></div></div>
+      <div class="grp"><span class="lbl">Building period</span><div class="opts"><label><input type="checkbox" name="s_per" value="prewar">Pre-war</label><label><input type="checkbox" name="s_per" value="postwar">Post-war</label><label><input type="checkbox" name="s_per" value="newdev">New development</label></div></div>
+      <div class="grp"><span class="lbl">Outdoor space</span><div class="opts"><label><input type="checkbox" name="s_out" value="terrace">Terrace</label><label><input type="checkbox" name="s_out" value="balcony">Balcony</label><label><input type="checkbox" name="s_out" value="garden">Garden</label><label><input type="checkbox" name="s_out" value="roof">Roof deck</label></div></div>
+    </div>
+    <div class="more" data-for="sales">
+      <div class="crit">
+        <div class="grp"><span class="lbl">Building allows</span><div class="opts"><label><input type="checkbox" name="s_allow" value="pets">Pets</label><label><input type="checkbox" name="s_allow" value="pied">Pied-à-terre</label><label><input type="checkbox" name="s_allow" value="sublet">Subletting</label><label><input type="checkbox" name="s_allow" value="wd">Washer/dryer</label></div></div>
+        <div class="grp"><span class="lbl">Financing allowed, at least</span><select><option>Any</option><option>50%</option><option>70%</option><option>75%</option><option>80%</option><option>90%</option></select></div>
+        <div class="grp"><span class="lbl">Lobby</span><div class="opts"><label><input type="checkbox" name="s_lobby" value="doorman">Doorman</label><label><input type="checkbox" name="s_lobby" value="elevator">Elevator</label></div></div>
+        <div class="grp"><span class="lbl">Listing activity</span><select><option>Any time</option><option>New in the last 7 days</option><option>Price reduced</option><option>Open house this weekend</option></select></div>
+        <div class="grp"><span class="lbl">Views</span><div class="opts"><label><input type="checkbox" name="s_view" value="park">Park</label><label><input type="checkbox" name="s_view" value="river">River</label><label><input type="checkbox" name="s_view" value="city">City</label><label><input type="checkbox" name="s_view" value="skyline">Skyline</label></div></div>
+        <div class="grp"><span class="lbl">Exposure</span><div class="opts"><label><input type="checkbox" name="s_exp" value="n">North</label><label><input type="checkbox" name="s_exp" value="s">South</label><label><input type="checkbox" name="s_exp" value="e">East</label><label><input type="checkbox" name="s_exp" value="w">West</label></div></div>
+        <div class="grp"><span class="lbl">Status</span><div class="opts"><label><input type="checkbox" name="s_status" value="active">Active</label><label><input type="checkbox" name="s_status" value="contract">In contract</label><label><input type="checkbox" name="s_status" value="sold">Sold</label></div></div>
+        <div class="grp"><span class="lbl">Floor</span><div class="pair"><input type="text" placeholder="Min"><input type="text" placeholder="Max"></div></div>
+      </div>
+    </div>
+
+    <div class="crit" data-for="rentals" hidden>
+      <div class="grp"><span class="lbl">Rent per month</span><div class="pair"><input type="text" placeholder="Min $"><input type="text" placeholder="Max $"></div></div>
+      <div class="grp"><span class="lbl">Bedrooms</span><div class="opts"><label><input type="checkbox" name="r_beds" value="0">Studio</label><label><input type="checkbox" name="r_beds" value="1">1</label><label><input type="checkbox" name="r_beds" value="2">2</label><label><input type="checkbox" name="r_beds" value="3">3</label><label><input type="checkbox" name="r_beds" value="4">4+</label></div></div>
+      <div class="grp"><span class="lbl">Bathrooms</span><div class="opts"><label><input type="radio" name="r_baths" value="1">1+</label><label><input type="radio" name="r_baths" value="1.5">1½+</label><label><input type="radio" name="r_baths" value="2">2+</label><label><input type="radio" name="r_baths" value="3">3+</label></div></div>
+      <div class="grp"><span class="lbl">Available from</span><input type="text" placeholder="Any date"></div>
+      <div class="grp"><span class="lbl">Fees and concessions</span><div class="opts"><label><input type="checkbox" name="r_fee" value="op">Owner pays</label><label><input type="checkbox" name="r_fee" value="free">Free rent</label></div></div>
+      <div class="grp"><span class="lbl">Furnished</span><div class="opts"><label><input type="radio" name="r_furn" value="yes">Furnished</label><label><input type="radio" name="r_furn" value="no">Unfurnished</label></div></div>
+      <div class="grp"><span class="lbl">Lease</span><div class="opts"><label><input type="checkbox" name="r_lease" value="short">Short term</label><label><input type="checkbox" name="r_lease" value="12">12 months</label><label><input type="checkbox" name="r_lease" value="long">Long term</label></div></div>
+      <div class="grp"><span class="lbl">Building allows</span><div class="opts"><label><input type="checkbox" name="r_allow" value="pets">Pets</label><label><input type="checkbox" name="r_allow" value="guar">Guarantors</label><label><input type="checkbox" name="r_allow" value="wd">Washer/dryer</label></div></div>
+    </div>
+    <div class="more" data-for="rentals">
+      <div class="crit">
+        <div class="grp"><span class="lbl">Building type</span><div class="opts"><label><input type="checkbox" name="r_type" value="rental">Rental building</label><label><input type="checkbox" name="r_type" value="condo">Condo</label><label><input type="checkbox" name="r_type" value="coop">Co-op sublet</label><label><input type="checkbox" name="r_type" value="townhouse">Townhouse</label></div></div>
+        <div class="grp"><span class="lbl">Lobby</span><div class="opts"><label><input type="checkbox" name="r_lobby" value="doorman">Doorman</label><label><input type="checkbox" name="r_lobby" value="elevator">Elevator</label></div></div>
+        <div class="grp"><span class="lbl">Outdoor space</span><div class="opts"><label><input type="checkbox" name="r_out" value="terrace">Terrace</label><label><input type="checkbox" name="r_out" value="balcony">Balcony</label><label><input type="checkbox" name="r_out" value="garden">Garden</label><label><input type="checkbox" name="r_out" value="roof">Roof deck</label></div></div>
+        <div class="grp"><span class="lbl">Lease type</span><div class="opts"><label><input type="checkbox" name="r_ltype" value="free">Free market</label><label><input type="checkbox" name="r_ltype" value="stab">Rent stabilized</label></div></div>
+      </div>
+    </div>
+
+    <div class="crit" data-for="buildings" hidden>
+      <div class="grp" style="grid-column:span 2"><span class="lbl">Kind of building</span><div class="opts"><label><input type="checkbox" name="own" value="coop">Co-op</label><label><input type="checkbox" name="own" value="condo">Condo</label><label><input type="checkbox" name="own" value="rental">Rental</label><label><input type="checkbox" name="own" value="house">1–2 family house</label><label><input type="checkbox" name="own" value="mixed">Homes over shops</label></div></div>
+      <div class="grp"><span class="lbl">Building period</span><div class="opts"><label><input type="radio" name="period" value="prewar">Pre-war</label><label><input type="radio" name="period" value="postwar">Post-war</label></div></div>
+      <div class="grp"><span class="lbl">Year built</span><div class="pair"><input type="number" id="f_ymin" placeholder="From"><input type="number" id="f_ymax" placeholder="To"></div></div>
+      <div class="grp"><span class="lbl">Floors</span><div class="pair"><input type="number" id="f_fmin" placeholder="Min"><input type="number" id="f_fmax" placeholder="Max"></div></div>
+      <div class="grp"><span class="lbl">Apartments</span><div class="pair"><input type="number" id="f_umin" placeholder="Min"><input type="number" id="f_umax" placeholder="Max"></div></div>
+      <div class="grp"><span class="lbl">Also</span><div class="opts"><label><input type="checkbox" id="f_elev">Elevator</label><label><input type="checkbox" id="f_lm">Landmark or historic district</label></div></div>
+      <div class="grp"><span class="lbl">Sort by</span><select id="f_sort"><option value="address">Address</option><option value="units">Most apartments</option><option value="floors">Tallest</option><option value="year">Oldest</option></select></div>
+    </div>
+
+    <div class="go"><button class="btn" id="go">Search</button><button class="btn ghost" type="reset" id="clear">Clear</button>
+      <button class="btn ghost" type="button" id="moreBtn">More criteria</button><button class="btn ghost" type="button" id="saveBtn">Save search</button><span class="sub" id="gonote"></span></div>
+    <div class="savebox" id="savebox"><input type="text" id="saveName" placeholder="Name this search — e.g. UWS pre-war co-ops"><button class="btn" type="button" id="saveOk">Save</button><button class="btn ghost" type="button" id="saveNo">Cancel</button></div>
+  </form>
 </div>
 <main>
-  <p class="hint">Each address sits on a stretch: both sides of one street, between two crossings. Search an address to see the building, its stretch and its neighbours.</p>
+  <div id="saved"></div>
   <div id="view"></div>
+  <div id="dash" class="dash"></div>
 </main>
 <script>
 const $ = s => document.querySelector(s);
@@ -157,19 +301,6 @@ const norm = s => s.trim().toUpperCase().replace(/\s+/g, " ")
   .replace(/^(\S+) W /, "$1 WEST ").replace(/^(\S+) E /, "$1 EAST ").replace(/^(\S+) N /, "$1 NORTH ").replace(/^(\S+) S /, "$1 SOUTH ")
   .replace(/ ST$/, " STREET").replace(/ AVE?$/, " AVENUE").replace(/ PL$/, " PLACE").replace(/ RD$/, " ROAD").replace(/ BLVD$/, " BOULEVARD")
   .replace(/ (\d+)(ST|ND|RD|TH)\b/, " $1");
-
-$("#q").addEventListener("input", e => {
-  clearTimeout(timer);
-  const t = e.target.value.trim();
-  if (t.length < 3) { $("#results").hidden = true; return; }
-  timer = setTimeout(async () => {
-    $("#results").hidden = false; $("#results").innerHTML = '<div class="loading">Searching…</div>';
-    const rows = await rpc("kad_search", {q: norm(t)});
-    $("#results").innerHTML = rows.length ? rows.map(r => `<div data-bbl="${r.bbl}">${r.address}<small>BBL ${r.bbl}</small></div>`).join("")
-                                         : '<div class="loading">No address starts like that.</div>';
-    $("#results").querySelectorAll("[data-bbl]").forEach(d => d.onclick = () => { $("#results").hidden = true; showBuilding(d.dataset.bbl); });
-  }, 350);
-});
 
 async function showBuilding(bbl) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>';
@@ -268,8 +399,175 @@ async function showStretch(id, hl) {
       .bindTooltip(r.addrs[0]).on("click", () => showBuilding(r.bbl)).addTo(map); }});
   if (pts.length) map.fitBounds(pts, {padding:[30, 30], maxZoom:18}); else map.setView([40.73, -73.99], 13);
 }
+
+// ---- V8: search tabs ----
+let tab = "sales", page = 0, lastP = null;
+const KIND = {coop:"Co-op", condo:"Condo", rental:"Rental", house:"1–2 family house", mixed:"Homes over shops"};
+const NODATA = {
+  sales: "No sales listings are loaded yet. New York Kadaster holds the city's record of every building, but not yet the listings — asking prices, apartments, open houses. The search form is here so you can judge the layout; it returns nothing until listings are in.",
+  rentals: "No rental listings are loaded yet. The form is laid out so you can judge it; it returns nothing until rental listings are in."
+};
+function setTab(t, keepOpen) {
+  const panel = $("#panel");
+  if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; }   // a second click closes it
+  else { tab = t; panel.hidden = false; }
+  document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  $("#tabs").classList.toggle("picked", !!tab);
+  document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab; el.classList.remove("open"); });
+  $("#moreBtn").style.display = tab === "buildings" ? "none" : "";
+  $("#gonote").textContent = tab && tab !== "buildings" ? "No listings are loaded yet - this search returns nothing for now." : "";
+  $("#savebox").classList.remove("open");
+}
+document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
+$("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
+$("#clear").onclick = () => { $("#view").innerHTML = ""; };
+$("#go").onclick = () => { page = 0; remember(); search(); };
+$("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id !== "saveName") { e.preventDefault(); page = 0; remember(); search(); } });
+
+function params() {
+  const p = {}, val = id => $(id).value.trim();
+  if (val("#f_q")) p.q = norm(val("#f_q"));
+  if (val("#f_zip")) p.zip = val("#f_zip");
+  const boro = [...document.querySelectorAll('input[name=boro]:checked')].map(x => x.value); if (boro.length) p.boro = boro;
+  const own = [...document.querySelectorAll('input[name=own]:checked')].map(x => x.value); if (own.length) p.own = own;
+  const per = document.querySelector('input[name=period]:checked'); if (per) p.period = per.value;
+  for (const k of ["ymin","ymax","fmin","fmax","umin","umax"]) if (val("#f_" + k)) p[k] = +val("#f_" + k);
+  if ($("#f_elev").checked) p.elevator = true;
+  if ($("#f_lm").checked) p.landmark = true;
+  p.sort = $("#f_sort").value;
+  return p;
+}
+async function search(p) {
+  if (tab !== "buildings") {
+    $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">${tab === "sales" ? "Sales" : "Rentals"}</span><h2>No listings yet</h2></div><div class="nodata">${NODATA[tab]}</div></div>`;
+    return;
+  }
+  lastP = p || lastP && p === undefined && page ? lastP : params();
+  if (p) lastP = p;
+  $("#view").innerHTML = '<div class="card"><div class="loading">Searching buildings</div></div>';
+  const t0 = performance.now();
+  const d = await rpc("kad_find", {p: {...lastP, page}});
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  if (!d || d.code) { $("#view").innerHTML = `<div class="card"><div class="nodata">The search did not answer: ${d && d.message || "no reply"}</div></div>`; return; }
+  const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
+  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a></td><td>${BORO[r.boro]}</td>
+    <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
+    <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td></tr>`).join("");
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings</span>
+      <h2 class="num">${n.toLocaleString("en-US")} ${n === 1 ? "building" : "buildings"}</h2>
+      <div class="sub">${n ? `Showing ${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} · ` : ""}answered in ${secs} s</div></div>
+    ${n ? `<div class="body" style="padding-top:4px"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th></tr>${rows}</table></div>
+    <div class="pager">${page ? '<button id="prev">‹ Previous 50</button>' : ""}${to < n ? '<button id="next">Next 50 ›</button>' : ""}</div>` : '<div class="nodata">No building matches all of these.</div>'}
+    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). Condops have no class of their own and are not told apart.</p></div>`;
+  document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  if ($("#prev")) $("#prev").onclick = () => { page--; search(lastP); };
+  if ($("#next")) $("#next").onclick = () => { page++; search(lastP); };
+  $("#view").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+
+// ---- V9: saved and recent searches. Kept in this browser (localStorage) until there are user accounts. ----
+const STORE = "nyk.searches.v1";
+const loadS = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {saved: [], recent: []}; } catch (e) { return {saved: [], recent: []}; } };
+const keepS = x => localStorage.setItem(STORE, JSON.stringify(x));
+const TABNAME = {sales: "Sales", rentals: "Rentals", buildings: "Buildings"};
+function formState() {
+  return [...document.querySelectorAll("#panel input, #panel select")].map(e =>
+    e.type === "checkbox" || e.type === "radio" ? e.checked : e.value);
+}
+function setForm(st) {
+  document.querySelector("#panel").reset();
+  [...document.querySelectorAll("#panel input, #panel select")].forEach((e, i) => {
+    if (st[i] === undefined) return;
+    if (e.type === "checkbox" || e.type === "radio") e.checked = !!st[i]; else e.value = st[i];
+  });
+}
+function describe(t) {
+  const bits = [], q = $("#f_q").value.trim(), zip = $("#f_zip").value.trim();
+  if (q) bits.push(q);
+  const boro = [...document.querySelectorAll("input[name=boro]:checked")].map(x => BORO[x.value]); if (boro.length) bits.push(boro.join(", "));
+  if (zip) bits.push(zip);
+  document.querySelectorAll(`[data-for="${t}"] input:checked`).forEach(x => bits.push(x.parentElement.textContent.trim()));
+  return bits.slice(0, 4).join(" · ") || "Everything";
+}
+function remember() {
+  if (!tab) return;
+  const S = loadS(), entry = {tab, name: describe(tab), state: formState(), at: new Date().toISOString()};
+  S.recent = [entry, ...S.recent.filter(r => !(r.tab === entry.tab && JSON.stringify(r.state) === JSON.stringify(entry.state)))].slice(0, 6);
+  keepS(S); showSaved();
+}
+function runEntry(e) {
+  setTab(e.tab, true); setForm(e.state); page = 0;
+  search(e.tab === "buildings" ? params() : undefined);
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function showSaved() {
+  const S = loadS();
+  const chip = (e, i, kind) => `<span class="schip ${kind}" data-k="${kind}" data-i="${i}"><span>${kind === "saved" ? e.name : e.name}</span><small>${TABNAME[e.tab]}</small><button class="x" title="Remove" data-x="${kind}:${i}">×</button></span>`;
+  $("#saved").innerHTML =
+    (S.saved.length ? `<div class="saved"><span class="lbl">Saved searches</span>${S.saved.map((e, i) => chip(e, i, "saved")).join("")}</div>` : "") +
+    (S.recent.length ? `<div class="saved"><span class="lbl">Recent</span>${S.recent.map((e, i) => chip(e, i, "recent")).join("")}</div>` : "");
+  document.querySelectorAll("#saved .schip").forEach(c => c.onclick = ev => {
+    if (ev.target.dataset.x) { const [k, i] = ev.target.dataset.x.split(":"); const S2 = loadS(); S2[k].splice(+i, 1); keepS(S2); showSaved(); return; }
+    runEntry(loadS()[c.dataset.k][+c.dataset.i]);
+  });
+}
+$("#saveBtn").onclick = () => { $("#savebox").classList.add("open"); $("#saveName").value = describe(tab); $("#saveName").select(); };
+$("#saveNo").onclick = () => $("#savebox").classList.remove("open");
+$("#saveOk").onclick = () => {
+  const name = $("#saveName").value.trim() || describe(tab);
+  const S = loadS(); S.saved = [{tab, name, state: formState(), at: new Date().toISOString()}, ...S.saved.filter(x => x.name !== name)];
+  keepS(S); $("#savebox").classList.remove("open"); showSaved();
+  $("#gonote").textContent = `Saved as “${name}” - on this computer, in this browser.`;
+};
+$("#saveName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); $("#saveOk").click(); } });
+
+// ---- V8: dashboard (TTE.app shape: your day, buyers, market, then the city's buildings) ----
+const SAMPLE = {};   // sample numbers were for the design only (V14); never on the live site
+const off = (k, why) => `<div class="tile off"><div class="v num">${SAMPLE[k] ? SAMPLE[k][0] : "—"}</div><div class="k">${k}</div><div class="s">${SAMPLE[k] ? SAMPLE[k][1] : why}</div></div>`;
+async function dashboard() {
+  const day = ["Today's appointments", "Waiting for your reply", "Website leads", "Tasks due"];
+  const sellers = ["Exclusives ending", "Out for signature", "Owners to call back", "Listings to price"];
+  const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
+  const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
+  $("#dash").innerHTML = `
+    <section class="dsec"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div>
+    <h2 class="sec" style="margin-top:22px">Residential buildings · live, from the city's records</h2>
+    <div class="tiles" id="dash_b"><div class="loading">Counting buildings</div></div>
+    <div class="tiles" id="dash_boro" style="margin-top:10px"></div></section>`;
+  const d = await rpc("kad_dashboard", {});
+  if (!d || d.code) { $("#dash_b").innerHTML = '<div class="loading">The building counts did not load.</div>'; return; }
+  const own = d.by_ownership || [];
+  window.DASH = {total: own.reduce((a, r) => a + r.buildings, 0)};
+  $("#sub_buildings").textContent = DASH.total.toLocaleString("en-US") + " residential buildings";
+  const order = ["coop", "condo", "rental", "house", "mixed"];
+  $("#dash_b").innerHTML = order.map(k => own.find(r => r.ownership === k)).filter(Boolean).map(r => `
+    <div class="tile live" data-own="${r.ownership}"><div class="v num">${r.buildings.toLocaleString("en-US")}</div>
+      <div class="k">${KIND[r.ownership]} buildings</div>
+      <div class="s">${r.units ? Number(r.units).toLocaleString("en-US") + " apartments" : ""}</div>
+      <div class="s">${Math.round(100 * r.prewar / r.buildings)}% pre-war</div></div>`).join("") +
+    `<div class="tile live" data-lm="1"><div class="v num">${d.landmarked.toLocaleString("en-US")}</div><div class="k">Landmarked or in a historic district</div><div class="s">residential buildings</div></div>`;
+  $("#dash_boro").innerHTML = (d.by_boro || []).map(r => `
+    <div class="tile live dark" data-boro="${r.boro}"><div class="v num">${r.buildings.toLocaleString("en-US")}</div>
+      <div class="k">${BORO[r.boro]}</div><div class="s">${Number(r.units || 0).toLocaleString("en-US")} apartments</div></div>`).join("");
+  // a tile opens the Buildings search with that filter set
+  document.querySelectorAll("#dash .tile.live").forEach(t => t.onclick = () => {
+    setTab("buildings", true); document.querySelector("#panel").reset();
+    const p = {sort: "units"};
+    if (t.dataset.own) { p.own = [t.dataset.own]; document.querySelector(`input[name=own][value=${t.dataset.own}]`).checked = true; }
+    if (t.dataset.boro) { p.boro = [t.dataset.boro]; document.querySelector(`input[name=boro][value="${t.dataset.boro}"]`).checked = true; }
+    if (t.dataset.lm) { p.landmark = true; $("#f_lm").checked = true; }
+    $("#f_sort").value = "units"; page = 0; search(p); window.scrollTo({top:0, behavior:"smooth"});
+  });
+}
+tab = null;
+dashboard();
+showSaved();
 </script>
-<footer>Early preview. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
+<footer>Early preview. Sales and rental listings are not loaded yet. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
