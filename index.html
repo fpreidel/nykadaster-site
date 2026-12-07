@@ -100,12 +100,6 @@
   .stats span { font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
   .gphotos { display:inline-block; margin-top:12px; padding:7px 14px; border:1px solid var(--k4); border-radius:20px; color:var(--ink); font-size:14px; }
   .gphotos:hover { border-color:var(--brass); background:#fff; }
-  .photos { padding:18px 24px; border-top:1px solid var(--line); }
-  .photos .row { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:16px; margin-top:10px; }
-  .photo { background:#fff; border:1px solid var(--line); }
-  .photo img { display:block; width:100%; height:200px; object-fit:cover; background:var(--k7); }
-  .photo .cap { padding:9px 11px; font-size:13px; line-height:1.4; }
-  .photo .cap .credit { color:var(--muted); font-size:12px; margin-top:3px; }
   .note { color:var(--muted); font-size:13px; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
   .loading { color:var(--muted); padding:22px 24px; font-size:14px; letter-spacing:.08em; text-transform:uppercase; }
   footer { max-width:1180px; margin:0 auto; padding:0 32px 40px; color:var(--muted); font-size:13px; }
@@ -340,53 +334,13 @@ async function showBuilding(bbl) {
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${main ? main.address : "BBL " + b.bbl}</h2>
     ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div>${main ? `<a class="gphotos" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(main.address + ", " + BORO[b.bbl[0]] + ", NY")}" target="_blank" rel="noopener noreferrer">Photos on Google ↗</a><div class="sub" style="margin-top:6px">Opens Google Images in a new tab. Those photos belong to others and are not part of New York Kadaster.</div>` : ""}</div>
     <div class="grid">${facts}</div>
-    <div id="photos" class="photos" hidden></div>
     <div class="body"><div class="lbl" style="margin-bottom:6px">Addresses and stretches</div>${addrs}</div>
     <p class="note">Each fact shows where it came from and when. No fact is shown without its source.</p></div>
     <div id="stretchview"></div>`;
   document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
   if (main && main.stretch_id) showStretch(main.stretch_id, bbl);
-  showStreetPhotos(b);
 }
 
-
-// ---- Street photos from Mapillary (free, CC BY-SA 4.0; read live, nothing stored) ----
-const MLY = "MLY|29428189870145613|bdead683e241fec9781f3c8468ef3837";
-async function showStreetPhotos(b) {
-  const box = document.querySelector("#photos"); if (!box) return;
-  const la = +v(b.facts, "latitude"), lo = +v(b.facts, "longitude");
-  if (!la || !lo) return;
-  const dla = 30 / 110540, dlo = 30 / (111320 * Math.cos(la * Math.PI / 180));
-  const u = "https://graph.mapillary.com/images?access_token=" + encodeURIComponent(MLY) +
-    "&fields=id,captured_at,compass_angle,computed_compass_angle,geometry,thumb_1024_url,creator" +
-    `&bbox=${lo - dlo},${la - dla},${lo + dlo},${la + dla}&limit=200`;
-  let data = [];
-  try { const r = await fetch(u); data = (await r.json()).data || []; } catch (e) { return; }
-  const k = Math.cos(la * Math.PI / 180);
-  const facing = data.map(im => {
-    const [x, y] = im.geometry.coordinates;
-    const brg = (Math.atan2((lo - x) * k, la - y) * 180 / Math.PI + 360) % 360;     // camera -> building
-    const ang = im.computed_compass_angle ?? im.compass_angle;
-    const diff = ang == null ? 999 : Math.abs(((ang - brg + 540) % 360) - 180);
-    const d = Math.round(Math.hypot((x - lo) * 111320 * k, (y - la) * 110540));
-    return {im, diff, d};
-  }).filter(x => x.diff <= 45 && x.im.thumb_1024_url)
-    .sort((a, b) => b.im.captured_at - a.im.captured_at);
-  // newest first, at most one photo per capture day, four in all
-  const seen = new Set(), pick = [];
-  for (const x of facing) { const day = new Date(x.im.captured_at).toISOString().slice(0, 10);
-    if (!seen.has(day)) { seen.add(day); pick.push(x); } if (pick.length === 4) break; }
-  if (!pick.length) return;                                        // none: the section stays hidden
-  box.hidden = false;
-  box.innerHTML = '<div class="lbl">Street photos · Mapillary</div><div class="row">' + pick.map(({im, d}) => {
-    const when = new Date(im.captured_at).toISOString().slice(0, 10);
-    const who = (im.creator && im.creator.username) || "Mapillary contributor";
-    return `<div class="photo"><a href="https://www.mapillary.com/app/?pKey=${im.id}" target="_blank" rel="noopener" style="border:0">
-      <img loading="lazy" src="${im.thumb_1024_url}" alt="Street photo near this address, ${when}"></a>
-      <div class="cap">Taken ${when}, ${d} m from the lot&#8217;s centre, facing it
-      <div class="credit">© ${who} · Mapillary · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></div></div></div>`;
-  }).join("") + '</div><p class="sub" style="margin-top:10px">Street photos are matched by where they were taken and which way the camera pointed. A neighbouring building may be in view.</p>';
-}
 
 async function showStretch(id, hl) {
   const box = $("#stretchview") || $("#view");
