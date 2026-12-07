@@ -271,11 +271,47 @@
   .navb.icon { position:relative; padding:0; width:46px; height:46px; justify-content:center; border-radius:50%; border-color:#4f555b; }
   .navb.icon .badge { position:absolute; top:-6px; right:-8px; box-shadow:0 0 0 2px var(--k0); }
   @media (max-width:760px) { .navb.icon { width:40px; height:40px; padding:0; } }
+  /* V26: Settings as its own screen, tabs after TTE.app's System settings */
+  .setview { background:var(--k1); color:#e8ecef; padding:24px 28px 30px; margin-top:8px; }
+  .sv-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .sv-head h2 { margin:0; font-size:30px; font-weight:400; letter-spacing:.01em; color:#fff; }
+  .sv-who { color:#b4bac0; font-size:14px; display:flex; gap:14px; align-items:center; }
+  .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
+  .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
+    font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .stabs button:hover { border-color:#c3c9cf; }
+  .stabs button.on { border-color:var(--brass); box-shadow:inset 0 -3px 0 var(--brass); }
+  #setbody .sub, #setbody .note2 { color:#b4bac0; }
+  #setbody .settings { background:transparent; border:0; margin:0; padding:0; }
+  .ltable { width:100%; border-collapse:collapse; font-size:15px; }
+  .ltable th { color:#b4bac0; border-bottom:1px solid var(--k3); text-align:left; font-size:11px; letter-spacing:.12em; padding:8px 6px; }
+  .ltable td { border-bottom:1px solid var(--k2); padding:4px 6px; color:#f1f4f6; }
+  .ltable input[type=text], .ltable input[type=email], .ltable input[type=tel] { width:100%; background:transparent; border:0;
+    border-bottom:1px solid #4f555b; color:#f1f4f6; font:400 15px "Helvetica Neue", Arial, sans-serif; padding:7px 2px; outline:none; }
+  .ltable input:focus { border-bottom-color:var(--brass); }
+  .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
+  .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
+  .pgroups h3 { margin:0 0 6px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
+  .pgroups label { display:block; font-size:13px; color:#c3c9cf; margin-top:10px; }
+  .pgroups input { display:block; width:100%; background:transparent; border:0; border-bottom:1px solid #4f555b; color:#f1f4f6;
+    font:400 16px "Helvetica Neue", Arial, sans-serif; padding:6px 2px; outline:none; }
+  .pgroups input:focus { border-bottom-color:var(--brass); }
+  @media (max-width:760px) { .pgroups { grid-template-columns:1fr; } .setview { padding:18px 16px 22px; } .ltable { font-size:13px; } }
+  /* V27: the settings tabs sit in the band as six grey blocks; the search blocks are hidden there */
+  .choices.stabs6 { grid-template-columns:repeat(6, 1fr); }
+  .stabs6 .choice .t { font-size:17px; letter-spacing:.12em; }
+  .stabs6 .choice:nth-child(1) { background:var(--k1); color:#eef1f4; } .stabs6 .choice:nth-child(2) { background:var(--k2); color:#eef1f4; }
+  .stabs6 .choice:nth-child(3) { background:var(--k3); color:#fff; }   .stabs6 .choice:nth-child(4) { background:var(--k4); color:#fff; }
+  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); } .stabs6 .choice:nth-child(6) { background:var(--k6); color:var(--k0); }
+  .stabs6.picked .choice:not(.on) { opacity:1; }
+  .setview { margin-top:24px; }
+  .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
+  @media (max-width:760px) { .choices.stabs6 { grid-template-columns:repeat(3, 1fr); } .stabs6 .choice .t { font-size:13px; } }
 </style>
 </head>
 <body>
 <div class="band">
-  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V25</span>
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V27</span>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
@@ -297,6 +333,7 @@
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span>
       <button class="btn ghost" id="signout" type="button" style="margin-left:auto">Sign out</button></div>
   </div>
+  <div class="choices stabs6" id="stabs" hidden></div>
   <div class="choices" id="tabs">
     <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d">Apartments and townhouses for sale</span></button>
     <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
@@ -367,6 +404,11 @@
   </form>
 </div>
 <main>
+  <section class="setview" id="setview" hidden>
+    <div class="sv-head"><h2>Settings</h2><span class="sv-who"><span id="sv_who"></span>
+      <button class="btn ghost" id="sv_signout" type="button">Sign out</button></span></div>
+    <div id="setbody"></div>
+  </section>
   <div id="saved"></div>
   <div id="view"></div>
   <div id="dash" class="dash home"></div>
@@ -470,6 +512,7 @@ const NODATA = {
   rentals: "No rental listings are loaded yet. The form is laid out so you can judge it; it returns nothing until rental listings are in."
 };
 function setTab(t, keepOpen) {
+  if (!$("#setview").hidden) showSettings(false);
   const panel = $("#panel");
   if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; }   // a second click closes it
   else { tab = t; panel.hidden = false; }
@@ -679,6 +722,7 @@ async function dashboard() {
 tab = null;
 function showSignIn(note) {
   $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
+  if ($("#setview")) { $("#setview").hidden = true; $("#stabs").hidden = true; $("#nav_set").classList.remove("on"); $("#dash").hidden = false; $("#saved").hidden = false; }
   $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
   $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
     <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
@@ -711,13 +755,15 @@ $("#home").onclick = () => {
   $("#tabs").classList.remove("picked");
   $("#view").innerHTML = ""; showSaved();
   $("#dash").classList.add("home"); $("#nav_dash").classList.remove("on");     // main screen: Market only
+  showSettings(false);
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 // THIS DEVICE ONLY. signOut() with no scope is global: it ended every session of the account, so a test sign-out
 // in one browser signed Frans out in his own Chrome (2026-12-06). scope "local" ends only this browser's session.
 $("#signout").onclick = async () => { await sbc.auth.signOut({scope: "local"}); started = false; showSignIn("Signed out on this device."); };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
-$("#nav_dash").onclick = () => { $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
+$("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
+  $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
   $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
   setTimeout(() => $("#dash").scrollIntoView({behavior: "smooth", block: "start"}), 50); };
 // ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
@@ -733,8 +779,119 @@ async function openSettings() {
   document.querySelectorAll("#settings [data-k]").forEach(i => i.value = b[i.dataset.k] || "");
   $("#set_msg").textContent = b.saved_at ? "Last saved " + new Date(b.saved_at).toLocaleString("en-US") : "";
 }
+// ---- Settings screen (2026-12-07): tabs after TTE.app's System settings; no dashboard tiles here ----
+const STABS = [["people", "People"], ["team", "Team"], ["proposal", "Proposal numbers"], ["directors", "Managing directors"],
+  ["office", "Office managers"], ["details", "Your details"]];
+const LISTS = {
+  team: {what: "Everyone who can be a listing agent or a partner on an agreement. Not everyone here needs a sign-in.",
+    cols: [["name_first", "First"], ["name_last", "Last"], ["license", "Licence #"], ["email", "E-mail", "email"], ["mobile", "Mobile", "tel"], ["office_phone", "Office", "tel"]]},
+  directors: {what: "Who may countersign an exclusive. Agreements will read this list; nobody types a director onto one.",
+    cols: [["name_first", "First"], ["name_last", "Last"], ["title", "Title"], ["email", "E-mail - their signed copy goes here", "email"]], active: true},
+  office: {what: "Who receives the finished paperwork when an agreement comes back signed.",
+    cols: [["name_first", "First"], ["name_last", "Last"], ["email", "E-mail - the signed file goes here", "email"], ["phone", "Work number", "tel"]], active: true},
+};
+// Adapted from TTE.app's proposal numbers: the terrace-only figures are left out (provisional)
+const PROPOSAL = [
+  ["The market", [["mkt_year", "Market year"], ["mkt_avg_apartment", "Average Manhattan apartment ($)"], ["market_median_dom", "Market median days on market"],
+    ["market_sales_measured", "Sales behind those figures"], ["market_pct_of_ask", "Market sells at, % of ask"], ["market_at_or_above_ask", "Sold at or above ask (%)"]]],
+  ["Us", [["homes_sold", "Homes we have sold"], ["eval_count", "Formal valuations we have run"], ["eval_accuracy", "Sale vs our valuation (%)"],
+    ["our_median_dom", "Our median days on market"], ["our_open_rate", "Our e-mail open rate (%)"], ["industry_open_rate", "Industry e-mail open rate (%)"],
+    ["email_list_count", "Registered buyers on the e-mail list"], ["broker_list_count", "Brokers on our own list"], ["mailer_household_count", "Households the report mails to"],
+    ["social_follower_count", "Social followers"], ["syndication_count", "Syndication partners"], ["typical_comp_count", "Comps a proposal usually carries"],
+    ["site_visitors_month", "Site visitors a month"], ["site_inquiries_month", "Enquiries a month"]]],
+  ["The firm", [["firm_year", "The year these are for"], ["firm_volume", "Sales volume ($)"], ["firm_nyc_homes", "New York homes sold"],
+    ["firm_5m_sales", "Sales over $5m"], ["firm_top_closings", "Top-100 closings"]]],
+];
+let SET = {}, stab = "people";
+const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const when = x => x ? new Date(x).toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}) : "—";
+function showSettings(on) {
+  $("#setview").hidden = !on; $("#nav_set").setAttribute("aria-expanded", String(on));
+  $("#nav_set").classList.toggle("on", on);                         // yellow ring while Settings is open
+  $("#tabs").hidden = on; $("#stabs").hidden = !on;                 // settings tabs where the search blocks were
+  $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
+  if (on) { tab = null; $("#panel").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
+    $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); }
+}
+async function openSettings() {
+  if (!$("#setview").hidden) { showSettings(false); return; }
+  showSettings(true);
+  const {data: {user}} = await sbc.auth.getUser();
+  $("#sv_who").textContent = user ? "Signed in as " + user.email : "";
+  $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
+  document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
+  SET = (await rpc("kad_settings", {})) || {};
+  settingsTab(stab);
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function savedLine(key) { return SET[key] ? "Last saved " + when(SET[key].updated_at) : "Not saved yet"; }
+async function settingsTab(k) {
+  stab = k;
+  document.querySelectorAll("#stabs [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === k));
+  $("#stabs").classList.add("picked");
+  const box = $("#setbody");
+  if ($("#settings").parentElement === box) { $("#settings").hidden = true; document.querySelector(".band").appendChild($("#settings")); }
+  if (k === "details") {
+    box.innerHTML = ""; box.appendChild($("#settings")); $("#settings").hidden = false; $("#set_close").hidden = true;
+    const {data: {user}} = await sbc.auth.getUser();
+    const b = (user && user.user_metadata && user.user_metadata.broker) || {};
+    $("#set_who").textContent = "";
+    document.querySelectorAll("#settings [data-k]").forEach(i => i.value = b[i.dataset.k] || "");
+    $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
+    return;
+  }
+  if (k === "people") {
+    box.innerHTML = '<div class="loading">Loading</div>';
+    const rows = (await rpc("kad_people", {})) || [];
+    box.innerHTML = `<p class="sub" style="margin:0 0 12px">Everyone who can sign in. Sign-ups are switched off; a new account is made with the admin key (ask Claude for now).</p>
+      <table class="ltable"><tr><th>E-MAIL</th><th>NAME</th><th>ROLE</th><th>ACCOUNT SINCE</th><th>LAST SIGNED IN</th></tr>
+      ${rows.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(r.name || "—")}</td><td>${r.role === "owner" ? "Owner" : esc(r.role)}</td><td>${when(r.created_at)}</td><td>${when(r.last_sign_in_at)}</td></tr>`).join("")}</table>`;
+    return;
+  }
+  if (k === "proposal") {
+    const v = (SET.proposal && SET.proposal.value) || {};
+    box.innerHTML = `<p class="sub" style="margin:0 0 14px">The figures a proposal quotes. Adjust them as they change.</p>
+      <div class="pgroups">${PROPOSAL.map(([g, fs]) => `<div><h3>${g}</h3>${fs.map(([f, l]) => `<label>${l}<input type="text" data-p="${f}" value="${esc(v[f])}"></label>`).join("")}</div>`).join("")}</div>
+      <div class="go" style="margin-top:18px"><button class="btn" id="sv_save" type="button">Save</button><span class="sub" id="sv_msg">${savedLine("proposal")}</span></div>`;
+    $("#sv_save").onclick = async () => {
+      const val = {}; document.querySelectorAll("[data-p]").forEach(i => { if (i.value.trim()) val[i.dataset.p] = i.value.trim(); });
+      await saveSetting("proposal", val);
+    };
+    return;
+  }
+  const L = LISTS[k], rows = ((SET[k] && SET[k].value) || []).slice();
+  const draw = () => {
+    box.innerHTML = `<p class="sub" style="margin:0 0 12px">${L.what}</p>
+      <table class="ltable"><tr>${L.cols.map(c => `<th>${c[1].toUpperCase()}</th>`).join("")}${L.active ? "<th>ACTIVE</th>" : ""}<th></th></tr>
+      ${rows.map((r, i) => `<tr>${L.cols.map(([f, , t]) => `<td><input type="${t || "text"}" data-r="${i}" data-f="${f}" value="${esc(r[f])}"></td>`).join("")}
+        ${L.active ? `<td><input type="checkbox" data-r="${i}" data-f="active" ${r.active !== false ? "checked" : ""}></td>` : ""}
+        <td><button class="x" type="button" data-del="${i}" title="Remove">×</button></td></tr>`).join("")}</table>
+      <div class="go" style="margin-top:16px"><button class="btn ghost" id="sv_add" type="button">Add a row</button>
+        <button class="btn" id="sv_save" type="button">Save</button><span class="sub" id="sv_msg">${savedLine(k)}</span></div>`;
+    box.querySelectorAll("[data-r]").forEach(i => i.oninput = i.onchange = () => {
+      rows[+i.dataset.r][i.dataset.f] = i.type === "checkbox" ? i.checked : i.value; });
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
+    $("#sv_add").onclick = () => { rows.push(L.active ? {active: true} : {}); draw(); };
+    $("#sv_save").onclick = async () => {
+      const clean = rows.map(r => { const o = {...r};
+        L.cols.forEach(([f, , t]) => { o[f] = (o[f] || "").trim(); if (t === "tel") o[f] = phoneFmt(o[f]); }); return o; })
+        .filter(r => L.cols.some(([f]) => r[f]));
+      rows.splice(0, rows.length, ...clean); draw();
+      await saveSetting(k, clean);
+    };
+  };
+  draw();
+}
+async function saveSetting(key, value) {
+  $("#sv_msg").textContent = "Saving…";
+  const r = await rpc("kad_setting_save", {p_key: key, p_value: value});
+  if (!r || r.code) { $("#sv_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
+  SET[key] = {value, updated_at: r.updated_at};
+  $("#sv_msg").textContent = "Saved. " + savedLine(key);
+}
 $("#nav_set").onclick = openSettings;
-$("#set_close").onclick = () => { $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); };
+$("#sv_signout").onclick = () => $("#signout").click();
+$("#set_close").onclick = () => { $("#settings").hidden = true; };
 $("#set_save").onclick = async () => {
   const b = {};
   document.querySelectorAll("#settings [data-k]").forEach(i => {
