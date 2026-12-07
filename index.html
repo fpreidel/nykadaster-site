@@ -181,16 +181,16 @@
   :root { --yel:#FFD400; }
   .dsec h2.sec { margin:30px 0 10px; }
   .dsec .tile, .dsec .tile.off { border:0; color:#f1f4f6; min-height:112px; }
-  .dsec:nth-of-type(1) .tile { background:#15171a; } .dsec:nth-of-type(2) .tile { background:#24272b; }
-  .dsec:nth-of-type(3) .tile { background:#3d4146; } .dsec:nth-of-type(4) .tile { background:#4d5258; }
+  .dsec:nth-of-type(1) .tile { background:#0b0c0e; } .dsec:nth-of-type(2) .tile { background:#2a2d32; }
+  .dsec:nth-of-type(3) .tile { background:#4a4f56; } .dsec:nth-of-type(4) .tile { background:#6c727a; }
+  .dsec:nth-of-type(4) .tile .s { color:#ffffff; }   /* #dde2e7 would be 3.7:1 on this grey; white is 4.9:1 */
   .dsec .tile .v, .dsec .tile.off .v { color:var(--yel); font-weight:400; font-size:34px; }
   .dsec .tile .k { color:#f1f4f6; font-size:15px; }
   .dsec .tile .s, .dsec .tile.off .s { color:#dde2e7; font-size:13px; letter-spacing:0; text-transform:none; }
   .dsec .tile.live { border-top:0; cursor:pointer; }
   .dsec .tile.live:hover { filter:brightness(1.18); }
-  .dsec:nth-of-type(4) .tile.dark { background:#24272b; }
-  .dsec .tile.off .v { opacity:.6; }
-  .dsec .tile.off .s { font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  .dsec:nth-of-type(4) .tile.dark { background:#2a2d32; }
+  .dsec:nth-of-type(4) .tile.dark .s { color:#dde2e7; }
   .samplenote { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#8a5a00; background:#fff3c4;
     padding:2px 8px; margin-left:10px; vertical-align:1px; }
   .swatch { display:inline-block; width:12px; height:12px; background:var(--yel); vertical-align:-1px; margin-right:6px; }
@@ -209,6 +209,13 @@
   .signin input:focus { border-bottom-color:var(--brass); }
   .signin .msg { margin-top:14px; font-size:15px; }
   .band .tag a.out { color:#dde2e7; border-bottom-color:#6d737a; margin-left:14px; letter-spacing:.12em; }
+  /* autocomplete (2026-12-06) */
+  .sug { position:absolute; left:0; right:0; top:46px; background:var(--k1); border:1px solid var(--k3); z-index:1000; max-height:420px; overflow:auto; }
+  .sug div { padding:11px 14px; cursor:pointer; border-bottom:1px solid var(--k2); color:#f1f4f6; font-size:16px; letter-spacing:.02em; }
+  .sug div.hi, .sug div:hover { background:var(--k2); }
+  .sug small { display:block; color:#b4bac0; font-size:12px; letter-spacing:.08em; margin-top:2px; }
+  .sug .kind { float:right; color:var(--brass); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin-left:12px; }
+  .bname { font-size:16px; color:var(--muted); margin-top:2px; }
 </style>
 </head>
 <body>
@@ -221,7 +228,7 @@
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="row">
-      <div class="grp"><span class="lbl">Address or building name</span><input type="text" id="f_q" placeholder="1567 Broadway, 104-01 34 Avenue, 123 East 97 Street" autocomplete="off"></div>
+      <div class="grp"><span class="lbl">Address or building name</span><div style="position:relative"><input type="text" id="f_q" placeholder="45 West 10 Street, The Dakota, 104-01 34 Avenue" autocomplete="off" role="combobox" aria-autocomplete="list"><div id="sug" class="sug" hidden></div></div></div>
       <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" inputmode="numeric" maxlength="5" placeholder="10023"></div>
     </div>
     <div class="grp" style="margin-bottom:16px"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
@@ -331,7 +338,7 @@ async function showBuilding(bbl) {
     `<div class="fact"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div><div class="s">${f[k].src}${f[k].date ? " · " + f[k].date : ""}</div></div>`).join("");
   const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${main ? main.address : "BBL " + b.bbl}</h2>
-    <div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div>${main ? `<a class="gphotos" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(main.address + ", " + BORO[b.bbl[0]] + ", NY")}" target="_blank" rel="noopener noreferrer">Photos on Google ↗</a><div class="sub" style="margin-top:6px">Opens Google Images in a new tab. Those photos belong to others and are not part of New York Kadaster.</div>` : ""}</div>
+    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div>${main ? `<a class="gphotos" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(main.address + ", " + BORO[b.bbl[0]] + ", NY")}" target="_blank" rel="noopener noreferrer">Photos on Google ↗</a><div class="sub" style="margin-top:6px">Opens Google Images in a new tab. Those photos belong to others and are not part of New York Kadaster.</div>` : ""}</div>
     <div class="grid">${facts}</div>
     <div id="photos" class="photos" hidden></div>
     <div class="body"><div class="lbl" style="margin-bottom:6px">Addresses and stretches</div>${addrs}</div>
@@ -441,7 +448,8 @@ document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab
 $("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
 $("#clear").onclick = () => { $("#view").innerHTML = ""; };
 $("#go").onclick = () => { page = 0; remember(); search(); };
-$("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id !== "saveName") { e.preventDefault(); page = 0; remember(); search(); } });
+$("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
+  if (e.key === "Enter" && e.target.id !== "saveName") { hideSug(); e.preventDefault(); page = 0; remember(); search(); } });
 
 function params() {
   const p = {}, val = id => $(id).value.trim();
@@ -469,7 +477,7 @@ async function search(p) {
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   if (!d || d.code) { $("#view").innerHTML = `<div class="card"><div class="nodata">The search did not answer: ${d && d.message || "no reply"}</div></div>`; return; }
   const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
-  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a></td><td>${BORO[r.boro]}</td>
+  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}</td>
     <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
     <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td></tr>`).join("");
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings</span>
@@ -541,8 +549,47 @@ $("#saveOk").onclick = () => {
 };
 $("#saveName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); $("#saveOk").click(); } });
 
+
+// ---- autocomplete: addresses that start with what is typed, building names that contain it (2026-12-06) ----
+let sugTimer, sugRows = [], sugHi = -1;
+const hideSug = () => { $("#sug").hidden = true; sugRows = []; sugHi = -1; };
+function drawSug() {
+  $("#sug").innerHTML = sugRows.map((r, i) => `<div data-i="${i}" class="${i === sugHi ? "hi" : ""}">
+    <span class="kind">${r.kind === "name" ? "Name" : BORO[r.bbl[0]]}</span>${r.label}
+    ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl} · ${BORO[r.bbl[0]]}</small>` : ""}</div>`).join("");
+  $("#sug").querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); sugHi = +d.dataset.i; sugPick(); });
+}
+function sugPick() {
+  if (sugHi < 0 || !sugRows[sugHi]) return false;
+  const r = sugRows[sugHi]; $("#f_q").value = r.kind === "name" ? r.label : r.label; hideSug();
+  showBuilding(r.bbl); $("#view").scrollIntoView({behavior: "smooth", block: "start"});
+  return true;
+}
+$("#f_q").addEventListener("input", e => {
+  clearTimeout(sugTimer);
+  const t = e.target.value.trim();
+  if (t.length < 2) { hideSug(); return; }
+  sugTimer = setTimeout(async () => {
+    const asked = t;
+    const rows = await rpc("kad_suggest", {q: /^\d/.test(t) ? norm(t) : t});
+    if ($("#f_q").value.trim() !== asked) return;                 // typing moved on
+    sugRows = Array.isArray(rows) ? rows : []; sugHi = -1;
+    if (!sugRows.length) { hideSug(); return; }
+    $("#sug").hidden = false; drawSug();
+  }, 200);
+});
+$("#f_q").addEventListener("keydown", e => {
+  if ($("#sug").hidden) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); sugHi = Math.min(sugHi + 1, sugRows.length - 1); drawSug(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); sugHi = Math.max(sugHi - 1, -1); drawSug(); }
+  else if (e.key === "Escape") hideSug();
+});
+$("#f_q").addEventListener("blur", () => setTimeout(hideSug, 150));
+
 // ---- V8: dashboard (TTE.app shape: your day, buyers, market, then the city's buildings) ----
-const SAMPLE = {};   // sample numbers were for the design only (V14); never on the live site
+// MADE-UP NUMBERS (Frans 2026-12-06: "show fake numbers, no need for the warning"). Private site, his eyes only.
+// Every one of these is invented. Replace each with the real count when its source is connected - never mix.
+const SAMPLE = {"Today's appointments": ["3", "next at 10:30"], "Waiting for your reply": ["5", "oldest 2 days"], "Website leads": ["2", "new today"], "Tasks due": ["7", "2 overdue"], "Exclusives ending": ["4", "within 30 days"], "Out for signature": ["2", "1 sent yesterday"], "Owners to call back": ["6", "3 this week"], "Listings to price": ["3", "1 new"], "Buyers to connect": ["8", "4 new matches"], "New matches for buyers": ["12", "since Monday"], "Showings this week": ["5", "2 tomorrow"], "Offers out": ["2", "$4,350,000 in all"], "Active listings": ["6,842", "avg $1,985,000"], "In contract": ["1,204", "avg $1,640,000"], "Sold, last 90 days": ["2,317", "avg $1,512,000"], "Price changes this week": ["418", "312 down, 106 up"]};
 const off = (k, why) => `<div class="tile off"><div class="v num">${SAMPLE[k] ? SAMPLE[k][0] : "—"}</div><div class="k">${k}</div><div class="s">${SAMPLE[k] ? SAMPLE[k][1] : why}</div></div>`;
 async function dashboard() {
   const day = ["Today's appointments", "Waiting for your reply", "Website leads", "Tasks due"];
