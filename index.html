@@ -298,7 +298,7 @@
      rentals, and the sales searches" - same break-out-of-main technique .panel already uses (see the V21
      comment below), so Settings flows edge to edge like those panels instead of sitting in main's own
      1180px-max-width, centered column. */
-  .setview { background:var(--k1); color:#e8ecef; padding:24px 32px 30px; margin-top:8px;
+  .setview { background:var(--k1); color:#e8ecef; padding:24px 32px 30px; margin-top:0;
     position:relative; left:50%; right:50%; width:100vw; margin-left:-50vw; margin-right:-50vw; }
   .sv-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
   .sv-head h2 { margin:0; font-size:30px; font-weight:400; letter-spacing:.01em; color:#fff; }
@@ -348,7 +348,7 @@
   .stabs6 .choice:nth-child(3) { background:var(--k3); color:#fff; }   .stabs6 .choice:nth-child(4) { background:var(--k4); color:#fff; }
   .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); } .stabs6 .choice:nth-child(6) { background:var(--k6); color:var(--k0); }
   .stabs6.picked .choice:not(.on) { opacity:1; }
-  .setview { margin-top:24px; }
+  .setview { margin-top:0; }
   .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
   @media (max-width:760px) { .choices.stabs6 { grid-template-columns:repeat(3, 1fr); } .stabs6 .choice .t { font-size:13px; } }
 </style>
