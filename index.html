@@ -588,8 +588,8 @@ async function showStretch(id, hl) {
       <div><b>${med || "—"}</b><span>median year built</span></div><div><b>${money(mv)}</b><span>DOF market value, total</span></div>
       <div><b>${area ? money(mv / area) : "—"}</b><span>DOF market value per sq ft</span></div></div>
     <div id="map"></div>
-    <p class="note" style="margin-top:6px"><span style="color:#c4a052">●</span> residential (coop, condo, rental, house, mixed)
-      &nbsp; <span style="color:#3d4146">●</span> commercial or other - from the city's building class</p>
+    <p class="note" style="margin-top:6px"><span style="color:#c4a052">●</span>&nbsp;residential (coop, condo, rental, house, mixed)
+      &nbsp;<span style="color:#3d4146">●</span>&nbsp;commercial or other - from the city's building class</p>
     <div class="sides">${side("odd")}${side("even")}</div>
     <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
       DOF market value is the city's assessment figure, not a sale price.</p></div>`;
