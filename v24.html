@@ -175,16 +175,26 @@
   :root { --yel:#FFD400; }
   .dsec h2.sec { margin:30px 0 10px; }
   .dsec .tile, .dsec .tile.off { border:0; color:#f1f4f6; min-height:112px; }
-  .dsec:nth-of-type(1) .tile { background:#0b0c0e; } .dsec:nth-of-type(2) .tile { background:#2a2d32; }
-  .dsec:nth-of-type(3) .tile { background:#4a4f56; } .dsec:nth-of-type(4) .tile { background:#6c727a; }
-  .dsec:nth-of-type(4) .tile .s { color:#ffffff; }   /* #dde2e7 would be 3.7:1 on this grey; white is 4.9:1 */
+  /* V24: V1's five greys (Frans: "in version one you had 5 scales of grey") - k1 k3 k4 k6 k7 */
+  .dsec.s-day .tile { background:var(--k1); } .dsec.s-sellers .tile { background:var(--k3); }
+  .dsec.s-buyers .tile { background:var(--k4); }
+  .dsec.s-buyers .tile .s { color:#ffffff; }          /* #dde2e7 is 4.1:1 on k4; white 5.4:1 */
+  .dsec.s-market .tile { background:var(--k6); }
+  .dsec.s-market #dash_b .tile, .dsec.s-market #dash_boro .tile { background:var(--k7); }
+  /* yellow cannot be read on the two light greys (1.2:1 and 1.1:1): numbers and text go near-black there */
+  .dsec.s-market .tile .v, .dsec.s-market .tile.off .v { color:var(--k0); }
+  .dsec.s-market .tile .k { color:var(--k0); }
+  .dsec.s-market .tile .s, .dsec.s-market .tile.off .s { color:#2b2f33; }
+  .dsec.s-market .tile.live:hover { filter:brightness(.94); }
+  /* the main screen shows only Market; the Dashboard icon shows all four */
+  #dash.home .dsec.personal { display:none; }
+  .navb.on { border-color:var(--brass); }
   .dsec .tile .v, .dsec .tile.off .v { color:var(--yel); font-weight:400; font-size:34px; }
   .dsec .tile .k { color:#f1f4f6; font-size:15px; }
   .dsec .tile .s, .dsec .tile.off .s { color:#dde2e7; font-size:13px; letter-spacing:0; text-transform:none; }
   .dsec .tile.live { border-top:0; cursor:pointer; }
   .dsec .tile.live:hover { filter:brightness(1.18); }
-  .dsec:nth-of-type(4) .tile.dark { background:#2a2d32; }
-  .dsec:nth-of-type(4) .tile.dark .s { color:#dde2e7; }
+
   .samplenote { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#8a5a00; background:#fff3c4;
     padding:2px 8px; margin-left:10px; vertical-align:1px; }
   .swatch { display:inline-block; width:12px; height:12px; background:var(--yel); vertical-align:-1px; margin-right:6px; }
@@ -268,7 +278,7 @@
 </head>
 <body>
 <div class="band">
-  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V23</span>
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V24</span>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
@@ -362,7 +372,7 @@
 <main>
   <div id="saved"></div>
   <div id="view"></div>
-  <div id="dash" class="dash"></div>
+  <div id="dash" class="dash home"></div>
 </main>
 <script>
 const $ = s => document.querySelector(s);
@@ -637,10 +647,10 @@ async function dashboard() {
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
   const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
   $("#dash").innerHTML = `
-    <section class="dsec"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => off(k, "Not connected yet")).join("")}</div></section>
-    <section class="dsec"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
-    <section class="dsec"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
-    <section class="dsec"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div>
+    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-market"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div>
     <h2 class="sec" style="margin-top:22px">Residential buildings · live, from the city's records</h2>
     <div class="tiles" id="dash_b"><div class="loading">Counting buildings</div></div>
     <div class="tiles" id="dash_boro" style="margin-top:10px"></div></section>`;
@@ -703,6 +713,7 @@ $("#home").onclick = () => {
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
   $("#view").innerHTML = ""; showSaved();
+  $("#dash").classList.add("home"); $("#nav_dash").classList.remove("on");     // main screen: Market only
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 // THIS DEVICE ONLY. signOut() with no scope is global: it ended every session of the account, so a test sign-out
@@ -710,6 +721,7 @@ $("#home").onclick = () => {
 $("#signout").onclick = async () => { await sbc.auth.signOut({scope: "local"}); started = false; showSignIn("Signed out on this device."); };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
 $("#nav_dash").onclick = () => { $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
+  $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
   setTimeout(() => $("#dash").scrollIntoView({behavior: "smooth", block: "start"}), 50); };
 // ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
 const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
