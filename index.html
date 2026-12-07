@@ -312,6 +312,23 @@
     border-bottom:1px solid #4f555b; color:#f1f4f6; font:400 15px "Helvetica Neue", Arial, sans-serif; padding:7px 2px; outline:none; }
   .ltable input:focus { border-bottom-color:var(--brass); }
   .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
+  .officegrp { margin:0 -28px; padding:16px 28px 18px; }
+  .officegrp h3 { margin:0 0 2px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
+  .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
+  .offrow { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid rgba(10,11,13,.15);
+    padding:10px 0; font-size:16px; cursor:pointer; color:inherit; font-family:inherit; }
+  .offrow .sub { display:block; font-size:12px; opacity:.7; margin-top:1px; }
+  .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
+  .offmodal-wrap { position:fixed; inset:0; background:rgba(10,11,13,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .offmodal { background:var(--k1); color:#e8ecef; border:1px solid var(--k3); width:100%; max-width:420px; padding:24px 26px; }
+  .offmodal h3 { margin:0 0 16px; font-weight:400; font-size:22px; }
+  .offmodal label { display:block; margin-bottom:12px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:#b4bac0; }
+  .offmodal label.offmgr { display:flex; align-items:center; gap:8px; text-transform:none; font-size:14px; color:#e8ecef; }
+  .offmodal input[type=text], .offmodal input[type=email], .offmodal input[type=tel] { display:block; width:100%; margin-top:5px;
+    background:transparent; border:0; border-bottom:1px solid var(--k4); color:#f1f4f6; font-size:15px; padding:6px 0; outline:none; }
+  .offmodal input:focus { border-bottom-color:var(--brass); }
+  .offmodal .go { display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:10px; }
+  @media (max-width:760px) { .officegrp { margin:0 -16px; padding:14px 16px 16px; } }
   .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
   .pgroups h3 { margin:0 0 6px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
   .pgroups label { display:block; font-size:13px; color:#c3c9cf; margin-top:10px; }
@@ -888,15 +905,17 @@ async function openSettings() {
 }
 // ---- Settings screen (2026-12-07): tabs after TTE.app's System settings; no dashboard tiles here ----
 const STABS = [["details", "Your details"], ["team", "Team"], ["proposal", "Proposal numbers"], ["directors", "Managing directors"],
-  ["office", "Office managers"], ["people", "People"]];   // Your details first, People last (Frans 2026-12-07)
+  ["office", "Office"], ["people", "People"]];   // Your details first, People last (Frans 2026-12-07)
 const LISTS = {
   team: {what: "Everyone who can be a listing agent or a partner on an agreement. Not everyone here needs a sign-in.",
     cols: [["name_first", "First"], ["name_last", "Last"], ["license", "Licence #"], ["email", "E-mail", "email"], ["mobile", "Mobile", "tel"], ["office_phone", "Office", "tel"]]},
   directors: {what: "Who may countersign an exclusive. Agreements will read this list; nobody types a director onto one.",
     cols: [["name_first", "First"], ["name_last", "Last"], ["title", "Title"], ["email", "E-mail - their signed copy goes here", "email"]], active: true},
-  office: {what: "Who receives the finished paperwork when an agreement comes back signed.",
-    cols: [["name_first", "First"], ["name_last", "Last"], ["email", "E-mail - the signed file goes here", "email"], ["phone", "Work number", "tel"]], active: true},
 };
+// Office (2026-12-07): a directory, not a spreadsheet - one list under the "office" setting, split by the
+// per-row is_manager flag into Managers / Staff. Same kad_setting row and RPCs as before; no schema change.
+const OFFICE_FIELDS = [["name_first", "First", "text"], ["name_last", "Last", "text"], ["title", "Title", "text"],
+  ["email", "E-mail", "email"], ["phone", "Phone", "tel"]];
 // Adapted from TTE.app's proposal numbers: the terrace-only figures are left out (provisional)
 const PROPOSAL = [
   ["The market", [["mkt_year", "Market year"], ["mkt_avg_apartment", "Average Manhattan apartment ($)"], ["market_median_dom", "Market median days on market"],
@@ -964,6 +983,55 @@ async function settingsTab(k) {
       const val = {}; document.querySelectorAll("[data-p]").forEach(i => { if (i.value.trim()) val[i.dataset.p] = i.value.trim(); });
       await saveSetting("proposal", val);
     };
+    return;
+  }
+  if (k === "office") {
+    const rows = ((SET.office && SET.office.value) || []).slice();
+    const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
+    const cleanRow = r => { const o = {is_manager: !!r.is_manager}; OFFICE_FIELDS.forEach(([f]) => { o[f] = (r[f] || "").trim(); }); return o; };
+    const group = isMgr => rows.map((r, i) => [r, i]).filter(([r]) => !!r.is_manager === isMgr);
+    const section = (label, isMgr, bg) => { const g = group(isMgr); return `
+      <div class="officegrp" style="background:${bg};color:var(--k0)">
+        <h3>${label}</h3>
+        ${g.length ? g.map(([r, i]) => `<button type="button" class="offrow" data-open="${i}">${esc(nameOf(r))}${r.title ? `<span class="sub">${esc(r.title)}</span>` : ""}</button>`).join("")
+          : `<p class="offempty">Nobody yet.</p>`}
+        <button type="button" class="btn ghost" data-addmgr="${isMgr ? 1 : 0}">Add ${isMgr ? "a manager" : "to staff"}</button>
+      </div>`; };
+    const draw = () => {
+      box.innerHTML = `<p class="sub" style="margin:0 0 4px">Who's part of the office - tap a name for their contact details.</p>
+        ${section("Managers", true, "var(--k5)")}${section("Staff", false, "var(--k6)")}
+        <p class="sub" style="margin-top:14px" id="sv_msg">${savedLine("office")}</p>`;
+      box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(+b.dataset.open));
+      box.querySelectorAll("[data-addmgr]").forEach(b => b.onclick = () => { rows.push({is_manager: b.dataset.addmgr === "1"}); openModal(rows.length - 1); });
+    };
+    const persist = () => {
+      const clean = rows.filter(r => (r.name_first || "").trim() || (r.name_last || "").trim()).map(cleanRow);
+      rows.splice(0, rows.length, ...clean); draw();
+      saveSetting("office", clean);
+    };
+    const closeModal = () => { const w = $("#off_modal_wrap"); if (w) w.remove(); };
+    const openModal = i => {
+      const r = rows[i] || {};
+      const wrap = document.createElement("div"); wrap.className = "offmodal-wrap"; wrap.id = "off_modal_wrap";
+      wrap.innerHTML = `<div class="offmodal">
+        <h3>${nameOf(r) === "(no name yet)" ? "New person" : esc(nameOf(r))}</h3>
+        ${OFFICE_FIELDS.map(([f, l, t]) => `<label>${l}<input type="${t}" data-mf="${f}" value="${esc(r[f])}"></label>`).join("")}
+        <label class="offmgr"><input type="checkbox" id="off_mgr" ${r.is_manager ? "checked" : ""}> Manager</label>
+        <div class="go"><button type="button" class="btn ghost" id="off_del">Remove</button>
+          <span><button type="button" class="btn ghost" id="off_cancel">Cancel</button>
+          <button type="button" class="btn" id="off_save">Save</button></span></div>
+      </div>`;
+      wrap.onclick = e => { if (e.target === wrap) closeModal(); };
+      document.body.appendChild(wrap);
+      $("#off_del").onclick = () => { rows.splice(i, 1); closeModal(); persist(); };
+      $("#off_cancel").onclick = () => { if (!rows[i].name_first && !rows[i].name_last) { rows.splice(i, 1); draw(); } closeModal(); };
+      $("#off_save").onclick = () => {
+        const o = {is_manager: $("#off_mgr").checked};
+        OFFICE_FIELDS.forEach(([f, , t]) => { let v = wrap.querySelector(`[data-mf="${f}"]`).value.trim(); if (t === "tel") v = phoneFmt(v); o[f] = v; });
+        rows[i] = o; closeModal(); persist();
+      };
+    };
+    draw();
     return;
   }
   const L = LISTS[k], rows = ((SET[k] && SET[k].value) || []).slice();
