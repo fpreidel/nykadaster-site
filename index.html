@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Kadaster">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
@@ -197,11 +198,19 @@
     .sides { grid-template-columns:1fr; } .sides > div + div { border-left:0; border-top:1px solid var(--line); }
     .band .readout { font-size:28px; }
   }
+  /* sign-in (owner only, 2026-12-06) */
+  .signin { max-width:520px; margin:60px auto; background:var(--k9); border:1px solid var(--line); padding:28px 30px; }
+  .signin h2 { margin:6px 0 8px; font-weight:400; font-size:26px; }
+  .signin input { width:100%; padding:11px 2px; font:400 18px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k4);
+    background:transparent; outline:none; margin:14px 0 18px; }
+  .signin input:focus { border-bottom-color:var(--brass); }
+  .signin .msg { margin-top:14px; font-size:15px; }
+  .band .tag a.out { color:#dde2e7; border-bottom-color:#6d737a; margin-left:14px; letter-spacing:.12em; }
 </style>
 </head>
 <body>
 <div class="band">
-  <div class="top"><span class="brand"><b>New York</b> Kadaster</span><span class="tag">Every fact, on solid ground</span></div>
+  <div class="top"><span class="brand"><b>New York</b> Kadaster</span><span class="tag">Every fact, on solid ground<a class="out" id="signout" hidden>Sign out</a></span></div>
   <div class="choices" id="tabs">
     <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d">Apartments and townhouses for sale</span></button>
     <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
@@ -293,9 +302,16 @@ const BORO = {"1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5
 let map, layer, timer;
 
 const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
+// OWNER ONLY (Frans 2026-12-06: "lock it down to only the app. I am the only one with access"). The data answers
+// only a signed-in owner account; the public key alone gets "permission denied".
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
 async function rpc(fn, body) {
-  const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + KEY, "Content-Type":"application/json"}, body:JSON.stringify(body)});
-  return r.json();
+  const {data: {session}} = await sbc.auth.getSession();
+  if (!session) { showSignIn(); return null; }
+  const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + session.access_token, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const d = await r.json();
+  if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
+  return d;
 }
 const norm = s => s.trim().toUpperCase().replace(/\s+/g, " ")
   .replace(/^(\S+) W /, "$1 WEST ").replace(/^(\S+) E /, "$1 EAST ").replace(/^(\S+) N /, "$1 NORTH ").replace(/^(\S+) S /, "$1 SOUTH ")
@@ -564,8 +580,35 @@ async function dashboard() {
   });
 }
 tab = null;
-dashboard();
-showSaved();
+function showSignIn(note) {
+  $("#tabs").hidden = true; $("#panel").hidden = true; $("#signout").hidden = true;
+  $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
+  $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
+    <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
+    <input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
+    <button class="btn" id="si_go">E-mail me a sign-in link</button>
+    <div class="msg" id="si_msg">${note || ""}</div></div>`;
+  const go = async () => {
+    const email = $("#si_email").value.trim(); if (!email) return;
+    $("#si_go").disabled = true; $("#si_msg").textContent = "Sending…";
+    const {error} = await sbc.auth.signInWithOtp({email, options: {shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname}});
+    $("#si_go").disabled = false;
+    $("#si_msg").textContent = error ? "Not sent: " + error.message
+      : `A sign-in link is on its way to ${email}. Open it on this computer; you stay signed in afterwards.`;
+  };
+  $("#si_go").onclick = go;
+  $("#si_email").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+let started = false;
+function startApp() {
+  if (started) return; started = true;
+  $("#tabs").hidden = false; $("#signout").hidden = false; $("#view").innerHTML = "";
+  if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
+  dashboard(); showSaved();
+}
+$("#signout").onclick = async () => { await sbc.auth.signOut(); started = false; showSignIn("Signed out."); };
+sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
+sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
 </script>
 <footer>Early preview. Sales and rental listings are not loaded yet. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
