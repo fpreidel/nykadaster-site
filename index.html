@@ -260,6 +260,15 @@
   .panel.t-buildings .btn:not(.ghost) { box-shadow:inset 0 0 0 1px var(--k0); }
   .panel.t-rentals .opts label:has(input:checked) { color:#15171a; }
   @media (max-width:760px) { .panel { margin:0 -18px; padding:18px 18px 22px; } }
+  /* V33: a single building reached from the Buildings panel collapses the panel to one line (Frans 2026-12-07:
+     "the search bar should be reduced to a single line... with an expand icon"), in the same light-on-dark style
+     the Buildings panel itself takes (.panel.t-buildings) - it is standing in for that panel, not a new one. */
+  .panelbar { max-width:none; margin:0 -32px; padding:14px 32px; background:#c3c9cf; color:#0a0b0d;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .panelbar .pbar-addr { font:500 16px "Helvetica Neue", Arial, sans-serif; }
+  .panelbar .pbar-addr .sub { display:block; font-size:12px; color:#3d4146; font-weight:400; margin-top:2px; }
+  .panelbar .btn.ghost { color:#0a0b0d; border-color:#3d4146; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+  @media (max-width:760px) { .panelbar { margin:0 -18px; padding:12px 18px; } }
   /* V22: Dashboard and Settings, top right */
   .band .top { align-items:center; }
   .nav { display:flex; align-items:center; gap:10px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
@@ -415,6 +424,8 @@
       <button class="btn ghost" type="button" id="moreBtn">More criteria</button><button class="btn ghost" type="button" id="saveBtn">Save search</button><span class="sub" id="gonote"></span></div>
     <div class="savebox" id="savebox"><input type="text" id="saveName" placeholder="Name this search — e.g. UWS pre-war co-ops"><button class="btn" type="button" id="saveOk">Save</button><button class="btn ghost" type="button" id="saveNo">Cancel</button></div>
   </form>
+  <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
+    <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
 <main>
   <section class="setview" id="setview" hidden>
@@ -440,6 +451,8 @@ const LABEL = { year_built:["Year built",plain], floors:["Floors",num], units_re
   built_far:["Built FAR",num], residential_far:["Allowed residential FAR",num] };
 const v = (f, k) => f && f[k] ? f[k].v : null;
 const BORO = {"1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5": "Staten Island"};
+// boro-block-lot, dashed (Frans 2026-12-07: "Correct BBL 1-01424-0006") - the 10-digit BBL is always 1 + 5 + 4.
+const fmtBbl = bbl => bbl && bbl.length === 10 ? `${bbl[0]}-${bbl.slice(1, 6)}-${bbl.slice(6)}` : bbl;
 let map, layer, timer;
 
 const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
@@ -489,6 +502,19 @@ async function showBuilding(bbl) {
   const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   const addrLine = main ? main.address : "BBL " + b.bbl;
   const searchQ = encodeURIComponent(addrLine + ", " + BORO[b.bbl[0]] + ", NY");
+  const idLine = `BBL ${fmtBbl(b.bbl)}${b.bin ? " · BIN " + b.bin : ""}`;
+  // kad_code (the building's own KAD# - a column on `building` already, not a new field) is not populated for
+  // any building yet (checked: every row's kad_code is null) - Frans asked for it first on this line, but there
+  // is no value to show until he decides the format and it is generated. Left out here, named in chat, not
+  // guessed at.
+  // COLLAPSE THE BUILDINGS PANEL TO ONE LINE (Frans 2026-12-07: "the search bar should be reduced to a single
+  // line... with an expand icon") - only when the open Buildings search panel is what got you here (a search,
+  // an autocomplete pick, a results-table row); showStretch()'s own building links reach here with the panel
+  // already closed, and this leaves that alone.
+  if (tab === "buildings" && !$("#panel").hidden) {
+    $("#panel").hidden = true; $("#panelbar").hidden = false;
+    $("#pbar_addr").innerHTML = `${esc(addrLine)}<span class="sub">${idLine}</span>`;
+  }
   // THE PHOTO (Frans 2026-12-07: "add the building images from the TTE.app as it is a decent start, and I
   // collected it myself"). b.photo is a storage key in TTE's own public `unit_media` bucket - the one thing of
   // TTE's this page reads, named and authorized by him, nothing else of TTE's data crosses over. No photo on
@@ -500,7 +526,7 @@ async function showBuilding(bbl) {
   const lat = +v(f, "latitude"), lon = +v(f, "longitude");
   const bmap = (lat && lon) ? `<div class="bmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${addrLine}</h2>
-    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div></div>
+    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
     <div class="media">${photo}${bmap}</div>
     <div class="btabs"><button class="on" data-bt="general">General</button><button data-bt="addrs">Addresses and stretches</button></div>
     <div data-btp="general"><div class="grid">${facts}</div></div>
@@ -589,6 +615,7 @@ const NODATA = {
 function setTab(t, keepOpen) {
   if (!$("#setview").hidden) showSettings(false);
   const panel = $("#panel");
+  $("#panelbar").hidden = true;   // a tab click always means the real panel, never the collapsed one-line bar
   if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; }   // a second click closes it
   else { tab = t; panel.hidden = false; }
   panel.className = "panel" + (tab ? " t-" + tab : "");
@@ -601,6 +628,7 @@ function setTab(t, keepOpen) {
   $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
+$("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; };
 $("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
 $("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
 $("#go").onclick = () => { page = 0; remember(); search(); };
@@ -831,7 +859,7 @@ function startApp() {
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
   if (!started) return;
-  tab = null; $("#panel").hidden = true; $("#savebox").classList.remove("open");
+  tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#savebox").classList.remove("open");
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
   $("#view").innerHTML = ""; showSaved(); $("#dash").hidden = false;
@@ -891,7 +919,7 @@ function showSettings(on) {
   $("#nav_set").classList.toggle("on", on);                         // yellow ring while Settings is open
   $("#tabs").hidden = on; $("#stabs").hidden = !on;                 // settings tabs where the search blocks were
   $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
-  if (on) { tab = null; $("#panel").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
+  if (on) { tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
     $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); $("#dash").classList.remove("buildings-mode"); }
 }
 async function openSettings() {
