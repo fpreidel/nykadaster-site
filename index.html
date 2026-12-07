@@ -185,6 +185,9 @@
   .dsec.s-market .tile .s, .dsec.s-market .tile.off .s { color:#dde2e7; }
   /* the main screen shows only Market; the Dashboard icon shows all four */
   #dash.home .dsec.personal { display:none; }
+  /* Buildings tab (2026-12-07, Frans: "remove all these buckets and go straight to the building buckets"):
+     skip Your day/Sellers/Buyers and the fake Market tiles, straight to the live Residential buildings tiles */
+  #dash.buildings-mode .dsec.personal, #dash.buildings-mode .mktfake { display:none; }
   .navb.on { border-color:var(--brass); }
   .dsec .tile .v, .dsec .tile.off .v { color:var(--yel); font-weight:400; font-size:34px; }
   .dsec .tile .k { color:#f1f4f6; font-size:15px; }
@@ -523,6 +526,7 @@ function setTab(t, keepOpen) {
   $("#moreBtn").style.display = tab === "buildings" ? "none" : "";
   $("#gonote").textContent = tab && tab !== "buildings" ? "No listings are loaded yet - this search returns nothing for now." : "";
   $("#savebox").classList.remove("open");
+  $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
 $("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
@@ -690,7 +694,7 @@ async function dashboard() {
     <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
-    <section class="dsec s-market"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div>
+    <section class="dsec s-market"><div class="mktfake"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div></div>
     <h2 class="sec" style="margin-top:22px">Residential buildings · live, from the city's records</h2>
     <div class="tiles" id="dash_b"><div class="loading">Counting buildings</div></div>
     <div class="tiles" id="dash_boro" style="margin-top:10px"></div></section>`;
@@ -754,7 +758,7 @@ $("#home").onclick = () => {
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
   $("#view").innerHTML = ""; showSaved();
-  $("#dash").classList.add("home"); $("#nav_dash").classList.remove("on");     // main screen: Market only
+  $("#dash").classList.add("home"); $("#dash").classList.remove("buildings-mode"); $("#nav_dash").classList.remove("on");     // main screen: Market only
   showSettings(false);
   window.scrollTo({top: 0, behavior: "smooth"});
 };
@@ -811,7 +815,7 @@ function showSettings(on) {
   $("#tabs").hidden = on; $("#stabs").hidden = !on;                 // settings tabs where the search blocks were
   $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
   if (on) { tab = null; $("#panel").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
-    $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); }
+    $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); $("#dash").classList.remove("buildings-mode"); }
 }
 async function openSettings() {
   if (!$("#setview").hidden) { showSettings(false); return; }
