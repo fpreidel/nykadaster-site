@@ -521,6 +521,21 @@ async function showBuilding(bbl) {
 }
 
 
+// Residential kind from the DOF/PLUTO building class, same classing building_search already uses server-side
+// (kad_find's own `ownership`) - kad_stretch only hands back the raw building_class, so the map (which has no
+// `ownership` field to read) derives it the same way client-side. Anything that doesn't match is commercial
+// or another non-residential class - still shown on the stretch (every building on the block face is), just
+// told apart on the map (Frans 2026-12-07: "on the map, can we color the different buildings differently.
+// (coomercial/residential)").
+function ownershipOf(bc) {
+  if (!bc) return null;
+  if (["C6","C8","D0","D4"].includes(bc)) return "coop";
+  if (["R0","R1","R2","R3","R4","R6","R9","RR"].includes(bc)) return "condo";
+  if (/^(C[0-57-9]|D[1-35-9])$/.test(bc)) return "rental";
+  if (/^[AB]/.test(bc)) return "house";
+  if (/^S/.test(bc)) return "mixed";
+  return null;
+}
 async function showStretch(id, hl) {
   $("#dash").hidden = true;   // reached standalone (a map marker, no enclosing building page) as well as nested inside one
   const box = $("#stretchview") || $("#view");
@@ -548,14 +563,18 @@ async function showStretch(id, hl) {
     <div class="stats"><div><b>${bl.length}</b><span>buildings</span></div><div><b>${num(units)}</b><span>residential units</span></div>
       <div><b>${med || "—"}</b><span>median year built</span></div><div><b>${money(mv)}</b><span>DOF market value, total</span></div>
       <div><b>${area ? money(mv / area) : "—"}</b><span>DOF market value per sq ft</span></div></div>
-    <div id="map"></div><div class="sides">${side("odd")}${side("even")}</div>
+    <div id="map"></div>
+    <p class="note" style="margin-top:6px"><span style="color:#c4a052">●</span> residential (coop, condo, rental, house, mixed)
+      &nbsp; <span style="color:#3d4146">●</span> commercial or other - from the city's building class</p>
+    <div class="sides">${side("odd")}${side("even")}</div>
     <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
       DOF market value is the city's assessment figure, not a sale price.</p></div>`;
   document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
   map = L.map("map"); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:"© OpenStreetMap contributors", maxZoom:19}).addTo(map);
   const pts = [];
   bl.forEach(r => { const la = +v(r.facts, "latitude"), lo = +v(r.facts, "longitude"); if (la && lo) {
-    pts.push([la, lo]); L.circleMarker([la, lo], {radius: r.bbl === hl ? 8 : 5, color: r.side === "odd" ? "#c4a052" : "#3d4146", weight:2, fillOpacity:.6})
+    const resi = !!ownershipOf(v(r.facts, "building_class"));
+    pts.push([la, lo]); L.circleMarker([la, lo], {radius: r.bbl === hl ? 8 : 5, color: resi ? "#c4a052" : "#3d4146", weight:2, fillOpacity:.6})
       .bindTooltip(r.addrs[0]).on("click", () => showBuilding(r.bbl)).addTo(map); }});
   if (pts.length) map.fitBounds(pts, {padding:[30, 30], maxZoom:18}); else map.setView([40.73, -73.99], 13);
 }
@@ -614,6 +633,10 @@ async function search(p) {
   const d = await rpc("kad_find", {p: {...lastP, page}});
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   if (!d || d.code) { $("#view").innerHTML = `<div class="card"><div class="nodata">The search did not answer: ${d && d.message || "no reply"}</div></div>`; return; }
+  // ONE MATCH, STRAIGHT TO ITS PAGE (Frans 2026-12-07: "When an address is put in and search is hit and the
+  // result is a single building... go straight to the detail page; no need for this page.") - the results table
+  // only earns its place once there is more than one row to choose from.
+  if (d.count === 1 && d.rows.length === 1) { showBuilding(d.rows[0].bbl); return; }
   const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
   const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}</td>
     <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
