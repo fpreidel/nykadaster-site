@@ -700,7 +700,9 @@ $("#home").onclick = () => {
   $("#view").innerHTML = ""; showSaved();
   window.scrollTo({top: 0, behavior: "smooth"});
 };
-$("#signout").onclick = async () => { await sbc.auth.signOut(); started = false; showSignIn("Signed out."); };
+// THIS DEVICE ONLY. signOut() with no scope is global: it ended every session of the account, so a test sign-out
+// in one browser signed Frans out in his own Chrome (2026-12-06). scope "local" ends only this browser's session.
+$("#signout").onclick = async () => { await sbc.auth.signOut({scope: "local"}); started = false; showSignIn("Signed out on this device."); };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
 $("#nav_dash").onclick = () => { $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
   setTimeout(() => $("#dash").scrollIntoView({behavior: "smooth", block: "start"}), 50); };
