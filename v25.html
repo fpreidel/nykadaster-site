@@ -179,13 +179,10 @@
   .dsec.s-day .tile { background:var(--k1); } .dsec.s-sellers .tile { background:var(--k3); }
   .dsec.s-buyers .tile { background:var(--k4); }
   .dsec.s-buyers .tile .s { color:#ffffff; }          /* #dde2e7 is 4.1:1 on k4; white 5.4:1 */
-  .dsec.s-market .tile { background:var(--k6); }
-  .dsec.s-market #dash_b .tile, .dsec.s-market #dash_boro .tile { background:var(--k7); }
-  /* yellow cannot be read on the two light greys (1.2:1 and 1.1:1): numbers and text go near-black there */
-  .dsec.s-market .tile .v, .dsec.s-market .tile.off .v { color:var(--k0); }
-  .dsec.s-market .tile .k { color:var(--k0); }
-  .dsec.s-market .tile .s, .dsec.s-market .tile.off .s { color:#2b2f33; }
-  .dsec.s-market .tile.live:hover { filter:brightness(.94); }
+  /* V25: Market in the dark grey of the old borough tiles, yellow numbers (Frans: "I prefer this for the market colors") */
+  .dsec.s-market .tile, .dsec.s-market #dash_b .tile, .dsec.s-market #dash_boro .tile { background:#2a2d32; }
+  .dsec.s-market .tile .k { color:#f1f4f6; }
+  .dsec.s-market .tile .s, .dsec.s-market .tile.off .s { color:#dde2e7; }
   /* the main screen shows only Market; the Dashboard icon shows all four */
   #dash.home .dsec.personal { display:none; }
   .navb.on { border-color:var(--brass); }
@@ -278,7 +275,7 @@
 </head>
 <body>
 <div class="band">
-  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V24</span>
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V25</span>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
