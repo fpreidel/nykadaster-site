@@ -71,10 +71,22 @@
   .fact .k { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:500; }
   .fact .v { font-size:19px; font-weight:400; margin-top:3px; font-variant-numeric:tabular-nums; }
   .fact .s { color:#5f656b; font-size:11px; letter-spacing:.04em; text-transform:uppercase; margin-top:2px; }
+  .fact.wide { grid-column:span 2; }
+  .media { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px 24px 0; }
+  .media .photo, .media .bmap { height:280px; border:1px solid var(--line); background:var(--k8); position:relative; overflow:hidden; }
+  .media .photo img { width:100%; height:100%; object-fit:cover; display:block; }
+  .media .photo.empty, .media .bmap.empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    color:var(--muted); text-align:center; padding:16px; }
+  .media .photo.empty span:first-child { font-size:14px; }
+  .btabs { display:flex; gap:8px; padding:16px 24px 0; }
+  .btabs button { background:none; border:1px solid var(--k5); border-radius:20px; padding:6px 16px; font-size:13px;
+    letter-spacing:.03em; color:var(--muted); cursor:pointer; font-family:inherit; }
+  .btabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  @media (max-width:760px) { .media { grid-template-columns:1fr; } }
   .body { padding:18px 24px; }
   .addr { padding:10px 0; border-bottom:1px solid var(--k7); font-size:15px; letter-spacing:.02em; }
   #map { height:340px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--k7); }
-  #map .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
+  #map .leaflet-tile-pane, #bmap .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
   a { color:#0f3a66; text-decoration:none; cursor:pointer; border-bottom:1px solid #7f9bb8; font-weight:400; }
   a:hover { border-bottom-color:var(--brass); }
   .chip { display:inline-block; padding:2px 10px; border:1px solid var(--k5); border-radius:20px; font-size:11px;
@@ -98,8 +110,6 @@
   .stats div:nth-child(5) { background:var(--k7); color:#0a0b0d; }
   .stats b { display:block; font-size:26px; font-weight:300; font-variant-numeric:tabular-nums; }
   .stats span { font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
-  .gphotos { display:inline-block; margin-top:12px; padding:7px 14px; border:1px solid var(--k4); border-radius:20px; color:var(--ink); font-size:14px; }
-  .gphotos:hover { border-color:var(--brass); background:#fff; }
   .note { color:var(--muted); font-size:13px; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
   .loading { color:var(--muted); padding:22px 24px; font-size:14px; letter-spacing:.08em; text-transform:uppercase; }
   footer { max-width:1180px; margin:0 auto; padding:0 32px 40px; color:var(--muted); font-size:13px; }
@@ -436,6 +446,10 @@ const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1Ni
 // OWNER ONLY (Frans 2026-12-06: "lock it down to only the app. I am the only one with access"). The data answers
 // only a signed-in owner account; the public key alone gets "permission denied".
 const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+// TTE's own public photo bucket (Frans 2026-12-07: "add the building images from the TTE.app ... I collected it
+// myself") - a straight hotlink to tte-platform's public `unit_media` bucket, confirmed public (storage.buckets,
+// public:true) and confirmed serving (a real key returned 200). Nothing else of TTE's crosses with it.
+const TTE_MEDIA = "https://pfofhdprigufdukglcct.supabase.co/storage/v1/object/public/";
 async function rpc(fn, body) {
   const {data: {session}} = await sbc.auth.getSession();
   if (!session) { showSignIn(); return null; }
@@ -461,15 +475,47 @@ async function showBuilding(bbl) {
   if (!b) { $("#view").innerHTML = '<div class="card">Not found.</div>'; return; }
   const f = b.facts, main = b.addresses[0];
   const blank = x => /^[+0\s.]*$/.test(x || "");          // DOF writes "+000000" for "none"
+  // WIDE: a handful of fields reliably run long ("Upper West Side / Central Park West Historic District",
+  // a company owner name) and were wrapping into a cramped three-line mess at the same fixed tile width as
+  // "Floors" (Frans 2026-12-07: "do not make all fields the same size as some fields need to be longer so
+  // that data does not get truncated") - these span two tile-widths instead of one.
+  const WIDE = new Set(["historic_district", "owner_name", "landmark_status"]);
   const facts = Object.keys(LABEL).filter(k => f[k] && !blank(f[k].v)).map(k =>
-    `<div class="fact"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div><div class="s">${f[k].src}${f[k].date ? " · " + f[k].date : ""}</div></div>`).join("");
+    // SOURCE/DATE MOVED TO A HOVER, NOT GONE (Frans 2026-12-07: "remove the source data from all the fields").
+    // The value is still held with its source underneath, per CLAUDE.md ("every fact carries where it came from
+    // and when, so a source never silently overwrites what is known") - just one hover away, not printed under
+    // every one of twenty-odd tiles.
+    `<div class="fact${WIDE.has(k) ? " wide" : ""}" title="${esc(f[k].src)}${f[k].date ? " · " + esc(f[k].date) : ""}"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div></div>`).join("");
   const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
-  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${main ? main.address : "BBL " + b.bbl}</h2>
-    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div>${main ? `<a class="gphotos" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(main.address + ", " + BORO[b.bbl[0]] + ", NY")}" target="_blank" rel="noopener noreferrer">Photos on Google ↗</a><div class="sub" style="margin-top:6px">Opens Google Images in a new tab. Those photos belong to others and are not part of New York Kadaster.</div>` : ""}</div>
-    <div class="grid">${facts}</div>
-    <div class="body"><div class="lbl" style="margin-bottom:6px">Addresses and stretches</div>${addrs}</div>
-    <p class="note">Each fact shows where it came from and when. No fact is shown without its source.</p></div>
+  const addrLine = main ? main.address : "BBL " + b.bbl;
+  const searchQ = encodeURIComponent(addrLine + ", " + BORO[b.bbl[0]] + ", NY");
+  // THE PHOTO (Frans 2026-12-07: "add the building images from the TTE.app as it is a decent start, and I
+  // collected it myself"). b.photo is a storage key in TTE's own public `unit_media` bucket - the one thing of
+  // TTE's this page reads, named and authorized by him, nothing else of TTE's data crosses over. No photo on
+  // file yet falls back to the same Google Images link this card always had.
+  const photo = b.photo
+    ? `<div class="photo"><img src="${TTE_MEDIA}${encodeURIComponent(b.photo).replace(/%2F/g, "/")}" alt="${esc(addrLine)}" loading="lazy"></div>`
+    : `<a class="photo empty" href="https://www.google.com/search?tbm=isch&q=${searchQ}" target="_blank" rel="noopener noreferrer">
+         <span>No photo on file yet</span><span class="sub">Photos on Google ↗</span></a>`;
+  const lat = +v(f, "latitude"), lon = +v(f, "longitude");
+  const bmap = (lat && lon) ? `<div class="bmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${addrLine}</h2>
+    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">BBL ${b.bbl}${b.bin ? " · BIN " + b.bin : ""}</div></div>
+    <div class="media">${photo}${bmap}</div>
+    <div class="btabs"><button class="on" data-bt="general">General</button><button data-bt="addrs">Addresses and stretches</button></div>
+    <div data-btp="general"><div class="grid">${facts}</div></div>
+    <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
+    <p class="note">Facts come from the city's own records (PLUTO, DOF) - hover a fact to see its exact source and date.</p></div>
     <div id="stretchview"></div>`;
+  document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll("#view [data-bt]").forEach(b2 => b2.classList.toggle("on", b2 === btn));
+    document.querySelectorAll("#view [data-btp]").forEach(p => p.hidden = p.dataset.btp !== btn.dataset.bt);
+  });
+  if (lat && lon) {
+    const bm = L.map("bmap", {zoomControl: false, attributionControl: false}).setView([lat, lon], 16);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19}).addTo(bm);
+    L.circleMarker([lat, lon], {radius: 8, color: "#c4a052", weight: 2, fillOpacity: .6}).addTo(bm);
+  }
   document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
   if (main && main.stretch_id) showStretch(main.stretch_id, bbl);
 }
