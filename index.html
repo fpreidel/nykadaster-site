@@ -450,6 +450,12 @@ const norm = s => s.trim().toUpperCase().replace(/\s+/g, " ")
   .replace(/ (\d+)(ST|ND|RD|TH)\b/, " $1");
 
 async function showBuilding(bbl) {
+  // THE WHOLE DASHBOARD, MARKET ROW INCLUDED (Frans 2026-12-07: "I did tell you to remove the market row as
+  // well" - V29 only fixed the Buildings SEARCH tab; a single building's own page, reached from a search
+  // result or the autocomplete, still sat under the full Your day/Sellers/Buyers/Market dashboard, proven live
+  // on "45 WEST 10 STREET" with .s-day still display:block. A single building's own facts replace the need for
+  // any bucket, the live building-count tiles included, so this hides #dash outright rather than trimming it).
+  $("#dash").hidden = true;
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>';
   const b = await rpc("kad_building", {p_bbl: bbl});
   if (!b) { $("#view").innerHTML = '<div class="card">Not found.</div>'; return; }
@@ -470,6 +476,7 @@ async function showBuilding(bbl) {
 
 
 async function showStretch(id, hl) {
+  $("#dash").hidden = true;   // reached standalone (a map marker, no enclosing building page) as well as nested inside one
   const box = $("#stretchview") || $("#view");
   box.innerHTML = '<div class="card"><div class="loading">Loading stretch</div></div>';
   const d = await rpc("kad_stretch", {p_id: id});
@@ -530,7 +537,7 @@ function setTab(t, keepOpen) {
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
 $("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
-$("#clear").onclick = () => { $("#view").innerHTML = ""; };
+$("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
 $("#go").onclick = () => { page = 0; remember(); search(); };
 $("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
   if (e.key === "Enter" && e.target.id !== "saveName") { hideSug(); e.preventDefault(); page = 0; remember(); search(); } });
@@ -549,6 +556,7 @@ function params() {
   return p;
 }
 async function search(p) {
+  $("#dash").hidden = false;   // a search replaces a single building's page - the dashboard (trimmed per its own state) is back
   if (tab !== "buildings") {
     $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">${tab === "sales" ? "Sales" : "Rentals"}</span><h2>No listings yet</h2></div><div class="nodata">${NODATA[tab]}</div></div>`;
     return;
@@ -757,7 +765,7 @@ $("#home").onclick = () => {
   tab = null; $("#panel").hidden = true; $("#savebox").classList.remove("open");
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
-  $("#view").innerHTML = ""; showSaved();
+  $("#view").innerHTML = ""; showSaved(); $("#dash").hidden = false;
   $("#dash").classList.add("home"); $("#dash").classList.remove("buildings-mode"); $("#nav_dash").classList.remove("on");     // main screen: Market only
   showSettings(false);
   window.scrollTo({top: 0, behavior: "smooth"});
