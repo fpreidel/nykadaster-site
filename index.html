@@ -17,7 +17,7 @@
 <style>
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
-    --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#16191c; --muted:#4f555b; --brass:#c4a052; --brass2:#e2c983;
+    --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#16191c; --muted:#4f555b; --brass:#FFD400; --brass2:#e2c983;
   }
   * { box-sizing:border-box; }
   body { margin:0; font:400 15px/1.55 "Helvetica Neue", -apple-system, "SF Pro Text", Arial, sans-serif;
@@ -26,11 +26,14 @@
   .num { font-variant-numeric:tabular-nums; letter-spacing:.02em; }
 
   /* readout band */
-  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:18px 32px 0; }
-  .band .top { display:flex; justify-content:space-between; align-items:baseline; }
-  .band .brand { font-size:14px; letter-spacing:.24em; text-transform:uppercase; font-weight:400; }
+  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:30px 32px 6px; }
+  .band .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  .band .brand { font-size:24px; letter-spacing:.24em; text-transform:uppercase; font-weight:400; cursor:pointer; color:#f1f4f6;
+    background:none; border:0; padding:0; font-family:inherit; }
+  .band .brand:hover b, .band .brand:hover { color:#fff; }
+  .band .brand:focus-visible { outline:2px solid var(--brass); outline-offset:6px; }
   .band .brand b { font-weight:600; }
-  .band .tag { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#b4bac0; font-weight:400; }
+  .band .tag { font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:#b4bac0; font-weight:400; }
   .band .readout { text-align:center; font-size:36px; font-weight:300; margin:18px 0 4px; }
   .band .readout small { display:block; font-size:11px; letter-spacing:.22em; color:#b4bac0; font-weight:400; text-transform:uppercase; margin-top:2px; }
   .ruler { height:26px; margin:10px -32px 0; position:relative;
@@ -76,7 +79,7 @@
   a:hover { border-bottom-color:var(--brass); }
   .chip { display:inline-block; padding:2px 10px; border:1px solid var(--k5); border-radius:20px; font-size:11px;
     letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:2px 4px 2px 0; }
-  .chip.odd { border-color:var(--brass); color:#6b521a; } .chip.even { border-color:var(--k4); color:var(--k2); }
+  .chip.odd { border-color:#c9a400; color:#6b521a; } .chip.even { border-color:var(--k4); color:var(--k2); }
   .odd { color:#6b521a; } .even { color:var(--k2); }
   table { width:100%; border-collapse:collapse; font-size:15px; }
   th { text-align:left; font-weight:500; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.1em;
@@ -196,7 +199,7 @@
     .band, main { padding-left:18px; padding-right:18px; } .ruler { margin:10px -18px 0; }
     .steps { grid-template-columns:repeat(3, 1fr); } .stats { grid-template-columns:repeat(2, 1fr); }
     .sides { grid-template-columns:1fr; } .sides > div + div { border-left:0; border-top:1px solid var(--line); }
-    .band .readout { font-size:28px; }
+    .band .readout { font-size:28px; } .band .brand { font-size:18px; } .band { padding-top:20px; }
   }
   /* sign-in (owner only, 2026-12-06) */
   .signin { max-width:520px; margin:60px auto; background:var(--k9); border:1px solid var(--line); padding:28px 30px; }
@@ -210,7 +213,7 @@
 </head>
 <body>
 <div class="band">
-  <div class="top"><span class="brand"><b>New York</b> Kadaster</span><span class="tag">Every fact, on solid ground<a class="out" id="signout" hidden>Sign out</a></span></div>
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><span class="tag">Every fact, on solid ground<a class="out" id="signout" hidden>Sign out</a></span></div>
   <div class="choices" id="tabs">
     <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d">Apartments and townhouses for sale</span></button>
     <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
@@ -606,6 +609,15 @@ function startApp() {
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   dashboard(); showSaved();
 }
+// the name goes back to the main screen: choices closed, results cleared, dashboard in view
+$("#home").onclick = () => {
+  if (!started) return;
+  tab = null; $("#panel").hidden = true; $("#savebox").classList.remove("open");
+  document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
+  $("#tabs").classList.remove("picked");
+  $("#view").innerHTML = ""; showSaved();
+  window.scrollTo({top: 0, behavior: "smooth"});
+};
 $("#signout").onclick = async () => { await sbc.auth.signOut(); started = false; showSignIn("Signed out."); };
 sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
 sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
