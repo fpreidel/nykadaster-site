@@ -240,11 +240,52 @@
   .panel.t-buildings .btn:not(.ghost) { box-shadow:inset 0 0 0 1px var(--k0); }
   .panel.t-rentals .opts label:has(input:checked) { color:#15171a; }
   @media (max-width:760px) { .panel { margin:0 -18px; padding:18px 18px 22px; } }
+  /* V22: Dashboard and Settings, top right */
+  .band .top { align-items:center; }
+  .nav { display:flex; align-items:center; gap:10px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
+  .nav .tag { margin-right:10px; }
+  .navb { background:transparent; color:#f1f4f6; border:1px solid #6d737a; padding:9px 16px; font:500 12px "Helvetica Neue", Arial, sans-serif;
+    letter-spacing:.18em; text-transform:uppercase; cursor:pointer; display:inline-flex; align-items:center; gap:9px; }
+  .navb:hover, .navb[aria-expanded=true] { border-color:var(--brass); color:#fff; }
+  .badge { background:var(--brass); color:#0a0b0d; font-weight:700; letter-spacing:0; font-size:12px; min-width:22px; height:22px;
+    border-radius:11px; display:inline-flex; align-items:center; justify-content:center; padding:0 6px; }
+  .settings { background:var(--k1); border-top:1px solid var(--k3); margin:18px -32px 0; padding:22px 32px 24px; color:#e8ecef; }
+  .settings .lbl { color:#c3c9cf; } .settings .sub { color:#b4bac0; }
+  .sethead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .setgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px 28px; }
+  .setgrid label { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
+  .setgrid input { display:block; width:100%; margin-top:5px; padding:8px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
+    background:transparent; border:0; border-bottom:1px solid #6d737a; outline:none; letter-spacing:.01em; text-transform:none; color-scheme:dark; }
+  .setgrid input:focus { border-bottom-color:var(--brass); }
+  .setgrid input::placeholder { color:#8f959b; }
+  @media (max-width:760px) { .nav .tag { display:none; } .setgrid { grid-template-columns:1fr; } .settings { margin:14px -18px 0; padding:18px; }
+    .navb { padding:8px 10px; letter-spacing:.1em; } }
 </style>
 </head>
 <body>
 <div class="band">
-  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><span class="tag">Every fact, on solid ground<a class="out" id="signout" hidden>Sign out</a></span></div>
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
+    <button class="navb" id="nav_dash" type="button" hidden>Dashboard<span class="badge" id="dashcount" hidden></span></button>
+    <button class="navb" id="nav_set" type="button" hidden aria-expanded="false">Settings</button></div></div>
+  <div class="settings" id="settings" hidden>
+    <div class="sethead"><span class="lbl">Your details</span><span class="sub" id="set_who"></span></div>
+    <p class="sub" style="margin:4px 0 14px">Shown on what you send - listings, e-mails, agreements - once those are built. Only you see this page.</p>
+    <div class="setgrid">
+      <label>Full name<input type="text" data-k="full_name" autocomplete="name" placeholder="As on your licence"></label>
+      <label>Title<input type="text" data-k="title" placeholder="Licensed Associate Real Estate Broker"></label>
+      <label>Firm<input type="text" data-k="firm" autocomplete="organization" placeholder="Brokerage you are licensed with"></label>
+      <label>Office address<input type="text" data-k="office_address" autocomplete="street-address"></label>
+      <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
+      <label>Licence expires<input type="date" data-k="license_expires"></label>
+      <label>Mobile<input type="tel" data-k="mobile" autocomplete="tel" placeholder="(212) 555-0148"></label>
+      <label>Office telephone<input type="tel" data-k="office_phone" placeholder="(212) 555-0148"></label>
+      <label>Website<input type="url" data-k="website" placeholder="https://"></label>
+      <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
+    </div>
+    <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
+      <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span>
+      <button class="btn ghost" id="signout" type="button" style="margin-left:auto">Sign out</button></div>
+  </div>
   <div class="choices" id="tabs">
     <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d">Apartments and townhouses for sale</span></button>
     <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
@@ -576,7 +617,16 @@ $("#f_q").addEventListener("blur", () => setTimeout(hideSug, 150));
 // Every one of these is invented. Replace each with the real count when its source is connected - never mix.
 const SAMPLE = {"Today's appointments": ["3", "next at 10:30"], "Waiting for your reply": ["5", "oldest 2 days"], "Website leads": ["2", "new today"], "Tasks due": ["7", "2 overdue"], "Exclusives ending": ["4", "within 30 days"], "Out for signature": ["2", "1 sent yesterday"], "Owners to call back": ["6", "3 this week"], "Listings to price": ["3", "1 new"], "Buyers to connect": ["8", "4 new matches"], "New matches for buyers": ["12", "since Monday"], "Showings this week": ["5", "2 tomorrow"], "Offers out": ["2", "$4,350,000 in all"], "Active listings": ["6,842", "avg $1,985,000"], "In contract": ["1,204", "avg $1,640,000"], "Sold, last 90 days": ["2,317", "avg $1,512,000"], "Price changes this week": ["418", "312 down, 106 up"]};
 const off = (k, why) => `<div class="tile off"><div class="v num">${SAMPLE[k] ? SAMPLE[k][0] : "—"}</div><div class="k">${k}</div><div class="s">${SAMPLE[k] ? SAMPLE[k][1] : why}</div></div>`;
+const ACTIONS = ["Waiting for your reply", "Website leads", "Tasks due", "Exclusives ending", "Out for signature",
+  "Owners to call back", "Listings to price", "Buyers to connect"];
+function actionCount() {
+  // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
+  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0);
+  $("#dashcount").textContent = n; $("#dashcount").hidden = !n;
+  $("#nav_dash").title = n ? n + " things need your action" : "Dashboard";
+}
 async function dashboard() {
+  actionCount();
   const day = ["Today's appointments", "Waiting for your reply", "Website leads", "Tasks due"];
   const sellers = ["Exclusives ending", "Out for signature", "Owners to call back", "Listings to price"];
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
@@ -616,7 +666,7 @@ async function dashboard() {
 }
 tab = null;
 function showSignIn(note) {
-  $("#tabs").hidden = true; $("#panel").hidden = true; $("#signout").hidden = true;
+  $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
   $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
   $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
     <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
@@ -637,7 +687,7 @@ function showSignIn(note) {
 let started = false;
 function startApp() {
   if (started) return; started = true;
-  $("#tabs").hidden = false; $("#signout").hidden = false; $("#view").innerHTML = "";
+  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   dashboard(); showSaved();
 }
@@ -651,6 +701,34 @@ $("#home").onclick = () => {
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 $("#signout").onclick = async () => { await sbc.auth.signOut(); started = false; showSignIn("Signed out."); };
+// ---- Dashboard button: back to the main screen, dashboard in view ----
+$("#nav_dash").onclick = () => { $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
+  setTimeout(() => $("#dash").scrollIntoView({behavior: "smooth", block: "start"}), 50); };
+// ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
+const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v; };
+async function openSettings() {
+  const open = $("#settings").hidden;
+  $("#settings").hidden = !open; $("#nav_set").setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  const {data: {user}} = await sbc.auth.getUser();
+  const b = (user && user.user_metadata && user.user_metadata.broker) || {};
+  $("#set_who").textContent = user ? "Signed in as " + user.email : "";
+  document.querySelectorAll("#settings [data-k]").forEach(i => i.value = b[i.dataset.k] || "");
+  $("#set_msg").textContent = b.saved_at ? "Last saved " + new Date(b.saved_at).toLocaleString("en-US") : "";
+}
+$("#nav_set").onclick = openSettings;
+$("#set_close").onclick = () => { $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); };
+$("#set_save").onclick = async () => {
+  const b = {};
+  document.querySelectorAll("#settings [data-k]").forEach(i => {
+    let val = i.value.trim(); if (i.type === "tel") { val = phoneFmt(val); i.value = val; }
+    b[i.dataset.k] = val; });
+  b.saved_at = new Date().toISOString();
+  $("#set_msg").textContent = "Saving…";
+  const {error} = await sbc.auth.updateUser({data: {broker: b}});
+  $("#set_msg").textContent = error ? "Not saved: " + error.message : "Saved.";
+};
 sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
 sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
 </script>
