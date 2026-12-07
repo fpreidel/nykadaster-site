@@ -317,6 +317,7 @@
     border-bottom:1px solid #4f555b; color:#f1f4f6; font:400 15px "Helvetica Neue", Arial, sans-serif; padding:7px 2px; outline:none; }
   .ltable input:focus { border-bottom-color:var(--brass); }
   .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
+  .officehead { grid-template-columns:repeat(3, 1fr); margin-bottom:6px; }
   .officegrp { margin:0 -32px; padding:16px 32px 18px; }
   .officegrp h3 { margin:0 0 2px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
   .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
@@ -333,7 +334,7 @@
   .offmodal select { background:var(--k1); }
   .offmodal input:focus, .offmodal select:focus { border-bottom-color:var(--brass); }
   .offmodal .go { display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:10px; }
-  @media (max-width:760px) { .officegrp { margin:0 -18px; padding:14px 18px 16px; } }
+  @media (max-width:760px) { .officegrp { margin:0 -18px; padding:14px 18px 16px; } .officehead { grid-template-columns:1fr; } }
   .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
   .pgroups h3 { margin:0 0 6px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
   .pgroups label { display:block; font-size:13px; color:#c3c9cf; margin-top:10px; }
@@ -917,10 +918,12 @@ const LISTS = {
   directors: {what: "Who may countersign an exclusive. Agreements will read this list; nobody types a director onto one.",
     cols: [["name_first", "First"], ["name_last", "Last"], ["title", "Title"], ["email", "E-mail - their signed copy goes here", "email"]], active: true},
 };
-// Office (2026-12-07, extended 2026-12-07): a directory, not a spreadsheet - one list under the "office"
-// setting, split by a per-row "group" into four stacked sections (Frans: "sales managers, then... staff,
-// and then... support, and then... agents"). Same kad_setting row and kad_setting_save RPC as before - the
-// four colors are the same --k5..--k8 steps the existing grayscale already had, one shade lighter each time.
+// Office (2026-12-07, rebuilt 2026-12-07): a real office (kad_office/kad_office_save) with its own people
+// (kad_office_people/kad_office_person_save/_delete), split by a per-row "group" into four stacked sections
+// (Frans: "sales managers, then... staff, and then... support, and then... agents"). Replaces the old flat
+// "office" kad_setting list, which held nobody's office in particular. Default is the caller's own office -
+// there's only one, so no "all offices" button yet (named in HANDOFF, not built - nothing to switch to).
+// The four colors are the same --k5..--k8 steps the existing grayscale already had, one shade lighter each time.
 const OFFICE_FIELDS = [["name_first", "First", "text"], ["name_last", "Last", "text"], ["title", "Title", "text"],
   ["email", "E-mail", "email"], ["phone", "Phone", "tel"]];
 const OFFICE_GROUPS = [["sales_manager", "Sales Managers", "var(--k5)"], ["staff", "Staff", "var(--k6)"],
@@ -995,50 +998,66 @@ async function settingsTab(k) {
     return;
   }
   if (k === "office") {
-    const rows = ((SET.office && SET.office.value) || []).slice();
+    box.innerHTML = '<div class="loading">Loading</div>';
+    const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
+    let rows = (await rpc("kad_office_people", {})) || [];
     const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
-    const cleanRow = r => { const o = {group: OFFICE_GROUPS.some(([gk]) => gk === r.group) ? r.group : OFFICE_GROUPS[0][0]};
-      OFFICE_FIELDS.forEach(([f]) => { o[f] = (r[f] || "").trim(); }); return o; };
-    const inGroup = gk => rows.map((r, i) => [r, i]).filter(([r]) => (r.group || OFFICE_GROUPS[0][0]) === gk);
+    const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
     const section = ([gk, label, bg]) => { const g = inGroup(gk); return `
       <div class="officegrp" style="background:${bg};color:var(--k0)">
         <h3>${label}</h3>
-        ${g.length ? g.map(([r, i]) => `<button type="button" class="offrow" data-open="${i}">${esc(nameOf(r))}${r.title ? `<span class="sub">${esc(r.title)}</span>` : ""}</button>`).join("")
+        ${g.length ? g.map(r => `<button type="button" class="offrow" data-open="${r.id}">${esc(nameOf(r))}${r.title ? `<span class="sub">${esc(r.title)}</span>` : ""}</button>`).join("")
           : `<p class="offempty">Nobody yet.</p>`}
         <button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>
       </div>`; };
     const draw = () => {
-      box.innerHTML = `<p class="sub" style="margin:0 0 4px">Who's part of the office - tap a name for their contact details.</p>
-        ${OFFICE_GROUPS.map(section).join("")}
-        <p class="sub" style="margin-top:14px" id="sv_msg">${savedLine("office")}</p>`;
-      box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(+b.dataset.open));
-      box.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => { rows.push({group: b.dataset.addgrp}); openModal(rows.length - 1); });
-    };
-    const persist = () => {
-      const clean = rows.filter(r => (r.name_first || "").trim() || (r.name_last || "").trim()).map(cleanRow);
-      rows.splice(0, rows.length, ...clean); draw();
-      saveSetting("office", clean);
+      box.innerHTML = `
+        <div class="setgrid officehead">
+          <label>Office name<input type="text" id="off_name" value="${esc(off.name)}"></label>
+          <label>Address<input type="text" id="off_addr" value="${esc(off.address)}"></label>
+          <label>Phone<input type="tel" id="off_phone" value="${esc(off.phone)}"></label>
+        </div>
+        <div class="go"><button class="btn ghost" id="off_savehead" type="button">Save office details</button>
+          <span class="sub" id="off_headmsg"></span></div>
+        <p class="sub" style="margin:16px 0 4px">Who's part of the office - tap a name for their contact details.
+          Showing your own office only; nothing to switch to until a second one exists.</p>
+        ${OFFICE_GROUPS.map(section).join("")}`;
+      box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
+      box.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => openModal(null, b.dataset.addgrp));
+      $("#off_savehead").onclick = async () => {
+        $("#off_headmsg").textContent = "Saving…";
+        const r = await rpc("kad_office_save", {p_name: $("#off_name").value.trim(), p_address: $("#off_addr").value.trim(),
+          p_phone: phoneFmt($("#off_phone").value.trim())});
+        if (!r || r.code) { $("#off_headmsg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
+        off.name = r.name; off.address = r.address; off.phone = r.phone;
+        $("#off_headmsg").textContent = "Saved.";
+      };
     };
     const closeModal = () => { const w = $("#off_modal_wrap"); if (w) w.remove(); };
-    const openModal = i => {
-      const r = rows[i] || {};
+    const openModal = (id, newGroup) => {
+      const isNew = !id, r = isNew ? {group: newGroup} : rows.find(x => x.id === id);
       const wrap = document.createElement("div"); wrap.className = "offmodal-wrap"; wrap.id = "off_modal_wrap";
       wrap.innerHTML = `<div class="offmodal">
-        <h3>${nameOf(r) === "(no name yet)" ? "New person" : esc(nameOf(r))}</h3>
+        <h3>${isNew ? "New person" : esc(nameOf(r))}</h3>
         ${OFFICE_FIELDS.map(([f, l, t]) => `<label>${l}<input type="${t}" data-mf="${f}" value="${esc(r[f])}"></label>`).join("")}
         <label class="offmgr">Group<select id="off_grp">${OFFICE_GROUPS.map(([gk, label]) => `<option value="${gk}" ${(r.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${label}</option>`).join("")}</select></label>
-        <div class="go"><button type="button" class="btn ghost" id="off_del">Remove</button>
+        <div class="go">${isNew ? "" : '<button type="button" class="btn ghost" id="off_del">Remove</button>'}
           <span><button type="button" class="btn ghost" id="off_cancel">Cancel</button>
           <button type="button" class="btn" id="off_save">Save</button></span></div>
       </div>`;
       wrap.onclick = e => { if (e.target === wrap) closeModal(); };
       document.body.appendChild(wrap);
-      $("#off_del").onclick = () => { rows.splice(i, 1); closeModal(); persist(); };
-      $("#off_cancel").onclick = () => { if (!rows[i].name_first && !rows[i].name_last) { rows.splice(i, 1); draw(); } closeModal(); };
-      $("#off_save").onclick = () => {
-        const o = {group: $("#off_grp").value};
+      if (!isNew) $("#off_del").onclick = async () => {
+        await rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); closeModal(); draw();
+      };
+      $("#off_cancel").onclick = () => closeModal();
+      $("#off_save").onclick = async () => {
+        const o = {id: id || undefined, group: $("#off_grp").value};
         OFFICE_FIELDS.forEach(([f, , t]) => { let v = wrap.querySelector(`[data-mf="${f}"]`).value.trim(); if (t === "tel") v = phoneFmt(v); o[f] = v; });
-        rows[i] = o; closeModal(); persist();
+        if (!o.name_first && !o.name_last) { closeModal(); return; }
+        const saved = await rpc("kad_office_person_save", {p: o});
+        if (saved) { o.id = saved.id; rows = isNew ? [...rows, o] : rows.map(x => x.id === id ? o : x); }
+        closeModal(); draw();
       };
     };
     draw();
