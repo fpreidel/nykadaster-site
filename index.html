@@ -297,12 +297,15 @@
   /* V37: Frans - "do away with the white border... more reminiscent of what you have in the buildings, the
      rentals, and the sales searches" - same break-out-of-main technique .panel already uses (see the V21
      comment below), so Settings flows edge to edge like those panels instead of sitting in main's own
-     1180px-max-width, centered column. */
-  .setview { background:var(--k1); color:#e8ecef; padding:24px 32px 30px; margin-top:0;
+     1180px-max-width, centered column.
+     V39b: that still left main's own 28px padding-top showing behind #setview (.panel never had this - it
+     isn't inside <main>) - margin-top cancels it the same way the horizontal rules cancel main's side padding.
+     The old .sv-head (a second "Settings" title + "Signed in as.../Sign out" bar) is gone too - Frans:
+     "we already have your details on top [the tab strip]... sign out is already at the bottom [of that
+     form]" - redundant with the tab label and the per-tab sign-out. Sign out itself moved into the
+     permanent top nav, since only the "Your details" tab had one. */
+  .setview { background:var(--k1); color:#e8ecef; padding:24px 32px 30px; margin-top:-28px;
     position:relative; left:50%; right:50%; width:100vw; margin-left:-50vw; margin-right:-50vw; }
-  .sv-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
-  .sv-head h2 { margin:0; font-size:30px; font-weight:400; letter-spacing:.01em; color:#fff; }
-  .sv-who { color:#b4bac0; font-size:14px; display:flex; gap:14px; align-items:center; }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
     font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -349,7 +352,6 @@
   .stabs6 .choice:nth-child(3) { background:var(--k3); color:#fff; }   .stabs6 .choice:nth-child(4) { background:var(--k4); color:#fff; }
   .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); } .stabs6 .choice:nth-child(6) { background:var(--k6); color:var(--k0); }
   .stabs6.picked .choice:not(.on) { opacity:1; }
-  .setview { margin-top:0; }
   .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
   @media (max-width:760px) { .choices.stabs6 { grid-template-columns:repeat(3, 1fr); } .stabs6 .choice .t { font-size:13px; } }
 </style>
@@ -357,6 +359,7 @@
 <body>
 <div class="band">
   <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
+    <button class="navb" id="signout" type="button" hidden>Sign out</button>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
@@ -375,8 +378,7 @@
       <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
     </div>
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
-      <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span>
-      <button class="btn ghost" id="signout" type="button" style="margin-left:auto">Sign out</button></div>
+      <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
   </div>
   <div class="choices stabs6" id="stabs" hidden></div>
   <div class="choices" id="tabs">
@@ -452,8 +454,6 @@
 </div>
 <main>
   <section class="setview" id="setview" hidden>
-    <div class="sv-head"><h2>Settings</h2><span class="sv-who"><span id="sv_who"></span>
-      <button class="btn ghost" id="sv_signout" type="button">Sign out</button></span></div>
     <div id="setbody"></div>
   </section>
   <div id="saved"></div>
@@ -873,7 +873,7 @@ function showSignIn(note) {
 let started = false;
 function startApp() {
   if (started) return; started = true;
-  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
+  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_set").hidden = false; $("#signout").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   dashboard(); showSaved();
 }
@@ -954,8 +954,6 @@ function showSettings(on) {
 async function openSettings() {
   if (!$("#setview").hidden) { showSettings(false); return; }
   showSettings(true);
-  const {data: {user}} = await sbc.auth.getUser();
-  $("#sv_who").textContent = user ? "Signed in as " + user.email : "";
   $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
   SET = (await rpc("kad_settings", {})) || {};
@@ -1094,7 +1092,6 @@ async function saveSetting(key, value) {
   $("#sv_msg").textContent = "Saved. " + savedLine(key);
 }
 $("#nav_set").onclick = openSettings;
-$("#sv_signout").onclick = () => $("#signout").click();
 $("#set_close").onclick = () => { $("#settings").hidden = true; };
 $("#set_save").onclick = async () => {
   const b = {};
