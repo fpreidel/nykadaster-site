@@ -372,7 +372,6 @@
 <body>
 <div class="band">
   <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
-    <button class="navb" id="signout" type="button" hidden>Sign out</button>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
@@ -886,7 +885,7 @@ function showSignIn(note) {
 let started = false;
 function startApp() {
   if (started) return; started = true;
-  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_set").hidden = false; $("#signout").hidden = false; $("#view").innerHTML = "";
+  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   dashboard(); showSaved();
 }
@@ -901,9 +900,6 @@ $("#home").onclick = () => {
   showSettings(false);
   window.scrollTo({top: 0, behavior: "smooth"});
 };
-// THIS DEVICE ONLY. signOut() with no scope is global: it ended every session of the account, so a test sign-out
-// in one browser signed Frans out in his own Chrome (2026-12-06). scope "local" ends only this browser's session.
-$("#signout").onclick = async () => { await sbc.auth.signOut({scope: "local"}); started = false; showSignIn("Signed out on this device."); };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
 $("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
   $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
@@ -1007,7 +1003,7 @@ async function settingsTab(k) {
     const matched = bhsOffices.find(o => o.address === current);
     addrSel.innerHTML = `<option value="">— Select your BHS office —</option>
       ${bhsOffices.map(o => `<option value="${esc(o.address || "")}" data-phone="${esc(o.phone || "")}" ${o.address === current ? "selected" : ""}>${esc(o.name)}</option>`).join("")}
-      ${current && !matched ? `<option value="${esc(current)}" selected>${esc(current)} (not a listed BHS office)</option>` : ""}`;
+      ${current && !matched ? `<option value="${esc(current)}" data-not-listed="1" selected>${esc(current)} (not a listed BHS office)</option>` : ""}`;
     addrSel.onchange = () => {
       const opt = addrSel.selectedOptions[0], phoneInput = document.querySelector('#settings [data-k="office_phone"]');
       if (opt && opt.dataset.phone) phoneInput.value = phoneFmt(opt.dataset.phone);
@@ -1039,8 +1035,7 @@ async function settingsTab(k) {
     box.innerHTML = '<div class="loading">Loading</div>';
     const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
     let rows = (await rpc("kad_office_people", {})) || [];
-    const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
-    let offMode = "mine", bhsAgents = [], searchResults = null, searchTimer = null;
+    let searchResults = null, searchTimer = null;
     const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
     const bhsNameOf = a => [a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)";
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
@@ -1051,10 +1046,9 @@ async function settingsTab(k) {
           : `<p class="offempty">Nobody yet.</p>`}
         <button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>
       </div>`; };
-    // Nov 27, Frans: "the ability to... select another office... or select company. So that if I want to look
-    // for somebody, I can just pop him up right there." Office/office_person stay his own, editable; the BHS
-    // directory (kad_bhs_offices/kad_bhs_office_agents/kad_bhs_search, 2026-12-07) is read-only reference data,
-    // so switching away from "My office" never shows the add/edit controls above.
+    // Frans, 2026-12-07: "this office is fixed here, no dropdown needed" - it's whatever was picked on "Your
+    // details" (which also saves it here via kad_office_save), so there's nothing left to pick on this tab.
+    // Only company-wide search (kad_bhs_search, read-only) remains.
     const card = a => `<div class="offcard">
         ${a.photo_url ? `<img src="${esc(a.photo_url)}" alt="">` : `<div class="offcard-ph"></div>`}
         <div><b>${esc(bhsNameOf(a))}</b>${a.office_name ? `<span class="sub">${esc(a.office_name)}</span>` : ""}
@@ -1070,37 +1064,16 @@ async function settingsTab(k) {
           : '<p class="offempty">No match.</p>';
         return;
       }
-      if (offMode === "mine") {
-        body.innerHTML = `<p class="sub" style="margin:0 0 16px">Who's part of the office - tap a name for their contact details.</p>
-          ${OFFICE_GROUPS.map(section).join("")}`;
-        body.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
-        body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => openModal(null, b.dataset.addgrp));
-        return;
-      }
-      const picked = bhsOffices.find(o => o.id === offMode);
-      body.innerHTML = `<p class="sub" style="margin:2px 0 4px">${picked ? [picked.address, picked.phone].filter(Boolean).map(esc).join(" · ") : ""}</p>
-        <p class="sub" style="margin:0 0 16px">${bhsAgents.length} agent${bhsAgents.length === 1 ? "" : "s"} - from Brown Harris Stevens' own site, not yours to edit here.</p>
-        <div class="offcards">${bhsAgents.map(card).join("") || '<p class="offempty">Nobody found.</p>'}</div>`;
+      body.innerHTML = OFFICE_GROUPS.map(section).join("");
+      body.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
+      body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => openModal(null, b.dataset.addgrp));
     };
     const draw = () => {
       box.innerHTML = `
         <h2 class="officename">${esc(off.name) || "(no office set)"}</h2>
-        ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
-        <div class="offswitch">
-          <select id="off_pick">
-            <option value="mine">My office${off.name ? " — " + esc(off.name) : ""}</option>
-            ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
-          </select>
-          <input type="search" id="off_search" placeholder="Search the company…">
-        </div>
+        ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
+        <div class="offswitch"><input type="search" id="off_search" placeholder="Search the company…"></div>
         <div id="off_body"></div>`;
-      $("#off_pick").onchange = async () => {
-        offMode = $("#off_pick").value; $("#off_search").value = ""; searchResults = null;
-        if (offMode === "mine") { renderBody(); return; }
-        $("#off_body").innerHTML = '<div class="loading">Loading</div>';
-        bhsAgents = (await rpc("kad_bhs_office_agents", {p_office_id: offMode})) || [];
-        renderBody();
-      };
       $("#off_search").oninput = () => {
         clearTimeout(searchTimer);
         const q = $("#off_search").value.trim();
@@ -1183,6 +1156,13 @@ $("#set_save").onclick = async () => {
   b.saved_at = new Date().toISOString();
   $("#set_msg").textContent = "Saving…";
   const {error} = await sbc.auth.updateUser({data: {broker: b}});
+  // The office picked here is the one Office (the tab) shows, fixed - no separate pick there (Frans,
+  // 2026-12-07). kad_office_save already existed, unused, since V41; this is the first thing that calls it.
+  const addrSel = document.querySelector('#settings [data-k="office_address"]');
+  const addrOpt = addrSel && addrSel.selectedOptions[0];
+  if (!error && addrOpt && addrOpt.value && !addrOpt.dataset.notListed) {
+    await rpc("kad_office_save", {p_name: addrOpt.textContent, p_address: b.office_address, p_phone: b.office_phone});
+  }
   $("#set_msg").textContent = error ? "Not saved: " + error.message : "Saved.";
 };
 sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
