@@ -321,18 +321,28 @@
     border-bottom:1px solid #4f555b; color:#f1f4f6; font:400 15px "Helvetica Neue", Arial, sans-serif; padding:7px 2px; outline:none; }
   .ltable input:focus { border-bottom-color:var(--brass); }
   .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
-  .officename { margin:0 0 2px; font-size:30px; font-weight:400; letter-spacing:.01em; }
-  .offhead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  .offhead select { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:inherit;
-    font:400 14px "Helvetica Neue", Arial, sans-serif; padding:8px 10px; border-radius:3px; outline:none; min-width:220px; }
-  .offhead select:focus { border-color:var(--brass); }
+  .offhead { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  /* Office switcher as the heading itself (Frans, 2026-12-08): "put a yellow drop-down icon right in
+     front of Union Square... when I click Union Square, I can change the office right there." Still the
+     same #off_pick <select> as before (same onchange, same options) - just restyled to read as the page
+     heading with a brass chevron in front, instead of a boxed dropdown off to the side. */
+  .off_pick_hero { appearance:none; -webkit-appearance:none; background:transparent
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD400'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat left center/22px 22px;
+    border:0; color:inherit; font:400 30px "Helvetica Neue", Arial, sans-serif; letter-spacing:.01em;
+    padding:2px 4px 2px 30px; margin:0; cursor:pointer; outline:none; }
+  .off_pick_hero:focus { outline:2px solid var(--brass); outline-offset:3px; border-radius:3px; }
+  /* One search bar, by name, across whichever groups are on screen right now (Frans: "make that the
+     search bar across all") - replaces the old per-group search/filter bars entirely. */
+  .personsearch-wrap { position:relative; flex:0 1 320px; min-width:220px; }
+  .personsearch { width:100%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:inherit;
+    font:400 15px "Helvetica Neue", Arial, sans-serif; padding:9px 12px; border-radius:3px; outline:none; box-sizing:border-box; }
+  .personsearch:focus { border-color:var(--brass); }
+  .personsearch-results { position:absolute; left:0; right:0; top:calc(100% + 4px); background:#20232a;
+    border:1px solid rgba(255,255,255,.3); border-radius:3px; z-index:20; max-height:360px; overflow:auto; }
+  @media (max-width:760px) { .off_pick_hero { font-size:24px; } .personsearch-wrap { flex:1 1 100%; } }
   .officegrp { margin:0 -32px; padding:16px 32px 18px; }
   .officegrp h3 { margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
   .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
-  .offgrphead { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
-  .offsearch { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); flex:1 1 220px; max-width:280px;
-    color:inherit; font:400 14px "Helvetica Neue", Arial, sans-serif; padding:7px 10px; border-radius:3px; outline:none; }
-  .offsearch:focus { border-color:var(--brass); }
   .offsearch-hit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(255,255,255,.14);
     border:0; border-top:1px solid rgba(10,11,13,.15); padding:8px 0 8px 10px; font-size:15px; cursor:pointer; color:inherit; font-family:inherit; }
   .offsearch-hit:hover { background:rgba(255,255,255,.22); }
@@ -350,7 +360,6 @@
      light (k5) - this has to follow whichever text color officegrp sets on each one, same as the name. */
   #setbody .offrow-txt .sub, #setbody .offrow .sub { display:block; font-size:15px; color:inherit; opacity:.78; margin-top:2px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
-  @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } .offsearch { flex:1 1 100%; max-width:none; } }
   /* Detail row (V51, 2026-12-08): replaces the old .offmodal-wrap popup - Frans: "instead of a pop-up
      window, I need the row to be replaced with a detail row." Clicking a row swaps it, in place, for this
      block; the list reflows around it, nothing dims or floats. */
@@ -367,17 +376,28 @@
   .icbtn:hover { opacity:1; }
   .icbtn.on { opacity:1; background:var(--brass); border-color:var(--brass); color:#15171a; }
   .icbtn svg { width:17px; height:17px; }
-  .offdetail-fields { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:10px 24px; font-size:19px; }
+  /* Two explicit rows (Frans, 2026-12-08: "name and title on the first row, the contact information on
+     the second row") - not one auto-wrapping grid of everything, which only happened to look like two
+     rows at a wide-enough width. Group dropped from this card entirely ("since I'm not editing... the
+     group should be removed from that") - see the HANDOFF entry for what that costs. */
+  .offdetail-fields { display:flex; flex-direction:column; gap:14px; font-size:19px; }
+  .offdetail-row { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 24px; }
   .offdetail-fields label { display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; opacity:.6; margin-bottom:3px; }
   .offdetail-fields input, .offdetail-fields select { font-size:19px; width:100%; background:transparent; border:0; border-bottom:1px solid currentColor;
     opacity:.9; color:inherit; font-family:inherit; padding:3px 0; }
   .offdetail-fields input:focus, .offdetail-fields select:focus { outline:none; border-bottom-color:var(--brass); opacity:1; }
   .offdetail-fields select { background:none; }
   .offdetail-fields .static { opacity:.9; min-height:1.2em; }
+  /* Call/text/e-mail actions sit beside the field instead of replacing it - still editable, still visible,
+     just with a one-tap way to act on whatever's already saved there. */
+  .ctwrap { display:flex; align-items:center; gap:6px; }
+  .ctwrap input, .ctwrap .static { flex:1; min-width:0; width:auto; }
+  .ctwrap .icbtn { width:30px; height:30px; text-decoration:none; }
+  .ctwrap .icbtn svg { width:15px; height:15px; }
   .offdetail-flash { font-size:12px; opacity:0; transition:opacity .2s; margin-top:2px; }
   .offdetail-flash.show { opacity:.7; }
   .offdetail-sync-note { font-size:13px; opacity:.65; margin:0; }
-  @media (max-width:760px) { .offdetail-fields { grid-template-columns:1fr; } .offdetail-main b { font-size:26px; } }
+  @media (max-width:760px) { .offdetail-row { grid-template-columns:1fr; } .offdetail-main b { font-size:26px; } }
   @media (max-width:760px) { .officegrp { margin:0 -18px; padding:14px 18px 16px; } }
   .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
   .pgroups h3 { margin:0 0 6px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
@@ -994,6 +1014,11 @@ const OFFICE_GROUPS = [["sales_manager", "Sales Managers", "var(--k3)", "#fff"],
 const SYNC_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"></path><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"></path><path d="M3 16v4h4"></path><path d="M21 8V4h-4"></path></svg>`;
 const CLOSE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>`;
 const TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path></svg>`;
+// Call/text/e-mail straight from the card (Frans, 2026-12-08: "sometimes this will be viewed on the cell
+// phone... you should be able to call or text right away... and also... send an email from the card").
+const CALL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`;
+const TEXT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`;
+const MAIL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M22 6l-10 7L2 6"></path></svg>`;
 // One shape for both sources the detail row can show - office_person (Frans's own roster, fully his to
 // edit/delete) and bhs_agent (the company directory, scraped - admin can correct a field, never delete it).
 const SRC_CFG = {
@@ -1233,9 +1258,19 @@ async function settingsTab(k) {
       const field = (key, label, val, type) => { const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${editable
           ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
           : `<div class="static">${esc(shown) || "—"}</div>`}</div>`; };
-      const groupLabel = (OFFICE_GROUPS.find(([gk]) => gk === (rec.group || OFFICE_GROUPS[0][0])) || [, ""])[1];
-      const groupField = src !== "office_person" ? "" : `<div><label>Group</label>
-          <select data-df="group">${OFFICE_GROUPS.map(([gk, l]) => `<option value="${gk}" ${(rec.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${l}</option>`).join("")}</select></div>`;
+      // Call/text/e-mail straight from the card (Frans, 2026-12-08) - the field itself is unchanged
+      // (still editable where it already was), these just sit beside it. Only shown when there's a value.
+      const contactField = (key, label, val, type) => {
+        if (!val) return field(key, label, val, type);
+        const shown = type === "tel" ? phoneFmt(val) : val;
+        const valueHtml = editable
+          ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
+          : `<div class="static">${esc(shown)}</div>`;
+        const actions = type === "tel"
+          ? `<a class="icbtn" href="tel:${esc(val.replace(/[^\d+]/g, ""))}" title="Call">${CALL_SVG}</a><a class="icbtn" href="sms:${esc(val.replace(/[^\d+]/g, ""))}" title="Text">${TEXT_SVG}</a>`
+          : `<a class="icbtn" href="mailto:${esc(val)}" title="E-mail">${MAIL_SVG}</a>`;
+        return `<div><label>${label}</label><div class="ctwrap">${valueHtml}${actions}</div></div>`;
+      };
       return `<div class="offdetail" data-dsrc="${esc(src)}" data-did="${esc(id)}">
         <div class="offdetail-head">
           ${photoBig(rec.photo_url, first, photoId)}
@@ -1244,18 +1279,20 @@ async function settingsTab(k) {
             <span class="offdetail-flash" data-flash>Saved</span></div>
           <div class="offdetail-ctl">
             <button type="button" class="icbtn ${wanted ? "on" : ""}" data-sync title="${wanted ? "Syncing - click to stop" : "Sync to your contacts"}">${SYNC_SVG}</button>
-            ${(editable && cfg.deletable) ? `<button type="button" class="icbtn" data-remove title="Remove">${TRASH_SVG}</button>` : ""}
             <button type="button" class="icbtn" data-close title="Close">${CLOSE_SVG}</button>
           </div>
         </div>
         <div class="offdetail-fields">
-          ${field(cfg.first, "First", first)}
-          ${field(cfg.last, "Last", last)}
-          ${field("title", "Title", rec.title || "")}
-          ${field("email", "E-mail", rec.email || "", "email")}
-          ${field(cfg.phone, "Phone", rec[cfg.phone] || "", "tel")}
-          ${field("cell_phone", "Cell phone", rec.cell_phone || "", "tel")}
-          ${groupField}
+          <div class="offdetail-row">
+            ${field(cfg.first, "First", first)}
+            ${field(cfg.last, "Last", last)}
+            ${field("title", "Title", rec.title || "")}
+          </div>
+          <div class="offdetail-row">
+            ${contactField(cfg.phone, "Phone", rec[cfg.phone] || "", "tel")}
+            ${contactField("cell_phone", "Cell phone", rec.cell_phone || "", "tel")}
+            ${contactField("email", "E-mail", rec.email || "", "email")}
+          </div>
         </div>
         ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
         ${wanted ? `<p class="offdetail-sync-note">Syncing into "New York Kadaster" in your Mac's Contacts (checked every minute). Turning this off stops future updates; it does not remove a card already made.</p>` : ""}
@@ -1274,15 +1311,10 @@ async function settingsTab(k) {
     // attached to the wrong person's profile entirely. So Sales Managers keeps the search-to-add from before -
     // picking a result adds them with photo and live BHS contact details, no typing - since nothing in the data
     // can tell us who they are automatically. Staff has neither a BHS field nor a list from Frans yet.
-    // V52: the Admin/Agent switch that gated these is gone - this is Frans's own roster, so search-to-add
-    // and "Add to {label}" are simply available again, same as before V51.
-    const SEARCHABLE_GROUPS = ["sales_manager"];
-    const addFromSearch = async (gk, a) => {
-      const o = {group: gk, name_first: a.first_name, name_last: a.last_name, title: "", email: "", phone: "", bhs_agent_id: a.id};
-      const saved = await rpc("kad_office_person_save", {p: o});
-      if (saved) { o.id = saved.id; o.photo_url = a.photo_url; o.email = a.email; o.phone = a.mobile; rows = [...rows, o]; }
-      renderBody();
-    };
+    // V52: the Admin/Agent switch that gated these is gone - this is Frans's own roster, so "Add to
+    // {label}" is simply available again, same as before V51. Sales Managers lost its own search-to-add
+    // bar 2026-12-08 (see the global person-search below, which replaced it) - it now adds a blank row
+    // the same way Staff always has.
     const addNew = async gk => {
       const o = {group: gk, name_first: "", name_last: "", title: "", email: "", phone: ""};
       const saved = await rpc("kad_office_person_save", {p: o});
@@ -1296,19 +1328,16 @@ async function settingsTab(k) {
       </button>`;
     const agentsSection = ([gk, label, bg, fg]) => `
       <div class="officegrp" style="background:${bg};color:${fg}">
-        <div class="offgrphead"><h3>${label} (${mineAgents.length})</h3>
-          <input type="search" class="offsearch" data-filtergrp="${gk}" placeholder="Filter ${label.toLowerCase()}…"></div>
+        <h3>${label} (${mineAgents.length})</h3>
         <div data-agentlist>${mineAgents.length ? mineAgents.map(agentRowHtml).join("") : `<p class="offempty">No BHS roster for this office.</p>`}</div>
       </div>`;
     const section = ([gk, label, bg, fg]) => {
       if (gk === "agent") return agentsSection([gk, label, bg, fg]);
-      const g = inGroup(gk), searchable = SEARCHABLE_GROUPS.includes(gk); return `
+      const g = inGroup(gk); return `
       <div class="officegrp" style="background:${bg};color:${fg}">
-        <div class="offgrphead"><h3>${label}</h3>
-          ${searchable ? `<input type="search" class="offsearch" data-searchgrp="${gk}" placeholder="Search ${label.toLowerCase()} to add…">` : ""}</div>
-        ${searchable ? `<div class="offsearch-results" data-resultsgrp="${gk}"></div>` : ""}
+        <h3>${label}</h3>
         ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
-        ${!searchable ? `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>` : ""}
+        <button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>
       </div>`; };
     // Frans, 2026-12-07: "check the other 11 offices for their managers too and place them with their
     // respective offices, so that when I change the office, the correct managers and agents appear." Each
@@ -1329,8 +1358,7 @@ async function settingsTab(k) {
         ${bhsManagers.length ? bhsManagers.map(managerRowHtml).join("") : `<p class="offempty">No manager on record yet.</p>`}
       </div>
       <div class="officegrp" style="background:var(--k5);color:var(--k0)">
-        <div class="offgrphead"><h3>Agents (${bhsAgents.length})</h3>
-          <input type="search" class="offsearch" data-filterbhs placeholder="Filter agents…"></div>
+        <h3>Agents (${bhsAgents.length})</h3>
         <div data-bhsagentlist>${bhsAgents.length ? bhsAgents.map(agentRowHtml).join("") : `<p class="offempty">Nobody found.</p>`}</div>
       </div>`; };
     // Local thumbnail -> BHS's own original -> initials. No inline onerror="" (this file wires every
@@ -1377,53 +1405,38 @@ async function settingsTab(k) {
         body.innerHTML = OFFICE_GROUPS.map(section).join("");
         wireDetailControls(body);
         body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => addNew(b.dataset.addgrp));
-        body.querySelectorAll("[data-searchgrp]").forEach(inp => inp.oninput = () => {
-          const gk = inp.dataset.searchgrp, q = inp.value.trim().toLowerCase();
-          const results = body.querySelector(`[data-resultsgrp="${gk}"]`);
-          if (!q) { results.innerHTML = ""; return; }
-          const already = new Set(inGroup(gk).map(r => r.bhs_agent_id).filter(Boolean));
-          const matches = mineAgents.filter(a => !already.has(a.id) && bhsNameOf(a).toLowerCase().includes(q)).slice(0, 8);
-          results.innerHTML = matches.length ? matches.map(a => `<button type="button" class="offsearch-hit" data-pick="${a.id}">
-              ${photoOrInitial(a.photo_url, a.first_name, "offrow", a.id)}
-              <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email ? `<span class="sub">${esc(a.email)}</span>` : ""}</span>
-            </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
-          wirePhotoFallback(results);
-          results.querySelectorAll("[data-pick]").forEach(b => b.onclick = async () => {
-            const a = mineAgents.find(x => x.id === b.dataset.pick);
-            inp.value = ""; results.innerHTML = "";
-            await addFromSearch(gk, a);
-          });
-        });
-        body.querySelectorAll("[data-filtergrp]").forEach(inp => inp.oninput = () => {
-          const q = inp.value.trim().toLowerCase();
-          const list = body.querySelector("[data-agentlist]");
-          const filtered = q ? mineAgents.filter(a => bhsNameOf(a).toLowerCase().includes(q)) : mineAgents;
-          list.innerHTML = filtered.length ? filtered.map(agentRowHtml).join("") : `<p class="offempty">No match.</p>`;
-          wireDetailControls(list);
-        });
         return;
       }
       body.innerHTML = bhsSection();
       wireDetailControls(body);
-      body.querySelector("[data-filterbhs]").oninput = e => {
-        const q = e.target.value.trim().toLowerCase();
-        const list = body.querySelector("[data-bhsagentlist]");
-        const filtered = q ? bhsAgents.filter(a => bhsNameOf(a).toLowerCase().includes(q)) : bhsAgents;
-        list.innerHTML = filtered.length ? filtered.map(agentRowHtml).join("") : `<p class="offempty">No match.</p>`;
-        wireDetailControls(list);
-      };
     };
+    // One search box, by name, across whichever groups are on screen right now (Frans, 2026-12-08: "make
+    // that the search bar across all") - the pool mirrors exactly what renderBody() is showing for the
+    // current offMode, same first-name/thumbId conventions rowHtml/agentRowHtml/managerRowHtml each use.
+    const searchPool = () => offMode === "mine"
+      ? [...inGroup("sales_manager").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url})),
+         ...inGroup("staff").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url})),
+         ...mineAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))]
+      : [...bhsManagers.map(m => ({src: "bhs_agent", id: m.agent_id, name: bhsNameOf(m), first: m.first_name, thumbId: m.agent_id, email: m.email, photo_url: m.photo_url})),
+         ...bhsAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))];
     const draw = () => {
       box.innerHTML = `
-        <div class="offhead"><h2 class="officename">${esc(off.name) || "(no office set)"}</h2>
-          <select id="off_pick">
-            <option value="mine">Office${off.name ? " — " + esc(off.name) : ""}</option>
+        <div class="offhead">
+          <select id="off_pick" class="off_pick_hero">
+            <option value="mine">${esc(off.name) || "(no office set)"}</option>
             ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
-          </select></div>
+          </select>
+          <div class="personsearch-wrap">
+            <input type="search" id="person_search" class="personsearch" placeholder="Search by name…" autocomplete="off">
+            <div class="personsearch-results" id="person_search_results" hidden></div>
+          </div>
+        </div>
         ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         <div id="off_body"></div>`;
+      const psInput = $("#person_search"), psResults = $("#person_search_results");
+      const closeSearch = () => { psInput.value = ""; psResults.hidden = true; psResults.innerHTML = ""; };
       $("#off_pick").onchange = async () => {
-        offMode = $("#off_pick").value; openKey = null;
+        offMode = $("#off_pick").value; openKey = null; closeSearch();
         if (offMode === "mine") { renderBody(); return; }
         $("#off_body").innerHTML = '<div class="loading">Loading</div>';
         [bhsAgents, bhsManagers] = await Promise.all([
@@ -1433,6 +1446,25 @@ async function settingsTab(k) {
         bhsAgents = bhsAgents || []; bhsManagers = bhsManagers || [];
         renderBody();
       };
+      psInput.oninput = () => {
+        const q = psInput.value.trim().toLowerCase();
+        if (!q) { psResults.hidden = true; psResults.innerHTML = ""; return; }
+        const matches = searchPool().filter(p => p.name.toLowerCase().includes(q)).slice(0, 8);
+        psResults.hidden = false;
+        psResults.innerHTML = matches.length ? matches.map(p => `<button type="button" class="offsearch-hit" data-pick-src="${p.src}" data-pick-id="${p.id}">
+            ${photoOrInitial(p.photo_url, p.first, "offrow", p.thumbId)}
+            <span class="offrow-txt"><b>${esc(p.name)}</b>${p.email ? `<span class="sub">${esc(p.email)}</span>` : ""}</span>
+          </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
+        wirePhotoFallback(psResults);
+        psResults.querySelectorAll("[data-pick-id]").forEach(b => b.onclick = () => {
+          openKey = `${b.dataset.pickSrc}:${b.dataset.pickId}`;
+          closeSearch(); renderBody();
+          $("#off_body .offdetail")?.scrollIntoView({block: "center", behavior: "smooth"});
+        });
+      };
+      // Blur fires before a result button's click - delay the hide so the click still lands.
+      psInput.onblur = () => setTimeout(() => { psResults.hidden = true; }, 150);
+      psInput.onfocus = () => { if (psInput.value.trim()) psResults.hidden = false; };
       renderBody();
     };
     draw();
