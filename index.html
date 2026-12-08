@@ -327,14 +327,25 @@
     font:400 14px "Helvetica Neue", Arial, sans-serif; padding:8px 10px; border-radius:3px; outline:none; min-width:220px; }
   .offhead select:focus { border-color:var(--brass); }
   .officegrp { margin:0 -32px; padding:16px 32px 18px; }
-  .officegrp h3 { margin:0 0 2px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
+  .officegrp h3 { margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
   .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
-  .offrow { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid rgba(10,11,13,.15);
+  .offgrphead { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+  .offsearch { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); flex:1 1 220px; max-width:280px;
+    color:inherit; font:400 14px "Helvetica Neue", Arial, sans-serif; padding:7px 10px; border-radius:3px; outline:none; }
+  .offsearch:focus { border-color:var(--brass); }
+  .offsearch-hit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(255,255,255,.14);
+    border:0; border-top:1px solid rgba(10,11,13,.15); padding:8px 0 8px 10px; font-size:15px; cursor:pointer; color:inherit; font-family:inherit; }
+  .offsearch-hit:hover { background:rgba(255,255,255,.22); }
+  .offrow { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid rgba(10,11,13,.15);
     padding:10px 0; font-size:16px; cursor:pointer; color:inherit; font-family:inherit; }
   div.offrow { cursor:default; }
-  .offrow .sub { display:block; font-size:12px; opacity:.7; margin-top:1px; }
+  .offrow-ph { width:34px; height:34px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); }
+  .offrow-ph-blank { display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; }
+  .offrow-txt { display:flex; flex-direction:column; min-width:0; }
+  .offrow-txt b { font-weight:500; }
+  .offrow-txt .sub, .offrow .sub { display:block; font-size:12px; opacity:.7; margin-top:1px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
-  @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } }
+  @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } .offsearch { flex:1 1 100%; max-width:none; } }
   .offmodal-wrap { position:fixed; inset:0; background:rgba(10,11,13,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; }
   .offmodal { background:var(--k1); color:#e8ecef; border:1px solid var(--k3); width:100%; max-width:420px; padding:24px 26px; }
   .offmodal h3 { margin:0 0 16px; font-weight:400; font-size:22px; }
@@ -1030,16 +1041,41 @@ async function settingsTab(k) {
     const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
     let rows = (await rpc("kad_office_people", {})) || [];
     const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
+    // Frans, 2026-12-07: "put the managers and the agents for union square office on the layout... a search
+    // box for managers only... place the images and details for each." The search is over MY OWN office's
+    // BHS roster - matched by office name (the only link between office and bhs_office today; both read
+    // "Union Square", checked live). Loaded once, filtered client-side (206 rows, no need for a server round
+    // trip per keystroke).
+    const myBhsOffice = bhsOffices.find(o => o.name === off.name);
+    const mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
     let offMode = "mine", bhsAgents = [];
     const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
     const bhsNameOf = a => [a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)";
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
-    const section = ([gk, label, bg]) => { const g = inGroup(gk); return `
+    const photoOrInitial = (url, first) => url
+      ? `<img class="offrow-ph" src="${esc(url)}" alt="">`
+      : `<span class="offrow-ph offrow-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
+    const rowHtml = r => `<button type="button" class="offrow" data-open="${r.id}">
+        ${photoOrInitial(r.photo_url, r.name_first)}
+        <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.title || r.email || r.phone) ? `<span class="sub">${[r.title, r.email, r.phone && phoneFmt(r.phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+      </button>`;
+    // Searchable groups get a search box instead of the plain "Add to X" button - picking a result from
+    // the roster adds them straight in, with photo and live BHS contact details (no typing). Staff keeps
+    // the old manual-add button - no BHS field splits staff out, so there is no roster to search there yet.
+    const SEARCHABLE_GROUPS = ["sales_manager", "agent"];
+    const addFromSearch = async (gk, a) => {
+      const o = {group: gk, name_first: a.first_name, name_last: a.last_name, title: "", email: "", phone: "", bhs_agent_id: a.id};
+      const saved = await rpc("kad_office_person_save", {p: o});
+      if (saved) { o.id = saved.id; o.photo_url = a.photo_url; o.email = a.email; o.phone = a.mobile; rows = [...rows, o]; }
+      renderBody();
+    };
+    const section = ([gk, label, bg]) => { const g = inGroup(gk), searchable = SEARCHABLE_GROUPS.includes(gk); return `
       <div class="officegrp" style="background:${bg};color:var(--k0)">
-        <h3>${label}</h3>
-        ${g.length ? g.map(r => `<button type="button" class="offrow" data-open="${r.id}">${esc(nameOf(r))}${r.title ? `<span class="sub">${esc(r.title)}</span>` : ""}</button>`).join("")
-          : `<p class="offempty">Nobody yet.</p>`}
-        <button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>
+        <div class="offgrphead"><h3>${label}</h3>
+          ${searchable ? `<input type="search" class="offsearch" data-searchgrp="${gk}" placeholder="Search ${label.toLowerCase()} to add…">` : ""}</div>
+        ${searchable ? `<div class="offsearch-results" data-resultsgrp="${gk}"></div>` : ""}
+        ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
+        ${searchable ? "" : `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>`}
       </div>`; };
     // Frans, 2026-12-08: "replace the sections for managers, staff and agents... on the right put a drop down
     // to change the office, but always default back to the office the agent is associated with" - picking
@@ -1049,8 +1085,10 @@ async function settingsTab(k) {
     const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
       <div class="officegrp" style="background:var(--k7);color:var(--k0)">
         <h3>${picked ? esc(picked.name) : ""}</h3>
-        ${bhsAgents.length ? bhsAgents.map(a => `<div class="offrow">${esc(bhsNameOf(a))}
-            ${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</div>`).join("")
+        ${bhsAgents.length ? bhsAgents.map(a => `<div class="offrow">
+            ${photoOrInitial(a.photo_url, a.first_name)}
+            <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+          </div>`).join("")
           : `<p class="offempty">Nobody found.</p>`}
       </div>`; };
     const renderBody = () => {
@@ -1059,6 +1097,22 @@ async function settingsTab(k) {
         body.innerHTML = OFFICE_GROUPS.map(section).join("");
         body.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
         body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => openModal(null, b.dataset.addgrp));
+        body.querySelectorAll("[data-searchgrp]").forEach(inp => inp.oninput = () => {
+          const gk = inp.dataset.searchgrp, q = inp.value.trim().toLowerCase();
+          const results = body.querySelector(`[data-resultsgrp="${gk}"]`);
+          if (!q) { results.innerHTML = ""; return; }
+          const already = new Set(inGroup(gk).map(r => r.bhs_agent_id).filter(Boolean));
+          const matches = mineAgents.filter(a => !already.has(a.id) && bhsNameOf(a).toLowerCase().includes(q)).slice(0, 8);
+          results.innerHTML = matches.length ? matches.map(a => `<button type="button" class="offsearch-hit" data-pick="${a.id}">
+              ${photoOrInitial(a.photo_url, a.first_name)}
+              <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email ? `<span class="sub">${esc(a.email)}</span>` : ""}</span>
+            </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
+          results.querySelectorAll("[data-pick]").forEach(b => b.onclick = async () => {
+            const a = mineAgents.find(x => x.id === b.dataset.pick);
+            inp.value = ""; results.innerHTML = "";
+            await addFromSearch(gk, a);
+          });
+        });
         return;
       }
       body.innerHTML = bhsSection();
@@ -1100,11 +1154,11 @@ async function settingsTab(k) {
       };
       $("#off_cancel").onclick = () => closeModal();
       $("#off_save").onclick = async () => {
-        const o = {id: id || undefined, group: $("#off_grp").value};
+        const o = {id: id || undefined, group: $("#off_grp").value, bhs_agent_id: r.bhs_agent_id};
         OFFICE_FIELDS.forEach(([f, , t]) => { let v = wrap.querySelector(`[data-mf="${f}"]`).value.trim(); if (t === "tel") v = phoneFmt(v); o[f] = v; });
         if (!o.name_first && !o.name_last) { closeModal(); return; }
         const saved = await rpc("kad_office_person_save", {p: o});
-        if (saved) { o.id = saved.id; rows = isNew ? [...rows, o] : rows.map(x => x.id === id ? o : x); }
+        if (saved) { o.id = saved.id; o.photo_url = r.photo_url; rows = isNew ? [...rows, o] : rows.map(x => x.id === id ? o : x); }
         closeModal(); renderBody();
       };
     };
