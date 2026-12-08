@@ -1094,22 +1094,37 @@ async function settingsTab(k) {
     const nameOf = r => r.name_last && r.name_first ? `${r.name_last}, ${r.name_first}` : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
     const bhsNameOf = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}` : ([a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)");
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
-    // V52: diagnosed live why Sales Managers' photos looked like they "didn't load" - the cause isn't a
-    // dead link or a hotlink block (both checked and ruled out before this session). It's that BHS's own
-    // CDN (bhs-img.ion3.io) serves the untouched camera original for every headshot - one measured at
-    // 30.8MB for a photo shown here at 40px - and every row's <img> fired its request at once, un-lazy, on
-    // render. Confirmed live: right after a BHS office rendered, many of its ~184 photos sat at
-    // `complete:false`/`naturalWidth:0` for several seconds before each one finally finished - not failing,
-    // just badly queued, which on a slower connection than this one reads as "won't load." The real fix is
-    // not requesting an image before it's in view: `loading="lazy"` (plus async decode, low priority) so
-    // the browser only starts the ones actually on screen, instead of 184 multi-megabyte downloads
-    // competing at once. The CDN itself has no resize parameter to shrink the files (checked: a `?w=100`
-    // query made no difference to content-length) - properly fixing the file SIZE would mean this app
-    // hosting its own resized copies, a real piece of new infrastructure Frans hasn't asked for by name;
-    // named here rather than built silently.
-    const photoOrInitial = (url, first, cls) => url
-      ? `<img class="${cls}-ph" src="${esc(url)}" alt="" loading="lazy" decoding="async" fetchpriority="low">`
-      : `<span class="${cls}-ph ${cls}-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
+    // V52 found why Sales Managers' photos looked like they "didn't load": BHS's own CDN (bhs-img.ion3.io)
+    // serves the untouched camera original for every headshot - one measured at 30.8MB for a photo shown
+    // here at 40px - and every row's <img> fired its request at once, un-lazy, on render. `loading="lazy"`
+    // fixed the QUEUING, but not the file size - the CDN has no resize parameter (checked: `?w=100` made
+    // no difference to content-length).
+    // V53, 2026-12-08 (Frans: "these images will not be used for anything else, but just quick
+    // recognition... let's make these images as small as they can be so that they can load as quick as
+    // possible. The quickness of the load is more important than the resolution"): fixes the file size
+    // itself. tools/kad_photo_thumbs.py bakes a small (200x200, ~5-9KB) face-centered JPEG per bhs_agent
+    // into this repo's own site/photos/<id>.jpg, committed alongside index.html - no new service, no new
+    // credentials. `thumbId` is the bhs_agent.id (null for an office_person row never linked to one, which
+    // has no thumbnail to try). Fallback chain, worst first: local thumbnail -> BHS's own original URL ->
+    // initials. wirePhotoFallback (below) walks that chain on each <img>'s onerror.
+    const blankSpan = (cls, letter) => `<span class="${cls}-ph ${cls}-ph-blank">${esc(letter)}</span>`;
+    // V54, 2026-12-08 (Frans: "Create the Storage bucket, make it private, use signed URLs" - for staff
+    // with no official BHS photo, who have no bhs_agent_id and so no CDN URL or git thumbnail to use).
+    // office_person.photo_url holds a plain object path ("staff/<id>.jpg") in this case, not a URL - a
+    // private bucket has no public URL to put straight in src. isStorePath tells the two apart; a bare
+    // 1x1 transparent GIF holds the <img>'s src until wireStorePhotos (below) resolves the real signed
+    // URL async, so the browser never fires a spurious request at "" (which refetches this very page).
+    const isStorePath = url => url && !/^https?:\/\//i.test(url);
+    const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+    const photoOrInitial = (url, first, cls, thumbId) => {
+      const letter = (first || "?")[0] || "?";
+      if (!url) return blankSpan(cls, letter);
+      if (isStorePath(url)) return `<img class="${cls}-ph" data-store-path="${esc(url)}" data-blank="${esc(blankSpan(cls, letter))}" data-target="self"
+        src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
+      const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
+      return `<img class="${cls}-ph" data-orig="${esc(url)}" data-blank="${esc(blankSpan(cls, letter))}" data-target="self"
+        src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
+    };
     // V51 detail row (Frans: "instead of a pop-up window, I need the row to be replaced with a detail
     // row... 2x larger... an 'X' on the top right to close and, right next to it... a sync icon... on/off
     // toggle with a verification"). `openKey` is "<source>:<id>" of the one row currently expanded (or
@@ -1127,11 +1142,18 @@ async function settingsTab(k) {
     };
     const flash = (detail, msg) => { const el = detail.querySelector("[data-flash]"); if (!el) return;
       el.textContent = msg; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 1400); };
+    // Frans, 2026-12-08, on v54: "email and telephone number to show up first. And then behind it
+    // should be the title, so that at least the most important information is easily readable starting
+    // from the left" - email/phone are how you reach someone, so they lead; title is context, after.
+    const subtitleParts = (rec, cfg) => [rec.email, rec[cfg.phone] && phoneFmt(rec[cfg.phone]), rec.title].filter(Boolean);
     const refreshName = detail => {
       const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
       const cfg = SRC_CFG[src], first = rec[cfg.first] || "", last = rec[cfg.last] || "";
       const nm = detail.querySelector("[data-detail-name]");
       if (nm) nm.textContent = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
+      const parts = subtitleParts(rec, cfg), existingSub = detail.querySelector("[data-detail-sub]");
+      if (existingSub) { if (parts.length) existingSub.innerHTML = parts.map(esc).join(" · "); else existingSub.remove(); }
+      else if (parts.length && nm) nm.insertAdjacentHTML("afterend", `<span class="sub" style="font-size:16px" data-detail-sub>${parts.map(esc).join(" · ")}</span>`);
     };
     const saveField = async inp => {
       const detail = inp.closest("[data-dsrc]"), src = detail.dataset.dsrc, id = detail.dataset.did;
@@ -1171,20 +1193,24 @@ async function settingsTab(k) {
       if (!confirm(`Remove ${nm} from the office roster? This cannot be undone here.`)) return;
       await rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); openKey = null; renderBody();
     };
-    // Face crop (V52, 2026-12-08): bhs_agent carries photo_crop_x/photo_crop_y (CSS object-position %)
-    // and photo_zoom (a transform:scale() multiplier), written offline by tools/kad_face_crop.py. Null
-    // for anyone not yet processed, or where no face was found - falls back to plain centered cover,
-    // same as before this feature. Only the revealed detail-row photo gets this; the small list-row
-    // photo stays plain object-fit:cover (Frans asked for the zoom "on the revealed card" specifically).
-    const photoBig = (url, first, rec) => {
+    // Face crop (V52) picked object-position%/transform:scale() live from bhs_agent's photo_crop_x/y/
+    // zoom. V53 bakes that same crop into the thumbnail's own pixels instead (tools/kad_photo_thumbs.py
+    // inverts the identical math back into a pixel box) - once it's in the file, the live CSS styling is
+    // redundant and is gone from here; the fallback-to-original URL still needs plain object-fit:cover
+    // (kept in CSS) since that copy was never cropped.
+    const photoBig = (url, first, thumbId) => {
       if (!url) return `<span class="offdetail-ph offdetail-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
-      const cx = rec && rec.photo_crop_x, cy = rec && rec.photo_crop_y, zoom = rec && rec.photo_zoom;
-      const style = (cx != null && cy != null && zoom != null)
-        ? ` style="object-position:${cx}% ${cy}%;transform:scale(${zoom})"` : "";
-      return `<span class="offdetail-ph"><img src="${esc(url)}" alt=""${style}></span>`;
+      if (isStorePath(url)) return `<span class="offdetail-ph"><img data-store-path="${esc(url)}"
+        data-blank="${esc(blankSpan("offdetail", (first || "?")[0] || "?"))}" data-target="parent"
+        src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
+      const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
+      return `<span class="offdetail-ph"><img data-orig="${esc(url)}"
+        data-blank="${esc(blankSpan("offdetail", (first || "?")[0] || "?"))}" data-target="parent"
+        src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
     };
     const detailHtml = (src, rec) => {
       const cfg = SRC_CFG[src], id = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.id;
+      const photoId = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.bhs_agent_id;
       const editable = src === "office_person";
       const first = rec[cfg.first] || "", last = rec[cfg.last] || "";
       const name = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
@@ -1200,9 +1226,9 @@ async function settingsTab(k) {
           <select data-df="group">${OFFICE_GROUPS.map(([gk, l]) => `<option value="${gk}" ${(rec.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${l}</option>`).join("")}</select></div>`;
       return `<div class="offdetail" data-dsrc="${esc(src)}" data-did="${esc(id)}">
         <div class="offdetail-head">
-          ${photoBig(rec.photo_url, first, rec)}
+          ${photoBig(rec.photo_url, first, photoId)}
           <div class="offdetail-main"><b data-detail-name>${esc(name)}</b>
-            ${rec.title ? `<span class="sub" style="font-size:16px">${esc(rec.title)}</span>` : ""}
+            ${subtitleParts(rec, cfg).length ? `<span class="sub" style="font-size:16px" data-detail-sub>${subtitleParts(rec, cfg).map(esc).join(" · ")}</span>` : ""}
             <span class="offdetail-flash" data-flash>Saved</span></div>
           <div class="offdetail-ctl">
             <button type="button" class="icbtn ${wanted ? "on" : ""}" data-sync title="${wanted ? "Syncing - click to stop" : "Sync to your contacts"}">${SYNC_SVG}</button>
@@ -1223,7 +1249,7 @@ async function settingsTab(k) {
       </div>`;
     };
     const rowHtml = r => openKey === `office_person:${r.id}` ? detailHtml("office_person", r) : `<button type="button" class="offrow" data-src="office_person" data-id="${r.id}">
-        ${photoOrInitial(r.photo_url, r.name_first, "offrow")}
+        ${photoOrInitial(r.photo_url, r.name_first, "offrow", r.bhs_agent_id)}
         <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.title || r.email || r.phone) ? `<span class="sub">${[r.title, r.email, r.phone && phoneFmt(r.phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
     // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
@@ -1252,7 +1278,7 @@ async function settingsTab(k) {
     // bhs_agent rows (the company directory) are always read-only here - detailHtml's own `editable` flag
     // (src === "office_person") is what actually gates the fields; this list never offers edit controls.
     const agentRowHtml = a => openKey === `bhs_agent:${a.id}` ? detailHtml("bhs_agent", a) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${a.id}">
-        ${photoOrInitial(a.photo_url, a.first_name, "offrow")}
+        ${photoOrInitial(a.photo_url, a.first_name, "offrow", a.id)}
         <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
     const agentsSection = ([gk, label, bg]) => `
@@ -1278,7 +1304,7 @@ async function settingsTab(k) {
     // read-only shape as "mine", just fed by the company-wide tables instead of office_person.
     // Always opens on "mine" - nothing here remembers the last office picked.
     const managerRowHtml = m => openKey === `bhs_agent:${m.agent_id}` ? detailHtml("bhs_agent", m) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${m.agent_id}">
-        ${photoOrInitial(m.photo_url, m.first_name, "offrow")}
+        ${photoOrInitial(m.photo_url, m.first_name, "offrow", m.agent_id)}
         <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.role, m.email, m.mobile && phoneFmt(m.mobile)].filter(Boolean).map(esc).join(" · ")}</span></span>
       </button>`;
     const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
@@ -1292,15 +1318,35 @@ async function settingsTab(k) {
           <input type="search" class="offsearch" data-filterbhs placeholder="Filter agents…"></div>
         <div data-bhsagentlist>${bhsAgents.length ? bhsAgents.map(agentRowHtml).join("") : `<p class="offempty">Nobody found.</p>`}</div>
       </div>`; };
+    // Local thumbnail -> BHS's own original -> initials. No inline onerror="" (this file wires every
+    // handler in JS, never HTML attributes - same reason settings fields use .onblur, not onblur="").
+    const wirePhotoFallback = el => el.querySelectorAll("img[data-orig]").forEach(img => {
+      img.onerror = () => {
+        if (img.src !== img.dataset.orig) { img.src = img.dataset.orig; return; }
+        (img.dataset.target === "parent" ? img.parentElement : img).outerHTML = img.dataset.blank;
+      };
+    });
+    // office-photos is a private bucket (RLS: kad_is_owner()) - the path alone isn't servable, so every
+    // data-store-path <img> needs its own signed URL, fetched once it's actually on the page. 1-hour expiry:
+    // plenty for one open tab's session, and nothing here caches a signed URL past this render anyway.
+    const wireStorePhotos = el => el.querySelectorAll("img[data-store-path]").forEach(img => {
+      sbc.storage.from("office-photos").createSignedUrl(img.dataset.storePath, 3600).then(({data, error}) => {
+        if (error || !data) { (img.dataset.target === "parent" ? img.parentElement : img).outerHTML = img.dataset.blank; return; }
+        img.onerror = () => (img.dataset.target === "parent" ? img.parentElement : img).outerHTML = img.dataset.blank;
+        img.src = data.signedUrl;
+      });
+    });
     const wireDetailControls = body => {
+      wirePhotoFallback(body); wireStorePhotos(body);
       body.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { openKey = `${b.dataset.src}:${b.dataset.id}`; renderBody(); });
+      // Frans, 2026-12-08, on v54: "the X should be blocked out. As an agent, you do not have the right
+      // to remove a card from anywhere. That's an admin's responsibility." Close used to also delete the
+      // record if it still had no name (cleaning up an abandoned blank "Add") - removed outright, not
+      // reworked: closing never deletes anything now, regardless of role. A blank row left this way just
+      // sits in the list as "(no name yet)"; the separate, explicitly-labeled Remove (trash) button below
+      // still deletes a row on purpose, with its own confirm - that one is untouched by this.
       body.querySelectorAll("[data-close]").forEach(b => b.onclick = e => {
         e.stopPropagation();
-        const detail = b.closest("[data-dsrc]"), src = detail.dataset.dsrc, id = detail.dataset.did;
-        if (src === "office_person") {
-          const rec = rows.find(x => x.id === id);
-          if (rec && !rec.name_first && !rec.name_last) { rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); }
-        }
         openKey = null; renderBody();
       });
       body.querySelectorAll("[data-sync]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleSync(b.closest("[data-dsrc]")); });
@@ -1323,9 +1369,10 @@ async function settingsTab(k) {
           const already = new Set(inGroup(gk).map(r => r.bhs_agent_id).filter(Boolean));
           const matches = mineAgents.filter(a => !already.has(a.id) && bhsNameOf(a).toLowerCase().includes(q)).slice(0, 8);
           results.innerHTML = matches.length ? matches.map(a => `<button type="button" class="offsearch-hit" data-pick="${a.id}">
-              ${photoOrInitial(a.photo_url, a.first_name, "offrow")}
+              ${photoOrInitial(a.photo_url, a.first_name, "offrow", a.id)}
               <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email ? `<span class="sub">${esc(a.email)}</span>` : ""}</span>
             </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
+          wirePhotoFallback(results);
           results.querySelectorAll("[data-pick]").forEach(b => b.onclick = async () => {
             const a = mineAgents.find(x => x.id === b.dataset.pick);
             inp.value = ""; results.innerHTML = "";
