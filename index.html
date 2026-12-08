@@ -352,13 +352,11 @@
   /* Detail row (V51, 2026-12-08): replaces the old .offmodal-wrap popup - Frans: "instead of a pop-up
      window, I need the row to be replaced with a detail row." Clicking a row swaps it, in place, for this
      block; the list reflows around it, nothing dims or floats. */
-  .modeswitch { display:inline-flex; border:1px solid currentColor; border-radius:999px; overflow:hidden; font-size:13px; }
-  .modeswitch button { background:none; border:0; color:inherit; padding:6px 16px; cursor:pointer; font:inherit; opacity:.7; }
-  .modeswitch button.on { background:var(--brass); color:#15171a; opacity:1; }
   .offdetail { display:flex; flex-direction:column; gap:12px; width:100%; border-top:1px solid rgba(10,11,13,.15); padding:18px 0 20px; }
   .offdetail-head { display:flex; align-items:flex-start; gap:16px; }
-  .offdetail-ph { width:68px; height:68px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); }
-  .offdetail-ph-blank { display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:600; }
+  .offdetail-ph { width:140px; height:140px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); overflow:hidden; }
+  .offdetail-ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .offdetail-ph-blank { display:flex; align-items:center; justify-content:center; font-size:48px; font-weight:600; }
   .offdetail-main { flex:1; min-width:0; display:flex; flex-direction:column; }
   .offdetail-main b { font-size:32px; font-weight:500; line-height:1.15; }
   .offdetail-ctl { display:flex; align-items:center; gap:6px; flex:none; }
@@ -378,12 +376,6 @@
   .offdetail-flash.show { opacity:.7; }
   .offdetail-sync-note { font-size:13px; opacity:.65; margin:0; }
   @media (max-width:760px) { .offdetail-fields { grid-template-columns:1fr; } .offdetail-main b { font-size:26px; } }
-  .pwfield { display:flex; align-items:center; gap:4px; margin-top:5px; }
-  .pwfield input { flex:1; background:transparent; border:0; border-bottom:1px solid #6d737a; color:#f1f4f6; font-size:16px; padding:8px 2px; outline:none; font-family:inherit; }
-  .pwfield input:focus { border-bottom-color:var(--brass); }
-  .pwfield button { background:none; border:0; color:#c3c9cf; opacity:.65; cursor:pointer; padding:4px; display:flex; flex:none; }
-  .pwfield button:hover, .pwfield button.on { opacity:1; }
-  .pwfield svg { width:16px; height:16px; }
   @media (max-width:760px) { .officegrp { margin:0 -18px; padding:14px 18px 16px; } }
   .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
   .pgroups h3 { margin:0 0 6px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
@@ -422,12 +414,6 @@
       <label>Office telephone<input type="tel" data-k="office_phone" placeholder="(212) 555-0148"></label>
       <label>Website<input type="url" data-k="website" placeholder="https://"></label>
       <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
-      <label>Admin mode PIN<div class="pwfield">
-          <input type="password" data-k="admin_pin" autocomplete="new-password" placeholder="Optional - 4+ digits, your choice">
-          <button type="button" data-pw-eye title="Show"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
-          <button type="button" data-pw-copy title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
-        </div></label>
-      <p class="sub" style="grid-column:1/-1;margin:-8px 0 0;font-size:12px">Switches the Office tab into Admin mode, where you can edit contact details. Leave blank and Admin mode needs no PIN.</p>
     </div>
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
@@ -948,16 +934,6 @@ $("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { 
 // ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
 const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v; };
-// Apple-Passwords-style masked field (V51, 2026-12-08): dots until clicked, with a copy button. Reusable -
-// any `.pwfield` (an input plus a [data-pw-eye]/[data-pw-copy] button pair) gets this for free.
-function wirePwFields(root) {
-  root.querySelectorAll(".pwfield").forEach(wrap => {
-    if (wrap.dataset.wired) return; wrap.dataset.wired = "1";
-    const input = wrap.querySelector("input"), eye = wrap.querySelector("[data-pw-eye]"), copy = wrap.querySelector("[data-pw-copy]");
-    eye.onclick = () => { const show = input.type === "password"; input.type = show ? "text" : "password"; eye.classList.toggle("on", show); };
-    copy.onclick = async () => { try { await navigator.clipboard.writeText(input.value); copy.classList.add("on"); setTimeout(() => copy.classList.remove("on"), 900); } catch (e) {} };
-  });
-}
 async function openSettings() {
   const open = $("#settings").hidden;
   $("#settings").hidden = !open; $("#nav_set").setAttribute("aria-expanded", String(open));
@@ -997,11 +973,13 @@ const OFFICE_FIELDS = [["name_first", "First", "text"], ["name_last", "Last", "t
 const OFFICE_GROUPS = [["sales_manager", "Sales Managers", "var(--k5)"], ["staff", "Staff", "var(--k6)"],
   ["agent", "Agents", "var(--k7)"]];
 // Admin/Agent view (V51, 2026-12-08): a DEMO SWITCH, not a second account - there is still exactly one
-// owner sign-in (see kad_is_owner/owner_only.sql). Frans: "an admin version... that will be able to change
-// the contact information, but the agent will not." Session-only (sessionStorage, not localStorage) so it
-// resets to Agent on a fresh visit; a PIN set on "Your details" gates Agent -> Admin, purely a soft UX gate
-// (readable by the signed-in owner like every other broker-profile field) - not security.
-let adminMode = sessionStorage.getItem("kad_admin_mode") === "1";
+// owner sign-in (see kad_is_owner/owner_only.sql). V51 added an Admin/Agent view-switch here; Frans,
+// 2026-12-08: "admin is not a mode, it is a separate type user... we will create admins, IT's and
+// managers at least, and maybe accounting versions as well, all will have different toolsets" - so V52
+// removes the mode switch and its PIN outright. office_person (Frans's own roster) is simply editable
+// again, same as before V51's mode existed; bhs_agent (the company directory, scraped) is read-only -
+// there is no real role yet that should hand-edit it. kad_bhs_agent_save stays in the schema for when
+// real per-role accounts exist; nothing in this UI calls it right now.
 const SYNC_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"></path><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"></path><path d="M3 16v4h4"></path><path d="M21 8V4h-4"></path></svg>`;
 const CLOSE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>`;
 const TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path></svg>`;
@@ -1074,7 +1052,6 @@ async function settingsTab(k) {
       if (opt && opt.dataset.phone) phoneInput.value = phoneFmt(opt.dataset.phone);
     };
     document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) i.value = b[i.dataset.k] || ""; });
-    wirePwFields($("#settings"));
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
     return;
   }
@@ -1110,19 +1087,6 @@ async function settingsTab(k) {
     const myBhsOffice = bhsOffices.find(o => o.name === off.name);
     let mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
     let offMode = "mine", bhsAgents = [], bhsManagers = [];
-    // V51 (2026-12-08): the admin PIN, read once per tab-open - "Your details" is the only place it lives
-    // (user_metadata.broker.admin_pin), same storage every other broker field already uses.
-    const {data: {user: offUser}} = await sbc.auth.getUser();
-    const realPin = (offUser && offUser.user_metadata && offUser.user_metadata.broker && offUser.user_metadata.broker.admin_pin) || "";
-    const trySetAdmin = async on => {
-      if (!on) { adminMode = false; sessionStorage.removeItem("kad_admin_mode"); return true; }
-      if (realPin) {
-        const entered = prompt("Enter the admin PIN:");
-        if (entered === null) return false;
-        if (entered !== realPin) { alert("Wrong PIN."); return false; }
-      }
-      adminMode = true; sessionStorage.setItem("kad_admin_mode", "1"); return true;
-    };
     // Frans, 2026-12-08: "put them alphabetically by last name" - already the sort order every one of these
     // lists comes back in (every RPC orders by last_name, first_name at the SQL level); last-name-first
     // display just makes that sort visible on the card itself, instead of alphabetical order with the sort
@@ -1130,8 +1094,21 @@ async function settingsTab(k) {
     const nameOf = r => r.name_last && r.name_first ? `${r.name_last}, ${r.name_first}` : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
     const bhsNameOf = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}` : ([a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)");
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
+    // V52: diagnosed live why Sales Managers' photos looked like they "didn't load" - the cause isn't a
+    // dead link or a hotlink block (both checked and ruled out before this session). It's that BHS's own
+    // CDN (bhs-img.ion3.io) serves the untouched camera original for every headshot - one measured at
+    // 30.8MB for a photo shown here at 40px - and every row's <img> fired its request at once, un-lazy, on
+    // render. Confirmed live: right after a BHS office rendered, many of its ~184 photos sat at
+    // `complete:false`/`naturalWidth:0` for several seconds before each one finally finished - not failing,
+    // just badly queued, which on a slower connection than this one reads as "won't load." The real fix is
+    // not requesting an image before it's in view: `loading="lazy"` (plus async decode, low priority) so
+    // the browser only starts the ones actually on screen, instead of 184 multi-megabyte downloads
+    // competing at once. The CDN itself has no resize parameter to shrink the files (checked: a `?w=100`
+    // query made no difference to content-length) - properly fixing the file SIZE would mean this app
+    // hosting its own resized copies, a real piece of new infrastructure Frans hasn't asked for by name;
+    // named here rather than built silently.
     const photoOrInitial = (url, first, cls) => url
-      ? `<img class="${cls}-ph" src="${esc(url)}" alt="">`
+      ? `<img class="${cls}-ph" src="${esc(url)}" alt="" loading="lazy" decoding="async" fetchpriority="low">`
       : `<span class="${cls}-ph ${cls}-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
     // V51 detail row (Frans: "instead of a pop-up window, I need the row to be replaced with a detail
     // row... 2x larger... an 'X' on the top right to close and, right next to it... a sync icon... on/off
@@ -1194,33 +1171,42 @@ async function settingsTab(k) {
       if (!confirm(`Remove ${nm} from the office roster? This cannot be undone here.`)) return;
       await rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); openKey = null; renderBody();
     };
-    const photoBig = (url, first) => url
-      ? `<img class="offdetail-ph" src="${esc(url)}" alt="">`
-      : `<span class="offdetail-ph offdetail-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
+    // Face crop (V52, 2026-12-08): bhs_agent carries photo_crop_x/photo_crop_y (CSS object-position %)
+    // and photo_zoom (a transform:scale() multiplier), written offline by tools/kad_face_crop.py. Null
+    // for anyone not yet processed, or where no face was found - falls back to plain centered cover,
+    // same as before this feature. Only the revealed detail-row photo gets this; the small list-row
+    // photo stays plain object-fit:cover (Frans asked for the zoom "on the revealed card" specifically).
+    const photoBig = (url, first, rec) => {
+      if (!url) return `<span class="offdetail-ph offdetail-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
+      const cx = rec && rec.photo_crop_x, cy = rec && rec.photo_crop_y, zoom = rec && rec.photo_zoom;
+      const style = (cx != null && cy != null && zoom != null)
+        ? ` style="object-position:${cx}% ${cy}%;transform:scale(${zoom})"` : "";
+      return `<span class="offdetail-ph"><img src="${esc(url)}" alt=""${style}></span>`;
+    };
     const detailHtml = (src, rec) => {
       const cfg = SRC_CFG[src], id = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.id;
+      const editable = src === "office_person";
       const first = rec[cfg.first] || "", last = rec[cfg.last] || "";
       const name = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
       const wanted = !!rec.kad_sync_wanted;
       // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
       // live (Camille Logan, "7183994111") before this fix; a tel field is reformatted on display, not just
       // on save, so stored-raw data (pre-dating this feature) still reads right the first time it's opened.
-      const field = (key, label, val, type) => { const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${adminMode
+      const field = (key, label, val, type) => { const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${editable
           ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
           : `<div class="static">${esc(shown) || "—"}</div>`}</div>`; };
       const groupLabel = (OFFICE_GROUPS.find(([gk]) => gk === (rec.group || OFFICE_GROUPS[0][0])) || [, ""])[1];
-      const groupField = src !== "office_person" ? "" : `<div><label>Group</label>${adminMode
-          ? `<select data-df="group">${OFFICE_GROUPS.map(([gk, l]) => `<option value="${gk}" ${(rec.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${l}</option>`).join("")}</select>`
-          : `<div class="static">${esc(groupLabel)}</div>`}</div>`;
+      const groupField = src !== "office_person" ? "" : `<div><label>Group</label>
+          <select data-df="group">${OFFICE_GROUPS.map(([gk, l]) => `<option value="${gk}" ${(rec.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${l}</option>`).join("")}</select></div>`;
       return `<div class="offdetail" data-dsrc="${esc(src)}" data-did="${esc(id)}">
         <div class="offdetail-head">
-          ${photoBig(rec.photo_url, first)}
+          ${photoBig(rec.photo_url, first, rec)}
           <div class="offdetail-main"><b data-detail-name>${esc(name)}</b>
             ${rec.title ? `<span class="sub" style="font-size:16px">${esc(rec.title)}</span>` : ""}
             <span class="offdetail-flash" data-flash>Saved</span></div>
           <div class="offdetail-ctl">
             <button type="button" class="icbtn ${wanted ? "on" : ""}" data-sync title="${wanted ? "Syncing - click to stop" : "Sync to your contacts"}">${SYNC_SVG}</button>
-            ${(adminMode && cfg.deletable) ? `<button type="button" class="icbtn" data-remove title="Remove">${TRASH_SVG}</button>` : ""}
+            ${(editable && cfg.deletable) ? `<button type="button" class="icbtn" data-remove title="Remove">${TRASH_SVG}</button>` : ""}
             <button type="button" class="icbtn" data-close title="Close">${CLOSE_SVG}</button>
           </div>
         </div>
@@ -1249,8 +1235,8 @@ async function settingsTab(k) {
     // attached to the wrong person's profile entirely. So Sales Managers keeps the search-to-add from before -
     // picking a result adds them with photo and live BHS contact details, no typing - since nothing in the data
     // can tell us who they are automatically. Staff has neither a BHS field nor a list from Frans yet.
-    // V51: search-to-add and "Add to {label}" are admin-only now - adding/removing staff is an edit, same
-    // as everything else behind the Admin switch.
+    // V52: the Admin/Agent switch that gated these is gone - this is Frans's own roster, so search-to-add
+    // and "Add to {label}" are simply available again, same as before V51.
     const SEARCHABLE_GROUPS = ["sales_manager"];
     const addFromSearch = async (gk, a) => {
       const o = {group: gk, name_first: a.first_name, name_last: a.last_name, title: "", email: "", phone: "", bhs_agent_id: a.id};
@@ -1259,11 +1245,12 @@ async function settingsTab(k) {
       renderBody();
     };
     const addNew = async gk => {
-      if (!adminMode) return;
       const o = {group: gk, name_first: "", name_last: "", title: "", email: "", phone: ""};
       const saved = await rpc("kad_office_person_save", {p: o});
       if (saved) { o.id = saved.id; rows = [...rows, o]; openKey = `office_person:${o.id}`; renderBody(); }
     };
+    // bhs_agent rows (the company directory) are always read-only here - detailHtml's own `editable` flag
+    // (src === "office_person") is what actually gates the fields; this list never offers edit controls.
     const agentRowHtml = a => openKey === `bhs_agent:${a.id}` ? detailHtml("bhs_agent", a) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${a.id}">
         ${photoOrInitial(a.photo_url, a.first_name, "offrow")}
         <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
@@ -1276,13 +1263,13 @@ async function settingsTab(k) {
       </div>`;
     const section = ([gk, label, bg]) => {
       if (gk === "agent") return agentsSection([gk, label, bg]);
-      const g = inGroup(gk), searchable = adminMode && SEARCHABLE_GROUPS.includes(gk); return `
+      const g = inGroup(gk), searchable = SEARCHABLE_GROUPS.includes(gk); return `
       <div class="officegrp" style="background:${bg};color:var(--k0)">
         <div class="offgrphead"><h3>${label}</h3>
           ${searchable ? `<input type="search" class="offsearch" data-searchgrp="${gk}" placeholder="Search ${label.toLowerCase()} to add…">` : ""}</div>
         ${searchable ? `<div class="offsearch-results" data-resultsgrp="${gk}"></div>` : ""}
         ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
-        ${(adminMode && !SEARCHABLE_GROUPS.includes(gk)) ? `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>` : ""}
+        ${!searchable ? `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>` : ""}
       </div>`; };
     // Frans, 2026-12-07: "check the other 11 offices for their managers too and place them with their
     // respective offices, so that when I change the office, the correct managers and agents appear." Each
@@ -1367,19 +1354,12 @@ async function settingsTab(k) {
     const draw = () => {
       box.innerHTML = `
         <div class="offhead"><h2 class="officename">${esc(off.name) || "(no office set)"}</h2>
-          <div class="modeswitch" id="off_modeswitch"><button type="button" data-mode="agent" class="${!adminMode ? "on" : ""}">Agent</button><button type="button" data-mode="admin" class="${adminMode ? "on" : ""}">Admin</button></div>
           <select id="off_pick">
             <option value="mine">Office${off.name ? " — " + esc(off.name) : ""}</option>
             ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
           </select></div>
-        ${!realPin ? `<p class="sub" style="margin:2px 0 10px;font-size:12px">Set an admin PIN in Your details to require it for Admin mode.</p>` : ""}
         ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         <div id="off_body"></div>`;
-      $("#off_modeswitch").querySelectorAll("[data-mode]").forEach(b => b.onclick = async () => {
-        const want = b.dataset.mode === "admin";
-        if (want === adminMode) return;
-        if (await trySetAdmin(want)) draw();
-      });
       $("#off_pick").onchange = async () => {
         offMode = $("#off_pick").value; openKey = null;
         if (offMode === "mine") { renderBody(); return; }
