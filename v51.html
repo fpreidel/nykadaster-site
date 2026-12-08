@@ -1306,6 +1306,8 @@ async function settingsTab(k) {
         <div data-bhsagentlist>${bhsAgents.length ? bhsAgents.map(agentRowHtml).join("") : `<p class="offempty">Nobody found.</p>`}</div>
       </div>`; };
     const wireDetailControls = body => {
+      window.__kadWireCalls = (window.__kadWireCalls || 0) + 1;
+      window.__kadWireLog = window.__kadWireLog || [];
       body.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { openKey = `${b.dataset.src}:${b.dataset.id}`; renderBody(); });
       body.querySelectorAll("[data-close]").forEach(b => b.onclick = e => {
         e.stopPropagation();
@@ -1318,7 +1320,9 @@ async function settingsTab(k) {
       });
       body.querySelectorAll("[data-sync]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleSync(b.closest("[data-dsrc]")); });
       body.querySelectorAll("[data-remove]").forEach(b => b.onclick = e => { e.stopPropagation(); removeRecord(b.closest("[data-dsrc]")); });
-      body.querySelectorAll("[data-df]").forEach(inp => {
+      const dfEls = body.querySelectorAll("[data-df]");
+      window.__kadWireLog.push({call: window.__kadWireCalls, dfCount: dfEls.length, bodyId: body.id});
+      dfEls.forEach(inp => {
         inp.onclick = e => e.stopPropagation();
         if (inp.tagName === "SELECT") inp.onchange = () => saveField(inp); else inp.onblur = () => saveField(inp);
       });
