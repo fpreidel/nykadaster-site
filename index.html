@@ -322,24 +322,28 @@
   .ltable input:focus { border-bottom-color:var(--brass); }
   .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
   .officename { margin:0 0 2px; font-size:30px; font-weight:400; letter-spacing:.01em; }
+  .offhead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .offhead select { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:inherit;
+    font:400 14px "Helvetica Neue", Arial, sans-serif; padding:8px 10px; border-radius:3px; outline:none; min-width:220px; }
+  .offhead select:focus { border-color:var(--brass); }
   .officegrp { margin:0 -32px; padding:16px 32px 18px; }
   .officegrp h3 { margin:0 0 2px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
   .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
   .offrow { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid rgba(10,11,13,.15);
     padding:10px 0; font-size:16px; cursor:pointer; color:inherit; font-family:inherit; }
+  div.offrow { cursor:default; }
   .offrow .sub { display:block; font-size:12px; opacity:.7; margin-top:1px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
   .offswitch { display:flex; gap:12px; margin:0 0 18px; flex-wrap:wrap; }
-  .offswitch select, .offswitch input[type=search] { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3);
+  .offswitch input[type=search] { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); flex:1; min-width:180px;
     color:inherit; font:400 14px "Helvetica Neue", Arial, sans-serif; padding:8px 10px; border-radius:3px; outline:none; }
-  .offswitch select { min-width:220px; } .offswitch input[type=search] { flex:1; min-width:180px; }
-  .offswitch select:focus, .offswitch input[type=search]:focus { border-color:var(--brass); }
+  .offswitch input[type=search]:focus { border-color:var(--brass); }
   .offcards { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:0 16px; margin:0 -32px; padding:0 32px; }
   .offcard { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid rgba(255,255,255,.15); }
   .offcard img, .offcard-ph { width:40px; height:40px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.15); }
   .offcard b { display:block; font-size:15px; font-weight:500; }
   .offcard .sub { display:block; font-size:12px; opacity:.75; margin-top:1px; }
-  @media (max-width:760px) { .offswitch select, .offswitch input[type=search] { flex:1 1 100%; min-width:0; }
+  @media (max-width:760px) { .offswitch input[type=search] { flex:1 1 100%; min-width:0; } .offhead select { min-width:0; flex:1 1 100%; }
     .offcards { margin:0 -18px; padding:0 18px; grid-template-columns:1fr; } }
   .offmodal-wrap { position:fixed; inset:0; background:rgba(10,11,13,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; }
   .offmodal { background:var(--k1); color:#e8ecef; border:1px solid var(--k3); width:100%; max-width:420px; padding:24px 26px; }
@@ -1035,7 +1039,8 @@ async function settingsTab(k) {
     box.innerHTML = '<div class="loading">Loading</div>';
     const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
     let rows = (await rpc("kad_office_people", {})) || [];
-    let searchResults = null, searchTimer = null;
+    const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
+    let offMode = "mine", bhsAgents = [], searchResults = null, searchTimer = null;
     const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
     const bhsNameOf = a => [a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)";
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
@@ -1046,9 +1051,19 @@ async function settingsTab(k) {
           : `<p class="offempty">Nobody yet.</p>`}
         <button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>
       </div>`; };
-    // Frans, 2026-12-07: "this office is fixed here, no dropdown needed" - it's whatever was picked on "Your
-    // details" (which also saves it here via kad_office_save), so there's nothing left to pick on this tab.
-    // Only company-wide search (kad_bhs_search, read-only) remains.
+    // Frans, 2026-12-08: "replace the sections for managers, staff and agents... on the right put a drop down
+    // to change the office, but always default back to the office the agent is associated with" - a second
+    // pass on V44, which had dropped the switcher entirely. Back now, moved to the right of the office name;
+    // picking another office fills the SAME section look (not the flat photo-card list V42 used), one section
+    // since BHS's own scrape has no sales_manager/staff/agent split for other offices - flagged, not guessed
+    // at. Always opens on "mine" - nothing here remembers the last office picked. Company search is unchanged.
+    const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
+      <div class="officegrp" style="background:var(--k7);color:var(--k0)">
+        <h3>${picked ? esc(picked.name) : ""}</h3>
+        ${bhsAgents.length ? bhsAgents.map(a => `<div class="offrow">${esc(bhsNameOf(a))}
+            ${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</div>`).join("")
+          : `<p class="offempty">Nobody found.</p>`}
+      </div>`; };
     const card = a => `<div class="offcard">
         ${a.photo_url ? `<img src="${esc(a.photo_url)}" alt="">` : `<div class="offcard-ph"></div>`}
         <div><b>${esc(bhsNameOf(a))}</b>${a.office_name ? `<span class="sub">${esc(a.office_name)}</span>` : ""}
@@ -1064,16 +1079,31 @@ async function settingsTab(k) {
           : '<p class="offempty">No match.</p>';
         return;
       }
-      body.innerHTML = OFFICE_GROUPS.map(section).join("");
-      body.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
-      body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => openModal(null, b.dataset.addgrp));
+      if (offMode === "mine") {
+        body.innerHTML = OFFICE_GROUPS.map(section).join("");
+        body.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
+        body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => openModal(null, b.dataset.addgrp));
+        return;
+      }
+      body.innerHTML = bhsSection();
     };
     const draw = () => {
       box.innerHTML = `
-        <h2 class="officename">${esc(off.name) || "(no office set)"}</h2>
+        <div class="offhead"><h2 class="officename">${esc(off.name) || "(no office set)"}</h2>
+          <select id="off_pick">
+            <option value="mine">My office${off.name ? " — " + esc(off.name) : ""}</option>
+            ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
+          </select></div>
         ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         <div class="offswitch"><input type="search" id="off_search" placeholder="Search the company…"></div>
         <div id="off_body"></div>`;
+      $("#off_pick").onchange = async () => {
+        offMode = $("#off_pick").value; $("#off_search").value = ""; searchResults = null;
+        if (offMode === "mine") { renderBody(); return; }
+        $("#off_body").innerHTML = '<div class="loading">Loading</div>';
+        bhsAgents = (await rpc("kad_bhs_office_agents", {p_office_id: offMode})) || [];
+        renderBody();
+      };
       $("#off_search").oninput = () => {
         clearTimeout(searchTimer);
         const q = $("#off_search").value.trim();
