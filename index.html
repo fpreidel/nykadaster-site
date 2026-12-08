@@ -343,7 +343,7 @@
   .offrow-ph-blank { display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; }
   .offrow-txt { display:flex; flex-direction:column; min-width:0; }
   .offrow-txt b { font-weight:500; }
-  .offrow-txt .sub, .offrow .sub { display:block; font-size:12px; opacity:.7; margin-top:1px; }
+  .offrow-txt .sub, .offrow .sub { display:block; font-size:13px; opacity:.85; margin-top:2px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
   @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } .offsearch { flex:1 1 100%; max-width:none; } }
   .offmodal-wrap { position:fixed; inset:0; background:rgba(10,11,13,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; }
@@ -1048,7 +1048,7 @@ async function settingsTab(k) {
     // trip per keystroke).
     const myBhsOffice = bhsOffices.find(o => o.name === off.name);
     const mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
-    let offMode = "mine", bhsAgents = [];
+    let offMode = "mine", bhsAgents = [], bhsManagers = [];
     const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
     const bhsNameOf = a => [a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)";
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
@@ -1095,19 +1095,26 @@ async function settingsTab(k) {
         ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
         ${searchable ? "" : `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>`}
       </div>`; };
-    // Frans, 2026-12-08: "replace the sections for managers, staff and agents... on the right put a drop down
-    // to change the office, but always default back to the office the agent is associated with" - picking
-    // another office fills the SAME section look (not the flat photo-card list V42 used), one section since
-    // BHS's own scrape has no sales_manager/staff/agent split for other offices - flagged, not guessed at.
+    // Frans, 2026-12-07: "check the other 11 offices for their managers too and place them with their
+    // respective offices, so that when I change the office, the correct managers and agents appear." Each
+    // BHS office other than mine now gets its own real Sales Managers (from bhs_office_manager, researched
+    // per-office off each manager's own bio page - see HANDOFF.md) above the full Agents roster - same
+    // read-only shape as "mine", just fed by the company-wide tables instead of office_person.
     // Always opens on "mine" - nothing here remembers the last office picked.
+    const managerRowHtml = m => `<div class="offrow">
+        ${photoOrInitial(m.photo_url, m.first_name)}
+        <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.role, m.email, m.mobile && phoneFmt(m.mobile)].filter(Boolean).map(esc).join(" · ")}</span></span>
+      </div>`;
     const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
+      <p class="sub" style="font-size:16px;opacity:1;margin:0 0 14px">${picked ? esc(picked.name) : ""}</p>
       <div class="officegrp" style="background:var(--k7);color:var(--k0)">
-        <h3>${picked ? esc(picked.name) : ""}</h3>
-        ${bhsAgents.length ? bhsAgents.map(a => `<div class="offrow">
-            ${photoOrInitial(a.photo_url, a.first_name)}
-            <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
-          </div>`).join("")
-          : `<p class="offempty">Nobody found.</p>`}
+        <h3>Sales Managers</h3>
+        ${bhsManagers.length ? bhsManagers.map(managerRowHtml).join("") : `<p class="offempty">No manager on record yet.</p>`}
+      </div>
+      <div class="officegrp" style="background:var(--k7);color:var(--k0)">
+        <div class="offgrphead"><h3>Agents (${bhsAgents.length})</h3>
+          <input type="search" class="offsearch" data-filterbhs placeholder="Filter agents…"></div>
+        <div data-bhsagentlist>${bhsAgents.length ? bhsAgents.map(agentRowHtml).join("") : `<p class="offempty">Nobody found.</p>`}</div>
       </div>`; };
     const renderBody = () => {
       const body = $("#off_body"); if (!body) return;
@@ -1140,6 +1147,12 @@ async function settingsTab(k) {
         return;
       }
       body.innerHTML = bhsSection();
+      body.querySelector("[data-filterbhs]").oninput = e => {
+        const q = e.target.value.trim().toLowerCase();
+        const list = body.querySelector("[data-bhsagentlist]");
+        const filtered = q ? bhsAgents.filter(a => bhsNameOf(a).toLowerCase().includes(q)) : bhsAgents;
+        list.innerHTML = filtered.length ? filtered.map(agentRowHtml).join("") : `<p class="offempty">No match.</p>`;
+      };
     };
     const draw = () => {
       box.innerHTML = `
@@ -1154,7 +1167,11 @@ async function settingsTab(k) {
         offMode = $("#off_pick").value;
         if (offMode === "mine") { renderBody(); return; }
         $("#off_body").innerHTML = '<div class="loading">Loading</div>';
-        bhsAgents = (await rpc("kad_bhs_office_agents", {p_office_id: offMode})) || [];
+        [bhsAgents, bhsManagers] = await Promise.all([
+          rpc("kad_bhs_office_agents", {p_office_id: offMode}),
+          rpc("kad_bhs_office_managers", {p_office_id: offMode})
+        ]);
+        bhsAgents = bhsAgents || []; bhsManagers = bhsManagers || [];
         renderBody();
       };
       renderBody();
