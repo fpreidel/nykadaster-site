@@ -283,9 +283,10 @@
   .sethead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
   .setgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px 28px; }
   .setgrid label { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
-  .setgrid input { display:block; width:100%; margin-top:5px; padding:8px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
+  .setgrid input, .setgrid select { display:block; width:100%; margin-top:5px; padding:8px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
     background:transparent; border:0; border-bottom:1px solid #6d737a; outline:none; letter-spacing:.01em; text-transform:none; color-scheme:dark; }
-  .setgrid input:focus { border-bottom-color:var(--brass); }
+  .setgrid select { background:#1a1d20; }
+  .setgrid input:focus, .setgrid select:focus { border-bottom-color:var(--brass); }
   .setgrid input::placeholder { color:#8f959b; }
   @media (max-width:760px) { .nav .tag { display:none; } .setgrid { grid-template-columns:1fr; } .settings { margin:14px -18px 0; padding:18px; }
     .navb { padding:8px 10px; letter-spacing:.1em; } }
@@ -381,7 +382,7 @@
       <label>Full name<input type="text" data-k="full_name" autocomplete="name" placeholder="As on your licence"></label>
       <label>Title<input type="text" data-k="title" placeholder="Licensed Associate Real Estate Broker"></label>
       <label>Firm<input type="text" data-k="firm" autocomplete="organization" placeholder="Brokerage you are licensed with"></label>
-      <label>Office address<input type="text" data-k="office_address" autocomplete="street-address"></label>
+      <label>Office<select data-k="office_address"></select></label>
       <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
       <label>Licence expires<input type="date" data-k="license_expires"></label>
       <label>Mobile<input type="tel" data-k="mobile" autocomplete="tel" placeholder="(212) 555-0148"></label>
@@ -996,7 +997,22 @@ async function settingsTab(k) {
     const {data: {user}} = await sbc.auth.getUser();
     const b = (user && user.user_metadata && user.user_metadata.broker) || {};
     $("#set_who").textContent = "";
-    document.querySelectorAll("#settings [data-k]").forEach(i => i.value = b[i.dataset.k] || "");
+    // Office address, as a dropdown of the real BHS offices (Frans, 2026-12-07: "make the office a dropdown
+    // for the BHS offices") rather than free-typed - picking one also fills Office telephone, Claude's call
+    // (not asked for in those words), since the two belong together and both are already known once an
+    // office is picked.
+    const addrSel = document.querySelector('#settings [data-k="office_address"]');
+    const current = b.office_address || "";
+    const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
+    const matched = bhsOffices.find(o => o.address === current);
+    addrSel.innerHTML = `<option value="">— Select your BHS office —</option>
+      ${bhsOffices.map(o => `<option value="${esc(o.address || "")}" data-phone="${esc(o.phone || "")}" ${o.address === current ? "selected" : ""}>${esc(o.name)}</option>`).join("")}
+      ${current && !matched ? `<option value="${esc(current)}" selected>${esc(current)} (not a listed BHS office)</option>` : ""}`;
+    addrSel.onchange = () => {
+      const opt = addrSel.selectedOptions[0], phoneInput = document.querySelector('#settings [data-k="office_phone"]');
+      if (opt && opt.dataset.phone) phoneInput.value = phoneFmt(opt.dataset.phone);
+    };
+    document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) i.value = b[i.dataset.k] || ""; });
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
     return;
   }
