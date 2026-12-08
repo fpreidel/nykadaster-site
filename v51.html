@@ -1202,9 +1202,12 @@ async function settingsTab(k) {
       const first = rec[cfg.first] || "", last = rec[cfg.last] || "";
       const name = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
       const wanted = !!rec.kad_sync_wanted;
-      const field = (key, label, val, type) => `<div><label>${label}</label>${adminMode
-          ? `<input type="${type || "text"}" data-df="${key}" value="${esc(val)}">`
-          : `<div class="static">${esc(val) || "—"}</div>`}</div>`;
+      // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
+      // live (Camille Logan, "7183994111") before this fix; a tel field is reformatted on display, not just
+      // on save, so stored-raw data (pre-dating this feature) still reads right the first time it's opened.
+      const field = (key, label, val, type) => { const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${adminMode
+          ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
+          : `<div class="static">${esc(shown) || "—"}</div>`}</div>`; };
       const groupLabel = (OFFICE_GROUPS.find(([gk]) => gk === (rec.group || OFFICE_GROUPS[0][0])) || [, ""])[1];
       const groupField = src !== "office_person" ? "" : `<div><label>Group</label>${adminMode
           ? `<select data-df="group">${OFFICE_GROUPS.map(([gk, l]) => `<option value="${gk}" ${(rec.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${l}</option>`).join("")}</select>`
