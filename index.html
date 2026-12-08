@@ -397,6 +397,17 @@
   .offdetail-flash { font-size:12px; opacity:0; transition:opacity .2s; margin-top:2px; }
   .offdetail-flash.show { opacity:.7; }
   .offdetail-sync-note { font-size:13px; opacity:.65; margin:0; }
+  .offdetail-msgs { margin-top:6px; }
+  .offdetail-msgs h4 { margin:0 0 8px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; font-weight:600; }
+  .offdetail-msgs h4 ~ h4 { margin-top:16px; }
+  .offdetail-msgs .offempty { font-size:14px; opacity:.6; margin:0; }
+  .msglist { display:flex; flex-direction:column; gap:10px; }
+  .msgrow { border-left:2px solid rgba(255,255,255,.12); padding:2px 0 2px 12px; }
+  .msgrow-head { display:flex; justify-content:space-between; gap:12px; font-size:12px; opacity:.6; }
+  .msgrow-subj { font-size:14px; font-weight:600; margin-top:2px; }
+  .msgrow-body { font-size:14px; opacity:.85; margin-top:2px; white-space:pre-wrap; }
+  .msgmore { margin-top:8px; background:none; border:0; color:inherit; opacity:.7; font-size:13px; text-decoration:underline; cursor:pointer; padding:0; }
+  .msgmore:hover { opacity:1; }
   @media (max-width:760px) { .offdetail-row { grid-template-columns:1fr; } .offdetail-main b { font-size:26px; } }
   @media (max-width:760px) { .officegrp { margin:0 -18px; padding:14px 18px 16px; } }
   .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
@@ -1169,6 +1180,25 @@ async function settingsTab(k) {
     // every change (open, close, edit, sync, remove), same pattern the rest of this tab already uses for
     // filtering/search.
     let openKey = null;
+    // E-mail/text correspondence (V64, 2026-12-08) - loaded once per card, on open, not with the list: these
+    // come from tools/kad_message_sync.py matching known contacts' own e-mail/phone, so most rows will have
+    // none, and fetching all of them up front for every row in the Agents (184) list would be wasted work.
+    // Keyed by "src:id", the same key as openKey, so it survives a renderBody() but not a new card opening.
+    const msgState = {};
+    const fmtWhen = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US",
+      {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}); };
+    const msgList = (items, kind, key, showAll) => {
+      if (!items.length) return `<p class="offempty">None on file.</p>`;
+      const shown = showAll ? items : items.slice(0, 5);
+      const rows2 = shown.map(m => `<div class="msgrow">
+          <div class="msgrow-head"><span>${m.direction === "out" ? "Sent" : "Received"}</span><span>${esc(fmtWhen(m.occurred_at))}</span></div>
+          ${kind === "email" && m.subject ? `<div class="msgrow-subj">${esc(m.subject)}</div>` : ""}
+          <div class="msgrow-body">${esc((m.body || "").slice(0, 280))}${(m.body || "").length > 280 ? "…" : ""}</div>
+        </div>`).join("");
+      const more = items.length > 5 ? `<button type="button" class="msgmore" data-msgmore="${esc(key)}" data-msgkind="${kind}">
+          ${showAll ? "Show fewer" : `Show ${items.length - 5} more`}</button>` : "";
+      return `<div class="msglist">${rows2}</div>${more}`;
+    };
     const findRecord = (src, id) => src === "office_person" ? rows.find(x => x.id === id)
       : (mineAgents.find(x => x.id === id) || bhsAgents.find(x => x.id === id) || bhsManagers.find(x => x.agent_id === id));
     const patchAll = (src, id, patch) => {
@@ -1252,6 +1282,7 @@ async function settingsTab(k) {
       const first = rec[cfg.first] || "", last = rec[cfg.last] || "";
       const name = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
       const wanted = !!rec.kad_sync_wanted;
+      const msgKey = `${src}:${id}`, ms = msgState[msgKey];
       // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
       // live (Camille Logan, "7183994111") before this fix; a tel field is reformatted on display, not just
       // on save, so stored-raw data (pre-dating this feature) still reads right the first time it's opened.
@@ -1296,6 +1327,10 @@ async function settingsTab(k) {
         </div>
         ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
         ${wanted ? `<p class="offdetail-sync-note">Syncing into "New York Kadaster" in your Mac's Contacts (checked every minute). Turning this off stops future updates; it does not remove a card already made.</p>` : ""}
+        ${ms && !ms.loading ? `<div class="offdetail-msgs">
+            <h4>E-mail</h4>${msgList(ms.emails, "email", msgKey, ms.showAllEmails)}
+            <h4>Text messages</h4>${msgList(ms.texts, "text", msgKey, ms.showAllTexts)}
+          </div>` : `<div class="offdetail-msgs" data-msgs="${esc(msgKey)}"><p class="offempty">Loading correspondence…</p></div>`}
       </div>`;
     };
     const rowHtml = r => openKey === `office_person:${r.id}` ? detailHtml("office_person", r) : `<button type="button" class="offrow" data-src="office_person" data-id="${r.id}">
@@ -1386,8 +1421,9 @@ async function settingsTab(k) {
       // to remove a card from anywhere. That's an admin's responsibility." Close used to also delete the
       // record if it still had no name (cleaning up an abandoned blank "Add") - removed outright, not
       // reworked: closing never deletes anything now, regardless of role. A blank row left this way just
-      // sits in the list as "(no name yet)"; the separate, explicitly-labeled Remove (trash) button below
-      // still deletes a row on purpose, with its own confirm - that one is untouched by this.
+      // sits in the list as "(no name yet)". V63 removed the card's own Remove (trash) button outright
+      // (Frans: "remove trash icon") - removeRecord/[data-remove] stay defined (dead, unreferenced by any
+      // rendered button) in case a delete path is wanted back somewhere else; this line is harmless as-is.
       body.querySelectorAll("[data-close]").forEach(b => b.onclick = e => {
         e.stopPropagation();
         openKey = null; renderBody();
@@ -1397,6 +1433,25 @@ async function settingsTab(k) {
       body.querySelectorAll("[data-df]").forEach(inp => {
         inp.onclick = e => e.stopPropagation();
         if (inp.tagName === "SELECT") inp.onchange = () => saveField(inp); else inp.onblur = () => saveField(inp);
+      });
+      // Correspondence (V64): fetched once per card, cached in msgState by "src:id" - a renderBody() (close,
+      // sync toggle, field save, show-more) reuses it; only a NEW card opening (a fresh key, nothing cached
+      // for it yet) fires the RPC. "Show more" just flips a flag already in msgState and re-renders.
+      const msgsEl = body.querySelector("[data-msgs]");
+      if (msgsEl && !msgState[msgsEl.dataset.msgs]) {
+        const key = msgsEl.dataset.msgs, [msrc, mid] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+        msgState[key] = {loading: true, emails: [], texts: [], showAllEmails: false, showAllTexts: false};
+        rpc("kad_contact_messages", {p_src: msrc, p_id: mid}).then(d => {
+          msgState[key] = {loading: false, emails: (d && d.emails) || [], texts: (d && d.texts) || [],
+                            showAllEmails: false, showAllTexts: false};
+          if (openKey === key) renderBody();
+        });
+      }
+      body.querySelectorAll("[data-msgmore]").forEach(b => b.onclick = () => {
+        const st = msgState[b.dataset.msgmore];
+        if (!st) return;
+        if (b.dataset.msgkind === "email") st.showAllEmails = !st.showAllEmails; else st.showAllTexts = !st.showAllTexts;
+        renderBody();
       });
     };
     const renderBody = () => {
