@@ -334,17 +334,7 @@
   div.offrow { cursor:default; }
   .offrow .sub { display:block; font-size:12px; opacity:.7; margin-top:1px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
-  .offswitch { display:flex; gap:12px; margin:0 0 18px; flex-wrap:wrap; }
-  .offswitch input[type=search] { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); flex:1; min-width:180px;
-    color:inherit; font:400 14px "Helvetica Neue", Arial, sans-serif; padding:8px 10px; border-radius:3px; outline:none; }
-  .offswitch input[type=search]:focus { border-color:var(--brass); }
-  .offcards { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:0 16px; margin:0 -32px; padding:0 32px; }
-  .offcard { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid rgba(255,255,255,.15); }
-  .offcard img, .offcard-ph { width:40px; height:40px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.15); }
-  .offcard b { display:block; font-size:15px; font-weight:500; }
-  .offcard .sub { display:block; font-size:12px; opacity:.75; margin-top:1px; }
-  @media (max-width:760px) { .offswitch input[type=search] { flex:1 1 100%; min-width:0; } .offhead select { min-width:0; flex:1 1 100%; }
-    .offcards { margin:0 -18px; padding:0 18px; grid-template-columns:1fr; } }
+  @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } }
   .offmodal-wrap { position:fixed; inset:0; background:rgba(10,11,13,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; }
   .offmodal { background:var(--k1); color:#e8ecef; border:1px solid var(--k3); width:100%; max-width:420px; padding:24px 26px; }
   .offmodal h3 { margin:0 0 16px; font-weight:400; font-size:22px; }
@@ -1040,7 +1030,7 @@ async function settingsTab(k) {
     const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
     let rows = (await rpc("kad_office_people", {})) || [];
     const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
-    let offMode = "mine", bhsAgents = [], searchResults = null, searchTimer = null;
+    let offMode = "mine", bhsAgents = [];
     const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
     const bhsNameOf = a => [a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)";
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
@@ -1052,11 +1042,10 @@ async function settingsTab(k) {
         <button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>
       </div>`; };
     // Frans, 2026-12-08: "replace the sections for managers, staff and agents... on the right put a drop down
-    // to change the office, but always default back to the office the agent is associated with" - a second
-    // pass on V44, which had dropped the switcher entirely. Back now, moved to the right of the office name;
-    // picking another office fills the SAME section look (not the flat photo-card list V42 used), one section
-    // since BHS's own scrape has no sales_manager/staff/agent split for other offices - flagged, not guessed
-    // at. Always opens on "mine" - nothing here remembers the last office picked. Company search is unchanged.
+    // to change the office, but always default back to the office the agent is associated with" - picking
+    // another office fills the SAME section look (not the flat photo-card list V42 used), one section since
+    // BHS's own scrape has no sales_manager/staff/agent split for other offices - flagged, not guessed at.
+    // Always opens on "mine" - nothing here remembers the last office picked.
     const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
       <div class="officegrp" style="background:var(--k7);color:var(--k0)">
         <h3>${picked ? esc(picked.name) : ""}</h3>
@@ -1064,21 +1053,8 @@ async function settingsTab(k) {
             ${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</div>`).join("")
           : `<p class="offempty">Nobody found.</p>`}
       </div>`; };
-    const card = a => `<div class="offcard">
-        ${a.photo_url ? `<img src="${esc(a.photo_url)}" alt="">` : `<div class="offcard-ph"></div>`}
-        <div><b>${esc(bhsNameOf(a))}</b>${a.office_name ? `<span class="sub">${esc(a.office_name)}</span>` : ""}
-          ${a.email ? `<span class="sub">${esc(a.email)}</span>` : ""}
-          ${a.mobile ? `<span class="sub">${esc(phoneFmt(a.mobile))}</span>` : ""}
-        </div></div>`;
     const renderBody = () => {
       const body = $("#off_body"); if (!body) return;
-      const q = ($("#off_search") || {}).value || "";
-      if (q.trim().length >= 2) {
-        body.innerHTML = searchResults === null ? '<p class="sub">Searching…</p>'
-          : searchResults.length ? `<div class="offcards">${searchResults.map(card).join("")}</div>`
-          : '<p class="offempty">No match.</p>';
-        return;
-      }
       if (offMode === "mine") {
         body.innerHTML = OFFICE_GROUPS.map(section).join("");
         body.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
@@ -1091,28 +1067,17 @@ async function settingsTab(k) {
       box.innerHTML = `
         <div class="offhead"><h2 class="officename">${esc(off.name) || "(no office set)"}</h2>
           <select id="off_pick">
-            <option value="mine">My office${off.name ? " — " + esc(off.name) : ""}</option>
+            <option value="mine">Office${off.name ? " — " + esc(off.name) : ""}</option>
             ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
           </select></div>
         ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
-        <div class="offswitch"><input type="search" id="off_search" placeholder="Search the company…"></div>
         <div id="off_body"></div>`;
       $("#off_pick").onchange = async () => {
-        offMode = $("#off_pick").value; $("#off_search").value = ""; searchResults = null;
+        offMode = $("#off_pick").value;
         if (offMode === "mine") { renderBody(); return; }
         $("#off_body").innerHTML = '<div class="loading">Loading</div>';
         bhsAgents = (await rpc("kad_bhs_office_agents", {p_office_id: offMode})) || [];
         renderBody();
-      };
-      $("#off_search").oninput = () => {
-        clearTimeout(searchTimer);
-        const q = $("#off_search").value.trim();
-        if (q.length < 2) { searchResults = null; renderBody(); return; }
-        searchResults = null; renderBody();
-        searchTimer = setTimeout(async () => {
-          searchResults = (await rpc("kad_bhs_search", {p_query: q})) || [];
-          renderBody();
-        }, 300);
       };
       renderBody();
     };
