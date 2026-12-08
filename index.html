@@ -345,8 +345,10 @@
   .offrow-txt b { font-weight:500; }
   /* #setbody prefix: beats the generic "#setbody .sub{color:#b4bac0}" rule (line ~315, meant for dark
      settings backgrounds elsewhere) that was otherwise winning on specificity and washing this out to
-     light-gray-on-gray - the real cause of the unreadable cards, not the opacity/size these also set. */
-  #setbody .offrow-txt .sub, #setbody .offrow .sub { display:block; font-size:15px; color:var(--k0); opacity:.78; margin-top:2px; }
+     light-gray-on-gray - the real cause of the unreadable cards, not the opacity/size these also set.
+     color:inherit (not a fixed var(--k0)) since 2026-12-08: group backgrounds now range dark (k3/k4) to
+     light (k5) - this has to follow whichever text color officegrp sets on each one, same as the name. */
+  #setbody .offrow-txt .sub, #setbody .offrow .sub { display:block; font-size:15px; color:inherit; opacity:.78; margin-top:2px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
   @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } .offsearch { flex:1 1 100%; max-width:none; } }
   /* Detail row (V51, 2026-12-08): replaces the old .offmodal-wrap popup - Frans: "instead of a pop-up
@@ -947,7 +949,12 @@ async function openSettings() {
 // ---- Settings screen (2026-12-07): tabs after TTE.app's System settings; no dashboard tiles here ----
 // Order (Frans 2026-12-07): "your detail, team, office, and then proposal, managing director, and people" -
 // the first three are what matters day to day; the last three keep their old relative order.
-const STABS = [["details", "Your details"], ["team", "Team"], ["office", "Office"], ["proposal", "Proposal numbers"],
+// Frans, 2026-12-08: "rather than go in your details, team, and then office, I'd like office to go
+// second... that also means that the color scale for all the things go up 1 grade for the office and
+// down 1 grade for team." TAB_BG/TAB_FG (below) are indexed purely by position in this array, so simply
+// reordering it is the whole fix - office moving to index 1 and team to index 2 shifts their background
+// shade automatically, nothing else to change.
+const STABS = [["details", "Your details"], ["office", "Office"], ["team", "Team"], ["proposal", "Proposal numbers"],
   ["directors", "Managing directors"], ["people", "People"]];
 // The content panel takes on the same shade as its own tab (k1/k2/k3 for the first three - Frans: "when I
 // click on Your detail... the information below it indeed should be black. When I click on Team... the panel
@@ -970,8 +977,12 @@ const LISTS = {
 // set" - the name/address/phone editing form is gone; the office name is shown as a plain heading instead.
 const OFFICE_FIELDS = [["name_first", "First", "text"], ["name_last", "Last", "text"], ["title", "Title", "text"],
   ["email", "E-mail", "email"], ["phone", "Phone", "tel"]];
-const OFFICE_GROUPS = [["sales_manager", "Sales Managers", "var(--k5)"], ["staff", "Staff", "var(--k6)"],
-  ["agent", "Agents", "var(--k7)"]];
+// Frans, 2026-12-08: "sales managers the same color as the team tab, staff the same as proposal numbers,
+// agents the same as managing directors" - k3/k4/k5, matching the Settings tabs' own colors (Team=k3,
+// Proposal numbers=k4, Managing directors=k5 after the tab reorder above). k3/k4 are dark shades, so
+// their text flips to light to stay readable - same light/dark split already used by .stabs6 and .steps.
+const OFFICE_GROUPS = [["sales_manager", "Sales Managers", "var(--k3)", "#fff"], ["staff", "Staff", "var(--k4)", "#fff"],
+  ["agent", "Agents", "var(--k5)", "var(--k0)"]];
 // Admin/Agent view (V51, 2026-12-08): a DEMO SWITCH, not a second account - there is still exactly one
 // owner sign-in (see kad_is_owner/owner_only.sql). V51 added an Admin/Agent view-switch here; Frans,
 // 2026-12-08: "admin is not a mode, it is a separate type user... we will create admins, IT's and
@@ -1145,7 +1156,7 @@ async function settingsTab(k) {
     // Frans, 2026-12-08, on v54: "email and telephone number to show up first. And then behind it
     // should be the title, so that at least the most important information is easily readable starting
     // from the left" - email/phone are how you reach someone, so they lead; title is context, after.
-    const subtitleParts = (rec, cfg) => [rec.email, rec[cfg.phone] && phoneFmt(rec[cfg.phone]), rec.title].filter(Boolean);
+    const subtitleParts = (rec, cfg) => [rec.email, rec[cfg.phone] && phoneFmt(rec[cfg.phone]), rec.cell_phone && phoneFmt(rec.cell_phone), rec.title].filter(Boolean);
     const refreshName = detail => {
       const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
       const cfg = SRC_CFG[src], first = rec[cfg.first] || "", last = rec[cfg.last] || "";
@@ -1167,7 +1178,8 @@ async function settingsTab(k) {
         const o = {id, group: key === "group" ? value : (rec.group || OFFICE_GROUPS[0][0]), bhs_agent_id: rec.bhs_agent_id,
           name_first: key === "name_first" ? value : rec.name_first, name_last: key === "name_last" ? value : rec.name_last,
           title: key === "title" ? value : (rec.title || ""), email: key === "email" ? value : (rec.email || ""),
-          phone: key === "phone" ? value : (rec.phone || "")};
+          phone: key === "phone" ? value : (rec.phone || ""),
+          cell_phone: key === "cell_phone" ? value : (rec.cell_phone || "")};
         saved = await rpc("kad_office_person_save", {p: o});
         if (saved) patchAll(src, id, o);
       } else {
@@ -1242,6 +1254,7 @@ async function settingsTab(k) {
           ${field("title", "Title", rec.title || "")}
           ${field("email", "E-mail", rec.email || "", "email")}
           ${field(cfg.phone, "Phone", rec[cfg.phone] || "", "tel")}
+          ${field("cell_phone", "Cell phone", rec.cell_phone || "", "tel")}
           ${groupField}
         </div>
         ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
@@ -1250,7 +1263,7 @@ async function settingsTab(k) {
     };
     const rowHtml = r => openKey === `office_person:${r.id}` ? detailHtml("office_person", r) : `<button type="button" class="offrow" data-src="office_person" data-id="${r.id}">
         ${photoOrInitial(r.photo_url, r.name_first, "offrow", r.bhs_agent_id)}
-        <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.email || r.phone || r.title) ? `<span class="sub">${[r.email, r.phone && phoneFmt(r.phone), r.title].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+        <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.email || r.phone || r.cell_phone || r.title) ? `<span class="sub">${[r.email, r.phone && phoneFmt(r.phone), r.cell_phone && phoneFmt(r.cell_phone), r.title].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
     // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
     // are associated with. so simply display all the managers and agents??" Checked again before building:
@@ -1279,18 +1292,18 @@ async function settingsTab(k) {
     // (src === "office_person") is what actually gates the fields; this list never offers edit controls.
     const agentRowHtml = a => openKey === `bhs_agent:${a.id}` ? detailHtml("bhs_agent", a) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${a.id}">
         ${photoOrInitial(a.photo_url, a.first_name, "offrow", a.id)}
-        <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+        <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile || a.cell_phone ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile), a.cell_phone && phoneFmt(a.cell_phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
-    const agentsSection = ([gk, label, bg]) => `
-      <div class="officegrp" style="background:${bg};color:var(--k0)">
+    const agentsSection = ([gk, label, bg, fg]) => `
+      <div class="officegrp" style="background:${bg};color:${fg}">
         <div class="offgrphead"><h3>${label} (${mineAgents.length})</h3>
           <input type="search" class="offsearch" data-filtergrp="${gk}" placeholder="Filter ${label.toLowerCase()}…"></div>
         <div data-agentlist>${mineAgents.length ? mineAgents.map(agentRowHtml).join("") : `<p class="offempty">No BHS roster for this office.</p>`}</div>
       </div>`;
-    const section = ([gk, label, bg]) => {
-      if (gk === "agent") return agentsSection([gk, label, bg]);
+    const section = ([gk, label, bg, fg]) => {
+      if (gk === "agent") return agentsSection([gk, label, bg, fg]);
       const g = inGroup(gk), searchable = SEARCHABLE_GROUPS.includes(gk); return `
-      <div class="officegrp" style="background:${bg};color:var(--k0)">
+      <div class="officegrp" style="background:${bg};color:${fg}">
         <div class="offgrphead"><h3>${label}</h3>
           ${searchable ? `<input type="search" class="offsearch" data-searchgrp="${gk}" placeholder="Search ${label.toLowerCase()} to add…">` : ""}</div>
         ${searchable ? `<div class="offsearch-results" data-resultsgrp="${gk}"></div>` : ""}
@@ -1305,15 +1318,17 @@ async function settingsTab(k) {
     // Always opens on "mine" - nothing here remembers the last office picked.
     const managerRowHtml = m => openKey === `bhs_agent:${m.agent_id}` ? detailHtml("bhs_agent", m) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${m.agent_id}">
         ${photoOrInitial(m.photo_url, m.first_name, "offrow", m.agent_id)}
-        <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.email, m.mobile && phoneFmt(m.mobile), m.role].filter(Boolean).map(esc).join(" · ")}</span></span>
+        <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.email, m.mobile && phoneFmt(m.mobile), m.cell_phone && phoneFmt(m.cell_phone), m.role].filter(Boolean).map(esc).join(" · ")}</span></span>
       </button>`;
+    // Same category colors as "mine" above (Frans, 2026-12-08) - Sales Managers/Agents read the same
+    // whichever office is picked, not just when it's Frans's own.
     const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
       <p class="sub" style="font-size:16px;opacity:1;margin:0 0 14px">${picked ? esc(picked.name) : ""}</p>
-      <div class="officegrp" style="background:var(--k7);color:var(--k0)">
+      <div class="officegrp" style="background:var(--k3);color:#fff">
         <h3>Sales Managers</h3>
         ${bhsManagers.length ? bhsManagers.map(managerRowHtml).join("") : `<p class="offempty">No manager on record yet.</p>`}
       </div>
-      <div class="officegrp" style="background:var(--k7);color:var(--k0)">
+      <div class="officegrp" style="background:var(--k5);color:var(--k0)">
         <div class="offgrphead"><h3>Agents (${bhsAgents.length})</h3>
           <input type="search" class="offsearch" data-filterbhs placeholder="Filter agents…"></div>
         <div data-bhsagentlist>${bhsAgents.length ? bhsAgents.map(agentRowHtml).join("") : `<p class="offempty">Nobody found.</p>`}</div>
