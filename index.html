@@ -343,7 +343,10 @@
   .offrow-ph-blank { display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; }
   .offrow-txt { display:flex; flex-direction:column; min-width:0; }
   .offrow-txt b { font-weight:500; }
-  .offrow-txt .sub, .offrow .sub { display:block; font-size:13px; opacity:.85; margin-top:2px; }
+  /* #setbody prefix: beats the generic "#setbody .sub{color:#b4bac0}" rule (line ~315, meant for dark
+     settings backgrounds elsewhere) that was otherwise winning on specificity and washing this out to
+     light-gray-on-gray - the real cause of the unreadable cards, not the opacity/size these also set. */
+  #setbody .offrow-txt .sub, #setbody .offrow .sub { display:block; font-size:13px; color:var(--k0); opacity:.78; margin-top:2px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
   @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } .offsearch { flex:1 1 100%; max-width:none; } }
   .offmodal-wrap { position:fixed; inset:0; background:rgba(10,11,13,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; }
@@ -1049,8 +1052,12 @@ async function settingsTab(k) {
     const myBhsOffice = bhsOffices.find(o => o.name === off.name);
     const mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
     let offMode = "mine", bhsAgents = [], bhsManagers = [];
-    const nameOf = r => [r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)";
-    const bhsNameOf = a => [a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)";
+    // Frans, 2026-12-08: "put them alphabetically by last name" - already the sort order every one of these
+    // lists comes back in (every RPC orders by last_name, first_name at the SQL level); last-name-first
+    // display just makes that sort visible on the card itself, instead of alphabetical order with the sort
+    // key buried at the end of the line.
+    const nameOf = r => r.name_last && r.name_first ? `${r.name_last}, ${r.name_first}` : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
+    const bhsNameOf = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}` : ([a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)");
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
     const photoOrInitial = (url, first) => url
       ? `<img class="offrow-ph" src="${esc(url)}" alt="">`
