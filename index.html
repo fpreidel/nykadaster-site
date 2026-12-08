@@ -1059,17 +1059,35 @@ async function settingsTab(k) {
         ${photoOrInitial(r.photo_url, r.name_first)}
         <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.title || r.email || r.phone) ? `<span class="sub">${[r.title, r.email, r.phone && phoneFmt(r.phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
-    // Searchable groups get a search box instead of the plain "Add to X" button - picking a result from
-    // the roster adds them straight in, with photo and live BHS contact details (no typing). Staff keeps
-    // the old manual-add button - no BHS field splits staff out, so there is no roster to search there yet.
-    const SEARCHABLE_GROUPS = ["sales_manager", "agent"];
+    // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
+    // are associated with. so simply display all the managers and agents??" Checked again before building:
+    // Agents, yes - the full Union Square roster is real, complete data, so Agents now shows it automatically,
+    // nobody has to add anyone. Sales Managers, no - there is still no field anywhere (BHS's own agent title,
+    // the office roster page, or the company leadership page) that marks who manages a branch; the one row
+    // that looked like a lead ("Leader") turned out to be scrape noise (see the dedup cleanup this same turn)
+    // attached to the wrong person's profile entirely. So Sales Managers keeps the search-to-add from before -
+    // picking a result adds them with photo and live BHS contact details, no typing - since nothing in the data
+    // can tell us who they are automatically. Staff has neither a BHS field nor a list from Frans yet.
+    const SEARCHABLE_GROUPS = ["sales_manager"];
     const addFromSearch = async (gk, a) => {
       const o = {group: gk, name_first: a.first_name, name_last: a.last_name, title: "", email: "", phone: "", bhs_agent_id: a.id};
       const saved = await rpc("kad_office_person_save", {p: o});
       if (saved) { o.id = saved.id; o.photo_url = a.photo_url; o.email = a.email; o.phone = a.mobile; rows = [...rows, o]; }
       renderBody();
     };
-    const section = ([gk, label, bg]) => { const g = inGroup(gk), searchable = SEARCHABLE_GROUPS.includes(gk); return `
+    const agentRowHtml = a => `<div class="offrow">
+        ${photoOrInitial(a.photo_url, a.first_name)}
+        <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+      </div>`;
+    const agentsSection = ([gk, label, bg]) => `
+      <div class="officegrp" style="background:${bg};color:var(--k0)">
+        <div class="offgrphead"><h3>${label} (${mineAgents.length})</h3>
+          <input type="search" class="offsearch" data-filtergrp="${gk}" placeholder="Filter ${label.toLowerCase()}…"></div>
+        <div data-agentlist>${mineAgents.length ? mineAgents.map(agentRowHtml).join("") : `<p class="offempty">No BHS roster for this office.</p>`}</div>
+      </div>`;
+    const section = ([gk, label, bg]) => {
+      if (gk === "agent") return agentsSection([gk, label, bg]);
+      const g = inGroup(gk), searchable = SEARCHABLE_GROUPS.includes(gk); return `
       <div class="officegrp" style="background:${bg};color:var(--k0)">
         <div class="offgrphead"><h3>${label}</h3>
           ${searchable ? `<input type="search" class="offsearch" data-searchgrp="${gk}" placeholder="Search ${label.toLowerCase()} to add…">` : ""}</div>
@@ -1112,6 +1130,12 @@ async function settingsTab(k) {
             inp.value = ""; results.innerHTML = "";
             await addFromSearch(gk, a);
           });
+        });
+        body.querySelectorAll("[data-filtergrp]").forEach(inp => inp.oninput = () => {
+          const q = inp.value.trim().toLowerCase();
+          const list = body.querySelector("[data-agentlist]");
+          const filtered = q ? mineAgents.filter(a => bhsNameOf(a).toLowerCase().includes(q)) : mineAgents;
+          list.innerHTML = filtered.length ? filtered.map(agentRowHtml).join("") : `<p class="offempty">No match.</p>`;
         });
         return;
       }
