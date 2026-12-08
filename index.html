@@ -336,28 +336,54 @@
   .offsearch-hit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(255,255,255,.14);
     border:0; border-top:1px solid rgba(10,11,13,.15); padding:8px 0 8px 10px; font-size:15px; cursor:pointer; color:inherit; font-family:inherit; }
   .offsearch-hit:hover { background:rgba(255,255,255,.22); }
-  .offrow { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid rgba(10,11,13,.15);
-    padding:10px 0; font-size:16px; cursor:pointer; color:inherit; font-family:inherit; }
+  .offrow { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none; border:0; border-top:1px solid rgba(10,11,13,.15);
+    padding:12px 0; font-size:19px; cursor:pointer; color:inherit; font-family:inherit; }
   div.offrow { cursor:default; }
-  .offrow-ph { width:34px; height:34px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); }
-  .offrow-ph-blank { display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; }
+  .offrow-ph { width:40px; height:40px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); }
+  .offrow-ph-blank { display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; }
   .offrow-txt { display:flex; flex-direction:column; min-width:0; }
   .offrow-txt b { font-weight:500; }
   /* #setbody prefix: beats the generic "#setbody .sub{color:#b4bac0}" rule (line ~315, meant for dark
      settings backgrounds elsewhere) that was otherwise winning on specificity and washing this out to
      light-gray-on-gray - the real cause of the unreadable cards, not the opacity/size these also set. */
-  #setbody .offrow-txt .sub, #setbody .offrow .sub { display:block; font-size:13px; color:var(--k0); opacity:.78; margin-top:2px; }
+  #setbody .offrow-txt .sub, #setbody .offrow .sub { display:block; font-size:15px; color:var(--k0); opacity:.78; margin-top:2px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
   @media (max-width:760px) { .offhead select { min-width:0; flex:1 1 100%; } .offsearch { flex:1 1 100%; max-width:none; } }
-  .offmodal-wrap { position:fixed; inset:0; background:rgba(10,11,13,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; }
-  .offmodal { background:var(--k1); color:#e8ecef; border:1px solid var(--k3); width:100%; max-width:420px; padding:24px 26px; }
-  .offmodal h3 { margin:0 0 16px; font-weight:400; font-size:22px; }
-  .offmodal label { display:block; margin-bottom:12px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:#b4bac0; }
-  .offmodal input[type=text], .offmodal input[type=email], .offmodal input[type=tel], .offmodal select { display:block; width:100%; margin-top:5px;
-    background:transparent; border:0; border-bottom:1px solid var(--k4); color:#f1f4f6; font-size:15px; padding:6px 0; outline:none; }
-  .offmodal select { background:var(--k1); }
-  .offmodal input:focus, .offmodal select:focus { border-bottom-color:var(--brass); }
-  .offmodal .go { display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:10px; }
+  /* Detail row (V51, 2026-12-08): replaces the old .offmodal-wrap popup - Frans: "instead of a pop-up
+     window, I need the row to be replaced with a detail row." Clicking a row swaps it, in place, for this
+     block; the list reflows around it, nothing dims or floats. */
+  .modeswitch { display:inline-flex; border:1px solid currentColor; border-radius:999px; overflow:hidden; font-size:13px; }
+  .modeswitch button { background:none; border:0; color:inherit; padding:6px 16px; cursor:pointer; font:inherit; opacity:.7; }
+  .modeswitch button.on { background:var(--brass); color:#15171a; opacity:1; }
+  .offdetail { display:flex; flex-direction:column; gap:12px; width:100%; border-top:1px solid rgba(10,11,13,.15); padding:18px 0 20px; }
+  .offdetail-head { display:flex; align-items:flex-start; gap:16px; }
+  .offdetail-ph { width:68px; height:68px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); }
+  .offdetail-ph-blank { display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:600; }
+  .offdetail-main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .offdetail-main b { font-size:32px; font-weight:500; line-height:1.15; }
+  .offdetail-ctl { display:flex; align-items:center; gap:6px; flex:none; }
+  .icbtn { display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%;
+    border:1px solid currentColor; opacity:.6; background:none; color:inherit; cursor:pointer; padding:0; flex:none; }
+  .icbtn:hover { opacity:1; }
+  .icbtn.on { opacity:1; background:var(--brass); border-color:var(--brass); color:#15171a; }
+  .icbtn svg { width:17px; height:17px; }
+  .offdetail-fields { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:10px 24px; font-size:19px; }
+  .offdetail-fields label { display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; opacity:.6; margin-bottom:3px; }
+  .offdetail-fields input, .offdetail-fields select { font-size:19px; width:100%; background:transparent; border:0; border-bottom:1px solid currentColor;
+    opacity:.9; color:inherit; font-family:inherit; padding:3px 0; }
+  .offdetail-fields input:focus, .offdetail-fields select:focus { outline:none; border-bottom-color:var(--brass); opacity:1; }
+  .offdetail-fields select { background:none; }
+  .offdetail-fields .static { opacity:.9; min-height:1.2em; }
+  .offdetail-flash { font-size:12px; opacity:0; transition:opacity .2s; margin-top:2px; }
+  .offdetail-flash.show { opacity:.7; }
+  .offdetail-sync-note { font-size:13px; opacity:.65; margin:0; }
+  @media (max-width:760px) { .offdetail-fields { grid-template-columns:1fr; } .offdetail-main b { font-size:26px; } }
+  .pwfield { display:flex; align-items:center; gap:4px; margin-top:5px; }
+  .pwfield input { flex:1; background:transparent; border:0; border-bottom:1px solid #6d737a; color:#f1f4f6; font-size:16px; padding:8px 2px; outline:none; font-family:inherit; }
+  .pwfield input:focus { border-bottom-color:var(--brass); }
+  .pwfield button { background:none; border:0; color:#c3c9cf; opacity:.65; cursor:pointer; padding:4px; display:flex; flex:none; }
+  .pwfield button:hover, .pwfield button.on { opacity:1; }
+  .pwfield svg { width:16px; height:16px; }
   @media (max-width:760px) { .officegrp { margin:0 -18px; padding:14px 18px 16px; } }
   .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
   .pgroups h3 { margin:0 0 6px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
@@ -396,6 +422,12 @@
       <label>Office telephone<input type="tel" data-k="office_phone" placeholder="(212) 555-0148"></label>
       <label>Website<input type="url" data-k="website" placeholder="https://"></label>
       <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
+      <label>Admin mode PIN<div class="pwfield">
+          <input type="password" data-k="admin_pin" autocomplete="new-password" placeholder="Optional - 4+ digits, your choice">
+          <button type="button" data-pw-eye title="Show"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+          <button type="button" data-pw-copy title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
+        </div></label>
+      <p class="sub" style="grid-column:1/-1;margin:-8px 0 0;font-size:12px">Switches the Office tab into Admin mode, where you can edit contact details. Leave blank and Admin mode needs no PIN.</p>
     </div>
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
@@ -916,6 +948,16 @@ $("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { 
 // ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
 const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v; };
+// Apple-Passwords-style masked field (V51, 2026-12-08): dots until clicked, with a copy button. Reusable -
+// any `.pwfield` (an input plus a [data-pw-eye]/[data-pw-copy] button pair) gets this for free.
+function wirePwFields(root) {
+  root.querySelectorAll(".pwfield").forEach(wrap => {
+    if (wrap.dataset.wired) return; wrap.dataset.wired = "1";
+    const input = wrap.querySelector("input"), eye = wrap.querySelector("[data-pw-eye]"), copy = wrap.querySelector("[data-pw-copy]");
+    eye.onclick = () => { const show = input.type === "password"; input.type = show ? "text" : "password"; eye.classList.toggle("on", show); };
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(input.value); copy.classList.add("on"); setTimeout(() => copy.classList.remove("on"), 900); } catch (e) {} };
+  });
+}
 async function openSettings() {
   const open = $("#settings").hidden;
   $("#settings").hidden = !open; $("#nav_set").setAttribute("aria-expanded", String(open));
@@ -954,6 +996,21 @@ const OFFICE_FIELDS = [["name_first", "First", "text"], ["name_last", "Last", "t
   ["email", "E-mail", "email"], ["phone", "Phone", "tel"]];
 const OFFICE_GROUPS = [["sales_manager", "Sales Managers", "var(--k5)"], ["staff", "Staff", "var(--k6)"],
   ["agent", "Agents", "var(--k7)"]];
+// Admin/Agent view (V51, 2026-12-08): a DEMO SWITCH, not a second account - there is still exactly one
+// owner sign-in (see kad_is_owner/owner_only.sql). Frans: "an admin version... that will be able to change
+// the contact information, but the agent will not." Session-only (sessionStorage, not localStorage) so it
+// resets to Agent on a fresh visit; a PIN set on "Your details" gates Agent -> Admin, purely a soft UX gate
+// (readable by the signed-in owner like every other broker-profile field) - not security.
+let adminMode = sessionStorage.getItem("kad_admin_mode") === "1";
+const SYNC_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"></path><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"></path><path d="M3 16v4h4"></path><path d="M21 8V4h-4"></path></svg>`;
+const CLOSE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>`;
+const TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path></svg>`;
+// One shape for both sources the detail row can show - office_person (Frans's own roster, fully his to
+// edit/delete) and bhs_agent (the company directory, scraped - admin can correct a field, never delete it).
+const SRC_CFG = {
+  office_person: {first: "name_first", last: "name_last", phone: "phone", saveRpc: "kad_office_person_save", deletable: true},
+  bhs_agent: {first: "first_name", last: "last_name", phone: "mobile", saveRpc: "kad_bhs_agent_save", deletable: false},
+};
 // Adapted from TTE.app's proposal numbers: the terrace-only figures are left out (provisional)
 const PROPOSAL = [
   ["The market", [["mkt_year", "Market year"], ["mkt_avg_apartment", "Average Manhattan apartment ($)"], ["market_median_dom", "Market median days on market"],
@@ -1017,6 +1074,7 @@ async function settingsTab(k) {
       if (opt && opt.dataset.phone) phoneInput.value = phoneFmt(opt.dataset.phone);
     };
     document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) i.value = b[i.dataset.k] || ""; });
+    wirePwFields($("#settings"));
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
     return;
   }
@@ -1050,8 +1108,21 @@ async function settingsTab(k) {
     // "Union Square", checked live). Loaded once, filtered client-side (206 rows, no need for a server round
     // trip per keystroke).
     const myBhsOffice = bhsOffices.find(o => o.name === off.name);
-    const mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
+    let mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
     let offMode = "mine", bhsAgents = [], bhsManagers = [];
+    // V51 (2026-12-08): the admin PIN, read once per tab-open - "Your details" is the only place it lives
+    // (user_metadata.broker.admin_pin), same storage every other broker field already uses.
+    const {data: {user: offUser}} = await sbc.auth.getUser();
+    const realPin = (offUser && offUser.user_metadata && offUser.user_metadata.broker && offUser.user_metadata.broker.admin_pin) || "";
+    const trySetAdmin = async on => {
+      if (!on) { adminMode = false; sessionStorage.removeItem("kad_admin_mode"); return true; }
+      if (realPin) {
+        const entered = prompt("Enter the admin PIN:");
+        if (entered === null) return false;
+        if (entered !== realPin) { alert("Wrong PIN."); return false; }
+      }
+      adminMode = true; sessionStorage.setItem("kad_admin_mode", "1"); return true;
+    };
     // Frans, 2026-12-08: "put them alphabetically by last name" - already the sort order every one of these
     // lists comes back in (every RPC orders by last_name, first_name at the SQL level); last-name-first
     // display just makes that sort visible on the card itself, instead of alphabetical order with the sort
@@ -1059,11 +1130,114 @@ async function settingsTab(k) {
     const nameOf = r => r.name_last && r.name_first ? `${r.name_last}, ${r.name_first}` : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
     const bhsNameOf = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}` : ([a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)");
     const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
-    const photoOrInitial = (url, first) => url
-      ? `<img class="offrow-ph" src="${esc(url)}" alt="">`
-      : `<span class="offrow-ph offrow-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
-    const rowHtml = r => `<button type="button" class="offrow" data-open="${r.id}">
-        ${photoOrInitial(r.photo_url, r.name_first)}
+    const photoOrInitial = (url, first, cls) => url
+      ? `<img class="${cls}-ph" src="${esc(url)}" alt="">`
+      : `<span class="${cls}-ph ${cls}-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
+    // V51 detail row (Frans: "instead of a pop-up window, I need the row to be replaced with a detail
+    // row... 2x larger... an 'X' on the top right to close and, right next to it... a sync icon... on/off
+    // toggle with a verification"). `openKey` is "<source>:<id>" of the one row currently expanded (or
+    // null); every row template below checks it and renders either the normal row or this block in its
+    // place - simplest correct way to keep exactly one row open, with the list re-rendered as a whole on
+    // every change (open, close, edit, sync, remove), same pattern the rest of this tab already uses for
+    // filtering/search.
+    let openKey = null;
+    const findRecord = (src, id) => src === "office_person" ? rows.find(x => x.id === id)
+      : (mineAgents.find(x => x.id === id) || bhsAgents.find(x => x.id === id) || bhsManagers.find(x => x.agent_id === id));
+    const patchAll = (src, id, patch) => {
+      if (src === "office_person") { rows = rows.map(x => x.id === id ? {...x, ...patch} : x); return; }
+      const applyTo = arr => arr.map(x => (x.id === id || x.agent_id === id) ? {...x, ...patch} : x);
+      mineAgents = applyTo(mineAgents); bhsAgents = applyTo(bhsAgents); bhsManagers = applyTo(bhsManagers);
+    };
+    const flash = (detail, msg) => { const el = detail.querySelector("[data-flash]"); if (!el) return;
+      el.textContent = msg; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 1400); };
+    const refreshName = detail => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
+      const cfg = SRC_CFG[src], first = rec[cfg.first] || "", last = rec[cfg.last] || "";
+      const nm = detail.querySelector("[data-detail-name]");
+      if (nm) nm.textContent = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
+    };
+    const saveField = async inp => {
+      const detail = inp.closest("[data-dsrc]"), src = detail.dataset.dsrc, id = detail.dataset.did;
+      const rec = findRecord(src, id); if (!rec) return;
+      const key = inp.dataset.df, cfg = SRC_CFG[src];
+      let value = inp.value.trim(); if (inp.type === "tel") { value = phoneFmt(value); inp.value = value; }
+      let saved;
+      if (src === "office_person") {
+        // kad_office_person_save upserts the WHOLE row (no coalesce server-side) - every field must ride
+        // along, not just the one just edited, or the others would be overwritten with blanks.
+        const o = {id, group: key === "group" ? value : (rec.group || OFFICE_GROUPS[0][0]), bhs_agent_id: rec.bhs_agent_id,
+          name_first: key === "name_first" ? value : rec.name_first, name_last: key === "name_last" ? value : rec.name_last,
+          title: key === "title" ? value : (rec.title || ""), email: key === "email" ? value : (rec.email || ""),
+          phone: key === "phone" ? value : (rec.phone || "")};
+        saved = await rpc("kad_office_person_save", {p: o});
+        if (saved) patchAll(src, id, o);
+      } else {
+        saved = await rpc("kad_bhs_agent_save", {p: {id, [key]: value}});
+        if (saved) patchAll(src, id, {[key]: value});
+      }
+      if (saved) { flash(detail, "Saved"); refreshName(detail); } else flash(detail, "Not saved");
+    };
+    const toggleSync = async detail => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
+      const next = !rec.kad_sync_wanted;
+      if (next) {
+        const cfg = SRC_CFG[src], nm = [rec[cfg.first], rec[cfg.last]].filter(Boolean).join(" ") || "this person";
+        if (!confirm(`Sync ${nm}'s information to your Mac's Contacts? A background job checks for this every minute.`)) return;
+      }
+      const r = await rpc("kad_contact_sync_toggle", {p_source: src, p_id: id, p_wanted: next});
+      if (!r) return;
+      patchAll(src, id, {kad_sync_wanted: next}); renderBody();
+    };
+    const removeRecord = async detail => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did; if (src !== "office_person") return;
+      const rec = findRecord(src, id), nm = rec ? [rec.name_first, rec.name_last].filter(Boolean).join(" ") || "this person" : "this person";
+      if (!confirm(`Remove ${nm} from the office roster? This cannot be undone here.`)) return;
+      await rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); openKey = null; renderBody();
+    };
+    const photoBig = (url, first) => url
+      ? `<img class="offdetail-ph" src="${esc(url)}" alt="">`
+      : `<span class="offdetail-ph offdetail-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
+    const detailHtml = (src, rec) => {
+      const cfg = SRC_CFG[src], id = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.id;
+      const first = rec[cfg.first] || "", last = rec[cfg.last] || "";
+      const name = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
+      const wanted = !!rec.kad_sync_wanted;
+      // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
+      // live (Camille Logan, "7183994111") before this fix; a tel field is reformatted on display, not just
+      // on save, so stored-raw data (pre-dating this feature) still reads right the first time it's opened.
+      const field = (key, label, val, type) => { const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${adminMode
+          ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
+          : `<div class="static">${esc(shown) || "—"}</div>`}</div>`; };
+      const groupLabel = (OFFICE_GROUPS.find(([gk]) => gk === (rec.group || OFFICE_GROUPS[0][0])) || [, ""])[1];
+      const groupField = src !== "office_person" ? "" : `<div><label>Group</label>${adminMode
+          ? `<select data-df="group">${OFFICE_GROUPS.map(([gk, l]) => `<option value="${gk}" ${(rec.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${l}</option>`).join("")}</select>`
+          : `<div class="static">${esc(groupLabel)}</div>`}</div>`;
+      return `<div class="offdetail" data-dsrc="${esc(src)}" data-did="${esc(id)}">
+        <div class="offdetail-head">
+          ${photoBig(rec.photo_url, first)}
+          <div class="offdetail-main"><b data-detail-name>${esc(name)}</b>
+            ${rec.title ? `<span class="sub" style="font-size:16px">${esc(rec.title)}</span>` : ""}
+            <span class="offdetail-flash" data-flash>Saved</span></div>
+          <div class="offdetail-ctl">
+            <button type="button" class="icbtn ${wanted ? "on" : ""}" data-sync title="${wanted ? "Syncing - click to stop" : "Sync to your contacts"}">${SYNC_SVG}</button>
+            ${(adminMode && cfg.deletable) ? `<button type="button" class="icbtn" data-remove title="Remove">${TRASH_SVG}</button>` : ""}
+            <button type="button" class="icbtn" data-close title="Close">${CLOSE_SVG}</button>
+          </div>
+        </div>
+        <div class="offdetail-fields">
+          ${field(cfg.first, "First", first)}
+          ${field(cfg.last, "Last", last)}
+          ${field("title", "Title", rec.title || "")}
+          ${field("email", "E-mail", rec.email || "", "email")}
+          ${field(cfg.phone, "Phone", rec[cfg.phone] || "", "tel")}
+          ${groupField}
+        </div>
+        ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
+        ${wanted ? `<p class="offdetail-sync-note">Syncing into "New York Kadaster" in your Mac's Contacts (checked every minute). Turning this off stops future updates; it does not remove a card already made.</p>` : ""}
+      </div>`;
+    };
+    const rowHtml = r => openKey === `office_person:${r.id}` ? detailHtml("office_person", r) : `<button type="button" class="offrow" data-src="office_person" data-id="${r.id}">
+        ${photoOrInitial(r.photo_url, r.name_first, "offrow")}
         <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.title || r.email || r.phone) ? `<span class="sub">${[r.title, r.email, r.phone && phoneFmt(r.phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
     // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
@@ -1075,6 +1249,8 @@ async function settingsTab(k) {
     // attached to the wrong person's profile entirely. So Sales Managers keeps the search-to-add from before -
     // picking a result adds them with photo and live BHS contact details, no typing - since nothing in the data
     // can tell us who they are automatically. Staff has neither a BHS field nor a list from Frans yet.
+    // V51: search-to-add and "Add to {label}" are admin-only now - adding/removing staff is an edit, same
+    // as everything else behind the Admin switch.
     const SEARCHABLE_GROUPS = ["sales_manager"];
     const addFromSearch = async (gk, a) => {
       const o = {group: gk, name_first: a.first_name, name_last: a.last_name, title: "", email: "", phone: "", bhs_agent_id: a.id};
@@ -1082,10 +1258,16 @@ async function settingsTab(k) {
       if (saved) { o.id = saved.id; o.photo_url = a.photo_url; o.email = a.email; o.phone = a.mobile; rows = [...rows, o]; }
       renderBody();
     };
-    const agentRowHtml = a => `<div class="offrow">
-        ${photoOrInitial(a.photo_url, a.first_name)}
+    const addNew = async gk => {
+      if (!adminMode) return;
+      const o = {group: gk, name_first: "", name_last: "", title: "", email: "", phone: ""};
+      const saved = await rpc("kad_office_person_save", {p: o});
+      if (saved) { o.id = saved.id; rows = [...rows, o]; openKey = `office_person:${o.id}`; renderBody(); }
+    };
+    const agentRowHtml = a => openKey === `bhs_agent:${a.id}` ? detailHtml("bhs_agent", a) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${a.id}">
+        ${photoOrInitial(a.photo_url, a.first_name, "offrow")}
         <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
-      </div>`;
+      </button>`;
     const agentsSection = ([gk, label, bg]) => `
       <div class="officegrp" style="background:${bg};color:var(--k0)">
         <div class="offgrphead"><h3>${label} (${mineAgents.length})</h3>
@@ -1094,13 +1276,13 @@ async function settingsTab(k) {
       </div>`;
     const section = ([gk, label, bg]) => {
       if (gk === "agent") return agentsSection([gk, label, bg]);
-      const g = inGroup(gk), searchable = SEARCHABLE_GROUPS.includes(gk); return `
+      const g = inGroup(gk), searchable = adminMode && SEARCHABLE_GROUPS.includes(gk); return `
       <div class="officegrp" style="background:${bg};color:var(--k0)">
         <div class="offgrphead"><h3>${label}</h3>
           ${searchable ? `<input type="search" class="offsearch" data-searchgrp="${gk}" placeholder="Search ${label.toLowerCase()} to add…">` : ""}</div>
         ${searchable ? `<div class="offsearch-results" data-resultsgrp="${gk}"></div>` : ""}
         ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
-        ${searchable ? "" : `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>`}
+        ${(adminMode && !SEARCHABLE_GROUPS.includes(gk)) ? `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>` : ""}
       </div>`; };
     // Frans, 2026-12-07: "check the other 11 offices for their managers too and place them with their
     // respective offices, so that when I change the office, the correct managers and agents appear." Each
@@ -1108,10 +1290,10 @@ async function settingsTab(k) {
     // per-office off each manager's own bio page - see HANDOFF.md) above the full Agents roster - same
     // read-only shape as "mine", just fed by the company-wide tables instead of office_person.
     // Always opens on "mine" - nothing here remembers the last office picked.
-    const managerRowHtml = m => `<div class="offrow">
-        ${photoOrInitial(m.photo_url, m.first_name)}
+    const managerRowHtml = m => openKey === `bhs_agent:${m.agent_id}` ? detailHtml("bhs_agent", m) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${m.agent_id}">
+        ${photoOrInitial(m.photo_url, m.first_name, "offrow")}
         <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.role, m.email, m.mobile && phoneFmt(m.mobile)].filter(Boolean).map(esc).join(" · ")}</span></span>
-      </div>`;
+      </button>`;
     const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
       <p class="sub" style="font-size:16px;opacity:1;margin:0 0 14px">${picked ? esc(picked.name) : ""}</p>
       <div class="officegrp" style="background:var(--k7);color:var(--k0)">
@@ -1123,12 +1305,30 @@ async function settingsTab(k) {
           <input type="search" class="offsearch" data-filterbhs placeholder="Filter agents…"></div>
         <div data-bhsagentlist>${bhsAgents.length ? bhsAgents.map(agentRowHtml).join("") : `<p class="offempty">Nobody found.</p>`}</div>
       </div>`; };
+    const wireDetailControls = body => {
+      body.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { openKey = `${b.dataset.src}:${b.dataset.id}`; renderBody(); });
+      body.querySelectorAll("[data-close]").forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const detail = b.closest("[data-dsrc]"), src = detail.dataset.dsrc, id = detail.dataset.did;
+        if (src === "office_person") {
+          const rec = rows.find(x => x.id === id);
+          if (rec && !rec.name_first && !rec.name_last) { rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); }
+        }
+        openKey = null; renderBody();
+      });
+      body.querySelectorAll("[data-sync]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleSync(b.closest("[data-dsrc]")); });
+      body.querySelectorAll("[data-remove]").forEach(b => b.onclick = e => { e.stopPropagation(); removeRecord(b.closest("[data-dsrc]")); });
+      body.querySelectorAll("[data-df]").forEach(inp => {
+        inp.onclick = e => e.stopPropagation();
+        if (inp.tagName === "SELECT") inp.onchange = () => saveField(inp); else inp.onblur = () => saveField(inp);
+      });
+    };
     const renderBody = () => {
       const body = $("#off_body"); if (!body) return;
       if (offMode === "mine") {
         body.innerHTML = OFFICE_GROUPS.map(section).join("");
-        body.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openModal(b.dataset.open));
-        body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => openModal(null, b.dataset.addgrp));
+        wireDetailControls(body);
+        body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => addNew(b.dataset.addgrp));
         body.querySelectorAll("[data-searchgrp]").forEach(inp => inp.oninput = () => {
           const gk = inp.dataset.searchgrp, q = inp.value.trim().toLowerCase();
           const results = body.querySelector(`[data-resultsgrp="${gk}"]`);
@@ -1136,7 +1336,7 @@ async function settingsTab(k) {
           const already = new Set(inGroup(gk).map(r => r.bhs_agent_id).filter(Boolean));
           const matches = mineAgents.filter(a => !already.has(a.id) && bhsNameOf(a).toLowerCase().includes(q)).slice(0, 8);
           results.innerHTML = matches.length ? matches.map(a => `<button type="button" class="offsearch-hit" data-pick="${a.id}">
-              ${photoOrInitial(a.photo_url, a.first_name)}
+              ${photoOrInitial(a.photo_url, a.first_name, "offrow")}
               <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email ? `<span class="sub">${esc(a.email)}</span>` : ""}</span>
             </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
           results.querySelectorAll("[data-pick]").forEach(b => b.onclick = async () => {
@@ -1150,28 +1350,38 @@ async function settingsTab(k) {
           const list = body.querySelector("[data-agentlist]");
           const filtered = q ? mineAgents.filter(a => bhsNameOf(a).toLowerCase().includes(q)) : mineAgents;
           list.innerHTML = filtered.length ? filtered.map(agentRowHtml).join("") : `<p class="offempty">No match.</p>`;
+          wireDetailControls(list);
         });
         return;
       }
       body.innerHTML = bhsSection();
+      wireDetailControls(body);
       body.querySelector("[data-filterbhs]").oninput = e => {
         const q = e.target.value.trim().toLowerCase();
         const list = body.querySelector("[data-bhsagentlist]");
         const filtered = q ? bhsAgents.filter(a => bhsNameOf(a).toLowerCase().includes(q)) : bhsAgents;
         list.innerHTML = filtered.length ? filtered.map(agentRowHtml).join("") : `<p class="offempty">No match.</p>`;
+        wireDetailControls(list);
       };
     };
     const draw = () => {
       box.innerHTML = `
         <div class="offhead"><h2 class="officename">${esc(off.name) || "(no office set)"}</h2>
+          <div class="modeswitch" id="off_modeswitch"><button type="button" data-mode="agent" class="${!adminMode ? "on" : ""}">Agent</button><button type="button" data-mode="admin" class="${adminMode ? "on" : ""}">Admin</button></div>
           <select id="off_pick">
             <option value="mine">Office${off.name ? " — " + esc(off.name) : ""}</option>
             ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
           </select></div>
+        ${!realPin ? `<p class="sub" style="margin:2px 0 10px;font-size:12px">Set an admin PIN in Your details to require it for Admin mode.</p>` : ""}
         ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         <div id="off_body"></div>`;
+      $("#off_modeswitch").querySelectorAll("[data-mode]").forEach(b => b.onclick = async () => {
+        const want = b.dataset.mode === "admin";
+        if (want === adminMode) return;
+        if (await trySetAdmin(want)) draw();
+      });
       $("#off_pick").onchange = async () => {
-        offMode = $("#off_pick").value;
+        offMode = $("#off_pick").value; openKey = null;
         if (offMode === "mine") { renderBody(); return; }
         $("#off_body").innerHTML = '<div class="loading">Loading</div>';
         [bhsAgents, bhsManagers] = await Promise.all([
@@ -1182,33 +1392,6 @@ async function settingsTab(k) {
         renderBody();
       };
       renderBody();
-    };
-    const closeModal = () => { const w = $("#off_modal_wrap"); if (w) w.remove(); };
-    const openModal = (id, newGroup) => {
-      const isNew = !id, r = isNew ? {group: newGroup} : rows.find(x => x.id === id);
-      const wrap = document.createElement("div"); wrap.className = "offmodal-wrap"; wrap.id = "off_modal_wrap";
-      wrap.innerHTML = `<div class="offmodal">
-        <h3>${isNew ? "New person" : esc(nameOf(r))}</h3>
-        ${OFFICE_FIELDS.map(([f, l, t]) => `<label>${l}<input type="${t}" data-mf="${f}" value="${esc(r[f])}"></label>`).join("")}
-        <label class="offmgr">Group<select id="off_grp">${OFFICE_GROUPS.map(([gk, label]) => `<option value="${gk}" ${(r.group || OFFICE_GROUPS[0][0]) === gk ? "selected" : ""}>${label}</option>`).join("")}</select></label>
-        <div class="go">${isNew ? "" : '<button type="button" class="btn ghost" id="off_del">Remove</button>'}
-          <span><button type="button" class="btn ghost" id="off_cancel">Cancel</button>
-          <button type="button" class="btn" id="off_save">Save</button></span></div>
-      </div>`;
-      wrap.onclick = e => { if (e.target === wrap) closeModal(); };
-      document.body.appendChild(wrap);
-      if (!isNew) $("#off_del").onclick = async () => {
-        await rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); closeModal(); renderBody();
-      };
-      $("#off_cancel").onclick = () => closeModal();
-      $("#off_save").onclick = async () => {
-        const o = {id: id || undefined, group: $("#off_grp").value, bhs_agent_id: r.bhs_agent_id};
-        OFFICE_FIELDS.forEach(([f, , t]) => { let v = wrap.querySelector(`[data-mf="${f}"]`).value.trim(); if (t === "tel") v = phoneFmt(v); o[f] = v; });
-        if (!o.name_first && !o.name_last) { closeModal(); return; }
-        const saved = await rpc("kad_office_person_save", {p: o});
-        if (saved) { o.id = saved.id; o.photo_url = r.photo_url; rows = isNew ? [...rows, o] : rows.map(x => x.id === id ? o : x); }
-        closeModal(); renderBody();
-      };
     };
     draw();
     return;
