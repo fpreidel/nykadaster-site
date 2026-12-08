@@ -1250,7 +1250,7 @@ async function settingsTab(k) {
     };
     const rowHtml = r => openKey === `office_person:${r.id}` ? detailHtml("office_person", r) : `<button type="button" class="offrow" data-src="office_person" data-id="${r.id}">
         ${photoOrInitial(r.photo_url, r.name_first, "offrow", r.bhs_agent_id)}
-        <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.title || r.email || r.phone) ? `<span class="sub">${[r.title, r.email, r.phone && phoneFmt(r.phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+        <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.email || r.phone || r.title) ? `<span class="sub">${[r.email, r.phone && phoneFmt(r.phone), r.title].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
     // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
     // are associated with. so simply display all the managers and agents??" Checked again before building:
@@ -1305,7 +1305,7 @@ async function settingsTab(k) {
     // Always opens on "mine" - nothing here remembers the last office picked.
     const managerRowHtml = m => openKey === `bhs_agent:${m.agent_id}` ? detailHtml("bhs_agent", m) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${m.agent_id}">
         ${photoOrInitial(m.photo_url, m.first_name, "offrow", m.agent_id)}
-        <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.role, m.email, m.mobile && phoneFmt(m.mobile)].filter(Boolean).map(esc).join(" · ")}</span></span>
+        <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.email, m.mobile && phoneFmt(m.mobile), m.role].filter(Boolean).map(esc).join(" · ")}</span></span>
       </button>`;
     const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
       <p class="sub" style="font-size:16px;opacity:1;margin:0 0 14px">${picked ? esc(picked.name) : ""}</p>
