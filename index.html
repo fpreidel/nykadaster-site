@@ -295,6 +295,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .sethead .setname { font-size:24px; font-weight:300; letter-spacing:.02em; color:#fff; }
   .setgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px 28px; }
   .setgrid label { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
+  /* Since/Expires bunched into one grid cell, the width of a single field (Frans, 2026-12-09) - a new
+     License type field slots in next to the pair instead of making the grid uneven. */
+  .setgrid .setpair { display:flex; gap:12px; }
+  .setgrid .setpair label { flex:1; min-width:0; }
   .setgrid input, .setgrid select { display:block; width:100%; margin-top:5px; padding:8px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
     background:transparent; border:0; border-bottom:1px solid #6d737a; outline:none; letter-spacing:.01em; text-transform:none; color-scheme:dark; }
   .setgrid select { background:#1a1d20; }
@@ -525,8 +529,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
         <div class="setgrid">
           <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
           <label>Licensed as<input type="text" data-k="licensed_as" placeholder="Your name as it appears on your licence, e.g. Frans Preidel"></label>
-          <label>Licensed since<input type="date" data-k="license_since"></label>
-          <label>Licence expires<input type="date" data-k="license_expires"></label>
+          <label>License type<input type="text" data-k="license_type" placeholder="e.g. Associate Broker"></label>
+          <div class="setpair">
+            <label>Since<input type="date" data-k="license_since"></label>
+            <label>Expires<input type="date" data-k="license_expires"></label>
+          </div>
         </div>
         <p class="sub" style="margin:16px 0 4px;color:var(--brass)">Additional licenses</p>
         <div id="add_license_list"></div>
@@ -1113,8 +1120,11 @@ const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
       <label>Company<input type="text" data-lf="company" value="${esc(l.company || "")}" placeholder="e.g. Brown Harris Stevens"></label>
       <label>Licence number<input type="text" data-lf="license_number" value="${esc(l.license_number || "")}"></label>
       <label>Licensed as<input type="text" data-lf="licensed_as" value="${esc(l.licensed_as || "")}"></label>
-      <label>Licensed since<input type="date" data-lf="license_since" value="${esc(l.license_since || "")}"></label>
-      <label>Licence expires<input type="date" data-lf="license_expires" value="${esc(l.license_expires || "")}"></label>
+      <label>License type<input type="text" data-lf="license_type" value="${esc(l.license_type || "")}" placeholder="e.g. Associate Broker"></label>
+      <div class="setpair">
+        <label>Since<input type="date" data-lf="license_since" value="${esc(l.license_since || "")}"></label>
+        <label>Expires<input type="date" data-lf="license_expires" value="${esc(l.license_expires || "")}"></label>
+      </div>
     </div>
     <div class="go" style="margin-top:8px">${ADD_LICENSES.length > 1 ? `<button type="button" class="btn ghost" data-lf-remove>Remove</button>` : ""}</div>
   </div>`;
@@ -1122,7 +1132,7 @@ const saveLicenseField = inp => {
   const id = inp.closest("[data-id]").dataset.id, l = ADD_LICENSES.find(x => x.id === id); if (!l) return;
   l[inp.dataset.lf] = inp.value.trim();
   return queueSave(id, () => rpc("kad_broker_license_save", {p: {id, state: l.state || "", company: l.company || "", license_number: l.license_number || "",
-    licensed_as: l.licensed_as || "", license_since: l.license_since || "", license_expires: l.license_expires || ""}}));
+    licensed_as: l.licensed_as || "", license_type: l.license_type || "", license_since: l.license_since || "", license_expires: l.license_expires || ""}}));
 };
 function renderLicenseList() {
   const el = $("#add_license_list"); if (!el) return;
@@ -1141,9 +1151,9 @@ function renderLicenseList() {
 }
 const addLicenseBtn = $("#add_license_btn");
 if (addLicenseBtn) addLicenseBtn.onclick = async () => {
-  const r = await rpc("kad_broker_license_save", {p: {state: "", company: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}});
+  const r = await rpc("kad_broker_license_save", {p: {state: "", company: "", license_number: "", licensed_as: "", license_type: "", license_since: "", license_expires: ""}});
   if (!r) return;
-  ADD_LICENSES = [...ADD_LICENSES, {id: r.id, state: "", company: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}];
+  ADD_LICENSES = [...ADD_LICENSES, {id: r.id, state: "", company: "", license_number: "", licensed_as: "", license_type: "", license_since: "", license_expires: ""}];
   renderLicenseList();
 };
 // Continuing education - "Course title, course date, hours... a container for the PDF also a button for
