@@ -401,6 +401,13 @@
   .offdetail-flash { font-size:12px; opacity:0; transition:opacity .2s; margin-top:2px; }
   .offdetail-flash.show { opacity:.7; }
   .offdetail-sync-note { font-size:13px; opacity:.65; margin:0; }
+  .offdetail-syncpick { margin:4px 0 2px; border:1px solid rgba(255,255,255,.18); border-radius:8px; overflow:hidden; }
+  .offdetail-syncpick .offdetail-sync-note { padding:8px 10px 6px; opacity:.8; }
+  .syncpick-opt { display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; background:rgba(255,255,255,.06);
+    border:0; border-top:1px solid rgba(255,255,255,.1); padding:9px 10px; font-size:14px; cursor:pointer; color:inherit; font-family:inherit; }
+  .syncpick-opt:hover { background:rgba(255,255,255,.16); }
+  .syncpick-opt b { font-weight:500; }
+  .syncpick-opt .sub { display:block; font-size:12.5px; opacity:.7; margin-top:1px; }
   .offdetail-msgs { margin-top:6px; }
   .offdetail-msgs h4 { margin:0 0 8px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; font-weight:600; }
   .offdetail-msgs h4 ~ h4 { margin-top:16px; }
@@ -1300,6 +1307,16 @@ async function settingsTab(k) {
       if (!r) return;
       patchAll(src, id, {kad_sync_wanted: next}); renderBody();
     };
+    // Sync found more than one matching contact already on the Mac and won't guess among them (Frans,
+    // 2026-12-08, after sync silently did nothing for Rajan Khanna - 3 "Khanna" cards already in his
+    // Address Book: "make me pick one to sync with... make me pick in the contact list"). Picking here
+    // links that exact card for good; the background job never has to guess for this person again.
+    const pickSyncCandidate = async (detail, uid) => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did;
+      const r = await rpc("kad_contact_sync_pick", {p_source: src, p_id: id, p_uid: uid});
+      if (!r) return;
+      patchAll(src, id, {kad_sync_picked_uid: uid, kad_sync_candidates: null}); renderBody();
+    };
     const removeRecord = async detail => {
       const src = detail.dataset.dsrc, id = detail.dataset.did; if (src !== "office_person") return;
       const rec = findRecord(src, id), nm = rec ? [rec.name_first, rec.name_last].filter(Boolean).join(" ") || "this person" : "this person";
@@ -1372,6 +1389,14 @@ async function settingsTab(k) {
           </div>
         </div>
         ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
+        ${wanted && Array.isArray(rec.kad_sync_candidates) && rec.kad_sync_candidates.length ? `
+          <div class="offdetail-syncpick">
+            <p class="offdetail-sync-note">More than one contact on your Mac could be ${esc(first || "this person")}. Pick the right one - nothing is synced until you do:</p>
+            ${rec.kad_sync_candidates.map(c => `<button type="button" class="syncpick-opt" data-pick-uid="${esc(c.uid)}">
+                <b>${esc(c.name)}</b>
+                <span class="sub">${esc([...(c.emails || []), ...(c.phones || []).map(phoneFmt)].join(" · "))}</span>
+              </button>`).join("")}
+          </div>` : ""}
         ${wanted ? `<p class="offdetail-sync-note">Syncing into "New York Kadaster" in your Mac's Contacts (checked every minute). Turning this off stops future updates; it does not remove a card already made.</p>` : ""}
         ${ms && !ms.loading ? `<div class="offdetail-msgs">
             <h4>E-mail</h4>${msgList(ms.emails, "email", msgKey, ms.showAllEmails)}
@@ -1475,6 +1500,7 @@ async function settingsTab(k) {
         openKey = null; renderBody();
       });
       body.querySelectorAll("[data-sync]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleSync(b.closest("[data-dsrc]")); });
+      body.querySelectorAll("[data-pick-uid]").forEach(b => b.onclick = e => { e.stopPropagation(); pickSyncCandidate(b.closest("[data-dsrc]"), b.dataset.pickUid); });
       body.querySelectorAll("[data-remove]").forEach(b => b.onclick = e => { e.stopPropagation(); removeRecord(b.closest("[data-dsrc]")); });
       body.querySelectorAll("[data-df]").forEach(inp => {
         inp.onclick = e => e.stopPropagation();
