@@ -1437,13 +1437,16 @@ async function settingsTab(k) {
         <h3>${label} (${mineAgents.length})</h3>
         <div data-agentlist>${mineAgents.length ? mineAgents.map(agentRowHtml).join("") : `<p class="offempty">No BHS roster for this office.</p>`}</div>
       </div>`;
+    // No "Add to Sales Managers" here (Frans, 2026-12-09, looking at this exact button: "the agent does not
+    // have the ability to manage that, so remove") - a sales manager is a BHS-assigned role, not something
+    // this roster tool should let anyone hand out. Staff keeps its add button; sales_manager does not.
     const section = ([gk, label, bg, fg]) => {
       if (gk === "agent") return agentsSection([gk, label, bg, fg]);
       const g = inGroup(gk); return `
       <div class="officegrp" style="background:${bg};color:${fg}">
         <h3>${label}</h3>
         ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
-        <button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>
+        ${gk !== "sales_manager" ? `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>` : ""}
       </div>`; };
     // Frans, 2026-12-07: "check the other 11 offices for their managers too and place them with their
     // respective offices, so that when I change the office, the correct managers and agents appear." Each
