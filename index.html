@@ -511,17 +511,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
           <label>Licensed since<input type="date" data-k="license_since"></label>
           <label>Licence expires<input type="date" data-k="license_expires"></label>
         </div>
+        <p class="sub" style="margin:16px 0 4px">Additional licenses</p>
+        <div id="add_license_list"></div>
+        <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
         <button type="button" class="btn ghost" id="ce_jump_btn">Continuing education</button>
       </div>
     </details>
-    <details class="officegrp" style="background:var(--k3);color:#fff">
-      <summary><h3>Additional licenses</h3><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
-      <div class="officegrp-body">
-        <div id="add_license_list"></div>
-        <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
-      </div>
-    </details>
-    <details class="officegrp" id="ce_section" style="background:var(--k4);color:#fff">
+    <details class="officegrp" id="ce_section" style="background:var(--k3);color:#fff">
       <summary><h3>Continuing education</h3><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="officegrp-body">
         <p class="sub" id="ce_total" style="margin:0 0 12px"></p>
@@ -1366,7 +1362,7 @@ async function settingsTab(k) {
     box.innerHTML = ""; box.appendChild($("#settings")); $("#settings").hidden = false; $("#set_close").hidden = true;
     const {data: {user}} = await sbc.auth.getUser();
     const b = (user && user.user_metadata && user.user_metadata.broker) || {};
-    $("#set_who").textContent = "";
+    $("#set_who").textContent = [b.first_name, b.last_name].filter(Boolean).join(" ") || (user ? user.email : "");
     // Office address, as a dropdown of the real BHS offices (Frans, 2026-12-07: "make the office a dropdown
     // for the BHS offices") rather than free-typed - picking one also fills Office telephone, Claude's call
     // (not asked for in those words), since the two belong together and both are already known once an
