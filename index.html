@@ -1116,7 +1116,7 @@ const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
       <label>Licensed since<input type="date" data-lf="license_since" value="${esc(l.license_since || "")}"></label>
       <label>Licence expires<input type="date" data-lf="license_expires" value="${esc(l.license_expires || "")}"></label>
     </div>
-    <div class="go" style="margin-top:8px"><button type="button" class="btn ghost" data-lf-remove>Remove</button></div>
+    <div class="go" style="margin-top:8px">${ADD_LICENSES.length > 1 ? `<button type="button" class="btn ghost" data-lf-remove>Remove</button>` : ""}</div>
   </div>`;
 const saveLicenseField = inp => {
   const id = inp.closest("[data-id]").dataset.id, l = ADD_LICENSES.find(x => x.id === id); if (!l) return;
@@ -1398,6 +1398,7 @@ async function settingsTab(k) {
       if (i.type === "tel" && i.value) i.value = phoneFmt(i.value);
     } });
     document.querySelectorAll('#settings input[type="tel"]').forEach(i => { i.oninput = () => { i.value = phoneFmtLive(i.value); }; });
+    document.querySelectorAll("#settings [data-k]").forEach(i => { i.onblur = () => queueSave("broker-fields", saveBrokerFields); });
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
     renderBrokerExtras();
     return;
@@ -1944,7 +1945,12 @@ async function saveSetting(key, value) {
 }
 $("#nav_set").onclick = openSettings;
 $("#set_close").onclick = () => { $("#settings").hidden = true; };
-$("#set_save").onclick = async () => {
+// Every [data-k] field now saves itself on blur, queued so two near-simultaneous blurs can't race and
+// stomp each other (same SAVE_QUEUE/queueSave pattern as Additional licenses/CE) - not just on the Save
+// button (Frans, 2026-12-09: License fields he'd typed were gone again after a reload; these fields only
+// ever persisted on an explicit Save click, so any reload before that click silently lost them - the Save
+// button stays, as a convenience, but is no longer the only way the data gets written).
+async function saveBrokerFields() {
   const b = {};
   document.querySelectorAll("#settings [data-k]").forEach(i => {
     let val = i.value.trim(); if (i.type === "tel") { val = phoneFmt(val); i.value = val; }
@@ -1960,7 +1966,8 @@ $("#set_save").onclick = async () => {
     await rpc("kad_office_save", {p_name: addrOpt.textContent, p_address: b.office_address, p_phone: b.office_phone});
   }
   $("#set_msg").textContent = error ? "Not saved: " + error.message : "Saved.";
-};
+}
+$("#set_save").onclick = () => queueSave("broker-fields", saveBrokerFields);
 sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
 sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
 </script>
