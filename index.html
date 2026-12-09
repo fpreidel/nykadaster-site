@@ -291,8 +291,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* "Your details" caption above the broker's name, left-aligned, stacked (Frans, 2026-12-09: "the name
      should be in larger letters... the same size as... sales shows... on the left hand side, right
      underneath your details"). */
-  .sethead { display:flex; flex-direction:column; gap:4px; }
+  .sethead { display:flex; align-items:center; gap:14px; }
   .sethead .setname { font-size:24px; font-weight:300; letter-spacing:.02em; color:#fff; }
+  .sethead .setphoto { width:48px; height:48px; border-radius:50%; object-fit:cover; flex:0 0 auto; }
   .setgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px 28px; }
   .setgrid label { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
   /* Since/Expires bunched into one grid cell, the width of a single field (Frans, 2026-12-09) - a new
@@ -399,6 +400,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .ce-drop { border:2px dashed rgba(255,255,255,.3); border-radius:10px; padding:22px; text-align:center;
     font-size:14px; opacity:.8; margin-bottom:16px; cursor:pointer; }
   .ce-drop.dragover { border-color:var(--brass); opacity:1; background:rgba(255,212,0,.06); }
+  .bio-imgs { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:12px; margin-bottom:16px; }
+  .bio-img { position:relative; }
+  .bio-img img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; display:block; background:rgba(255,255,255,.08); }
+  .bio-img button { position:absolute; top:6px; right:6px; background:rgba(10,11,13,.75); color:#fff; border:1px solid rgba(255,255,255,.4);
+    border-radius:50%; width:24px; height:24px; line-height:1; cursor:pointer; font-size:14px; }
+  .bio-bio textarea { width:100%; box-sizing:border-box; background:transparent; border:1px solid #6d737a; border-radius:6px; color:#f1f4f6;
+    font:400 15px "Helvetica Neue", Arial, sans-serif; padding:10px; resize:vertical; }
+  .bio-bio textarea:focus { outline:none; border-color:var(--brass); }
   .offsearch-hit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(255,255,255,.14);
     border:0; border-top:1px solid rgba(10,11,13,.15); padding:8px 0 8px 10px; font-size:15px; cursor:pointer; color:inherit; font-family:inherit; }
   .offsearch-hit:hover { background:rgba(255,255,255,.22); }
@@ -502,7 +511,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
-    <div class="sethead"><span class="setname" id="set_who"></span></div>
+    <div class="sethead"><img id="set_photo" class="setphoto" alt="" hidden><span class="setname" id="set_who"></span></div>
     <!-- Frans, 2026-12-09: "make the personal details page, like the office page, where there are
     sections that drop the grey scale, so the black is for the contact information. the second grey is
     for the DOS" - same .officegrp bg/fg steps the Office tab's groups use, k1 (black, same as this page's
@@ -547,6 +556,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
         <div id="ce_dropzone" class="ce-drop">Drop a certificate here - read automatically and added to the log below</div>
         <div id="ce_list"></div>
         <button type="button" class="btn ghost" id="ce_add_btn">Add course</button>
+      </div>
+    </details>
+    <details class="officegrp" id="bio_section" style="background:var(--k4);color:#fff">
+      <summary><h3>Bio and images</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body">
+        <div class="bio-bio"><label>Bio<textarea data-k="bio" rows="6" placeholder="A few sentences about yourself - used on your About Me page."></textarea></label></div>
+        <p class="sub" style="margin:16px 0 4px;color:var(--brass)">Images</p>
+        <div id="bio_images_list" class="bio-imgs"></div>
+        <div id="bio_dropzone" class="ce-drop">Drop an image here, or click to choose one - added to the collection below, nothing is overwritten</div>
       </div>
     </details>
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
@@ -1097,7 +1115,7 @@ async function openSettings() {
 // fit for the single-object user_metadata.broker the rest of this page lives on. Loaded once per open,
 // same as the rest of "Your details"; each field saves itself on blur, same convention as every other
 // editable record in this app (Office tab's detail cards).
-let ADD_LICENSES = [], CE_COURSES = [];
+let ADD_LICENSES = [], CE_COURSES = [], BIO_IMAGES = [];
 const CE_GOAL_HOURS = 22.5;
 // Tabbing quickly from one field to the next fires two overlapping blur-saves on the same record; each
 // sends the whole row, so whichever request's snapshot was built first can still land last and stomp the
@@ -1110,9 +1128,9 @@ function queueSave(id, fn) {
   return next;
 }
 async function renderBrokerExtras() {
-  const [lic, ce] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {})]);
-  ADD_LICENSES = lic || []; CE_COURSES = ce || [];
-  renderLicenseList(); renderCeList();
+  const [lic, ce, imgs] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {}), rpc("kad_broker_bio_images", {})]);
+  ADD_LICENSES = lic || []; CE_COURSES = ce || []; BIO_IMAGES = imgs || [];
+  renderLicenseList(); renderCeList(); renderBioImages(); renderProfilePhoto();
 }
 const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
     <div class="setgrid">
@@ -1280,6 +1298,65 @@ if (ceDropzone) {
   ceDropzone.ondrop = e => {
     e.preventDefault(); ceDropzone.classList.remove("dragover");
     const file = e.dataTransfer.files[0]; if (file) handleCertDrop(file);
+  };
+}
+// Bio and images (Frans, 2026-12-09): "there need to be room for multiple images, so that if an updated
+// image gets put in, it doesn't necessarily override the one we have, but we just can collect multiple
+// images for a broker" - a repeatable table (kad_broker_bio_image), same private-bucket/signed-URL pattern
+// as ce-certificates/office-photos. "The picture... that you also have in the list up there" (the name bar)
+// is read as the same list: the oldest (first-added) image doubles as the profile photo, not a separate
+// upload.
+function bioImageRowHtml(img) {
+  return `<div class="bio-img" data-id="${esc(img.id)}"><img data-store-path="${esc(img.storage_path)}" alt="">
+    <button type="button" data-bi-remove title="Remove">&times;</button></div>`;
+}
+function renderBioImages() {
+  const el = $("#bio_images_list"); if (!el) return;
+  el.innerHTML = BIO_IMAGES.length ? BIO_IMAGES.map(bioImageRowHtml).join("") : `<p class="offempty">No images yet.</p>`;
+  el.querySelectorAll("img[data-store-path]").forEach(img => {
+    sbc.storage.from("bio-images").createSignedUrl(img.dataset.storePath, 3600).then(({data, error}) => {
+      if (!error && data) img.src = data.signedUrl;
+    });
+  });
+  el.querySelectorAll("[data-bi-remove]").forEach(btn => btn.onclick = async () => {
+    const id = btn.closest("[data-id]").dataset.id;
+    if (!confirm("Remove this image? This cannot be undone here.")) return;
+    await rpc("kad_broker_bio_image_delete", {p_id: id});
+    BIO_IMAGES = BIO_IMAGES.filter(x => x.id !== id);
+    renderBioImages(); renderProfilePhoto();
+  });
+}
+function renderProfilePhoto() {
+  const img = $("#set_photo"); if (!img) return;
+  if (!BIO_IMAGES.length) { img.hidden = true; img.removeAttribute("src"); return; }
+  sbc.storage.from("bio-images").createSignedUrl(BIO_IMAGES[0].storage_path, 3600).then(({data, error}) => {
+    if (!error && data) { img.src = data.signedUrl; img.hidden = false; }
+  });
+}
+async function uploadBioImage(file) {
+  const dz = $("#bio_dropzone"), original = dz.textContent;
+  dz.textContent = "Uploading…";
+  const id = crypto.randomUUID(), ext = (file.name.split(".").pop() || "jpg").toLowerCase(), path = `img/${id}.${ext}`;
+  const {error} = await sbc.storage.from("bio-images").upload(path, file, {contentType: file.type || undefined});
+  dz.textContent = original;
+  if (error) { alert("Could not upload image: " + error.message); return; }
+  const r = await rpc("kad_broker_bio_image_add", {p: {id, storage_path: path}});
+  if (!r) return;
+  BIO_IMAGES = [...BIO_IMAGES, {id: r.id, storage_path: path, created_at: new Date().toISOString()}];
+  renderBioImages(); renderProfilePhoto();
+}
+const bioDropzone = $("#bio_dropzone");
+if (bioDropzone) {
+  bioDropzone.onclick = () => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = () => inp.files[0] && uploadBioImage(inp.files[0]);
+    inp.click();
+  };
+  bioDropzone.ondragover = e => { e.preventDefault(); bioDropzone.classList.add("dragover"); };
+  bioDropzone.ondragleave = () => bioDropzone.classList.remove("dragover");
+  bioDropzone.ondrop = e => {
+    e.preventDefault(); bioDropzone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0]; if (file) uploadBioImage(file);
   };
 }
 // ---- Settings screen (2026-12-07): tabs after TTE.app's System settings; no dashboard tiles here ----
