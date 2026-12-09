@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New York Kadaster</title>
+<meta name="description" content="Every building in New York City, on solid ground.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kadaster">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<!-- Continuing-education certificate reading (Frans, 2026-12-09: "drop a certificate and have that be
+read"). Text extraction only, client-side - no server to run OCR on. 3.11.174 is the last pdf.js release
+with a plain global/UMD build (later releases are ESM-only), matching how Leaflet/Supabase are loaded above. -->
+<script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<style>
+  :root {
+    --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
+    --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#16191c; --muted:#4f555b; --brass:#FFD400; --brass2:#e2c983;
+  }
+  * { box-sizing:border-box; }
+  /* Frans, 2026-12-09: a 2-finger trackpad swipe triggered Chrome's own back/forward navigation, which
+     reloads this single-page app from scratch - losing whatever he was typing. overscroll-behavior-x is
+     the documented way to tell Chrome not to treat a horizontal swipe as a back/forward gesture at all. */
+  html, body { overscroll-behavior-x: none; }
+  body { margin:0; font:400 15px/1.55 "Helvetica Neue", -apple-system, "SF Pro Text", Arial, sans-serif;
+         color:var(--ink); background:var(--k8); -webkit-font-smoothing:antialiased; }
+  .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:500; }
+  .num { font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+
+  /* readout band */
+  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:30px 32px 6px; }
+  .band .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  .band .brand { font-size:24px; letter-spacing:.24em; text-transform:uppercase; font-weight:400; cursor:pointer; color:#f1f4f6;
+    background:none; border:0; padding:0; font-family:inherit; }
+  .band .brand:hover b, .band .brand:hover { color:#fff; }
+  .band .brand:focus-visible { outline:2px solid var(--brass); outline-offset:6px; }
+  .band .brand b { font-weight:600; }
+  .band .tag { font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:#b4bac0; font-weight:400; }
+  .band .readout { text-align:center; font-size:36px; font-weight:300; margin:18px 0 4px; }
+  .band .readout small { display:block; font-size:11px; letter-spacing:.22em; color:#b4bac0; font-weight:400; text-transform:uppercase; margin-top:2px; }
+  .ruler { height:26px; margin:10px -32px 0; position:relative;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 1px, transparent 1px 64px) bottom/100% 12px no-repeat,
+      repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, transparent 1px 8px) bottom/100% 6px no-repeat; }
+  .ruler::after { content:""; position:absolute; left:50%; bottom:0; width:1px; height:26px; background:#fff; }
+  .search { position:relative; max-width:760px; margin:22px auto 0; padding-bottom:22px; }
+  .search input { width:100%; padding:12px 2px; font:300 19px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
+    background:transparent; border:0; border-bottom:2px solid #8a9097; outline:none; letter-spacing:.02em; }
+  .search input::placeholder { color:#a3a9af; }
+  .search input:focus { border-bottom-color:var(--brass); }
+  .results { position:absolute; left:0; right:0; top:52px; background:var(--k1); border:1px solid var(--k3); z-index:1000;
+    max-height:360px; overflow:auto; }
+  .results div { padding:12px 16px; cursor:pointer; border-bottom:1px solid var(--k2); color:#f1f4f6; font-size:16px; letter-spacing:.03em; }
+  .results div:hover { background:var(--k2); }
+  .results small { color:#b4bac0; margin-left:12px; font-size:13px; letter-spacing:.12em; }
+
+  /* grey step strip under the band */
+  .steps { display:grid; grid-template-columns:repeat(6, 1fr); }
+  .steps div { padding:14px 18px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; font-weight:500; }
+  .steps div:nth-child(1) { background:var(--k2); color:#e6eaee; } .steps div:nth-child(2) { background:var(--k3); color:#f1f4f6; }
+  .steps div:nth-child(3) { background:var(--k4); color:#ffffff; } .steps div:nth-child(4) { background:var(--k5); color:#0a0b0d; }
+  .steps div:nth-child(5) { background:var(--k6); color:#15171a; } .steps div:nth-child(6) { background:var(--k7); color:#15171a; }
+  .steps b { display:block; font-size:21px; font-weight:300; letter-spacing:.02em; text-transform:none; margin-top:4px; }
+
+  main { max-width:1180px; margin:0 auto; padding:28px 32px 60px; }
+  .hint { color:var(--muted); font-size:15px; max-width:820px; }
+  .card { background:var(--k9); border:1px solid var(--line); margin-top:26px; }
+  .card .head { padding:22px 24px 16px; border-bottom:1px solid var(--line); }
+  .card h2 { margin:6px 0 2px; font-weight:400; font-size:28px; letter-spacing:.01em; }
+  .sub { color:var(--muted); font-size:14px; letter-spacing:.03em; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); }
+  .fact { padding:14px 24px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .fact .k { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:500; }
+  .fact .v { font-size:19px; font-weight:400; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .fact .s { color:#5f656b; font-size:11px; letter-spacing:.04em; text-transform:uppercase; margin-top:2px; }
+  .fact.wide { grid-column:span 2; }
+  .media { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px 24px 0; }
+  .media .photo, .media .bmap { height:280px; border:1px solid var(--line); background:var(--k8); position:relative; overflow:hidden; }
+  .media .photo img { width:100%; height:100%; object-fit:cover; display:block; }
+  .media .photo.empty, .media .bmap.empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    color:var(--muted); text-align:center; padding:16px; }
+  .media .photo.empty span:first-child { font-size:14px; }
+  .btabs { display:flex; gap:8px; padding:16px 24px 0; }
+  .btabs button { background:none; border:1px solid var(--k5); border-radius:20px; padding:6px 16px; font-size:13px;
+    letter-spacing:.03em; color:var(--muted); cursor:pointer; font-family:inherit; }
+  .btabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  @media (max-width:760px) { .media { grid-template-columns:1fr; } }
+  .body { padding:18px 24px; }
+  .addr { padding:10px 0; border-bottom:1px solid var(--k7); font-size:15px; letter-spacing:.02em; }
+  #map { height:340px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--k7); }
+  #map .leaflet-tile-pane, #bmap .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
+  a { color:#0f3a66; text-decoration:none; cursor:pointer; border-bottom:1px solid #7f9bb8; font-weight:400; }
+  a:hover { border-bottom-color:var(--brass); }
+  .chip { display:inline-block; padding:2px 10px; border:1px solid var(--k5); border-radius:20px; font-size:11px;
+    letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:2px 4px 2px 0; }
+  .chip.odd { border-color:#c9a400; color:#6b521a; } .chip.even { border-color:var(--k4); color:var(--k2); }
+  .odd { color:#6b521a; } .even { color:var(--k2); }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th { text-align:left; font-weight:500; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.1em;
+    padding:9px 6px; border-bottom:1px solid var(--line); }
+  td { padding:10px 6px; border-bottom:1px solid var(--k7); }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.hl td { background:#f3e6c4; }
+  .sides { display:grid; grid-template-columns:1fr 1fr; gap:0; }
+  .sides > div { padding:18px 24px; }
+  .sides > div + div { border-left:1px solid var(--line); }
+  .sides h3 { margin:0 0 8px; font-size:13px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; }
+  .stats { display:grid; grid-template-columns:repeat(5, 1fr); }
+  .stats div { padding:16px 20px; }
+  .stats div:nth-child(1) { background:var(--k1); color:#f1f4f6; } .stats div:nth-child(2) { background:var(--k3); color:#ffffff; }
+  .stats div:nth-child(3) { background:var(--k4); color:#ffffff; } .stats div:nth-child(4) { background:var(--k6); color:#0a0b0d; }
+  .stats div:nth-child(5) { background:var(--k7); color:#0a0b0d; }
+  .stats b { display:block; font-size:26px; font-weight:300; font-variant-numeric:tabular-nums; }
+  .stats span { font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
+  .note { color:var(--muted); font-size:13px; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
+  .loading { color:var(--muted); padding:22px 24px; font-size:14px; letter-spacing:.08em; text-transform:uppercase; }
+  footer { max-width:1180px; margin:0 auto; padding:0 32px 40px; color:var(--muted); font-size:13px; }
+
+  /* V8: search panel and dashboard */
+  [hidden] { display:none !important; }
+  .choices { display:grid; grid-template-columns:repeat(3, 1fr); margin:20px -32px 0; }
+  .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
+    display:flex; flex-direction:column; justify-content:flex-start; }
+  .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
+  .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
+  .choice[data-t=sales] { background:var(--k2); color:#eef1f4; } .choice[data-t=sales] .d { color:#c3c9cf; }
+  .choice[data-t=rentals] { background:var(--k4); color:#fff; } .choice[data-t=rentals] .d { color:#eef1f4; }
+  .choice[data-t=buildings] { background:var(--k6); color:var(--k0); } .choice[data-t=buildings] .d { color:var(--k2); }
+  .choice:hover { filter:brightness(1.08); }
+  .choice.on { border-bottom-color:var(--brass); }
+  .choices.picked .choice:not(.on) { opacity:.72; }
+  .saved { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 6px; }
+  .saved .lbl { margin-right:6px; }
+  .schip { display:inline-flex; align-items:center; gap:8px; background:var(--k9); border:1px solid var(--line); border-radius:20px;
+    padding:6px 8px 6px 14px; font-size:14px; cursor:pointer; }
+  .schip:hover { border-color:var(--brass); background:#fff; }
+  .schip small { color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .schip .x { border:0; background:none; color:var(--k4); cursor:pointer; font-size:15px; padding:0 4px; }
+  .schip.recent { background:transparent; border-style:dashed; }
+  .savebox { display:none; gap:10px; align-items:center; margin-top:12px; }
+  .savebox.open { display:flex; }
+  .savebox input { max-width:340px; }
+  .tabs { display:flex; gap:0; max-width:1116px; margin:20px auto 0; border-bottom:1px solid var(--k3); }
+  .tabs button { background:none; border:0; color:#b4bac0; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.2em;
+    text-transform:uppercase; padding:12px 26px 11px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tabs button.on { color:#fff; border-bottom-color:var(--brass); }
+  .tabs .count { margin-left:auto; align-self:center; color:#b4bac0; font-size:12px; letter-spacing:.08em; }
+  .panel { max-width:1116px; margin:0 auto; padding:18px 0 22px; color:#e8ecef; }
+  .row { display:grid; grid-template-columns:2.2fr 1fr; gap:18px 24px; margin-bottom:14px; }
+  .crit { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px 24px; }
+  .grp .lbl { color:#b4bac0; display:block; margin-bottom:7px; }
+  .panel input[type=text], .panel input[type=number], .panel select { width:100%; padding:9px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif;
+    color:#f1f4f6; background:transparent; border:0; border-bottom:1px solid #6d737a; outline:none; }
+  .panel select option { color:#111; }
+  .panel input:focus, .panel select:focus { border-bottom-color:var(--brass); }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .opts { display:flex; flex-wrap:wrap; gap:6px; }
+  .opts label { border:1px solid #5a6067; border-radius:20px; padding:5px 12px; font-size:13px; letter-spacing:.03em; cursor:pointer;
+    color:#dde2e7; user-select:none; }
+  .opts input { display:none; }
+  .opts label:has(input:checked) { background:var(--brass); border-color:var(--brass); color:#15171a; }
+  .go { display:flex; gap:12px; align-items:center; margin-top:18px; }
+  .btn { background:var(--brass); color:#15171a; border:0; padding:11px 30px; font:600 13px "Helvetica Neue", Arial, sans-serif;
+    letter-spacing:.18em; text-transform:uppercase; cursor:pointer; }
+  .btn.ghost { background:transparent; color:#dde2e7; border:1px solid #6d737a; font-weight:500; }
+  .go .sub { color:#b4bac0; }
+  .more { display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--k3); }
+  .more.open { display:block; }
+  .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
+
+  .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
+  .tile { background:var(--k9); border:1px solid var(--line); padding:14px 16px 13px; min-height:104px; }
+  .tile .v { font-size:30px; font-weight:300; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .tile .k { font-size:14px; margin-top:4px; }
+  .tile .s { color:var(--muted); font-size:13px; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .tile.live { cursor:pointer; border-top:3px solid var(--brass); }
+  .tile.live:hover { background:#fff; }
+  .tile.dark { background:var(--k1); color:#f1f4f6; border-color:var(--k1); } .tile.dark .s { color:#b4bac0; }
+  .tile.off { background:transparent; border:1px dashed var(--k5); }
+  .tile.off .v { color:var(--k5); }
+  .tile.off .s { font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  .pager { display:flex; gap:10px; align-items:center; padding:14px 24px; border-top:1px solid var(--line); }
+  .pager button { background:none; border:1px solid var(--k4); padding:6px 14px; cursor:pointer; font-size:13px; }
+
+  /* V14: white page, grey tiles by section, numbers in Signal yellow #FFD400 */
+  :root { --yel:#FFD400; }
+  .dsec h2.sec { margin:30px 0 10px; }
+  .dsec .tile, .dsec .tile.off { border:0; color:#f1f4f6; min-height:112px; }
+  /* V24: V1's five greys (Frans: "in version one you had 5 scales of grey") - k1 k3 k4 k6 k7 */
+  .dsec.s-day .tile { background:var(--k1); } .dsec.s-sellers .tile { background:var(--k3); }
+  .dsec.s-buyers .tile { background:var(--k4); }
+  .dsec.s-buyers .tile .s { color:#ffffff; }          /* #dde2e7 is 4.1:1 on k4; white 5.4:1 */
+  /* V25: Market in the dark grey of the old borough tiles, yellow numbers (Frans: "I prefer this for the market colors") */
+  .dsec.s-market .tile, .dsec.s-market #dash_b .tile, .dsec.s-market #dash_boro .tile { background:#2a2d32; }
+  .dsec.s-market .tile .k { color:#f1f4f6; }
+  .dsec.s-market .tile .s, .dsec.s-market .tile.off .s { color:#dde2e7; }
+  /* the main screen shows only Market; the Dashboard icon shows all four */
+  #dash.home .dsec.personal { display:none; }
+  /* Buildings tab (2026-12-07, Frans: "remove all these buckets and go straight to the building buckets"):
+     skip Your day/Sellers/Buyers and the fake Market tiles, straight to the live Residential buildings tiles */
+  #dash.buildings-mode .dsec.personal, #dash.buildings-mode .mktfake { display:none; }
+  .navb.on { border-color:var(--brass); }
+  .dsec .tile .v, .dsec .tile.off .v { color:var(--yel); font-weight:400; font-size:34px; }
+  .dsec .tile .k { color:#f1f4f6; font-size:15px; }
+  .dsec .tile .s, .dsec .tile.off .s { color:#dde2e7; font-size:13px; letter-spacing:0; text-transform:none; }
+  .dsec .tile.live { border-top:0; cursor:pointer; }
+  .dsec .tile.live:hover { filter:brightness(1.18); }
+
+  .samplenote { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#8a5a00; background:#fff3c4;
+    padding:2px 8px; margin-left:10px; vertical-align:1px; }
+  .swatch { display:inline-block; width:12px; height:12px; background:var(--yel); vertical-align:-1px; margin-right:6px; }
+  @media (max-width:760px) { .choices { margin:16px -18px 0; } .choice { padding:16px 14px; } .choice .t { font-size:16px; letter-spacing:.08em; } .choice .d { font-size:11px; } .tiles { grid-template-columns:1fr 1fr; } .tile { min-height:0; } .tile .v { font-size:24px; } .row { grid-template-columns:1fr; } .crit { grid-template-columns:1fr 1fr; } .tabs button { padding:12px 12px; } .tabs .count { display:none; } }
+  @media (max-width:760px) {
+    .band, main { padding-left:18px; padding-right:18px; } .ruler { margin:10px -18px 0; }
+    .steps { grid-template-columns:repeat(3, 1fr); } .stats { grid-template-columns:repeat(2, 1fr); }
+    .sides { grid-template-columns:1fr; } .sides > div + div { border-left:0; border-top:1px solid var(--line); }
+    .band .readout { font-size:28px; } .band .brand { font-size:18px; } .band { padding-top:20px; }
+  }
+  /* sign-in (owner only, 2026-12-06) */
+  .signin { max-width:520px; margin:60px auto; background:var(--k9); border:1px solid var(--line); padding:28px 30px; }
+  .signin h2 { margin:6px 0 8px; font-weight:400; font-size:26px; }
+  .signin input { width:100%; padding:11px 2px; font:400 18px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k4);
+    background:transparent; outline:none; margin:14px 0 18px; }
+  .signin input:focus { border-bottom-color:var(--brass); }
+  .signin .msg { margin-top:14px; font-size:15px; }
+  .band .tag a.out { color:#dde2e7; border-bottom-color:#6d737a; margin-left:14px; letter-spacing:.12em; }
+  /* autocomplete (2026-12-06) */
+  .sug { position:absolute; left:0; right:0; top:46px; background:var(--k1); border:1px solid var(--k3); z-index:1000; max-height:420px; overflow:auto; }
+  .sug div { padding:11px 14px; cursor:pointer; border-bottom:1px solid var(--k2); color:#f1f4f6; font-size:16px; letter-spacing:.02em; }
+  .sug div.hi, .sug div:hover { background:var(--k2); }
+  .sug small { display:block; color:#b4bac0; font-size:12px; letter-spacing:.08em; margin-top:2px; }
+  .sug .kind { float:right; color:var(--brass); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin-left:12px; }
+  .bname { font-size:16px; color:var(--muted); margin-top:2px; }
+
+  /* V21: the criteria take the colour of the chosen search (Sales dark, Rentals mid, Buildings light) */
+  .band { padding-bottom:0; }
+  .panel { max-width:none; margin:0 -32px; padding:22px 32px 26px; }
+  .panel.t-sales { background:#24272b; color:#f1f4f6; }
+  .panel.t-sales .grp .lbl, .panel.t-sales .go .sub { color:#c3c9cf; }
+  .panel.t-sales input[type=text], .panel.t-sales input[type=number], .panel.t-sales select { color:#f1f4f6; border-bottom-color:#6d737a; }
+  .panel.t-sales input::placeholder { color:#9ba1a7; }
+  .panel.t-sales .opts label { border-color:#7a8087; color:#f1f4f6; }
+  .panel.t-sales .btn.ghost { color:#f1f4f6; border-color:#7a8087; }
+  .panel.t-sales .more { border-top-color:#6d737a; }
+  .panel.t-rentals { background:#666b71; color:#ffffff; }
+  .panel.t-rentals .grp .lbl, .panel.t-rentals .go .sub { color:#f1f4f6; }
+  .panel.t-rentals input[type=text], .panel.t-rentals input[type=number], .panel.t-rentals select { color:#ffffff; border-bottom-color:#d3d9df; }
+  .panel.t-rentals input::placeholder { color:#e3e7eb; }
+  .panel.t-rentals .opts label { border-color:#d3d9df; color:#ffffff; }
+  .panel.t-rentals .btn.ghost { color:#ffffff; border-color:#d3d9df; }
+  .panel.t-rentals .more { border-top-color:#d3d9df; }
+  .panel.t-buildings { background:#c3c9cf; color:#0a0b0d; }
+  .panel.t-buildings .grp .lbl, .panel.t-buildings .go .sub { color:#24272b; }
+  .panel.t-buildings input[type=text], .panel.t-buildings input[type=number], .panel.t-buildings select { color:#0a0b0d; border-bottom-color:#3d4146; }
+  .panel.t-buildings input::placeholder { color:#3d4146; }
+  .panel.t-buildings .opts label { border-color:#3d4146; color:#0a0b0d; }
+  .panel.t-buildings .btn.ghost { color:#0a0b0d; border-color:#3d4146; }
+  .panel.t-buildings .more { border-top-color:#3d4146; }
+  .panel.t-buildings input:focus, .panel.t-buildings select:focus { border-bottom-color:var(--k0); border-bottom-width:2px; }
+  .panel.t-buildings .opts label:has(input:checked) { border-color:var(--k0); color:var(--k0); }
+  .panel.t-buildings .btn:not(.ghost) { box-shadow:inset 0 0 0 1px var(--k0); }
+  .panel.t-rentals .opts label:has(input:checked) { color:#15171a; }
+  @media (max-width:760px) { .panel { margin:0 -18px; padding:18px 18px 22px; } }
+  /* V33: a single building reached from the Buildings panel collapses the panel to one line (Frans 2026-12-07:
+     "the search bar should be reduced to a single line... with an expand icon"), in the same light-on-dark style
+     the Buildings panel itself takes (.panel.t-buildings) - it is standing in for that panel, not a new one. */
+  .panelbar { max-width:none; margin:0 -32px; padding:14px 32px; background:#c3c9cf; color:#0a0b0d;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .panelbar .pbar-addr { font:500 16px "Helvetica Neue", Arial, sans-serif; }
+  .panelbar .pbar-addr .sub { display:block; font-size:12px; color:#3d4146; font-weight:400; margin-top:2px; }
+  .panelbar .btn.ghost { color:#0a0b0d; border-color:#3d4146; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+  @media (max-width:760px) { .panelbar { margin:0 -18px; padding:12px 18px; } }
+  /* V22: Dashboard and Settings, top right */
+  .band .top { align-items:center; }
+  .nav { display:flex; align-items:center; gap:10px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
+  .nav .tag { margin-right:10px; }
+  .navb { background:transparent; color:#f1f4f6; border:1px solid #6d737a; padding:9px 16px; font:500 12px "Helvetica Neue", Arial, sans-serif;
+    letter-spacing:.18em; text-transform:uppercase; cursor:pointer; display:inline-flex; align-items:center; gap:9px; }
+  .navb:hover, .navb[aria-expanded=true] { border-color:var(--brass); color:#fff; }
+  .badge { background:var(--brass); color:#0a0b0d; font-weight:700; letter-spacing:0; font-size:12px; min-width:22px; height:22px;
+    border-radius:11px; display:inline-flex; align-items:center; justify-content:center; padding:0 6px; }
+  .settings { background:var(--k1); border-top:1px solid var(--k3); margin:18px -32px 0; padding:22px 32px 24px; color:#e8ecef; }
+  .settings .sub { color:#b4bac0; }
+  /* "Your details" caption above the broker's name, left-aligned, stacked (Frans, 2026-12-09: "the name
+     should be in larger letters... the same size as... sales shows... on the left hand side, right
+     underneath your details"). */
+  .sethead { display:flex; align-items:center; gap:14px; }
+  .sethead .setname { font-size:24px; font-weight:300; letter-spacing:.02em; color:#fff; }
+  .sethead .setphoto { width:48px; height:48px; border-radius:50%; object-fit:cover; flex:0 0 auto; }
+  .setgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px 28px; }
+  .setgrid label { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
+  /* Since/Expires bunched into one grid cell, the width of a single field (Frans, 2026-12-09) - a new
+     License type field slots in next to the pair instead of making the grid uneven. */
+  .setgrid .setpair { display:flex; gap:12px; }
+  .setgrid .setpair label { flex:1; min-width:0; }
+  .setgrid input, .setgrid select { display:block; width:100%; margin-top:5px; padding:8px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
+    background:transparent; border:0; border-bottom:1px solid #6d737a; outline:none; letter-spacing:.01em; text-transform:none; color-scheme:dark; }
+  .setgrid select { background:#1a1d20; }
+  .setgrid input:focus, .setgrid select:focus { border-bottom-color:var(--brass); }
+  .setgrid input::placeholder { color:#8f959b; }
+  @media (max-width:760px) { .nav .tag { display:none; } .setgrid { grid-template-columns:1fr; } .settings { margin:14px -18px 0; padding:18px; }
+    .navb { padding:8px 10px; letter-spacing:.1em; } }
+  /* V23: icons instead of words; the count sits on the corner of the dashboard icon */
+  .navb.icon { position:relative; padding:0; width:46px; height:46px; justify-content:center; border-radius:50%; border-color:#4f555b; }
+  .navb.icon .badge { position:absolute; top:-6px; right:-8px; box-shadow:0 0 0 2px var(--k0); }
+  @media (max-width:760px) { .navb.icon { width:40px; height:40px; padding:0; } }
+  /* V26: Settings as its own screen, tabs after TTE.app's System settings */
+  /* V37: Frans - "do away with the white border... more reminiscent of what you have in the buildings, the
+     rentals, and the sales searches" - same break-out-of-main technique .panel already uses (see the V21
+     comment below), so Settings flows edge to edge like those panels instead of sitting in main's own
+     1180px-max-width, centered column.
+     V39b: that still left main's own 28px padding-top showing behind #setview (.panel never had this - it
+     isn't inside <main>) - margin-top cancels it the same way the horizontal rules cancel main's side padding.
+     The old .sv-head (a second "Settings" title + "Signed in as.../Sign out" bar) is gone too - Frans:
+     "we already have your details on top [the tab strip]... sign out is already at the bottom [of that
+     form]" - redundant with the tab label and the per-tab sign-out. Sign out itself moved into the
+     permanent top nav, since only the "Your details" tab had one. */
+  .setview { background:var(--k1); color:#e8ecef; padding:24px 32px 30px; margin-top:-28px;
+    position:relative; left:50%; right:50%; width:100vw; margin-left:-50vw; margin-right:-50vw; }
+  .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
+  .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
+    font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .stabs button:hover { border-color:#c3c9cf; }
+  .stabs button.on { border-color:var(--brass); box-shadow:inset 0 -3px 0 var(--brass); }
+  #setbody .sub, #setbody .note2 { color:#b4bac0; }
+  #setbody .settings { background:transparent; border:0; margin:0; padding:0; }
+  .ltable { width:100%; border-collapse:collapse; font-size:15px; }
+  .ltable th { color:#b4bac0; border-bottom:1px solid var(--k3); text-align:left; font-size:11px; letter-spacing:.12em; padding:8px 6px; }
+  .ltable td { border-bottom:1px solid var(--k2); padding:4px 6px; color:#f1f4f6; }
+  .ltable input[type=text], .ltable input[type=email], .ltable input[type=tel] { width:100%; background:transparent; border:0;
+    border-bottom:1px solid #4f555b; color:#f1f4f6; font:400 15px "Helvetica Neue", Arial, sans-serif; padding:7px 2px; outline:none; }
+  .ltable input:focus { border-bottom-color:var(--brass); }
+  .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
+  .offhead { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  /* Frans, 2026-12-09, scrolling the roster: "keep image 3 as the header" - the office name/search bar and
+     its address line stay pinned to the top of the view instead of scrolling away with the list beneath. */
+  .offhead-sticky { position:sticky; top:0; z-index:5; background:var(--k1); padding-top:14px; margin-top:-14px; }
+  /* Office switcher as the heading itself (Frans, 2026-12-08): "put a yellow drop-down icon right in
+     front of Union Square... when I click Union Square, I can change the office right there." Still the
+     same #off_pick <select> as before (same onchange, same options) - just restyled to read as the page
+     heading with a brass chevron in front, instead of a boxed dropdown off to the side. */
+  .off_pick_hero { appearance:none; -webkit-appearance:none; background:transparent
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD400'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat left center/22px 22px;
+    border:0; color:inherit; font:400 30px "Helvetica Neue", Arial, sans-serif; letter-spacing:.01em;
+    padding:2px 4px 2px 30px; margin:0; cursor:pointer; outline:none; }
+  .off_pick_hero:focus { outline:2px solid var(--brass); outline-offset:3px; border-radius:3px; }
+  /* One search bar, by name, across whichever groups are on screen right now (Frans: "make that the
+     search bar across all") - replaces the old per-group search/filter bars entirely. */
+  .personsearch-wrap { position:relative; flex:0 1 320px; min-width:220px; }
+  .personsearch { width:100%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:inherit;
+    font:400 15px "Helvetica Neue", Arial, sans-serif; padding:9px 12px; border-radius:3px; outline:none; box-sizing:border-box; }
+  .personsearch:focus { border-color:var(--brass); }
+  .personsearch-results { position:absolute; left:0; right:0; top:calc(100% + 4px); background:#20232a;
+    border:1px solid rgba(255,255,255,.3); border-radius:3px; z-index:20; max-height:360px; overflow:auto; }
+  @media (max-width:760px) { .off_pick_hero { font-size:24px; } .personsearch-wrap { flex:1 1 100%; } }
+  .officegrp { margin:0 -32px; padding:16px 32px 18px; }
+  .officegrp h3 { margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
+  .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
+  /* "Your details" sections as a collapsed-by-default accordion (Frans, 2026-12-09): "a full width banner
+     saying your details with a down arrow, then a full width licensing... so that we don't see all the
+     details unless we open up that option." Same .officegrp grey steps, just <details> instead of <div> -
+     the Office tab's own .officegrp groups are plain <div>s and keep their old always-open look untouched. */
+  details.officegrp { padding:0; }
+  /* Gap only between the name and the first section - both sit on the same k1 background, so the gap is
+     invisible as a seam. Between sections of DIFFERENT shades (k1/k2/k3) there's no gap: touching bands is
+     the look Frans wants there - a gap would show the page's own (darker) background between them, which
+     reads as an unwanted black seam. */
+  .sethead + details.officegrp { margin-top:28px; }
+  details.officegrp > summary { padding:16px 32px; margin:0; cursor:pointer; list-style:none;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  details.officegrp > summary::-webkit-details-marker { display:none; }
+  details.officegrp > summary::marker { content:""; }
+  details.officegrp > summary h3 { opacity:.9; }
+  /* Chevron circled like the settings gear (Frans, 2026-12-09: "a little bit larger... encircled so that
+     when we hover over it or when we click it, that the circle becomes yellow, just like the settings
+     circle") - same brass-on-hover/open treatment as .navb.icon's border-color swap. */
+  details.officegrp > summary .chev-wrap { flex:0 0 auto; width:32px; height:32px; border-radius:50%;
+    border:1px solid currentColor; opacity:.55; display:flex; align-items:center; justify-content:center;
+    transition:border-color .15s ease, color .15s ease, opacity .15s ease; }
+  details.officegrp > summary .chev { transition:transform .15s ease; }
+  details.officegrp[open] > summary .chev { transform:rotate(180deg); }
+  details.officegrp > summary:hover .chev-wrap, details.officegrp[open] > summary .chev-wrap {
+    border-color:var(--brass); color:var(--brass); opacity:1; }
+  .officegrp-body { padding:0 32px 18px; }
+  /* Additional licenses / continuing education records (Frans, 2026-12-09) - one .setgrid per record,
+     divided from the next by the same hairline .offrow already uses, with its own remove button. */
+  .broker-rec { border-top:1px solid rgba(255,255,255,.15); padding:14px 0; }
+  .broker-rec:first-child { border-top:0; }
+  .broker-rec .setgrid { margin-bottom:10px; }
+  .broker-rec .btn.ghost { padding:6px 16px; font-size:12px; }
+  .ce-cert { display:flex; align-items:center; gap:12px; margin:4px 0 10px; font-size:14px; }
+  .ce-cert a { color:inherit; }
+  .ce-drop { border:2px dashed rgba(255,255,255,.3); border-radius:10px; padding:22px; text-align:center;
+    font-size:14px; opacity:.8; margin-bottom:16px; cursor:pointer; }
+  .ce-drop.dragover { border-color:var(--brass); opacity:1; background:rgba(255,212,0,.06); }
+  .bio-imgs { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:12px; margin-bottom:16px; }
+  .bio-img { position:relative; }
+  .bio-img img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; display:block; background:rgba(255,255,255,.08); }
+  .bio-img button { position:absolute; top:6px; right:6px; background:rgba(10,11,13,.75); color:#fff; border:1px solid rgba(255,255,255,.4);
+    border-radius:50%; width:24px; height:24px; line-height:1; cursor:pointer; font-size:14px; }
+  .bio-bio textarea { width:100%; box-sizing:border-box; background:transparent; border:1px solid #6d737a; border-radius:6px; color:#f1f4f6;
+    font:400 15px "Helvetica Neue", Arial, sans-serif; padding:10px; resize:vertical; }
+  .bio-bio textarea:focus { outline:none; border-color:var(--brass); }
+  .offsearch-hit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(255,255,255,.14);
+    border:0; border-top:1px solid rgba(10,11,13,.15); padding:8px 0 8px 10px; font-size:15px; cursor:pointer; color:inherit; font-family:inherit; }
+  .offsearch-hit:hover { background:rgba(255,255,255,.22); }
+  .offrow { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none; border:0; border-top:1px solid rgba(10,11,13,.15);
+    padding:12px 0; font-size:19px; cursor:pointer; color:inherit; font-family:inherit; }
+  div.offrow { cursor:default; }
+  .offrow-ph { width:40px; height:40px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); }
+  .offrow-ph-blank { display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; }
+  .offrow-txt { display:flex; flex-direction:column; min-width:0; }
+  .offrow-txt b { font-weight:500; }
+  /* #off_body prefix: beats the generic "#setbody .sub{color:#b4bac0}" rule (line ~315, meant for dark
+     settings backgrounds elsewhere) that was otherwise winning on specificity and washing this out to
+     light-gray-on-gray - the real cause of the unreadable cards, not the opacity/size these also set.
+     color:inherit (not a fixed var(--k0)) since 2026-12-08: group backgrounds now range dark (k3/k4) to
+     light (k5) - this has to follow whichever text color officegrp sets on each one, same as the name.
+     Scoped to all of #off_body, not just .offrow/.offrow-txt (Frans, 2026-12-08, pointing at the opened
+     detail card's own subtitle after this exact fix had already landed for the list rows above it: "please
+     make this text black or a darker grey") - same root cause, same fix, wherever .sub appears in this
+     view, so a third spot doesn't surface the identical fault again. */
+  #off_body .sub { display:block; font-size:15px; color:inherit; opacity:.78; margin-top:2px; }
+  .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
+  /* Detail row (V51, 2026-12-08): replaces the old .offmodal-wrap popup - Frans: "instead of a pop-up
+     window, I need the row to be replaced with a detail row." Clicking a row swaps it, in place, for this
+     block; the list reflows around it, nothing dims or floats. */
+  .offdetail { display:flex; flex-direction:column; gap:12px; width:100%; border-top:1px solid rgba(10,11,13,.15); padding:18px 0 20px; }
+  .offdetail-head { display:flex; align-items:flex-start; gap:16px; }
+  .offdetail-ph { width:140px; height:140px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); overflow:hidden; }
+  .offdetail-ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .offdetail-ph-blank { display:flex; align-items:center; justify-content:center; font-size:48px; font-weight:600; }
+  .offdetail-main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .offdetail-main b { font-size:32px; font-weight:500; line-height:1.15; }
+  .offdetail-ctl { display:flex; align-items:center; gap:6px; flex:none; }
+  .icbtn { display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%;
+    border:1px solid currentColor; opacity:.6; background:none; color:inherit; cursor:pointer; padding:0; flex:none; }
+  .icbtn:hover, .icbtn:focus-visible, .icbtn:active { opacity:1; color:var(--brass); border-color:var(--brass); }
+  .icbtn.on { opacity:1; background:var(--brass); border-color:var(--brass); color:#15171a; }
+  .icbtn svg { width:17px; height:17px; }
+  /* Two explicit rows (Frans, 2026-12-08: "name and title on the first row, the contact information on
+     the second row") - not one auto-wrapping grid of everything, which only happened to look like two
+     rows at a wide-enough width. Group dropped from this card entirely ("since I'm not editing... the
+     group should be removed from that") - see the HANDOFF entry for what that costs. */
+  .offdetail-fields { display:flex; flex-direction:column; gap:14px; font-size:19px; }
+  .offdetail-row { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 24px; }
+  .offdetail-fields label { display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; opacity:.6; margin-bottom:3px; }
+  .offdetail-fields input, .offdetail-fields select { font-size:19px; width:100%; background:transparent; border:0; border-bottom:1px solid currentColor;
+    opacity:.9; color:inherit; font-family:inherit; padding:3px 0; }
+  .offdetail-fields input:focus, .offdetail-fields select:focus { outline:none; border-bottom-color:var(--brass); opacity:1; }
+  .offdetail-fields select { background:none; }
+  .offdetail-fields .static { opacity:.9; min-height:1.2em; }
+  /* Call/text/e-mail actions sit beside the field instead of replacing it - still editable, still visible,
+     just with a one-tap way to act on whatever's already saved there. */
+  .ctwrap { display:flex; align-items:center; gap:6px; }
+  .ctwrap input, .ctwrap .static { flex:1; min-width:0; width:auto; }
+  .ctwrap .icbtn { width:30px; height:30px; text-decoration:none; }
+  .ctwrap .icbtn svg { width:15px; height:15px; }
+  .offdetail-flash { font-size:12px; opacity:0; transition:opacity .2s; margin-top:2px; }
+  .offdetail-flash.show { opacity:.7; }
+  .offdetail-sync-note { font-size:13px; opacity:.65; margin:0; }
+  .offdetail-syncpick { margin:4px 0 2px; border:1px solid rgba(255,255,255,.18); border-radius:8px; overflow:hidden; }
+  .offdetail-syncpick .offdetail-sync-note { padding:8px 10px 6px; opacity:.8; }
+  .syncpick-opt { display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; background:rgba(255,255,255,.06);
+    border:0; border-top:1px solid rgba(255,255,255,.1); padding:9px 10px; font-size:14px; cursor:pointer; color:inherit; font-family:inherit; }
+  .syncpick-opt:hover { background:rgba(255,255,255,.16); }
+  .syncpick-opt b { font-weight:500; }
+  .syncpick-opt .sub { display:block; font-size:12.5px; opacity:.7; margin-top:1px; }
+  .offdetail-msgs { margin-top:6px; }
+  .offdetail-msgs h4 { margin:0 0 8px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; font-weight:600; }
+  .offdetail-msgs h4 ~ h4 { margin-top:16px; }
+  .offdetail-msgs .offempty { font-size:14px; opacity:.6; margin:0; }
+  .msglist { display:flex; flex-direction:column; gap:18px; }
+  .msgrow { border-left:2px solid rgba(255,255,255,.12); padding:4px 0 4px 12px; }
+  .msgrow + .msgrow { padding-top:16px; border-top:1px solid rgba(255,255,255,.08); }
+  .msgrow-head { display:flex; justify-content:space-between; gap:12px; font-size:12px; opacity:.6; }
+  .msgrow-subj { font-size:14px; font-weight:600; margin-top:2px; }
+  .msgrow-body { font-size:14px; margin-top:2px; white-space:pre-wrap; }
+  .msgmore { margin-top:8px; background:none; border:0; color:inherit; opacity:.7; font-size:13px; text-decoration:underline; cursor:pointer; padding:0; }
+  .msgmore:hover { opacity:1; }
+  @media (max-width:760px) { .offdetail-row { grid-template-columns:1fr; } .offdetail-main b { font-size:26px; } }
+  @media (max-width:760px) { .officegrp { margin:0 -18px; padding:14px 18px 16px; } }
+  .pgroups { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
+  .pgroups h3 { margin:0 0 6px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c3c9cf; font-weight:500; }
+  .pgroups label { display:block; font-size:13px; color:#c3c9cf; margin-top:10px; }
+  .pgroups input { display:block; width:100%; background:transparent; border:0; border-bottom:1px solid #4f555b; color:#f1f4f6;
+    font:400 16px "Helvetica Neue", Arial, sans-serif; padding:6px 2px; outline:none; }
+  .pgroups input:focus { border-bottom-color:var(--brass); }
+  @media (max-width:760px) { .pgroups { grid-template-columns:1fr; } .setview { padding:18px 18px 22px; } .ltable { font-size:13px; } }
+  /* V27: the settings tabs sit in the band as six grey blocks; the search blocks are hidden there */
+  .choices.stabs6 { grid-template-columns:repeat(6, 1fr); }
+  .stabs6 .choice .t { font-size:17px; letter-spacing:.12em; }
+  .stabs6 .choice:nth-child(1) { background:var(--k1); color:#eef1f4; } .stabs6 .choice:nth-child(2) { background:var(--k2); color:#eef1f4; }
+  .stabs6 .choice:nth-child(3) { background:var(--k3); color:#fff; }   .stabs6 .choice:nth-child(4) { background:var(--k4); color:#fff; }
+  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); } .stabs6 .choice:nth-child(6) { background:var(--k6); color:var(--k0); }
+  .stabs6.picked .choice:not(.on) { opacity:1; }
+  .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
+  @media (max-width:760px) { .choices.stabs6 { grid-template-columns:repeat(3, 1fr); } .stabs6 .choice .t { font-size:13px; } }
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
+    <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
+    <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
+  <div class="settings" id="settings" hidden>
+    <div class="sethead"><img id="set_photo" class="setphoto" alt="" hidden><span class="setname" id="set_who"></span></div>
+    <!-- Frans, 2026-12-09: "make the personal details page, like the office page, where there are
+    sections that drop the grey scale, so the black is for the contact information. the second grey is
+    for the DOS" - same .officegrp bg/fg steps the Office tab's groups use, k1 (black, same as this page's
+    own base) through k4. -->
+    <details class="officegrp" style="background:var(--k1);color:#e8ecef">
+      <summary><h3>Contact information</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body"><div class="setgrid">
+        <label>First name<input type="text" data-k="first_name" autocomplete="given-name" placeholder="Your full legal first name"></label>
+        <label>Last name<input type="text" data-k="last_name" autocomplete="family-name" placeholder="Your full legal last name"></label>
+        <label>Pronouns<input type="text" data-k="pronouns" placeholder="e.g. he/him"></label>
+        <label>Title<input type="text" data-k="title" placeholder="e.g. Managing Director of Sales"></label>
+        <label>Firm<input type="text" data-k="firm" autocomplete="organization" placeholder="Brokerage you are licensed with"></label>
+        <label>Office<select data-k="office_address"></select></label>
+        <label>Mobile<input type="tel" data-k="mobile" autocomplete="tel" placeholder="(212) 555-0148"></label>
+        <label>Office telephone<input type="tel" data-k="office_phone" placeholder="(212) 555-0148"></label>
+        <label>Website<input type="url" data-k="website" placeholder="https://"></label>
+        <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
+      </div></div>
+    </details>
+    <details class="officegrp" style="background:var(--k2);color:#eef1f4">
+      <summary><h3>License</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body">
+        <p class="sub" style="margin:0 0 4px;color:var(--brass)">License</p>
+        <div class="setgrid">
+          <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
+          <label>Licensed as<input type="text" data-k="licensed_as" placeholder="Your name as it appears on your licence, e.g. Frans Preidel"></label>
+          <label>License type<input type="text" data-k="license_type" placeholder="e.g. Associate Broker"></label>
+          <div class="setpair">
+            <label>Since<input type="date" data-k="license_since"></label>
+            <label>Expires<input type="date" data-k="license_expires"></label>
+          </div>
+        </div>
+        <p class="sub" style="margin:16px 0 4px;color:var(--brass)">Additional licenses</p>
+        <div id="add_license_list"></div>
+        <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
+      </div>
+    </details>
+    <details class="officegrp" id="ce_section" style="background:var(--k3);color:#fff">
+      <summary><h3>Continuing education</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body">
+        <p class="sub" id="ce_total" style="margin:0 0 12px"></p>
+        <div id="ce_dropzone" class="ce-drop">Drop a certificate here - read automatically and added to the log below</div>
+        <div id="ce_list"></div>
+        <button type="button" class="btn ghost" id="ce_add_btn">Add course</button>
+      </div>
+    </details>
+    <details class="officegrp" id="bio_section" style="background:var(--k4);color:#fff">
+      <summary><h3>Bio and images</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body">
+        <div class="bio-bio"><label>Bio<textarea data-k="bio" rows="6" placeholder="A few sentences about yourself - used on your About Me page."></textarea></label></div>
+        <p class="sub" style="margin:16px 0 4px;color:var(--brass)">Images</p>
+        <div id="bio_images_list" class="bio-imgs"></div>
+        <div id="bio_dropzone" class="ce-drop">Drop an image here, or click to choose one - added to the collection below, nothing is overwritten</div>
+      </div>
+    </details>
+    <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
+      <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
+  </div>
+  <div class="choices stabs6" id="stabs" hidden></div>
+  <div class="choices" id="tabs">
+    <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d">Apartments and townhouses for sale</span></button>
+    <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
+    <button class="choice" data-t="buildings" type="button"><span class="t">Buildings</span><span class="d" id="sub_buildings">Every residential building in the city</span></button>
+  </div>
+  <form class="panel" id="panel" onsubmit="return false" hidden>
+    <div class="row">
+      <div class="grp"><span class="lbl">Address or building name</span><div style="position:relative"><input type="text" id="f_q" placeholder="45 West 10 Street, The Dakota, 104-01 34 Avenue" autocomplete="off" role="combobox" aria-autocomplete="list"><div id="sug" class="sug" hidden></div></div></div>
+      <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" inputmode="numeric" maxlength="5" placeholder="10023"></div>
+    </div>
+    <div class="grp" style="margin-bottom:16px"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
+
+    <div class="crit" data-for="sales">
+      <div class="grp"><span class="lbl">Price</span><div class="pair"><input type="text" placeholder="Min $"><input type="text" placeholder="Max $"></div></div>
+      <div class="grp"><span class="lbl">Bedrooms</span><div class="opts"><label><input type="checkbox" name="s_beds" value="0">Studio</label><label><input type="checkbox" name="s_beds" value="1">1</label><label><input type="checkbox" name="s_beds" value="2">2</label><label><input type="checkbox" name="s_beds" value="3">3</label><label><input type="checkbox" name="s_beds" value="4">4+</label></div></div>
+      <div class="grp"><span class="lbl">Bathrooms</span><div class="opts"><label><input type="radio" name="s_baths" value="1">1+</label><label><input type="radio" name="s_baths" value="1.5">1½+</label><label><input type="radio" name="s_baths" value="2">2+</label><label><input type="radio" name="s_baths" value="3">3+</label></div></div>
+      <div class="grp"><span class="lbl">Monthly costs, at most</span><input type="text" placeholder="Maintenance or common charges + taxes"></div>
+      <div class="grp"><span class="lbl">Ownership</span><div class="opts"><label><input type="checkbox" name="s_own" value="coop">Co-op</label><label><input type="checkbox" name="s_own" value="condo">Condo</label><label><input type="checkbox" name="s_own" value="condop">Condop</label><label><input type="checkbox" name="s_own" value="townhouse">Townhouse</label></div></div>
+      <div class="grp"><span class="lbl">Square feet</span><div class="pair"><input type="text" placeholder="Min"><input type="text" placeholder="Max"></div></div>
+      <div class="grp"><span class="lbl">Building period</span><div class="opts"><label><input type="checkbox" name="s_per" value="prewar">Pre-war</label><label><input type="checkbox" name="s_per" value="postwar">Post-war</label><label><input type="checkbox" name="s_per" value="newdev">New development</label></div></div>
+      <div class="grp"><span class="lbl">Outdoor space</span><div class="opts"><label><input type="checkbox" name="s_out" value="terrace">Terrace</label><label><input type="checkbox" name="s_out" value="balcony">Balcony</label><label><input type="checkbox" name="s_out" value="garden">Garden</label><label><input type="checkbox" name="s_out" value="roof">Roof deck</label></div></div>
+    </div>
+    <div class="more" data-for="sales">
+      <div class="crit">
+        <div class="grp"><span class="lbl">Building allows</span><div class="opts"><label><input type="checkbox" name="s_allow" value="pets">Pets</label><label><input type="checkbox" name="s_allow" value="pied">Pied-à-terre</label><label><input type="checkbox" name="s_allow" value="sublet">Subletting</label><label><input type="checkbox" name="s_allow" value="wd">Washer/dryer</label></div></div>
+        <div class="grp"><span class="lbl">Financing allowed, at least</span><select><option>Any</option><option>50%</option><option>70%</option><option>75%</option><option>80%</option><option>90%</option></select></div>
+        <div class="grp"><span class="lbl">Lobby</span><div class="opts"><label><input type="checkbox" name="s_lobby" value="doorman">Doorman</label><label><input type="checkbox" name="s_lobby" value="elevator">Elevator</label></div></div>
+        <div class="grp"><span class="lbl">Listing activity</span><select><option>Any time</option><option>New in the last 7 days</option><option>Price reduced</option><option>Open house this weekend</option></select></div>
+        <div class="grp"><span class="lbl">Views</span><div class="opts"><label><input type="checkbox" name="s_view" value="park">Park</label><label><input type="checkbox" name="s_view" value="river">River</label><label><input type="checkbox" name="s_view" value="city">City</label><label><input type="checkbox" name="s_view" value="skyline">Skyline</label></div></div>
+        <div class="grp"><span class="lbl">Exposure</span><div class="opts"><label><input type="checkbox" name="s_exp" value="n">North</label><label><input type="checkbox" name="s_exp" value="s">South</label><label><input type="checkbox" name="s_exp" value="e">East</label><label><input type="checkbox" name="s_exp" value="w">West</label></div></div>
+        <div class="grp"><span class="lbl">Status</span><div class="opts"><label><input type="checkbox" name="s_status" value="active">Active</label><label><input type="checkbox" name="s_status" value="contract">In contract</label><label><input type="checkbox" name="s_status" value="sold">Sold</label></div></div>
+        <div class="grp"><span class="lbl">Floor</span><div class="pair"><input type="text" placeholder="Min"><input type="text" placeholder="Max"></div></div>
+      </div>
+    </div>
+
+    <div class="crit" data-for="rentals" hidden>
+      <div class="grp"><span class="lbl">Rent per month</span><div class="pair"><input type="text" placeholder="Min $"><input type="text" placeholder="Max $"></div></div>
+      <div class="grp"><span class="lbl">Bedrooms</span><div class="opts"><label><input type="checkbox" name="r_beds" value="0">Studio</label><label><input type="checkbox" name="r_beds" value="1">1</label><label><input type="checkbox" name="r_beds" value="2">2</label><label><input type="checkbox" name="r_beds" value="3">3</label><label><input type="checkbox" name="r_beds" value="4">4+</label></div></div>
+      <div class="grp"><span class="lbl">Bathrooms</span><div class="opts"><label><input type="radio" name="r_baths" value="1">1+</label><label><input type="radio" name="r_baths" value="1.5">1½+</label><label><input type="radio" name="r_baths" value="2">2+</label><label><input type="radio" name="r_baths" value="3">3+</label></div></div>
+      <div class="grp"><span class="lbl">Available from</span><input type="text" placeholder="Any date"></div>
+      <div class="grp"><span class="lbl">Fees and concessions</span><div class="opts"><label><input type="checkbox" name="r_fee" value="op">Owner pays</label><label><input type="checkbox" name="r_fee" value="free">Free rent</label></div></div>
+      <div class="grp"><span class="lbl">Furnished</span><div class="opts"><label><input type="radio" name="r_furn" value="yes">Furnished</label><label><input type="radio" name="r_furn" value="no">Unfurnished</label></div></div>
+      <div class="grp"><span class="lbl">Lease</span><div class="opts"><label><input type="checkbox" name="r_lease" value="short">Short term</label><label><input type="checkbox" name="r_lease" value="12">12 months</label><label><input type="checkbox" name="r_lease" value="long">Long term</label></div></div>
+      <div class="grp"><span class="lbl">Building allows</span><div class="opts"><label><input type="checkbox" name="r_allow" value="pets">Pets</label><label><input type="checkbox" name="r_allow" value="guar">Guarantors</label><label><input type="checkbox" name="r_allow" value="wd">Washer/dryer</label></div></div>
+    </div>
+    <div class="more" data-for="rentals">
+      <div class="crit">
+        <div class="grp"><span class="lbl">Building type</span><div class="opts"><label><input type="checkbox" name="r_type" value="rental">Rental building</label><label><input type="checkbox" name="r_type" value="condo">Condo</label><label><input type="checkbox" name="r_type" value="coop">Co-op sublet</label><label><input type="checkbox" name="r_type" value="townhouse">Townhouse</label></div></div>
+        <div class="grp"><span class="lbl">Lobby</span><div class="opts"><label><input type="checkbox" name="r_lobby" value="doorman">Doorman</label><label><input type="checkbox" name="r_lobby" value="elevator">Elevator</label></div></div>
+        <div class="grp"><span class="lbl">Outdoor space</span><div class="opts"><label><input type="checkbox" name="r_out" value="terrace">Terrace</label><label><input type="checkbox" name="r_out" value="balcony">Balcony</label><label><input type="checkbox" name="r_out" value="garden">Garden</label><label><input type="checkbox" name="r_out" value="roof">Roof deck</label></div></div>
+        <div class="grp"><span class="lbl">Lease type</span><div class="opts"><label><input type="checkbox" name="r_ltype" value="free">Free market</label><label><input type="checkbox" name="r_ltype" value="stab">Rent stabilized</label></div></div>
+      </div>
+    </div>
+
+    <div class="crit" data-for="buildings" hidden>
+      <div class="grp" style="grid-column:span 2"><span class="lbl">Kind of building</span><div class="opts"><label><input type="checkbox" name="own" value="coop">Co-op</label><label><input type="checkbox" name="own" value="condo">Condo</label><label><input type="checkbox" name="own" value="rental">Rental</label><label><input type="checkbox" name="own" value="house">1–2 family house</label><label><input type="checkbox" name="own" value="mixed">Homes over shops</label></div></div>
+      <div class="grp"><span class="lbl">Building period</span><div class="opts"><label><input type="radio" name="period" value="prewar">Pre-war</label><label><input type="radio" name="period" value="postwar">Post-war</label></div></div>
+      <div class="grp"><span class="lbl">Year built</span><div class="pair"><input type="number" id="f_ymin" placeholder="From"><input type="number" id="f_ymax" placeholder="To"></div></div>
+      <div class="grp"><span class="lbl">Floors</span><div class="pair"><input type="number" id="f_fmin" placeholder="Min"><input type="number" id="f_fmax" placeholder="Max"></div></div>
+      <div class="grp"><span class="lbl">Apartments</span><div class="pair"><input type="number" id="f_umin" placeholder="Min"><input type="number" id="f_umax" placeholder="Max"></div></div>
+      <div class="grp"><span class="lbl">Also</span><div class="opts"><label><input type="checkbox" id="f_elev">Elevator</label><label><input type="checkbox" id="f_lm">Landmark or historic district</label></div></div>
+      <div class="grp"><span class="lbl">Sort by</span><select id="f_sort"><option value="address">Address</option><option value="units">Most apartments</option><option value="floors">Tallest</option><option value="year">Oldest</option></select></div>
+    </div>
+
+    <div class="go"><button class="btn" id="go">Search</button><button class="btn ghost" type="reset" id="clear">Clear</button>
+      <button class="btn ghost" type="button" id="moreBtn">More criteria</button><button class="btn ghost" type="button" id="saveBtn">Save search</button><span class="sub" id="gonote"></span></div>
+    <div class="savebox" id="savebox"><input type="text" id="saveName" placeholder="Name this search — e.g. UWS pre-war co-ops"><button class="btn" type="button" id="saveOk">Save</button><button class="btn ghost" type="button" id="saveNo">Cancel</button></div>
+  </form>
+  <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
+    <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+<main>
+  <section class="setview" id="setview" hidden>
+    <div id="setbody"></div>
+  </section>
+  <div id="saved"></div>
+  <div id="view"></div>
+  <div id="dash" class="dash home"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits:0});
+const num = v => v == null || v === "" ? "—" : Number(v).toLocaleString("en-US", {maximumFractionDigits:1});
+const plain = v => v == null || v === "" ? "—" : String(v).replace(/^\+0*/, "");   // DOF writes "+100513"
+const LABEL = { year_built:["Year built",plain], floors:["Floors",num], units_res:["Residential units",num], units_total:["Total units",num],
+  building_class:["Building class",plain], land_use:["Land use",plain], bldg_area_sqft:["Building area (sq ft)",num],
+  lot_area_sqft:["Lot area (sq ft)",num], lot_frontage_ft:["Lot frontage (ft)",num], lot_depth_ft:["Lot depth (ft)",num],
+  zoning_district:["Zoning",plain], historic_district:["Historic district",plain], landmark_status:["Landmark",plain],
+  owner_name:["Owner of record",plain], tax_class:["Tax class",plain], market_assessed_value:["DOF market value",money],
+  assessed_value:["Assessed value",money], zip_code:["ZIP",plain], coop_number:["Co-op number",plain], condo_number:["Condo number",plain],
+  built_far:["Built FAR",num], residential_far:["Allowed residential FAR",num] };
+const v = (f, k) => f && f[k] ? f[k].v : null;
+const BORO = {"1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5": "Staten Island"};
+// boro-block-lot, dashed (Frans 2026-12-07: "Correct BBL 1-01424-0006") - the 10-digit BBL is always 1 + 5 + 4.
+const fmtBbl = bbl => bbl && bbl.length === 10 ? `${bbl[0]}-${bbl.slice(1, 6)}-${bbl.slice(6)}` : bbl;
+let map, layer, timer;
+
+const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
+// OWNER ONLY (Frans 2026-12-06: "lock it down to only the app. I am the only one with access"). The data answers
+// only a signed-in owner account; the public key alone gets "permission denied".
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+// TTE's own public photo bucket (Frans 2026-12-07: "add the building images from the TTE.app ... I collected it
+// myself") - a straight hotlink to tte-platform's public `unit_media` bucket, confirmed public (storage.buckets,
+// public:true) and confirmed serving (a real key returned 200). Nothing else of TTE's crosses with it.
+const TTE_MEDIA = "https://pfofhdprigufdukglcct.supabase.co/storage/v1/object/public/";
+async function rpc(fn, body) {
+  const {data: {session}} = await sbc.auth.getSession();
+  if (!session) { showSignIn(); return null; }
+  const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + session.access_token, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const d = await r.json();
+  if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
+  return d;
+}
+const norm = s => s.trim().toUpperCase().replace(/\s+/g, " ")
+  .replace(/^(\S+) W /, "$1 WEST ").replace(/^(\S+) E /, "$1 EAST ").replace(/^(\S+) N /, "$1 NORTH ").replace(/^(\S+) S /, "$1 SOUTH ")
+  .replace(/ ST$/, " STREET").replace(/ AVE?$/, " AVENUE").replace(/ PL$/, " PLACE").replace(/ RD$/, " ROAD").replace(/ BLVD$/, " BOULEVARD")
+  .replace(/ (\d+)(ST|ND|RD|TH)\b/, " $1");
+
+async function showBuilding(bbl) {
+  // THE WHOLE DASHBOARD, MARKET ROW INCLUDED (Frans 2026-12-07: "I did tell you to remove the market row as
+  // well" - V29 only fixed the Buildings SEARCH tab; a single building's own page, reached from a search
+  // result or the autocomplete, still sat under the full Your day/Sellers/Buyers/Market dashboard, proven live
+  // on "45 WEST 10 STREET" with .s-day still display:block. A single building's own facts replace the need for
+  // any bucket, the live building-count tiles included, so this hides #dash outright rather than trimming it).
+  $("#dash").hidden = true;
+  $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>';
+  const b = await rpc("kad_building", {p_bbl: bbl});
+  if (!b) { $("#view").innerHTML = '<div class="card">Not found.</div>'; return; }
+  const f = b.facts, main = b.addresses[0];
+  const blank = x => /^[+0\s.]*$/.test(x || "");          // DOF writes "+000000" for "none"
+  // WIDE: a handful of fields reliably run long ("Upper West Side / Central Park West Historic District",
+  // a company owner name) and were wrapping into a cramped three-line mess at the same fixed tile width as
+  // "Floors" (Frans 2026-12-07: "do not make all fields the same size as some fields need to be longer so
+  // that data does not get truncated") - these span two tile-widths instead of one.
+  const WIDE = new Set(["historic_district", "owner_name", "landmark_status"]);
+  const facts = Object.keys(LABEL).filter(k => f[k] && !blank(f[k].v)).map(k =>
+    // SOURCE/DATE MOVED TO A HOVER, NOT GONE (Frans 2026-12-07: "remove the source data from all the fields").
+    // The value is still held with its source underneath, per CLAUDE.md ("every fact carries where it came from
+    // and when, so a source never silently overwrites what is known") - just one hover away, not printed under
+    // every one of twenty-odd tiles.
+    `<div class="fact${WIDE.has(k) ? " wide" : ""}" title="${esc(f[k].src)}${f[k].date ? " · " + esc(f[k].date) : ""}"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div></div>`).join("");
+  const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
+  const addrLine = main ? main.address : "BBL " + b.bbl;
+  const searchQ = encodeURIComponent(addrLine + ", " + BORO[b.bbl[0]] + ", NY");
+  // KAD# first (Frans 2026-12-07: format "borough letter + sequence", backfilled for every building at once -
+  // see 20261215000000_building_kad_code.sql), then BBL, boro-block-lot dashed, then BIN.
+  const idLine = `${b.kad_code ? "KAD# " + b.kad_code + " · " : ""}BBL ${fmtBbl(b.bbl)}${b.bin ? " · BIN " + b.bin : ""}`;
+  // COLLAPSE THE BUILDINGS PANEL TO ONE LINE (Frans 2026-12-07: "the search bar should be reduced to a single
+  // line... with an expand icon") - only when the open Buildings search panel is what got you here (a search,
+  // an autocomplete pick, a results-table row); showStretch()'s own building links reach here with the panel
+  // already closed, and this leaves that alone.
+  if (tab === "buildings" && !$("#panel").hidden) {
+    $("#panel").hidden = true; $("#panelbar").hidden = false;
+    $("#pbar_addr").innerHTML = `${esc(addrLine)}<span class="sub">${idLine}</span>`;
+  }
+  // THE PHOTO (Frans 2026-12-07: "add the building images from the TTE.app as it is a decent start, and I
+  // collected it myself"). b.photo is a storage key in TTE's own public `unit_media` bucket - the one thing of
+  // TTE's this page reads, named and authorized by him, nothing else of TTE's data crosses over. No photo on
+  // file yet falls back to the same Google Images link this card always had.
+  const photo = b.photo
+    ? `<div class="photo"><img src="${TTE_MEDIA}${encodeURIComponent(b.photo).replace(/%2F/g, "/")}" alt="${esc(addrLine)}" loading="lazy"></div>`
+    : `<a class="photo empty" href="https://www.google.com/search?tbm=isch&q=${searchQ}" target="_blank" rel="noopener noreferrer">
+         <span>No photo on file yet</span><span class="sub">Photos on Google ↗</span></a>`;
+  const lat = +v(f, "latitude"), lon = +v(f, "longitude");
+  const bmap = (lat && lon) ? `<div class="bmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${addrLine}</h2>
+    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
+    <div class="media">${photo}${bmap}</div>
+    <div class="btabs"><button class="on" data-bt="general">General</button><button data-bt="addrs">Addresses and stretches</button></div>
+    <div data-btp="general"><div class="grid">${facts}</div></div>
+    <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
+    <p class="note">Facts come from the city's own records (PLUTO, DOF) - hover a fact to see its exact source and date.</p></div>
+    <div id="stretchview"></div>`;
+  document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll("#view [data-bt]").forEach(b2 => b2.classList.toggle("on", b2 === btn));
+    document.querySelectorAll("#view [data-btp]").forEach(p => p.hidden = p.dataset.btp !== btn.dataset.bt);
+  });
+  if (lat && lon) {
+    const bm = L.map("bmap", {zoomControl: false, attributionControl: false}).setView([lat, lon], 16);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19}).addTo(bm);
+    L.circleMarker([lat, lon], {radius: 8, color: "#c4a052", weight: 2, fillOpacity: .6}).addTo(bm);
+  }
+  document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
+  if (main && main.stretch_id) showStretch(main.stretch_id, bbl);
+}
+
+
+// Residential kind from the DOF/PLUTO building class, same classing building_search already uses server-side
+// (kad_find's own `ownership`) - kad_stretch only hands back the raw building_class, so the map (which has no
+// `ownership` field to read) derives it the same way client-side. Anything that doesn't match is commercial
+// or another non-residential class - still shown on the stretch (every building on the block face is), just
+// told apart on the map (Frans 2026-12-07: "on the map, can we color the different buildings differently.
+// (coomercial/residential)").
+function ownershipOf(bc) {
+  if (!bc) return null;
+  if (["C6","C8","D0","D4"].includes(bc)) return "coop";
+  if (["R0","R1","R2","R3","R4","R6","R9","RR"].includes(bc)) return "condo";
+  if (/^(C[0-57-9]|D[1-35-9])$/.test(bc)) return "rental";
+  if (/^[AB]/.test(bc)) return "house";
+  if (/^S/.test(bc)) return "mixed";
+  return null;
+}
+async function showStretch(id, hl) {
+  $("#dash").hidden = true;   // reached standalone (a map marker, no enclosing building page) as well as nested inside one
+  const box = $("#stretchview") || $("#view");
+  box.innerHTML = '<div class="card"><div class="loading">Loading stretch</div></div>';
+  const d = await rpc("kad_stretch", {p_id: id});
+  const s = d.stretch, rows = d.rows;
+  const byB = {}; rows.forEach(r => { (byB[r.bbl] = byB[r.bbl] || {...r, addrs:[]}).addrs.push(r.address); });
+  const bl = Object.values(byB);
+  const units = bl.reduce((a, r) => a + (+v(r.facts, "units_res") || 0), 0);
+  const years = bl.map(r => +v(r.facts, "year_built")).filter(x => x > 1700).sort((a, b) => a - b);
+  const med = years.length ? years[Math.floor(years.length / 2)] : null;
+  const mv = bl.reduce((a, r) => a + (+v(r.facts, "market_assessed_value") || 0), 0);
+  const area = bl.reduce((a, r) => a + (+v(r.facts, "bldg_area_sqft") || 0), 0);
+  const side = name => {
+    const list = rows.filter(r => r.side === name);
+    const seen = new Set();
+    const body = list.filter(r => !seen.has(r.address) && seen.add(r.address)).map(r => `<tr${r.bbl === hl ? ' class="hl"' : ""}>
+      <td><a data-b="${r.bbl}">${r.address}</a></td><td class="n">${plain(v(r.facts, "year_built"))}</td>
+      <td class="n">${num(v(r.facts, "floors"))}</td><td class="n">${num(v(r.facts, "units_res"))}</td><td>${plain(v(r.facts, "building_class"))}</td></tr>`).join("");
+    return `<div><h3 class="${name}">${name === "odd" ? "Odd" : "Even"} side · ${list.length} addresses</h3>
+      <table><tr><th>Address</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Units</th><th>Class</th></tr>${body || '<tr><td colspan="5" class="sub">No addresses on this side</td></tr>'}</table></div>`;
+  };
+  box.innerHTML = `<div class="card"><div class="head"><span class="lbl">Stretch</span><h2>${s.street} — ${s.ends.join(" to ")}</h2>
+    <div class="sub">${s.code}</div></div>
+    <div class="stats"><div><b>${bl.length}</b><span>buildings</span></div><div><b>${num(units)}</b><span>residential units</span></div>
+      <div><b>${med || "—"}</b><span>median year built</span></div><div><b>${money(mv)}</b><span>DOF market value, total</span></div>
+      <div><b>${area ? money(mv / area) : "—"}</b><span>DOF market value per sq ft</span></div></div>
+    <div id="map"></div>
+    <p class="note" style="margin-top:6px"><span style="color:#c4a052">●</span>&nbsp;residential (coop, condo, rental, house, mixed)
+      &nbsp;<span style="color:#3d4146">●</span>&nbsp;commercial or other - from the city's building class</p>
+    <div class="sides">${side("odd")}${side("even")}</div>
+    <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
+      DOF market value is the city's assessment figure, not a sale price.</p></div>`;
+  document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  map = L.map("map"); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:"© OpenStreetMap contributors", maxZoom:19}).addTo(map);
+  const pts = [];
+  bl.forEach(r => { const la = +v(r.facts, "latitude"), lo = +v(r.facts, "longitude"); if (la && lo) {
+    const resi = !!ownershipOf(v(r.facts, "building_class"));
+    pts.push([la, lo]); L.circleMarker([la, lo], {radius: r.bbl === hl ? 8 : 5, color: resi ? "#c4a052" : "#3d4146", weight:2, fillOpacity:.6})
+      .bindTooltip(r.addrs[0]).on("click", () => showBuilding(r.bbl)).addTo(map); }});
+  if (pts.length) map.fitBounds(pts, {padding:[30, 30], maxZoom:18}); else map.setView([40.73, -73.99], 13);
+}
+
+// ---- V8: search tabs ----
+let tab = "sales", page = 0, lastP = null;
+const KIND = {coop:"Co-op", condo:"Condo", rental:"Rental", house:"1–2 family house", mixed:"Homes over shops"};
+const NODATA = {
+  sales: "No sales listings are loaded yet. New York Kadaster holds the city's record of every building, but not yet the listings — asking prices, apartments, open houses. The search form is here so you can judge the layout; it returns nothing until listings are in.",
+  rentals: "No rental listings are loaded yet. The form is laid out so you can judge it; it returns nothing until rental listings are in."
+};
+function setTab(t, keepOpen) {
+  if (!$("#setview").hidden) showSettings(false);
+  const panel = $("#panel");
+  $("#panelbar").hidden = true;   // a tab click always means the real panel, never the collapsed one-line bar
+  if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; }   // a second click closes it
+  else { tab = t; panel.hidden = false; }
+  panel.className = "panel" + (tab ? " t-" + tab : "");
+  document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  $("#tabs").classList.toggle("picked", !!tab);
+  document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab; el.classList.remove("open"); });
+  $("#moreBtn").style.display = tab === "buildings" ? "none" : "";
+  $("#gonote").textContent = tab && tab !== "buildings" ? "No listings are loaded yet - this search returns nothing for now." : "";
+  $("#savebox").classList.remove("open");
+  $("#dash").classList.toggle("buildings-mode", tab === "buildings");
+}
+document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
+$("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; };
+$("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
+$("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
+$("#go").onclick = () => { page = 0; remember(); search(); };
+$("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
+  if (e.key === "Enter" && e.target.id !== "saveName") { hideSug(); e.preventDefault(); page = 0; remember(); search(); } });
+
+function params() {
+  const p = {}, val = id => $(id).value.trim();
+  if (val("#f_q")) p.q = norm(val("#f_q"));
+  if (val("#f_zip")) p.zip = val("#f_zip");
+  const boro = [...document.querySelectorAll('input[name=boro]:checked')].map(x => x.value); if (boro.length) p.boro = boro;
+  const own = [...document.querySelectorAll('input[name=own]:checked')].map(x => x.value); if (own.length) p.own = own;
+  const per = document.querySelector('input[name=period]:checked'); if (per) p.period = per.value;
+  for (const k of ["ymin","ymax","fmin","fmax","umin","umax"]) if (val("#f_" + k)) p[k] = +val("#f_" + k);
+  if ($("#f_elev").checked) p.elevator = true;
+  if ($("#f_lm").checked) p.landmark = true;
+  p.sort = $("#f_sort").value;
+  return p;
+}
+async function search(p) {
+  $("#dash").hidden = false;   // a search replaces a single building's page - the dashboard (trimmed per its own state) is back
+  if (tab !== "buildings") {
+    $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">${tab === "sales" ? "Sales" : "Rentals"}</span><h2>No listings yet</h2></div><div class="nodata">${NODATA[tab]}</div></div>`;
+    return;
+  }
+  lastP = p || lastP && p === undefined && page ? lastP : params();
+  if (p) lastP = p;
+  $("#view").innerHTML = '<div class="card"><div class="loading">Searching buildings</div></div>';
+  const t0 = performance.now();
+  const d = await rpc("kad_find", {p: {...lastP, page}});
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  if (!d || d.code) { $("#view").innerHTML = `<div class="card"><div class="nodata">The search did not answer: ${d && d.message || "no reply"}</div></div>`; return; }
+  // ONE MATCH, STRAIGHT TO ITS PAGE (Frans 2026-12-07: "When an address is put in and search is hit and the
+  // result is a single building... go straight to the detail page; no need for this page.") - the results table
+  // only earns its place once there is more than one row to choose from.
+  if (d.count === 1 && d.rows.length === 1) { showBuilding(d.rows[0].bbl); return; }
+  const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
+  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}</td>
+    <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
+    <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td></tr>`).join("");
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings</span>
+      <h2 class="num">${n.toLocaleString("en-US")} ${n === 1 ? "building" : "buildings"}</h2>
+      <div class="sub">${n ? `Showing ${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} · ` : ""}answered in ${secs} s</div></div>
+    ${n ? `<div class="body" style="padding-top:4px"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th></tr>${rows}</table></div>
+    <div class="pager">${page ? '<button id="prev">‹ Previous 50</button>' : ""}${to < n ? '<button id="next">Next 50 ›</button>' : ""}</div>` : '<div class="nodata">No building matches all of these.</div>'}
+    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). Condops have no class of their own and are not told apart.</p></div>`;
+  document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  if ($("#prev")) $("#prev").onclick = () => { page--; search(lastP); };
+  if ($("#next")) $("#next").onclick = () => { page++; search(lastP); };
+  $("#view").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+
+// ---- V9: saved and recent searches. Kept in this browser (localStorage) until there are user accounts. ----
+const STORE = "nyk.searches.v1";
+const loadS = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {saved: [], recent: []}; } catch (e) { return {saved: [], recent: []}; } };
+const keepS = x => localStorage.setItem(STORE, JSON.stringify(x));
+const TABNAME = {sales: "Sales", rentals: "Rentals", buildings: "Buildings"};
+function formState() {
+  return [...document.querySelectorAll("#panel input, #panel select")].map(e =>
+    e.type === "checkbox" || e.type === "radio" ? e.checked : e.value);
+}
+function setForm(st) {
+  document.querySelector("#panel").reset();
+  [...document.querySelectorAll("#panel input, #panel select")].forEach((e, i) => {
+    if (st[i] === undefined) return;
+    if (e.type === "checkbox" || e.type === "radio") e.checked = !!st[i]; else e.value = st[i];
+  });
+}
+function describe(t) {
+  const bits = [], q = $("#f_q").value.trim(), zip = $("#f_zip").value.trim();
+  if (q) bits.push(q);
+  const boro = [...document.querySelectorAll("input[name=boro]:checked")].map(x => BORO[x.value]); if (boro.length) bits.push(boro.join(", "));
+  if (zip) bits.push(zip);
+  document.querySelectorAll(`[data-for="${t}"] input:checked`).forEach(x => bits.push(x.parentElement.textContent.trim()));
+  return bits.slice(0, 4).join(" · ") || "Everything";
+}
+function remember() {
+  if (!tab) return;
+  const S = loadS(), entry = {tab, name: describe(tab), state: formState(), at: new Date().toISOString()};
+  S.recent = [entry, ...S.recent.filter(r => !(r.tab === entry.tab && JSON.stringify(r.state) === JSON.stringify(entry.state)))].slice(0, 6);
+  keepS(S); showSaved();
+}
+function runEntry(e) {
+  setTab(e.tab, true); setForm(e.state); page = 0;
+  search(e.tab === "buildings" ? params() : undefined);
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function showSaved() {
+  const S = loadS();
+  const chip = (e, i, kind) => `<span class="schip ${kind}" data-k="${kind}" data-i="${i}"><span>${kind === "saved" ? e.name : e.name}</span><small>${TABNAME[e.tab]}</small><button class="x" title="Remove" data-x="${kind}:${i}">×</button></span>`;
+  $("#saved").innerHTML =
+    (S.saved.length ? `<div class="saved"><span class="lbl">Saved searches</span>${S.saved.map((e, i) => chip(e, i, "saved")).join("")}</div>` : "") +
+    (S.recent.length ? `<div class="saved"><span class="lbl">Recent</span>${S.recent.map((e, i) => chip(e, i, "recent")).join("")}</div>` : "");
+  document.querySelectorAll("#saved .schip").forEach(c => c.onclick = ev => {
+    if (ev.target.dataset.x) { const [k, i] = ev.target.dataset.x.split(":"); const S2 = loadS(); S2[k].splice(+i, 1); keepS(S2); showSaved(); return; }
+    runEntry(loadS()[c.dataset.k][+c.dataset.i]);
+  });
+}
+$("#saveBtn").onclick = () => { $("#savebox").classList.add("open"); $("#saveName").value = describe(tab); $("#saveName").select(); };
+$("#saveNo").onclick = () => $("#savebox").classList.remove("open");
+$("#saveOk").onclick = () => {
+  const name = $("#saveName").value.trim() || describe(tab);
+  const S = loadS(); S.saved = [{tab, name, state: formState(), at: new Date().toISOString()}, ...S.saved.filter(x => x.name !== name)];
+  keepS(S); $("#savebox").classList.remove("open"); showSaved();
+  $("#gonote").textContent = `Saved as “${name}” - on this computer, in this browser.`;
+};
+$("#saveName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); $("#saveOk").click(); } });
+
+
+// ---- autocomplete: addresses that start with what is typed, building names that contain it (2026-12-06) ----
+let sugTimer, sugRows = [], sugHi = -1;
+const hideSug = () => { $("#sug").hidden = true; sugRows = []; sugHi = -1; };
+function drawSug() {
+  $("#sug").innerHTML = sugRows.map((r, i) => `<div data-i="${i}" class="${i === sugHi ? "hi" : ""}">
+    <span class="kind">${r.kind === "name" ? "Name" : BORO[r.bbl[0]]}</span>${r.label}
+    ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl} · ${BORO[r.bbl[0]]}</small>` : ""}</div>`).join("");
+  $("#sug").querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); sugHi = +d.dataset.i; sugPick(); });
+}
+function sugPick() {
+  if (sugHi < 0 || !sugRows[sugHi]) return false;
+  const r = sugRows[sugHi]; $("#f_q").value = r.kind === "name" ? r.label : r.label; hideSug();
+  showBuilding(r.bbl); $("#view").scrollIntoView({behavior: "smooth", block: "start"});
+  return true;
+}
+$("#f_q").addEventListener("input", e => {
+  clearTimeout(sugTimer);
+  const t = e.target.value.trim();
+  if (t.length < 2) { hideSug(); return; }
+  sugTimer = setTimeout(async () => {
+    const asked = t;
+    const rows = await rpc("kad_suggest", {q: /^\d/.test(t) ? norm(t) : t});
+    if ($("#f_q").value.trim() !== asked) return;                 // typing moved on
+    sugRows = Array.isArray(rows) ? rows : []; sugHi = -1;
+    if (!sugRows.length) { hideSug(); return; }
+    $("#sug").hidden = false; drawSug();
+  }, 200);
+});
+$("#f_q").addEventListener("keydown", e => {
+  if ($("#sug").hidden) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); sugHi = Math.min(sugHi + 1, sugRows.length - 1); drawSug(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); sugHi = Math.max(sugHi - 1, -1); drawSug(); }
+  else if (e.key === "Escape") hideSug();
+});
+$("#f_q").addEventListener("blur", () => setTimeout(hideSug, 150));
+
+// ---- V8: dashboard (TTE.app shape: your day, buyers, market, then the city's buildings) ----
+// MADE-UP NUMBERS (Frans 2026-12-06: "show fake numbers, no need for the warning"). Private site, his eyes only.
+// Every one of these is invented. Replace each with the real count when its source is connected - never mix.
+const SAMPLE = {"Today's appointments": ["3", "next at 10:30"], "Waiting for your reply": ["5", "oldest 2 days"], "Website leads": ["2", "new today"], "Tasks due": ["7", "2 overdue"], "Exclusives ending": ["4", "within 30 days"], "Out for signature": ["2", "1 sent yesterday"], "Owners to call back": ["6", "3 this week"], "Listings to price": ["3", "1 new"], "Buyers to connect": ["8", "4 new matches"], "New matches for buyers": ["12", "since Monday"], "Showings this week": ["5", "2 tomorrow"], "Offers out": ["2", "$4,350,000 in all"], "Active listings": ["6,842", "avg $1,985,000"], "In contract": ["1,204", "avg $1,640,000"], "Sold, last 90 days": ["2,317", "avg $1,512,000"], "Price changes this week": ["418", "312 down, 106 up"]};
+const off = (k, why) => `<div class="tile off"><div class="v num">${SAMPLE[k] ? SAMPLE[k][0] : "—"}</div><div class="k">${k}</div><div class="s">${SAMPLE[k] ? SAMPLE[k][1] : why}</div></div>`;
+const ACTIONS = ["Waiting for your reply", "Website leads", "Tasks due", "Exclusives ending", "Out for signature",
+  "Owners to call back", "Listings to price", "Buyers to connect"];
+function actionCount() {
+  // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
+  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0);
+  $("#dashcount").textContent = n; $("#dashcount").hidden = !n;
+  $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
+  $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
+}
+async function dashboard() {
+  actionCount();
+  const day = ["Today's appointments", "Waiting for your reply", "Website leads", "Tasks due"];
+  const sellers = ["Exclusives ending", "Out for signature", "Owners to call back", "Listings to price"];
+  const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
+  const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
+  $("#dash").innerHTML = `
+    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-market"><div class="mktfake"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div></div>
+    <h2 class="sec" style="margin-top:22px">Residential buildings · live, from the city's records</h2>
+    <div class="tiles" id="dash_b"><div class="loading">Counting buildings</div></div>
+    <div class="tiles" id="dash_boro" style="margin-top:10px"></div></section>`;
+  const d = await rpc("kad_dashboard", {});
+  if (!d || d.code) { $("#dash_b").innerHTML = '<div class="loading">The building counts did not load.</div>'; return; }
+  const own = d.by_ownership || [];
+  window.DASH = {total: own.reduce((a, r) => a + r.buildings, 0)};
+  $("#sub_buildings").textContent = DASH.total.toLocaleString("en-US") + " residential buildings";
+  const order = ["coop", "condo", "rental", "house", "mixed"];
+  $("#dash_b").innerHTML = order.map(k => own.find(r => r.ownership === k)).filter(Boolean).map(r => `
+    <div class="tile live" data-own="${r.ownership}"><div class="v num">${r.buildings.toLocaleString("en-US")}</div>
+      <div class="k">${KIND[r.ownership]} buildings</div>
+      <div class="s">${r.units ? Number(r.units).toLocaleString("en-US") + " apartments" : ""}</div>
+      <div class="s">${Math.round(100 * r.prewar / r.buildings)}% pre-war</div></div>`).join("") +
+    `<div class="tile live" data-lm="1"><div class="v num">${d.landmarked.toLocaleString("en-US")}</div><div class="k">Landmarked or in a historic district</div><div class="s">residential buildings</div></div>`;
+  $("#dash_boro").innerHTML = (d.by_boro || []).map(r => `
+    <div class="tile live dark" data-boro="${r.boro}"><div class="v num">${r.buildings.toLocaleString("en-US")}</div>
+      <div class="k">${BORO[r.boro]}</div><div class="s">${Number(r.units || 0).toLocaleString("en-US")} apartments</div></div>`).join("");
+  // a tile opens the Buildings search with that filter set
+  document.querySelectorAll("#dash .tile.live").forEach(t => t.onclick = () => {
+    setTab("buildings", true); document.querySelector("#panel").reset();
+    const p = {sort: "units"};
+    if (t.dataset.own) { p.own = [t.dataset.own]; document.querySelector(`input[name=own][value=${t.dataset.own}]`).checked = true; }
+    if (t.dataset.boro) { p.boro = [t.dataset.boro]; document.querySelector(`input[name=boro][value="${t.dataset.boro}"]`).checked = true; }
+    if (t.dataset.lm) { p.landmark = true; $("#f_lm").checked = true; }
+    $("#f_sort").value = "units"; page = 0; search(p); window.scrollTo({top:0, behavior:"smooth"});
+  });
+}
+tab = null;
+function showSignIn(note) {
+  $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
+  if ($("#setview")) { $("#setview").hidden = true; $("#stabs").hidden = true; $("#nav_set").classList.remove("on"); $("#dash").hidden = false; $("#saved").hidden = false; }
+  $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
+  $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
+    <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
+    <input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
+    <button class="btn" id="si_go">E-mail me a sign-in link</button>
+    <div class="msg" id="si_msg">${note || ""}</div></div>`;
+  const go = async () => {
+    const email = $("#si_email").value.trim(); if (!email) return;
+    $("#si_go").disabled = true; $("#si_msg").textContent = "Sending…";
+    const {error} = await sbc.auth.signInWithOtp({email, options: {shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname}});
+    $("#si_go").disabled = false;
+    $("#si_msg").textContent = error ? "Not sent: " + error.message
+      : `A sign-in link is on its way to ${email}. Open it on this computer; you stay signed in afterwards.`;
+  };
+  $("#si_go").onclick = go;
+  $("#si_email").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+let started = false;
+function startApp() {
+  if (started) return; started = true;
+  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
+  if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
+  dashboard(); showSaved();
+}
+// the name goes back to the main screen: choices closed, results cleared, dashboard in view
+$("#home").onclick = () => {
+  if (!started) return;
+  tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#savebox").classList.remove("open");
+  document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
+  $("#tabs").classList.remove("picked");
+  $("#view").innerHTML = ""; showSaved(); $("#dash").hidden = false;
+  $("#dash").classList.add("home"); $("#dash").classList.remove("buildings-mode"); $("#nav_dash").classList.remove("on");     // main screen: Market only
+  showSettings(false);
+  window.scrollTo({top: 0, behavior: "smooth"});
+};
+// ---- Dashboard button: back to the main screen, dashboard in view ----
+$("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
+  $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
+  $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
+  setTimeout(() => $("#dash").scrollIntoView({behavior: "smooth", block: "start"}), 50); };
+// ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
+const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v; };
+// Live, as-you-type formatting for any phone field (Frans, 2026-12-09: "auto set the telephone numbers
+// to look like telephone numbers... not only for the cell phone, but also for the office line").
+const phoneFmtLive = v => { const d = (v || "").replace(/\D/g, "").slice(0, 10);
+  if (!d) return ""; if (d.length <= 3) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; };
+// This edition is licensed to Brown Harris Stevens (Frans, 2026-12-09: "for the purposes of this sample,
+// we're going to have to say that this one is licensed to Brown Harris Stevens... all agents... that get
+// logged in... are licensed with Brown Harris Stevens"). Hardcoded here on purpose - which brokerage an
+// edition is licensed to is a corporate-level, billed fact (HANDOFF.md), not something to invent a table
+// for today; a real multi-tenant admin console will own this later. For now it only pre-fills Firm when an
+// agent hasn't set their own - never overwrites a value already saved.
+const EDITION_BROKERAGE = "Brown Harris Stevens";
+async function openSettings() {
+  const open = $("#settings").hidden;
+  $("#settings").hidden = !open; $("#nav_set").setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  const {data: {user}} = await sbc.auth.getUser();
+  const b = (user && user.user_metadata && user.user_metadata.broker) || {};
+  $("#set_who").textContent = user ? "Signed in as " + user.email : "";
+  document.querySelectorAll("#settings [data-k]").forEach(i => i.value = (i.dataset.k === "firm" ? b.firm || EDITION_BROKERAGE : b[i.dataset.k]) || "");
+  $("#set_msg").textContent = b.saved_at ? "Last saved " + new Date(b.saved_at).toLocaleString("en-US") : "";
+  renderBrokerExtras();
+}
+// Additional licenses + continuing education (Frans, 2026-12-09, same turn as the section redesign above):
+// two real tables (kad_broker_license, kad_broker_ce_course) - repeatable records with their own id, not a
+// fit for the single-object user_metadata.broker the rest of this page lives on. Loaded once per open,
+// same as the rest of "Your details"; each field saves itself on blur, same convention as every other
+// editable record in this app (Office tab's detail cards).
+let ADD_LICENSES = [], CE_COURSES = [], BIO_IMAGES = [];
+const CE_GOAL_HOURS = 22.5;
+// Tabbing quickly from one field to the next fires two overlapping blur-saves on the same record; each
+// sends the whole row, so whichever request's snapshot was built first can still land last and stomp the
+// other field. Queue saves per record id so each one starts only once the last has actually finished.
+const SAVE_QUEUE = {};
+function queueSave(id, fn) {
+  const prev = SAVE_QUEUE[id] || Promise.resolve();
+  const next = prev.then(fn, fn);
+  SAVE_QUEUE[id] = next;
+  return next;
+}
+async function renderBrokerExtras() {
+  const [lic, ce, imgs] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {}), rpc("kad_broker_bio_images", {})]);
+  ADD_LICENSES = lic || []; CE_COURSES = ce || []; BIO_IMAGES = imgs || [];
+  renderLicenseList(); renderCeList(); renderBioImages(); renderProfilePhoto();
+}
+const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
+    <div class="setgrid">
+      <label>State<input type="text" data-lf="state" value="${esc(l.state || "")}" placeholder="e.g. NJ"></label>
+      <label>Company<input type="text" data-lf="company" value="${esc(l.company || "")}" placeholder="e.g. Brown Harris Stevens"></label>
+      <label>Licence number<input type="text" data-lf="license_number" value="${esc(l.license_number || "")}"></label>
+      <label>Licensed as<input type="text" data-lf="licensed_as" value="${esc(l.licensed_as || "")}"></label>
+      <label>License type<input type="text" data-lf="license_type" value="${esc(l.license_type || "")}" placeholder="e.g. Associate Broker"></label>
+      <div class="setpair">
+        <label>Since<input type="date" data-lf="license_since" value="${esc(l.license_since || "")}"></label>
+        <label>Expires<input type="date" data-lf="license_expires" value="${esc(l.license_expires || "")}"></label>
+      </div>
+    </div>
+    <div class="go" style="margin-top:8px">${ADD_LICENSES.length > 1 ? `<button type="button" class="btn ghost" data-lf-remove>Remove</button>` : ""}</div>
+  </div>`;
+const saveLicenseField = inp => {
+  const id = inp.closest("[data-id]").dataset.id, l = ADD_LICENSES.find(x => x.id === id); if (!l) return;
+  l[inp.dataset.lf] = inp.value.trim();
+  return queueSave(id, () => rpc("kad_broker_license_save", {p: {id, state: l.state || "", company: l.company || "", license_number: l.license_number || "",
+    licensed_as: l.licensed_as || "", license_type: l.license_type || "", license_since: l.license_since || "", license_expires: l.license_expires || ""}}));
+};
+function renderLicenseList() {
+  const el = $("#add_license_list"); if (!el) return;
+  el.innerHTML = ADD_LICENSES.length ? ADD_LICENSES.map(licenseRowHtml).join("") : `<p class="offempty">None yet.</p>`;
+  el.querySelectorAll("[data-lf]").forEach(inp => inp.onblur = () => saveLicenseField(inp));
+  el.querySelectorAll("[data-lf-remove]").forEach(btn => btn.onclick = async () => {
+    const id = btn.closest("[data-id]").dataset.id;
+    if (!confirm("Remove this license? This cannot be undone here.")) return;
+    await rpc("kad_broker_license_delete", {p_id: id});
+    ADD_LICENSES = ADD_LICENSES.filter(x => x.id !== id); renderLicenseList();
+  });
+  // "Add license" shares the last row's line, next to its Remove button (Frans, 2026-12-09) - moves the
+  // one persistent button, not a clone, so its click handler below needs no re-binding.
+  const lastGo = el.querySelector(".broker-rec:last-of-type .go");
+  (lastGo || el).appendChild(addLicenseBtn);
+}
+const addLicenseBtn = $("#add_license_btn");
+if (addLicenseBtn) addLicenseBtn.onclick = async () => {
+  const r = await rpc("kad_broker_license_save", {p: {state: "", company: "", license_number: "", licensed_as: "", license_type: "", license_since: "", license_expires: ""}});
+  if (!r) return;
+  ADD_LICENSES = [...ADD_LICENSES, {id: r.id, state: "", company: "", license_number: "", licensed_as: "", license_type: "", license_since: "", license_expires: ""}];
+  renderLicenseList();
+};
+// Continuing education - "Course title, course date, hours... a container for the PDF also a button for
+// course and a field for total hrs (22.5 hrs are needed)" (Frans, 2026-12-09). The certificate itself goes
+// in the ce-certificates bucket (private, signed URLs - same pattern as office-photos), one object per
+// course keyed by the course's own id so re-attaching replaces it cleanly.
+const ceRowHtml = c => `<div class="broker-rec" data-id="${esc(c.id)}">
+    <div class="setgrid">
+      <label>Course title<input type="text" data-cf="course_title" value="${esc(c.course_title || "")}"></label>
+      <label>Course date<input type="date" data-cf="course_date" value="${esc(c.course_date || "")}"></label>
+      <label>Hours<input type="number" step="0.5" min="0" data-cf="hours" value="${esc(c.hours != null ? c.hours : "")}"></label>
+    </div>
+    <div class="ce-cert">
+      ${c.certificate_path ? `<a href="#" data-cert-view>View certificate</a>` : `<span class="sub">No certificate attached</span>`}
+      <input type="file" accept="application/pdf,image/*" data-cf-file hidden>
+      <button type="button" class="btn ghost" data-cf-attach>${c.certificate_path ? "Replace certificate" : "Attach certificate"}</button>
+    </div>
+    <button type="button" class="btn ghost" data-cf-remove>Remove</button>
+  </div>`;
+const saveCeField = inp => {
+  const id = inp.closest("[data-id]").dataset.id, c = CE_COURSES.find(x => x.id === id); if (!c) return;
+  const key = inp.dataset.cf, val = inp.value.trim();
+  c[key] = key === "hours" ? (val === "" ? null : parseFloat(val)) : val;
+  return queueSave(id, () => rpc("kad_broker_ce_course_save", {p: {id, course_title: c.course_title || "", course_date: c.course_date || "",
+    hours: c.hours != null ? c.hours : "", certificate_path: null}})).then(renderCeTotal);
+};
+async function attachCertificate(id, file) {
+  const ext = (file.name.split(".").pop() || "pdf").toLowerCase(), path = `cert/${id}.${ext}`;
+  const {error} = await sbc.storage.from("ce-certificates").upload(path, file, {upsert: true, contentType: file.type || undefined});
+  if (error) { alert("Could not upload certificate: " + error.message); return; }
+  const c = CE_COURSES.find(x => x.id === id);
+  if (c) c.certificate_path = path;
+  await queueSave(id, () => rpc("kad_broker_ce_course_save", {p: {id, course_title: c ? (c.course_title || "") : "",
+    course_date: c ? (c.course_date || "") : "", hours: c && c.hours != null ? c.hours : "", certificate_path: path}}));
+  renderCeList();
+}
+function renderCeTotal() {
+  const el = $("#ce_total"); if (!el) return;
+  const sum = CE_COURSES.reduce((s, c) => s + (parseFloat(c.hours) || 0), 0);
+  el.textContent = `${sum} of ${CE_GOAL_HOURS} hours logged`;
+}
+function renderCeList() {
+  const el = $("#ce_list"); if (!el) return;
+  renderCeTotal();
+  el.innerHTML = CE_COURSES.length ? CE_COURSES.map(ceRowHtml).join("") : `<p class="offempty">Nothing logged yet.</p>`;
+  el.querySelectorAll("[data-cf]").forEach(inp => inp.onblur = () => saveCeField(inp));
+  el.querySelectorAll("[data-cf-remove]").forEach(btn => btn.onclick = async () => {
+    const id = btn.closest("[data-id]").dataset.id;
+    if (!confirm("Remove this course from the log? This cannot be undone here.")) return;
+    await rpc("kad_broker_ce_course_delete", {p_id: id});
+    CE_COURSES = CE_COURSES.filter(x => x.id !== id); renderCeList();
+  });
+  el.querySelectorAll("[data-cf-attach]").forEach(btn => btn.onclick = () => btn.closest("[data-id]").querySelector("[data-cf-file]").click());
+  el.querySelectorAll("[data-cf-file]").forEach(inp => inp.onchange = () => {
+    const file = inp.files[0]; if (file) attachCertificate(inp.closest("[data-id]").dataset.id, file);
+  });
+  el.querySelectorAll("[data-cert-view]").forEach(a => a.onclick = async e => {
+    e.preventDefault();
+    const id = a.closest("[data-id]").dataset.id, c = CE_COURSES.find(x => x.id === id);
+    if (!c || !c.certificate_path) return;
+    const {data, error} = await sbc.storage.from("ce-certificates").createSignedUrl(c.certificate_path, 3600);
+    if (!error && data) window.open(data.signedUrl, "_blank");
+  });
+}
+const ceAddBtn = $("#ce_add_btn");
+if (ceAddBtn) ceAddBtn.onclick = async () => {
+  const r = await rpc("kad_broker_ce_course_save", {p: {course_title: "", course_date: "", hours: "", certificate_path: null}});
+  if (!r) return;
+  CE_COURSES = [{id: r.id, course_title: "", course_date: "", hours: null, certificate_path: null}, ...CE_COURSES];
+  renderCeList();
+};
+// "Drop a certificate and have that be read and include a certificate in the log" (Frans, 2026-12-09) -
+// text-extracted best-effort guess at course title/date/hours (pdf.js; regex, not an LLM - no server to
+// call one from). Always left as ordinary editable fields afterward, same as a manually-typed row, since a
+// guess from certificate layout can be wrong and nothing here ever silently asserts a fact (CLAUDE.md).
+// Images aren't parsed (no OCR) - they still attach and log, just with blank fields to fill by hand.
+async function parseCertificatePdf(file) {
+  const buf = await file.arrayBuffer();
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  const doc = await pdfjsLib.getDocument({data: buf}).promise;
+  let text = "";
+  for (let i = 1; i <= doc.numPages; i++) {
+    const content = await (await doc.getPage(i)).getTextContent();
+    text += content.items.map(it => it.str).join(" ") + "\n";
+  }
+  const hoursMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ce\s*)?(?:hours|hrs|credit hours)\b/i);
+  const hours = hoursMatch ? parseFloat(hoursMatch[1]) : "";
+  let date = "";
+  const dm1 = text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+  if (dm1) { let [, m, d, y] = dm1; if (y.length === 2) y = "20" + y; date = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; }
+  else {
+    const months = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+    const dm2 = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(\d{4})\b/i);
+    if (dm2) date = `${dm2[3]}-${String(months.indexOf(dm2[1].toLowerCase()) + 1).padStart(2, "0")}-${dm2[2].padStart(2, "0")}`;
+  }
+  let title = "";
+  const tm = text.match(/Course\s*(?:Title|Name)?\s*:?\s*([A-Za-z0-9][^\n]{4,80}?)(?:\s{2,}|\n|Date|Hours|$)/i);
+  if (tm) title = tm[1].trim();
+  return {title, date, hours};
+}
+async function handleCertDrop(file) {
+  const dz = $("#ce_dropzone"), original = dz.textContent;
+  dz.textContent = "Reading certificate…";
+  let parsed = {title: "", date: "", hours: ""};
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+    try { parsed = await parseCertificatePdf(file); } catch (e) { console.error("Certificate parse failed", e); }
+  }
+  const r = await rpc("kad_broker_ce_course_save", {p: {course_title: parsed.title, course_date: parsed.date, hours: parsed.hours, certificate_path: null}});
+  dz.textContent = original;
+  if (!r) return;
+  CE_COURSES = [{id: r.id, course_title: parsed.title, course_date: parsed.date,
+    hours: parsed.hours === "" ? null : parsed.hours, certificate_path: null}, ...CE_COURSES];
+  await attachCertificate(r.id, file);
+}
+const ceDropzone = $("#ce_dropzone");
+if (ceDropzone) {
+  ceDropzone.onclick = () => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/pdf,image/*";
+    inp.onchange = () => inp.files[0] && handleCertDrop(inp.files[0]);
+    inp.click();
+  };
+  ceDropzone.ondragover = e => { e.preventDefault(); ceDropzone.classList.add("dragover"); };
+  ceDropzone.ondragleave = () => ceDropzone.classList.remove("dragover");
+  ceDropzone.ondrop = e => {
+    e.preventDefault(); ceDropzone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0]; if (file) handleCertDrop(file);
+  };
+}
+// Bio and images (Frans, 2026-12-09): "there need to be room for multiple images, so that if an updated
+// image gets put in, it doesn't necessarily override the one we have, but we just can collect multiple
+// images for a broker" - a repeatable table (kad_broker_bio_image), same private-bucket/signed-URL pattern
+// as ce-certificates/office-photos. "The picture... that you also have in the list up there" (the name bar)
+// is read as the same list: the oldest (first-added) image doubles as the profile photo, not a separate
+// upload.
+function bioImageRowHtml(img) {
+  return `<div class="bio-img" data-id="${esc(img.id)}"><img data-store-path="${esc(img.storage_path)}" alt="">
+    <button type="button" data-bi-remove title="Remove">&times;</button></div>`;
+}
+function renderBioImages() {
+  const el = $("#bio_images_list"); if (!el) return;
+  el.innerHTML = BIO_IMAGES.length ? BIO_IMAGES.map(bioImageRowHtml).join("") : `<p class="offempty">No images yet.</p>`;
+  el.querySelectorAll("img[data-store-path]").forEach(img => {
+    sbc.storage.from("bio-images").createSignedUrl(img.dataset.storePath, 3600).then(({data, error}) => {
+      if (!error && data) img.src = data.signedUrl;
+    });
+  });
+  el.querySelectorAll("[data-bi-remove]").forEach(btn => btn.onclick = async () => {
+    const id = btn.closest("[data-id]").dataset.id;
+    if (!confirm("Remove this image? This cannot be undone here.")) return;
+    await rpc("kad_broker_bio_image_delete", {p_id: id});
+    BIO_IMAGES = BIO_IMAGES.filter(x => x.id !== id);
+    renderBioImages(); renderProfilePhoto();
+  });
+}
+function renderProfilePhoto() {
+  const img = $("#set_photo"); if (!img) return;
+  if (!BIO_IMAGES.length) { img.hidden = true; img.removeAttribute("src"); return; }
+  sbc.storage.from("bio-images").createSignedUrl(BIO_IMAGES[0].storage_path, 3600).then(({data, error}) => {
+    if (!error && data) { img.src = data.signedUrl; img.hidden = false; }
+  });
+}
+async function uploadBioImage(file) {
+  const dz = $("#bio_dropzone"), original = dz.textContent;
+  dz.textContent = "Uploading…";
+  const id = crypto.randomUUID(), ext = (file.name.split(".").pop() || "jpg").toLowerCase(), path = `img/${id}.${ext}`;
+  const {error} = await sbc.storage.from("bio-images").upload(path, file, {contentType: file.type || undefined});
+  dz.textContent = original;
+  if (error) { alert("Could not upload image: " + error.message); return; }
+  const r = await rpc("kad_broker_bio_image_add", {p: {id, storage_path: path}});
+  if (!r) return;
+  BIO_IMAGES = [...BIO_IMAGES, {id: r.id, storage_path: path, created_at: new Date().toISOString()}];
+  renderBioImages(); renderProfilePhoto();
+}
+const bioDropzone = $("#bio_dropzone");
+if (bioDropzone) {
+  bioDropzone.onclick = () => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = () => inp.files[0] && uploadBioImage(inp.files[0]);
+    inp.click();
+  };
+  bioDropzone.ondragover = e => { e.preventDefault(); bioDropzone.classList.add("dragover"); };
+  bioDropzone.ondragleave = () => bioDropzone.classList.remove("dragover");
+  bioDropzone.ondrop = e => {
+    e.preventDefault(); bioDropzone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0]; if (file) uploadBioImage(file);
+  };
+}
+// ---- Settings screen (2026-12-07): tabs after TTE.app's System settings; no dashboard tiles here ----
+// Order (Frans 2026-12-07): "your detail, team, office, and then proposal, managing director, and people" -
+// the first three are what matters day to day; the last three keep their old relative order.
+// Frans, 2026-12-08: "rather than go in your details, team, and then office, I'd like office to go
+// second... that also means that the color scale for all the things go up 1 grade for the office and
+// down 1 grade for team." TAB_BG/TAB_FG (below) are indexed purely by position in this array, so simply
+// reordering it is the whole fix - office moving to index 1 and team to index 2 shifts their background
+// shade automatically, nothing else to change.
+const STABS = [["details", "Your details"], ["office", "Office"], ["team", "Team"], ["proposal", "Proposal numbers"],
+  ["directors", "Managing directors"], ["people", "People"]];
+// The content panel takes on the same shade as its own tab (k1/k2/k3 for the first three - Frans: "when I
+// click on Your detail... the information below it indeed should be black. When I click on Team... the panel
+// underneath it should be the same color"). Scoped to tabs 1-3 only, which he named; proposal/directors/people
+// stay on the original dark k1 panel - their existing text/table colors were never tuned for the lighter k4-k6
+// shades those tabs would otherwise take on.
+const TAB_BG = ["var(--k1)", "var(--k2)", "var(--k3)"];
+const TAB_FG = ["#e8ecef", "#eef1f4", "#fff"];
+const LISTS = {
+  team: {what: "Everyone who can be a listing agent or a partner on an agreement. Not everyone here needs a sign-in.",
+    cols: [["name_first", "First"], ["name_last", "Last"], ["license", "Licence #"], ["email", "E-mail", "email"], ["mobile", "Mobile", "tel"], ["office_phone", "Office", "tel"]]},
+  directors: {what: "Who may countersign an exclusive. Agreements will read this list; nobody types a director onto one.",
+    cols: [["name_first", "First"], ["name_last", "Last"], ["title", "Title"], ["email", "E-mail - their signed copy goes here", "email"]], active: true},
+};
+// Office (2026-12-07, rebuilt twice 2026-12-07): a real office (kad_office/kad_office_save) with its own
+// people (kad_office_people/kad_office_person_save/_delete), split by a per-row "group" into stacked sections.
+// Frans, second pass: "staff and support, that is one thing - your preference" - merged into one "Staff"
+// group (Claude's pick, not asked for by that name - flagged, not silently decided). Three groups now: Sales
+// Managers, Staff, Agents. "The office that you're set at... you don't have to do anything... that is already
+// set" - the name/address/phone editing form is gone; the office name is shown as a plain heading instead.
+const OFFICE_FIELDS = [["name_first", "First", "text"], ["name_last", "Last", "text"], ["title", "Title", "text"],
+  ["email", "E-mail", "email"], ["phone", "Phone", "tel"]];
+// Frans, 2026-12-08: "sales managers the same color as the team tab, staff the same as proposal numbers,
+// agents the same as managing directors" - k3/k4/k5, matching the Settings tabs' own colors (Team=k3,
+// Proposal numbers=k4, Managing directors=k5 after the tab reorder above). k3/k4 are dark shades, so
+// their text flips to light to stay readable - same light/dark split already used by .stabs6 and .steps.
+const OFFICE_GROUPS = [["sales_manager", "Sales Managers", "var(--k3)", "#fff"], ["staff", "Staff", "var(--k4)", "#fff"],
+  ["agent", "Agents", "var(--k5)", "var(--k0)"]];
+// Admin/Agent view (V51, 2026-12-08): a DEMO SWITCH, not a second account - there is still exactly one
+// owner sign-in (see kad_is_owner/owner_only.sql). V51 added an Admin/Agent view-switch here; Frans,
+// 2026-12-08: "admin is not a mode, it is a separate type user... we will create admins, IT's and
+// managers at least, and maybe accounting versions as well, all will have different toolsets" - so V52
+// removes the mode switch and its PIN outright. office_person (Frans's own roster) is simply editable
+// again, same as before V51's mode existed; bhs_agent (the company directory, scraped) is read-only -
+// there is no real role yet that should hand-edit it. kad_bhs_agent_save stays in the schema for when
+// real per-role accounts exist; nothing in this UI calls it right now.
+const SYNC_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"></path><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"></path><path d="M3 16v4h4"></path><path d="M21 8V4h-4"></path></svg>`;
+const CLOSE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>`;
+const TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path></svg>`;
+// Call/text/e-mail straight from the card (Frans, 2026-12-08: "sometimes this will be viewed on the cell
+// phone... you should be able to call or text right away... and also... send an email from the card").
+const CALL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`;
+const TEXT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`;
+const MAIL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M22 6l-10 7L2 6"></path></svg>`;
+// One shape for both sources the detail row can show - office_person (Frans's own roster, fully his to
+// edit/delete) and bhs_agent (the company directory, scraped - admin can correct a field, never delete it).
+const SRC_CFG = {
+  office_person: {first: "name_first", last: "name_last", phone: "phone", saveRpc: "kad_office_person_save", deletable: true},
+  bhs_agent: {first: "first_name", last: "last_name", phone: "mobile", saveRpc: "kad_bhs_agent_save", deletable: false},
+};
+// Adapted from TTE.app's proposal numbers: the terrace-only figures are left out (provisional)
+const PROPOSAL = [
+  ["The market", [["mkt_year", "Market year"], ["mkt_avg_apartment", "Average Manhattan apartment ($)"], ["market_median_dom", "Market median days on market"],
+    ["market_sales_measured", "Sales behind those figures"], ["market_pct_of_ask", "Market sells at, % of ask"], ["market_at_or_above_ask", "Sold at or above ask (%)"]]],
+  ["Us", [["homes_sold", "Homes we have sold"], ["eval_count", "Formal valuations we have run"], ["eval_accuracy", "Sale vs our valuation (%)"],
+    ["our_median_dom", "Our median days on market"], ["our_open_rate", "Our e-mail open rate (%)"], ["industry_open_rate", "Industry e-mail open rate (%)"],
+    ["email_list_count", "Registered buyers on the e-mail list"], ["broker_list_count", "Brokers on our own list"], ["mailer_household_count", "Households the report mails to"],
+    ["social_follower_count", "Social followers"], ["syndication_count", "Syndication partners"], ["typical_comp_count", "Comps a proposal usually carries"],
+    ["site_visitors_month", "Site visitors a month"], ["site_inquiries_month", "Enquiries a month"]]],
+  ["The firm", [["firm_year", "The year these are for"], ["firm_volume", "Sales volume ($)"], ["firm_nyc_homes", "New York homes sold"],
+    ["firm_5m_sales", "Sales over $5m"], ["firm_top_closings", "Top-100 closings"]]],
+];
+let SET = {}, stab = "details";
+const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const when = x => x ? new Date(x).toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}) : "—";
+function showSettings(on) {
+  $("#setview").hidden = !on; $("#nav_set").setAttribute("aria-expanded", String(on));
+  $("#nav_set").classList.toggle("on", on);                         // yellow ring while Settings is open
+  $("#tabs").hidden = on; $("#stabs").hidden = !on;                 // settings tabs where the search blocks were
+  $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
+  if (on) { tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
+    $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); $("#dash").classList.remove("buildings-mode"); }
+}
+async function openSettings() {
+  if (!$("#setview").hidden) { showSettings(false); return; }
+  showSettings(true);
+  $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
+  document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
+  SET = (await rpc("kad_settings", {})) || {};
+  settingsTab(stab);
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function savedLine(key) { return SET[key] ? "Last saved " + when(SET[key].updated_at) : "Not saved yet"; }
+async function settingsTab(k) {
+  stab = k;
+  document.querySelectorAll("#stabs [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === k));
+  $("#stabs").classList.add("picked");
+  const tabIdx = STABS.findIndex(([sk]) => sk === k);
+  $("#setview").style.background = TAB_BG[tabIdx] || "";
+  $("#setview").style.color = TAB_FG[tabIdx] || "";
+  const box = $("#setbody");
+  if ($("#settings").parentElement === box) { $("#settings").hidden = true; document.querySelector(".band").appendChild($("#settings")); }
+  if (k === "details") {
+    box.innerHTML = ""; box.appendChild($("#settings")); $("#settings").hidden = false; $("#set_close").hidden = true;
+    const {data: {user}} = await sbc.auth.getUser();
+    const b = (user && user.user_metadata && user.user_metadata.broker) || {};
+    $("#set_who").textContent = [b.first_name, b.last_name].filter(Boolean).join(" ") || (user ? user.email : "");
+    // Office address, as a dropdown of the real BHS offices (Frans, 2026-12-07: "make the office a dropdown
+    // for the BHS offices") rather than free-typed - picking one also fills Office telephone, Claude's call
+    // (not asked for in those words), since the two belong together and both are already known once an
+    // office is picked.
+    const addrSel = document.querySelector('#settings [data-k="office_address"]');
+    const current = b.office_address || "";
+    const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
+    const matched = bhsOffices.find(o => o.address === current);
+    addrSel.innerHTML = `<option value="">— Select your BHS office —</option>
+      ${bhsOffices.map(o => `<option value="${esc(o.address || "")}" data-phone="${esc(o.phone || "")}" ${o.address === current ? "selected" : ""}>${esc(o.name)}</option>`).join("")}
+      ${current && !matched ? `<option value="${esc(current)}" data-not-listed="1" selected>${esc(current)} (not a listed BHS office)</option>` : ""}`;
+    addrSel.onchange = () => {
+      const opt = addrSel.selectedOptions[0], phoneInput = document.querySelector('#settings [data-k="office_phone"]');
+      if (opt && opt.dataset.phone) phoneInput.value = phoneFmt(opt.dataset.phone);
+    };
+    document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) {
+      i.value = (i.dataset.k === "firm" ? b.firm || EDITION_BROKERAGE : b[i.dataset.k]) || "";
+      if (i.type === "tel" && i.value) i.value = phoneFmt(i.value);
+    } });
+    document.querySelectorAll('#settings input[type="tel"]').forEach(i => { i.oninput = () => { i.value = phoneFmtLive(i.value); }; });
+    document.querySelectorAll("#settings [data-k]").forEach(i => { i.onblur = () => queueSave("broker-fields", saveBrokerFields); });
+    $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
+    renderBrokerExtras();
+    return;
+  }
+  if (k === "people") {
+    box.innerHTML = '<div class="loading">Loading</div>';
+    const rows = (await rpc("kad_people", {})) || [];
+    box.innerHTML = `<p class="sub" style="margin:0 0 12px">Everyone who can sign in. Sign-ups are switched off; a new account is made with the admin key (ask Claude for now).</p>
+      <table class="ltable"><tr><th>E-MAIL</th><th>NAME</th><th>ROLE</th><th>ACCOUNT SINCE</th><th>LAST SIGNED IN</th></tr>
+      ${rows.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(r.name || "—")}</td><td>${r.role === "owner" ? "Owner" : esc(r.role)}</td><td>${when(r.created_at)}</td><td>${when(r.last_sign_in_at)}</td></tr>`).join("")}</table>`;
+    return;
+  }
+  if (k === "proposal") {
+    const v = (SET.proposal && SET.proposal.value) || {};
+    box.innerHTML = `<p class="sub" style="margin:0 0 14px">The figures a proposal quotes. Adjust them as they change.</p>
+      <div class="pgroups">${PROPOSAL.map(([g, fs]) => `<div><h3>${g}</h3>${fs.map(([f, l]) => `<label>${l}<input type="text" data-p="${f}" value="${esc(v[f])}"></label>`).join("")}</div>`).join("")}</div>
+      <div class="go" style="margin-top:18px"><button class="btn" id="sv_save" type="button">Save</button><span class="sub" id="sv_msg">${savedLine("proposal")}</span></div>`;
+    $("#sv_save").onclick = async () => {
+      const val = {}; document.querySelectorAll("[data-p]").forEach(i => { if (i.value.trim()) val[i.dataset.p] = i.value.trim(); });
+      await saveSetting("proposal", val);
+    };
+    return;
+  }
+  if (k === "office") {
+    box.innerHTML = '<div class="loading">Loading</div>';
+    const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
+    let rows = (await rpc("kad_office_people", {})) || [];
+    const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
+    // Frans, 2026-12-07: "put the managers and the agents for union square office on the layout... a search
+    // box for managers only... place the images and details for each." The search is over MY OWN office's
+    // BHS roster - matched by office name (the only link between office and bhs_office today; both read
+    // "Union Square", checked live). Loaded once, filtered client-side (206 rows, no need for a server round
+    // trip per keystroke).
+    const myBhsOffice = bhsOffices.find(o => o.name === off.name);
+    let mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
+    let offMode = "mine", bhsAgents = [], bhsManagers = [];
+    // Frans, 2026-12-08: "put them alphabetically by last name" - already the sort order every one of these
+    // lists comes back in (every RPC orders by last_name, first_name at the SQL level); last-name-first
+    // display just makes that sort visible on the card itself, instead of alphabetical order with the sort
+    // key buried at the end of the line.
+    const nameOf = r => r.name_last && r.name_first ? `${r.name_last}, ${r.name_first}` : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
+    const bhsNameOf = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}` : ([a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)");
+    const inGroup = gk => rows.filter(r => (r.group || OFFICE_GROUPS[0][0]) === gk);
+    // V52 found why Sales Managers' photos looked like they "didn't load": BHS's own CDN (bhs-img.ion3.io)
+    // serves the untouched camera original for every headshot - one measured at 30.8MB for a photo shown
+    // here at 40px - and every row's <img> fired its request at once, un-lazy, on render. `loading="lazy"`
+    // fixed the QUEUING, but not the file size - the CDN has no resize parameter (checked: `?w=100` made
+    // no difference to content-length).
+    // V53, 2026-12-08 (Frans: "these images will not be used for anything else, but just quick
+    // recognition... let's make these images as small as they can be so that they can load as quick as
+    // possible. The quickness of the load is more important than the resolution"): fixes the file size
+    // itself. tools/kad_photo_thumbs.py bakes a small (200x200, ~5-9KB) face-centered JPEG per bhs_agent
+    // into this repo's own site/photos/<id>.jpg, committed alongside index.html - no new service, no new
+    // credentials. `thumbId` is the bhs_agent.id (null for an office_person row never linked to one, which
+    // has no thumbnail to try). Fallback chain, worst first: local thumbnail -> BHS's own original URL ->
+    // initials. wirePhotoFallback (below) walks that chain on each <img>'s onerror.
+    // Frans, 2026-12-09, looking at rows with no photo: "remove any initial" - a blank circle, no letter.
+    const blankSpan = cls => `<span class="${cls}-ph ${cls}-ph-blank"></span>`;
+    // V54, 2026-12-08 (Frans: "Create the Storage bucket, make it private, use signed URLs" - for staff
+    // with no official BHS photo, who have no bhs_agent_id and so no CDN URL or git thumbnail to use).
+    // office_person.photo_url holds a plain object path ("staff/<id>.jpg") in this case, not a URL - a
+    // private bucket has no public URL to put straight in src. isStorePath tells the two apart; a bare
+    // 1x1 transparent GIF holds the <img>'s src until wireStorePhotos (below) resolves the real signed
+    // URL async, so the browser never fires a spurious request at "" (which refetches this very page).
+    const isStorePath = url => url && !/^https?:\/\//i.test(url);
+    const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+    const photoOrInitial = (url, first, cls, thumbId) => {
+      if (!url) return blankSpan(cls);
+      if (isStorePath(url)) return `<img class="${cls}-ph" data-store-path="${esc(url)}" data-blank="${esc(blankSpan(cls))}" data-target="self"
+        src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
+      const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
+      return `<img class="${cls}-ph" data-orig="${esc(url)}" data-blank="${esc(blankSpan(cls))}" data-target="self"
+        src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
+    };
+    // Sales Managers' photos looked unloaded for a different reason than V52's (bhs-img CDN size): Klym and
+    // Rotter have no photo_url of their own on office_person (nobody ever set one), even though they're also
+    // in the BHS roster with a real headshot + local thumbnail already working for the Agents list. Fall
+    // back to the linked bhs_agent's own photo before giving up to a blank circle.
+    const agentPhotoOf = bid => (mineAgents.find(x => x.id === bid) || {}).photo_url || "";
+    // V51 detail row (Frans: "instead of a pop-up window, I need the row to be replaced with a detail
+    // row... 2x larger... an 'X' on the top right to close and, right next to it... a sync icon... on/off
+    // toggle with a verification"). `openKey` is "<source>:<id>" of the one row currently expanded (or
+    // null); every row template below checks it and renders either the normal row or this block in its
+    // place - simplest correct way to keep exactly one row open, with the list re-rendered as a whole on
+    // every change (open, close, edit, sync, remove), same pattern the rest of this tab already uses for
+    // filtering/search.
+    let openKey = null;
+    // E-mail/text correspondence (V64, 2026-12-08) - loaded once per card, on open, not with the list: these
+    // come from tools/kad_message_sync.py matching known contacts' own e-mail/phone, so most rows will have
+    // none, and fetching all of them up front for every row in the Agents (184) list would be wasted work.
+    // Keyed by "src:id", the same key as openKey, so it survives a renderBody() but not a new card opening.
+    const msgState = {};
+    const fmtWhen = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US",
+      {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}); };
+    // Strip for display only - never touches the stored body. Checked against 30+ real synced e-mails
+    // across many different agents (Frans, 2026-12-08: "remove all signatures"), not guessed: a reply
+    // quotes the earlier message under an Outlook "From: ...\nSent: ..." header, an Apple Mail
+    // "On <date> ... wrote:" line, or a plain "----" divider - cut there first (quoted signatures ride
+    // along inside it). Within what's left, find the EARLIEST line that looks like real signature/
+    // boilerplate content (a labeled contact line, a mail-client icon placeholder, the required real-estate
+    // license disclosure, a "Member of ..." affiliation line, or the firm's name) and cut from there to the
+    // end - nothing meaningful ever follows a signature - absorbing one bare name line directly above it
+    // if there is one. Finding the signature by its EARLIEST line, not its last, is what makes this safe:
+    // an early version walked backward from the last match and had to guess how many lines to take with
+    // it, which both left real signatures mostly untouched (boilerplate lines break up a contiguous walk)
+    // and, separately, swallowed a short reply with no blank line before the signature ("Perfect").
+    const SIG_ANCHORS = [
+      /\b(direct|cell|fax|tel|phone|mobile|ph)\s*:/i,   // "Direct:  212-317-3661", "Ph: 917 710 8686"
+      /^￼/,                                         // mail-client icon placeholder line
+      /^licensed\b/i,                                    // required license disclosure, every agent carries one
+      /^member of\b/i,                                   // "Member of Luxury Portfolio International"
+      /^[ocemtf]\.?\s*:\s*[\d(@]/i,                       // "O: 212.906.0507", "E: name@bhsusa.com"
+      /\bbrown harris stevens\b/i,                        // the firm's name (BHS-specific, not a general rule)
+    ];
+    const isSigLine = l => SIG_ANCHORS.some(re => re.test(l.trim()));
+    const NAME_LIKE_RE = /^[A-Z][\w.'-]*(\s+[A-Z][\w.'-]*){0,3}$/;
+    const QUOTE_BOUNDARY_RE = /^-{2,}\s*Original Message\s*-{2,}\s*$|^On\s.+\swrote:\s*$|^-{3,}\s*$/i;
+    const stripSignature = body => {
+      if (!body) return "";
+      const lines = body.split(/\r?\n/);
+      let end = lines.length;
+      for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].replace(/^﻿/, "").trim();
+        if (QUOTE_BOUNDARY_RE.test(t)
+            || (/^From:\s*\S/.test(lines[i]) && lines.slice(i + 1, i + 4).some(l => /^Sent:\s*\S/.test(l)))) {
+          end = i; break;
+        }
+      }
+      const kept = lines.slice(0, end);
+      let start = -1;
+      for (let i = 0; i < kept.length; i++) if (isSigLine(kept[i])) { start = i; break; }
+      if (start === -1) return kept.join("\n").trim();
+      if (start > 0 && NAME_LIKE_RE.test(kept[start - 1].trim())) start--;
+      return kept.slice(0, start).join("\n").replace(/\n[-_=~]{3,}\s*$/, "").trim();
+    };
+    const msgList = (items, kind, key, showAll) => {
+      if (!items.length) return `<p class="offempty">None on file.</p>`;
+      const shown = showAll ? items : items.slice(0, 5);
+      const rows2 = shown.map(m => { const b = kind === "email" ? stripSignature(m.body) : (m.body || ""); return `<div class="msgrow">
+          <div class="msgrow-head"><span>${m.direction === "out" ? "Sent" : "Received"}</span><span>${esc(fmtWhen(m.occurred_at))}</span></div>
+          ${kind === "email" && m.subject ? `<div class="msgrow-subj">${esc(m.subject)}</div>` : ""}
+          <div class="msgrow-body">${esc(b.slice(0, 280))}${b.length > 280 ? "…" : ""}</div>
+        </div>`; }).join("");
+      const more = items.length > 5 ? `<button type="button" class="msgmore" data-msgmore="${esc(key)}" data-msgkind="${kind}">
+          ${showAll ? "Show fewer" : `Show ${items.length - 5} more`}</button>` : "";
+      return `<div class="msglist">${rows2}</div>${more}`;
+    };
+    const findRecord = (src, id) => src === "office_person" ? rows.find(x => x.id === id)
+      : (mineAgents.find(x => x.id === id) || bhsAgents.find(x => x.id === id) || bhsManagers.find(x => x.agent_id === id));
+    const patchAll = (src, id, patch) => {
+      if (src === "office_person") { rows = rows.map(x => x.id === id ? {...x, ...patch} : x); return; }
+      const applyTo = arr => arr.map(x => (x.id === id || x.agent_id === id) ? {...x, ...patch} : x);
+      mineAgents = applyTo(mineAgents); bhsAgents = applyTo(bhsAgents); bhsManagers = applyTo(bhsManagers);
+    };
+    const flash = (detail, msg) => { const el = detail.querySelector("[data-flash]"); if (!el) return;
+      el.textContent = msg; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 1400); };
+    // Frans, 2026-12-08, on v54: "email and telephone number to show up first. And then behind it
+    // should be the title, so that at least the most important information is easily readable starting
+    // from the left" - email/phone are how you reach someone, so they lead; title is context, after.
+    const subtitleParts = (rec, cfg) => [rec.email, rec[cfg.phone] && phoneFmt(rec[cfg.phone]), rec.cell_phone && phoneFmt(rec.cell_phone), rec.title].filter(Boolean);
+    const refreshName = detail => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
+      const cfg = SRC_CFG[src], first = rec[cfg.first] || "", last = rec[cfg.last] || "";
+      const nm = detail.querySelector("[data-detail-name]");
+      if (nm) nm.textContent = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
+      const parts = subtitleParts(rec, cfg), existingSub = detail.querySelector("[data-detail-sub]");
+      if (existingSub) { if (parts.length) existingSub.innerHTML = parts.map(esc).join(" · "); else existingSub.remove(); }
+      else if (parts.length && nm) nm.insertAdjacentHTML("afterend", `<span class="sub" style="font-size:16px" data-detail-sub>${parts.map(esc).join(" · ")}</span>`);
+    };
+    const saveField = async inp => {
+      const detail = inp.closest("[data-dsrc]"), src = detail.dataset.dsrc, id = detail.dataset.did;
+      const rec = findRecord(src, id); if (!rec) return;
+      const key = inp.dataset.df, cfg = SRC_CFG[src];
+      let value = inp.value.trim(); if (inp.type === "tel") { value = phoneFmt(value); inp.value = value; }
+      let saved;
+      if (src === "office_person") {
+        // kad_office_person_save upserts the WHOLE row (no coalesce server-side) - every field must ride
+        // along, not just the one just edited, or the others would be overwritten with blanks.
+        const o = {id, group: key === "group" ? value : (rec.group || OFFICE_GROUPS[0][0]), bhs_agent_id: rec.bhs_agent_id,
+          name_first: key === "name_first" ? value : rec.name_first, name_last: key === "name_last" ? value : rec.name_last,
+          title: key === "title" ? value : (rec.title || ""), email: key === "email" ? value : (rec.email || ""),
+          phone: key === "phone" ? value : (rec.phone || ""),
+          cell_phone: key === "cell_phone" ? value : (rec.cell_phone || "")};
+        saved = await rpc("kad_office_person_save", {p: o});
+        if (saved) patchAll(src, id, o);
+      } else {
+        saved = await rpc("kad_bhs_agent_save", {p: {id, [key]: value}});
+        if (saved) patchAll(src, id, {[key]: value});
+      }
+      if (saved) { flash(detail, "Saved"); refreshName(detail); } else flash(detail, "Not saved");
+    };
+    const toggleSync = async detail => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
+      const next = !rec.kad_sync_wanted;
+      if (next) {
+        const cfg = SRC_CFG[src], nm = [rec[cfg.first], rec[cfg.last]].filter(Boolean).join(" ") || "this person";
+        if (!confirm(`Sync ${nm}'s information to your Mac's Contacts? A background job checks for this every minute.`)) return;
+      }
+      const r = await rpc("kad_contact_sync_toggle", {p_source: src, p_id: id, p_wanted: next});
+      if (!r) return;
+      patchAll(src, id, {kad_sync_wanted: next}); renderBody();
+    };
+    // Sync found more than one matching contact already on the Mac and won't guess among them (Frans,
+    // 2026-12-08, after sync silently did nothing for Rajan Khanna - 3 "Khanna" cards already in his
+    // Address Book: "make me pick one to sync with... make me pick in the contact list"). Picking here
+    // links that exact card for good; the background job never has to guess for this person again.
+    const pickSyncCandidate = async (detail, uid) => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did;
+      const r = await rpc("kad_contact_sync_pick", {p_source: src, p_id: id, p_uid: uid});
+      if (!r) return;
+      patchAll(src, id, {kad_sync_picked_uid: uid, kad_sync_candidates: null}); renderBody();
+    };
+    const removeRecord = async detail => {
+      const src = detail.dataset.dsrc, id = detail.dataset.did; if (src !== "office_person") return;
+      const rec = findRecord(src, id), nm = rec ? [rec.name_first, rec.name_last].filter(Boolean).join(" ") || "this person" : "this person";
+      if (!confirm(`Remove ${nm} from the office roster? This cannot be undone here.`)) return;
+      await rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); openKey = null; renderBody();
+    };
+    // Face crop (V52) picked object-position%/transform:scale() live from bhs_agent's photo_crop_x/y/
+    // zoom. V53 bakes that same crop into the thumbnail's own pixels instead (tools/kad_photo_thumbs.py
+    // inverts the identical math back into a pixel box) - once it's in the file, the live CSS styling is
+    // redundant and is gone from here; the fallback-to-original URL still needs plain object-fit:cover
+    // (kept in CSS) since that copy was never cropped.
+    const photoBig = (url, first, thumbId) => {
+      if (!url) return blankSpan("offdetail");
+      if (isStorePath(url)) return `<span class="offdetail-ph"><img data-store-path="${esc(url)}"
+        data-blank="${esc(blankSpan("offdetail"))}" data-target="parent"
+        src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
+      const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
+      return `<span class="offdetail-ph"><img data-orig="${esc(url)}"
+        data-blank="${esc(blankSpan("offdetail"))}" data-target="parent"
+        src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
+    };
+    const detailHtml = (src, rec) => {
+      const cfg = SRC_CFG[src], id = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.id;
+      const photoId = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.bhs_agent_id;
+      const editable = src === "office_person";
+      const first = rec[cfg.first] || "", last = rec[cfg.last] || "";
+      const name = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
+      const wanted = !!rec.kad_sync_wanted;
+      const msgKey = `${src}:${id}`, ms = msgState[msgKey];
+      // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
+      // live (Camille Logan, "7183994111") before this fix; a tel field is reformatted on display, not just
+      // on save, so stored-raw data (pre-dating this feature) still reads right the first time it's opened.
+      // `force` lets one field be editable on an otherwise read-only (bhs_agent) card - used only for
+      // license_type/license_number below, data BHS's own roster has no field for and never will, so it's
+      // Frans's own to keep current (Frans, 2026-12-09: "add a field for any agent called 'Licensed as'...
+      // make sure I have a space for the license #"). Everything else on a bhs_agent card stays read-only.
+      const field = (key, label, val, type, force) => { const canEdit = editable || force;
+        const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${canEdit
+          ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
+          : `<div class="static">${esc(shown) || "—"}</div>`}</div>`; };
+      // Call/text/e-mail straight from the card (Frans, 2026-12-08) - the field itself is unchanged
+      // (still editable where it already was), these just sit beside it. Only shown when there's a value.
+      const contactField = (key, label, val, type) => {
+        if (!val) return field(key, label, val, type);
+        const shown = type === "tel" ? phoneFmt(val) : val;
+        const valueHtml = editable
+          ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
+          : `<div class="static">${esc(shown)}</div>`;
+        const actions = type === "tel"
+          ? `<a class="icbtn" href="tel:${esc(val.replace(/[^\d+]/g, ""))}" title="Call">${CALL_SVG}</a><a class="icbtn" href="sms:${esc(val.replace(/[^\d+]/g, ""))}" title="Text">${TEXT_SVG}</a>`
+          : `<a class="icbtn" href="mailto:${esc(val)}" title="E-mail">${MAIL_SVG}</a>`;
+        return `<div><label>${label}</label><div class="ctwrap">${valueHtml}${actions}</div></div>`;
+      };
+      const photoUrl = src === "office_person" ? (rec.photo_url || agentPhotoOf(rec.bhs_agent_id)) : rec.photo_url;
+      return `<div class="offdetail" data-dsrc="${esc(src)}" data-did="${esc(id)}">
+        <div class="offdetail-head">
+          ${photoBig(photoUrl, first, photoId)}
+          <div class="offdetail-main"><b data-detail-name>${esc(name)}</b>
+            ${subtitleParts(rec, cfg).length ? `<span class="sub" style="font-size:16px" data-detail-sub>${subtitleParts(rec, cfg).map(esc).join(" · ")}</span>` : ""}
+            <span class="offdetail-flash" data-flash>Saved</span></div>
+          <div class="offdetail-ctl">
+            <button type="button" class="icbtn ${wanted ? "on" : ""}" data-sync title="${wanted ? "Syncing - click to stop" : "Sync to your contacts"}">${SYNC_SVG}</button>
+            <button type="button" class="icbtn" data-close title="Close">${CLOSE_SVG}</button>
+          </div>
+        </div>
+        <div class="offdetail-fields">
+          <div class="offdetail-row">
+            ${field(cfg.first, "First", first)}
+            ${field(cfg.last, "Last", last)}
+            ${field("title", "Title", rec.title || "")}
+          </div>
+          <div class="offdetail-row">
+            ${contactField(cfg.phone, "Phone", rec[cfg.phone] || "", "tel")}
+            ${contactField("cell_phone", "Cell phone", rec.cell_phone || "", "tel")}
+            ${contactField("email", "E-mail", rec.email || "", "email")}
+          </div>
+          ${src === "bhs_agent" ? `<div class="offdetail-row">
+            ${field("license_type", "Licensed as", rec.license_type || "", "text", true)}
+            ${field("license_number", "License #", rec.license_number || "", "text", true)}
+          </div>` : ""}
+        </div>
+        ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
+        ${wanted && Array.isArray(rec.kad_sync_candidates) && rec.kad_sync_candidates.length ? `
+          <div class="offdetail-syncpick">
+            <p class="offdetail-sync-note">More than one contact on your Mac could be ${esc(first || "this person")}. Pick the right one - nothing is synced until you do:</p>
+            ${rec.kad_sync_candidates.map(c => `<button type="button" class="syncpick-opt" data-pick-uid="${esc(c.uid)}">
+                <b>${esc(c.name)}</b>
+                <span class="sub">${esc([...(c.emails || []), ...(c.phones || []).map(phoneFmt)].join(" · "))}</span>
+              </button>`).join("")}
+          </div>` : ""}
+        ${wanted ? `<p class="offdetail-sync-note">Syncing into "New York Kadaster" in your Mac's Contacts (checked every minute). Turning this off stops future updates; it does not remove a card already made.</p>` : ""}
+        ${ms && !ms.loading ? `<div class="offdetail-msgs">
+            <h4>E-mail</h4>${msgList(ms.emails, "email", msgKey, ms.showAllEmails)}
+            <h4>Text messages</h4>${msgList(ms.texts, "text", msgKey, ms.showAllTexts)}
+          </div>` : `<div class="offdetail-msgs" data-msgs="${esc(msgKey)}"><p class="offempty">Loading correspondence…</p></div>`}
+      </div>`;
+    };
+    const rowHtml = r => openKey === `office_person:${r.id}` ? detailHtml("office_person", r) : `<button type="button" class="offrow" data-src="office_person" data-id="${r.id}">
+        ${photoOrInitial(r.photo_url || agentPhotoOf(r.bhs_agent_id), r.name_first, "offrow", r.bhs_agent_id)}
+        <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.email || r.phone || r.cell_phone || r.title) ? `<span class="sub">${[r.email, r.phone && phoneFmt(r.phone), r.cell_phone && phoneFmt(r.cell_phone), r.title].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+      </button>`;
+    // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
+    // are associated with. so simply display all the managers and agents??" Checked again before building:
+    // Agents, yes - the full Union Square roster is real, complete data, so Agents now shows it automatically,
+    // nobody has to add anyone. Sales Managers, no - there is still no field anywhere (BHS's own agent title,
+    // the office roster page, or the company leadership page) that marks who manages a branch; the one row
+    // that looked like a lead ("Leader") turned out to be scrape noise (see the dedup cleanup this same turn)
+    // attached to the wrong person's profile entirely. So Sales Managers keeps the search-to-add from before -
+    // picking a result adds them with photo and live BHS contact details, no typing - since nothing in the data
+    // can tell us who they are automatically. Staff has neither a BHS field nor a list from Frans yet.
+    // V52: the Admin/Agent switch that gated these is gone - this is Frans's own roster, so "Add to
+    // {label}" is simply available again, same as before V51. Sales Managers lost its own search-to-add
+    // bar 2026-12-08 (see the global person-search below, which replaced it) - it now adds a blank row
+    // the same way Staff always has.
+    const addNew = async gk => {
+      const o = {group: gk, name_first: "", name_last: "", title: "", email: "", phone: ""};
+      const saved = await rpc("kad_office_person_save", {p: o});
+      if (saved) { o.id = saved.id; rows = [...rows, o]; openKey = `office_person:${o.id}`; renderBody(); }
+    };
+    // bhs_agent rows (the company directory) are always read-only here - detailHtml's own `editable` flag
+    // (src === "office_person") is what actually gates the fields; this list never offers edit controls.
+    const agentRowHtml = a => openKey === `bhs_agent:${a.id}` ? detailHtml("bhs_agent", a) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${a.id}">
+        ${photoOrInitial(a.photo_url, a.first_name, "offrow", a.id)}
+        <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile || a.cell_phone ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile), a.cell_phone && phoneFmt(a.cell_phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
+      </button>`;
+    const agentsSection = ([gk, label, bg, fg]) => `
+      <div class="officegrp" style="background:${bg};color:${fg}">
+        <h3>${label} (${mineAgents.length})</h3>
+        <div data-agentlist>${mineAgents.length ? mineAgents.map(agentRowHtml).join("") : `<p class="offempty">No BHS roster for this office.</p>`}</div>
+      </div>`;
+    // No "Add to Sales Managers" here (Frans, 2026-12-09, looking at this exact button: "the agent does not
+    // have the ability to manage that, so remove") - a sales manager is a BHS-assigned role, not something
+    // this roster tool should let anyone hand out. Staff keeps its add button; sales_manager does not.
+    const section = ([gk, label, bg, fg]) => {
+      if (gk === "agent") return agentsSection([gk, label, bg, fg]);
+      const g = inGroup(gk); return `
+      <div class="officegrp" style="background:${bg};color:${fg}">
+        <h3>${label}</h3>
+        ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
+        ${gk !== "sales_manager" ? `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>` : ""}
+      </div>`; };
+    // Frans, 2026-12-07: "check the other 11 offices for their managers too and place them with their
+    // respective offices, so that when I change the office, the correct managers and agents appear." Each
+    // BHS office other than mine now gets its own real Sales Managers (from bhs_office_manager, researched
+    // per-office off each manager's own bio page - see HANDOFF.md) above the full Agents roster - same
+    // read-only shape as "mine", just fed by the company-wide tables instead of office_person.
+    // Always opens on "mine" - nothing here remembers the last office picked.
+    const managerRowHtml = m => openKey === `bhs_agent:${m.agent_id}` ? detailHtml("bhs_agent", m) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${m.agent_id}">
+        ${photoOrInitial(m.photo_url, m.first_name, "offrow", m.agent_id)}
+        <span class="offrow-txt"><b>${esc(bhsNameOf(m))}</b><span class="sub">${[m.email, m.mobile && phoneFmt(m.mobile), m.cell_phone && phoneFmt(m.cell_phone), m.role].filter(Boolean).map(esc).join(" · ")}</span></span>
+      </button>`;
+    // Same category colors as "mine" above (Frans, 2026-12-08) - Sales Managers/Agents read the same
+    // whichever office is picked, not just when it's Frans's own.
+    const bhsSection = () => { const picked = bhsOffices.find(o => o.id === offMode); return `
+      <p class="sub" style="font-size:16px;opacity:1;margin:0 0 14px">${picked ? esc(picked.name) : ""}</p>
+      <div class="officegrp" style="background:var(--k3);color:#fff">
+        <h3>Sales Managers</h3>
+        ${bhsManagers.length ? bhsManagers.map(managerRowHtml).join("") : `<p class="offempty">No manager on record yet.</p>`}
+      </div>
+      <div class="officegrp" style="background:var(--k5);color:var(--k0)">
+        <h3>Agents (${bhsAgents.length})</h3>
+        <div data-bhsagentlist>${bhsAgents.length ? bhsAgents.map(agentRowHtml).join("") : `<p class="offempty">Nobody found.</p>`}</div>
+      </div>`; };
+    // Local thumbnail -> BHS's own original -> initials. No inline onerror="" (this file wires every
+    // handler in JS, never HTML attributes - same reason settings fields use .onblur, not onblur="").
+    const wirePhotoFallback = el => el.querySelectorAll("img[data-orig]").forEach(img => {
+      img.onerror = () => {
+        if (img.src !== img.dataset.orig) { img.src = img.dataset.orig; return; }
+        (img.dataset.target === "parent" ? img.parentElement : img).outerHTML = img.dataset.blank;
+      };
+    });
+    // office-photos is a private bucket (RLS: kad_is_owner()) - the path alone isn't servable, so every
+    // data-store-path <img> needs its own signed URL, fetched once it's actually on the page. 1-hour expiry:
+    // plenty for one open tab's session, and nothing here caches a signed URL past this render anyway.
+    const wireStorePhotos = el => el.querySelectorAll("img[data-store-path]").forEach(img => {
+      sbc.storage.from("office-photos").createSignedUrl(img.dataset.storePath, 3600).then(({data, error}) => {
+        if (error || !data) { (img.dataset.target === "parent" ? img.parentElement : img).outerHTML = img.dataset.blank; return; }
+        img.onerror = () => (img.dataset.target === "parent" ? img.parentElement : img).outerHTML = img.dataset.blank;
+        img.src = data.signedUrl;
+      });
+    });
+    const wireDetailControls = body => {
+      wirePhotoFallback(body); wireStorePhotos(body);
+      body.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { openKey = `${b.dataset.src}:${b.dataset.id}`; renderBody(); });
+      // Frans, 2026-12-08, on v54: "the X should be blocked out. As an agent, you do not have the right
+      // to remove a card from anywhere. That's an admin's responsibility." Close used to also delete the
+      // record if it still had no name (cleaning up an abandoned blank "Add") - removed outright, not
+      // reworked: closing never deletes anything now, regardless of role. A blank row left this way just
+      // sits in the list as "(no name yet)". V63 removed the card's own Remove (trash) button outright
+      // (Frans: "remove trash icon") - removeRecord/[data-remove] stay defined (dead, unreferenced by any
+      // rendered button) in case a delete path is wanted back somewhere else; this line is harmless as-is.
+      body.querySelectorAll("[data-close]").forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        openKey = null; renderBody();
+      });
+      body.querySelectorAll("[data-sync]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleSync(b.closest("[data-dsrc]")); });
+      body.querySelectorAll("[data-pick-uid]").forEach(b => b.onclick = e => { e.stopPropagation(); pickSyncCandidate(b.closest("[data-dsrc]"), b.dataset.pickUid); });
+      body.querySelectorAll("[data-remove]").forEach(b => b.onclick = e => { e.stopPropagation(); removeRecord(b.closest("[data-dsrc]")); });
+      body.querySelectorAll("[data-df]").forEach(inp => {
+        inp.onclick = e => e.stopPropagation();
+        if (inp.tagName === "SELECT") inp.onchange = () => saveField(inp); else inp.onblur = () => saveField(inp);
+      });
+      // Correspondence (V64): fetched once per card, cached in msgState by "src:id" - a renderBody() (close,
+      // sync toggle, field save, show-more) reuses it; only a NEW card opening (a fresh key, nothing cached
+      // for it yet) fires the RPC. "Show more" just flips a flag already in msgState and re-renders.
+      const msgsEl = body.querySelector("[data-msgs]");
+      if (msgsEl && !msgState[msgsEl.dataset.msgs]) {
+        const key = msgsEl.dataset.msgs, [msrc, mid] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+        msgState[key] = {loading: true, emails: [], texts: [], showAllEmails: false, showAllTexts: false};
+        rpc("kad_contact_messages", {p_src: msrc, p_id: mid}).then(d => {
+          msgState[key] = {loading: false, emails: (d && d.emails) || [], texts: (d && d.texts) || [],
+                            showAllEmails: false, showAllTexts: false};
+          if (openKey === key) renderBody();
+        });
+      }
+      body.querySelectorAll("[data-msgmore]").forEach(b => b.onclick = () => {
+        const st = msgState[b.dataset.msgmore];
+        if (!st) return;
+        if (b.dataset.msgkind === "email") st.showAllEmails = !st.showAllEmails; else st.showAllTexts = !st.showAllTexts;
+        renderBody();
+      });
+    };
+    const renderBody = () => {
+      const body = $("#off_body"); if (!body) return;
+      if (offMode === "mine") {
+        body.innerHTML = OFFICE_GROUPS.map(section).join("");
+        wireDetailControls(body);
+        body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => addNew(b.dataset.addgrp));
+        return;
+      }
+      body.innerHTML = bhsSection();
+      wireDetailControls(body);
+    };
+    // One search box, by name, across whichever groups are on screen right now (Frans, 2026-12-08: "make
+    // that the search bar across all") - the pool mirrors exactly what renderBody() is showing for the
+    // current offMode, same first-name/thumbId conventions rowHtml/agentRowHtml/managerRowHtml each use.
+    const searchPool = () => offMode === "mine"
+      ? [...inGroup("sales_manager").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url || agentPhotoOf(r.bhs_agent_id)})),
+         ...inGroup("staff").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url || agentPhotoOf(r.bhs_agent_id)})),
+         ...mineAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))]
+      : [...bhsManagers.map(m => ({src: "bhs_agent", id: m.agent_id, name: bhsNameOf(m), first: m.first_name, thumbId: m.agent_id, email: m.email, photo_url: m.photo_url})),
+         ...bhsAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))];
+    const draw = () => {
+      box.innerHTML = `
+        <div class="offhead-sticky">
+          <div class="offhead">
+            <select id="off_pick" class="off_pick_hero">
+              <option value="mine">${esc(off.name) || "(no office set)"}</option>
+              ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
+            </select>
+            <div class="personsearch-wrap">
+              <input type="search" id="person_search" class="personsearch" placeholder="Search by name…" autocomplete="off">
+              <div class="personsearch-results" id="person_search_results" hidden></div>
+            </div>
+          </div>
+          ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
+        </div>
+        <div id="off_body"></div>`;
+      const psInput = $("#person_search"), psResults = $("#person_search_results");
+      const closeSearch = () => { psInput.value = ""; psResults.hidden = true; psResults.innerHTML = ""; };
+      $("#off_pick").onchange = async () => {
+        offMode = $("#off_pick").value; openKey = null; closeSearch();
+        if (offMode === "mine") { renderBody(); return; }
+        $("#off_body").innerHTML = '<div class="loading">Loading</div>';
+        [bhsAgents, bhsManagers] = await Promise.all([
+          rpc("kad_bhs_office_agents", {p_office_id: offMode}),
+          rpc("kad_bhs_office_managers", {p_office_id: offMode})
+        ]);
+        bhsAgents = bhsAgents || []; bhsManagers = bhsManagers || [];
+        renderBody();
+      };
+      psInput.oninput = () => {
+        const q = psInput.value.trim().toLowerCase();
+        if (!q) { psResults.hidden = true; psResults.innerHTML = ""; return; }
+        // Names are stored/shown "Last, First" (bhsNameOf) but people type "First Last" - match each
+        // typed word against the name regardless of order, not one literal substring (Frans, 2026-12-08:
+        // "rajan khanna" found nothing because "khanna, rajan" doesn't contain that exact phrase).
+        const qWords = q.split(/\s+/).filter(Boolean);
+        const matches = searchPool().filter(p => {
+          const name = p.name.toLowerCase();
+          return qWords.every(w => name.includes(w));
+        }).slice(0, 8);
+        psResults.hidden = false;
+        psResults.innerHTML = matches.length ? matches.map(p => `<button type="button" class="offsearch-hit" data-pick-src="${p.src}" data-pick-id="${p.id}">
+            ${photoOrInitial(p.photo_url, p.first, "offrow", p.thumbId)}
+            <span class="offrow-txt"><b>${esc(p.name)}</b>${p.email ? `<span class="sub">${esc(p.email)}</span>` : ""}</span>
+          </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
+        wirePhotoFallback(psResults);
+        psResults.querySelectorAll("[data-pick-id]").forEach(b => b.onclick = () => {
+          openKey = `${b.dataset.pickSrc}:${b.dataset.pickId}`;
+          closeSearch(); renderBody();
+          $("#off_body .offdetail")?.scrollIntoView({block: "center", behavior: "smooth"});
+        });
+      };
+      // Blur fires before a result button's click - delay the hide so the click still lands.
+      psInput.onblur = () => setTimeout(() => { psResults.hidden = true; }, 150);
+      psInput.onfocus = () => { if (psInput.value.trim()) psResults.hidden = false; };
+      renderBody();
+    };
+    draw();
+    return;
+  }
+  const L = LISTS[k], rows = ((SET[k] && SET[k].value) || []).slice();
+  const draw = () => {
+    box.innerHTML = `<p class="sub" style="margin:0 0 12px">${L.what}</p>
+      <table class="ltable"><tr>${L.cols.map(c => `<th>${c[1].toUpperCase()}</th>`).join("")}${L.active ? "<th>ACTIVE</th>" : ""}<th></th></tr>
+      ${rows.map((r, i) => `<tr>${L.cols.map(([f, , t]) => `<td><input type="${t || "text"}" data-r="${i}" data-f="${f}" value="${esc(r[f])}"></td>`).join("")}
+        ${L.active ? `<td><input type="checkbox" data-r="${i}" data-f="active" ${r.active !== false ? "checked" : ""}></td>` : ""}
+        <td><button class="x" type="button" data-del="${i}" title="Remove">×</button></td></tr>`).join("")}</table>
+      <div class="go" style="margin-top:16px"><button class="btn ghost" id="sv_add" type="button">Add a row</button>
+        <button class="btn" id="sv_save" type="button">Save</button><span class="sub" id="sv_msg">${savedLine(k)}</span></div>`;
+    box.querySelectorAll("[data-r]").forEach(i => i.oninput = i.onchange = () => {
+      rows[+i.dataset.r][i.dataset.f] = i.type === "checkbox" ? i.checked : i.value; });
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
+    $("#sv_add").onclick = () => { rows.push(L.active ? {active: true} : {}); draw(); };
+    $("#sv_save").onclick = async () => {
+      const clean = rows.map(r => { const o = {...r};
+        L.cols.forEach(([f, , t]) => { o[f] = (o[f] || "").trim(); if (t === "tel") o[f] = phoneFmt(o[f]); }); return o; })
+        .filter(r => L.cols.some(([f]) => r[f]));
+      rows.splice(0, rows.length, ...clean); draw();
+      await saveSetting(k, clean);
+    };
+  };
+  draw();
+}
+async function saveSetting(key, value) {
+  $("#sv_msg").textContent = "Saving…";
+  const r = await rpc("kad_setting_save", {p_key: key, p_value: value});
+  if (!r || r.code) { $("#sv_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
+  SET[key] = {value, updated_at: r.updated_at};
+  $("#sv_msg").textContent = "Saved. " + savedLine(key);
+}
+$("#nav_set").onclick = openSettings;
+$("#set_close").onclick = () => { $("#settings").hidden = true; };
+// Every [data-k] field now saves itself on blur, queued so two near-simultaneous blurs can't race and
+// stomp each other (same SAVE_QUEUE/queueSave pattern as Additional licenses/CE) - not just on the Save
+// button (Frans, 2026-12-09: License fields he'd typed were gone again after a reload; these fields only
+// ever persisted on an explicit Save click, so any reload before that click silently lost them - the Save
+// button stays, as a convenience, but is no longer the only way the data gets written).
+async function saveBrokerFields() {
+  const b = {};
+  document.querySelectorAll("#settings [data-k]").forEach(i => {
+    let val = i.value.trim(); if (i.type === "tel") { val = phoneFmt(val); i.value = val; }
+    b[i.dataset.k] = val; });
+  b.saved_at = new Date().toISOString();
+  $("#set_msg").textContent = "Saving…";
+  const {error} = await sbc.auth.updateUser({data: {broker: b}});
+  // The office picked here is the one Office (the tab) shows, fixed - no separate pick there (Frans,
+  // 2026-12-07). kad_office_save already existed, unused, since V41; this is the first thing that calls it.
+  const addrSel = document.querySelector('#settings [data-k="office_address"]');
+  const addrOpt = addrSel && addrSel.selectedOptions[0];
+  if (!error && addrOpt && addrOpt.value && !addrOpt.dataset.notListed) {
+    await rpc("kad_office_save", {p_name: addrOpt.textContent, p_address: b.office_address, p_phone: b.office_phone});
+  }
+  $("#set_msg").textContent = error ? "Not saved: " + error.message : "Saved.";
+}
+$("#set_save").onclick = () => queueSave("broker-fields", saveBrokerFields);
+sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
+sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
+</script>
+<footer>Early preview. Sales and rental listings are not loaded yet. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
