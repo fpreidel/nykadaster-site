@@ -24,6 +24,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#16191c; --muted:#4f555b; --brass:#FFD400; --brass2:#e2c983;
   }
   * { box-sizing:border-box; }
+  /* Frans, 2026-12-09: a 2-finger trackpad swipe triggered Chrome's own back/forward navigation, which
+     reloads this single-page app from scratch - losing whatever he was typing. overscroll-behavior-x is
+     the documented way to tell Chrome not to treat a horizontal swipe as a back/forward gesture at all. */
+  html, body { overscroll-behavior-x: none; }
   body { margin:0; font:400 15px/1.55 "Helvetica Neue", -apple-system, "SF Pro Text", Arial, sans-serif;
          color:var(--ink); background:var(--k8); -webkit-font-smoothing:antialiased; }
   .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:500; }
@@ -1023,6 +1027,13 @@ $("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { 
 // ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
 const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v; };
+// This edition is licensed to Brown Harris Stevens (Frans, 2026-12-09: "for the purposes of this sample,
+// we're going to have to say that this one is licensed to Brown Harris Stevens... all agents... that get
+// logged in... are licensed with Brown Harris Stevens"). Hardcoded here on purpose - which brokerage an
+// edition is licensed to is a corporate-level, billed fact (HANDOFF.md), not something to invent a table
+// for today; a real multi-tenant admin console will own this later. For now it only pre-fills Firm when an
+// agent hasn't set their own - never overwrites a value already saved.
+const EDITION_BROKERAGE = "Brown Harris Stevens";
 async function openSettings() {
   const open = $("#settings").hidden;
   $("#settings").hidden = !open; $("#nav_set").setAttribute("aria-expanded", String(open));
@@ -1030,7 +1041,7 @@ async function openSettings() {
   const {data: {user}} = await sbc.auth.getUser();
   const b = (user && user.user_metadata && user.user_metadata.broker) || {};
   $("#set_who").textContent = user ? "Signed in as " + user.email : "";
-  document.querySelectorAll("#settings [data-k]").forEach(i => i.value = b[i.dataset.k] || "");
+  document.querySelectorAll("#settings [data-k]").forEach(i => i.value = (i.dataset.k === "firm" ? b.firm || EDITION_BROKERAGE : b[i.dataset.k]) || "");
   $("#set_msg").textContent = b.saved_at ? "Last saved " + new Date(b.saved_at).toLocaleString("en-US") : "";
   renderBrokerExtras();
 }
@@ -1337,7 +1348,7 @@ async function settingsTab(k) {
       const opt = addrSel.selectedOptions[0], phoneInput = document.querySelector('#settings [data-k="office_phone"]');
       if (opt && opt.dataset.phone) phoneInput.value = phoneFmt(opt.dataset.phone);
     };
-    document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) i.value = b[i.dataset.k] || ""; });
+    document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) i.value = (i.dataset.k === "firm" ? b.firm || EDITION_BROKERAGE : b[i.dataset.k]) || ""; });
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
     renderBrokerExtras();
     return;
