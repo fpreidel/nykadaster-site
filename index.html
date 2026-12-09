@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<!-- Continuing-education certificate reading (Frans, 2026-12-09: "drop a certificate and have that be
+read"). Text extraction only, client-side - no server to run OCR on. 3.11.174 is the last pdf.js release
+with a plain global/UMD build (later releases are ESM-only), matching how Leaflet/Supabase are loaded above. -->
+<script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <style>
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
@@ -346,6 +350,17 @@
   .officegrp { margin:0 -32px; padding:16px 32px 18px; }
   .officegrp h3 { margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
   .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
+  /* Additional licenses / continuing education records (Frans, 2026-12-09) - one .setgrid per record,
+     divided from the next by the same hairline .offrow already uses, with its own remove button. */
+  .broker-rec { border-top:1px solid rgba(255,255,255,.15); padding:14px 0; }
+  .broker-rec:first-child { border-top:0; }
+  .broker-rec .setgrid { margin-bottom:10px; }
+  .broker-rec .btn.ghost { padding:6px 16px; font-size:12px; }
+  .ce-cert { display:flex; align-items:center; gap:12px; margin:4px 0 10px; font-size:14px; }
+  .ce-cert a { color:inherit; }
+  .ce-drop { border:2px dashed rgba(255,255,255,.3); border-radius:10px; padding:22px; text-align:center;
+    font-size:14px; opacity:.8; margin-bottom:16px; cursor:pointer; }
+  .ce-drop.dragover { border-color:var(--brass); opacity:1; background:rgba(255,212,0,.06); }
   .offsearch-hit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(255,255,255,.14);
     border:0; border-top:1px solid rgba(10,11,13,.15); padding:8px 0 8px 10px; font-size:15px; cursor:pointer; color:inherit; font-family:inherit; }
   .offsearch-hit:hover { background:rgba(255,255,255,.22); }
@@ -451,17 +466,43 @@
   <div class="settings" id="settings" hidden>
     <div class="sethead"><span class="lbl">Your details</span><span class="sub" id="set_who"></span></div>
     <p class="sub" style="margin:4px 0 14px">Shown on what you send - listings, e-mails, agreements - once those are built. Only you see this page.</p>
-    <div class="setgrid">
-      <label>Full name<input type="text" data-k="full_name" autocomplete="name" placeholder="As on your licence"></label>
-      <label>Title<input type="text" data-k="title" placeholder="Licensed Associate Real Estate Broker"></label>
-      <label>Firm<input type="text" data-k="firm" autocomplete="organization" placeholder="Brokerage you are licensed with"></label>
-      <label>Office<select data-k="office_address"></select></label>
-      <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
-      <label>Licence expires<input type="date" data-k="license_expires"></label>
-      <label>Mobile<input type="tel" data-k="mobile" autocomplete="tel" placeholder="(212) 555-0148"></label>
-      <label>Office telephone<input type="tel" data-k="office_phone" placeholder="(212) 555-0148"></label>
-      <label>Website<input type="url" data-k="website" placeholder="https://"></label>
-      <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
+    <!-- Frans, 2026-12-09: "make the personal details page, like the office page, where there are
+    sections that drop the grey scale, so the black is for the contact information. the second grey is
+    for the DOS" - same .officegrp bg/fg steps the Office tab's groups use, k1 (black, same as this page's
+    own base) through k4. -->
+    <div class="officegrp" style="background:var(--k1);color:#e8ecef">
+      <h3>Contact information</h3>
+      <div class="setgrid">
+        <label>Full name<input type="text" data-k="full_name" autocomplete="name" placeholder="As on your licence"></label>
+        <label>Title<input type="text" data-k="title" placeholder="e.g. Managing Director of Sales"></label>
+        <label>Firm<input type="text" data-k="firm" autocomplete="organization" placeholder="Brokerage you are licensed with"></label>
+        <label>Office<select data-k="office_address"></select></label>
+        <label>Mobile<input type="tel" data-k="mobile" autocomplete="tel" placeholder="(212) 555-0148"></label>
+        <label>Office telephone<input type="tel" data-k="office_phone" placeholder="(212) 555-0148"></label>
+        <label>Website<input type="url" data-k="website" placeholder="https://"></label>
+        <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
+      </div>
+    </div>
+    <div class="officegrp" style="background:var(--k2);color:#eef1f4">
+      <h3>NY Department of State</h3>
+      <div class="setgrid">
+        <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
+        <label>Licensed as<input type="text" data-k="licensed_as" placeholder="Licensed Associate Real Estate Broker"></label>
+        <label>Licensed since<input type="date" data-k="license_since"></label>
+        <label>Licence expires<input type="date" data-k="license_expires"></label>
+      </div>
+    </div>
+    <div class="officegrp" style="background:var(--k3);color:#fff">
+      <h3>Additional licenses</h3>
+      <div id="add_license_list"></div>
+      <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
+    </div>
+    <div class="officegrp" style="background:var(--k4);color:#fff">
+      <h3>Continuing education</h3>
+      <p class="sub" id="ce_total" style="margin:0 0 12px"></p>
+      <div id="ce_dropzone" class="ce-drop">Drop a certificate here - read automatically and added to the log below</div>
+      <div id="ce_list"></div>
+      <button type="button" class="btn ghost" id="ce_add_btn">Add course</button>
     </div>
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
@@ -991,6 +1032,189 @@ async function openSettings() {
   $("#set_who").textContent = user ? "Signed in as " + user.email : "";
   document.querySelectorAll("#settings [data-k]").forEach(i => i.value = b[i.dataset.k] || "");
   $("#set_msg").textContent = b.saved_at ? "Last saved " + new Date(b.saved_at).toLocaleString("en-US") : "";
+  renderBrokerExtras();
+}
+// Additional licenses + continuing education (Frans, 2026-12-09, same turn as the section redesign above):
+// two real tables (kad_broker_license, kad_broker_ce_course) - repeatable records with their own id, not a
+// fit for the single-object user_metadata.broker the rest of this page lives on. Loaded once per open,
+// same as the rest of "Your details"; each field saves itself on blur, same convention as every other
+// editable record in this app (Office tab's detail cards).
+let ADD_LICENSES = [], CE_COURSES = [];
+const CE_GOAL_HOURS = 22.5;
+// Tabbing quickly from one field to the next fires two overlapping blur-saves on the same record; each
+// sends the whole row, so whichever request's snapshot was built first can still land last and stomp the
+// other field. Queue saves per record id so each one starts only once the last has actually finished.
+const SAVE_QUEUE = {};
+function queueSave(id, fn) {
+  const prev = SAVE_QUEUE[id] || Promise.resolve();
+  const next = prev.then(fn, fn);
+  SAVE_QUEUE[id] = next;
+  return next;
+}
+async function renderBrokerExtras() {
+  const [lic, ce] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {})]);
+  ADD_LICENSES = lic || []; CE_COURSES = ce || [];
+  renderLicenseList(); renderCeList();
+}
+const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
+    <div class="setgrid">
+      <label>State<input type="text" data-lf="state" value="${esc(l.state || "")}" placeholder="e.g. NJ"></label>
+      <label>Licence number<input type="text" data-lf="license_number" value="${esc(l.license_number || "")}"></label>
+      <label>Licensed as<input type="text" data-lf="licensed_as" value="${esc(l.licensed_as || "")}"></label>
+      <label>Licensed since<input type="date" data-lf="license_since" value="${esc(l.license_since || "")}"></label>
+      <label>Licence expires<input type="date" data-lf="license_expires" value="${esc(l.license_expires || "")}"></label>
+    </div>
+    <button type="button" class="btn ghost" data-lf-remove>Remove</button>
+  </div>`;
+const saveLicenseField = inp => {
+  const id = inp.closest("[data-id]").dataset.id, l = ADD_LICENSES.find(x => x.id === id); if (!l) return;
+  l[inp.dataset.lf] = inp.value.trim();
+  return queueSave(id, () => rpc("kad_broker_license_save", {p: {id, state: l.state || "", license_number: l.license_number || "",
+    licensed_as: l.licensed_as || "", license_since: l.license_since || "", license_expires: l.license_expires || ""}}));
+};
+function renderLicenseList() {
+  const el = $("#add_license_list"); if (!el) return;
+  el.innerHTML = ADD_LICENSES.length ? ADD_LICENSES.map(licenseRowHtml).join("") : `<p class="offempty">None yet.</p>`;
+  el.querySelectorAll("[data-lf]").forEach(inp => inp.onblur = () => saveLicenseField(inp));
+  el.querySelectorAll("[data-lf-remove]").forEach(btn => btn.onclick = async () => {
+    const id = btn.closest("[data-id]").dataset.id;
+    if (!confirm("Remove this license? This cannot be undone here.")) return;
+    await rpc("kad_broker_license_delete", {p_id: id});
+    ADD_LICENSES = ADD_LICENSES.filter(x => x.id !== id); renderLicenseList();
+  });
+}
+const addLicenseBtn = $("#add_license_btn");
+if (addLicenseBtn) addLicenseBtn.onclick = async () => {
+  const r = await rpc("kad_broker_license_save", {p: {state: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}});
+  if (!r) return;
+  ADD_LICENSES = [...ADD_LICENSES, {id: r.id, state: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}];
+  renderLicenseList();
+};
+// Continuing education - "Course title, course date, hours... a container for the PDF also a button for
+// course and a field for total hrs (22.5 hrs are needed)" (Frans, 2026-12-09). The certificate itself goes
+// in the ce-certificates bucket (private, signed URLs - same pattern as office-photos), one object per
+// course keyed by the course's own id so re-attaching replaces it cleanly.
+const ceRowHtml = c => `<div class="broker-rec" data-id="${esc(c.id)}">
+    <div class="setgrid">
+      <label>Course title<input type="text" data-cf="course_title" value="${esc(c.course_title || "")}"></label>
+      <label>Course date<input type="date" data-cf="course_date" value="${esc(c.course_date || "")}"></label>
+      <label>Hours<input type="number" step="0.5" min="0" data-cf="hours" value="${esc(c.hours != null ? c.hours : "")}"></label>
+    </div>
+    <div class="ce-cert">
+      ${c.certificate_path ? `<a href="#" data-cert-view>View certificate</a>` : `<span class="sub">No certificate attached</span>`}
+      <input type="file" accept="application/pdf,image/*" data-cf-file hidden>
+      <button type="button" class="btn ghost" data-cf-attach>${c.certificate_path ? "Replace certificate" : "Attach certificate"}</button>
+    </div>
+    <button type="button" class="btn ghost" data-cf-remove>Remove</button>
+  </div>`;
+const saveCeField = inp => {
+  const id = inp.closest("[data-id]").dataset.id, c = CE_COURSES.find(x => x.id === id); if (!c) return;
+  const key = inp.dataset.cf, val = inp.value.trim();
+  c[key] = key === "hours" ? (val === "" ? null : parseFloat(val)) : val;
+  return queueSave(id, () => rpc("kad_broker_ce_course_save", {p: {id, course_title: c.course_title || "", course_date: c.course_date || "",
+    hours: c.hours != null ? c.hours : "", certificate_path: null}})).then(renderCeTotal);
+};
+async function attachCertificate(id, file) {
+  const ext = (file.name.split(".").pop() || "pdf").toLowerCase(), path = `cert/${id}.${ext}`;
+  const {error} = await sbc.storage.from("ce-certificates").upload(path, file, {upsert: true, contentType: file.type || undefined});
+  if (error) { alert("Could not upload certificate: " + error.message); return; }
+  const c = CE_COURSES.find(x => x.id === id);
+  if (c) c.certificate_path = path;
+  await queueSave(id, () => rpc("kad_broker_ce_course_save", {p: {id, course_title: c ? (c.course_title || "") : "",
+    course_date: c ? (c.course_date || "") : "", hours: c && c.hours != null ? c.hours : "", certificate_path: path}}));
+  renderCeList();
+}
+function renderCeTotal() {
+  const el = $("#ce_total"); if (!el) return;
+  const sum = CE_COURSES.reduce((s, c) => s + (parseFloat(c.hours) || 0), 0);
+  el.textContent = `${sum} of ${CE_GOAL_HOURS} hours logged`;
+}
+function renderCeList() {
+  const el = $("#ce_list"); if (!el) return;
+  renderCeTotal();
+  el.innerHTML = CE_COURSES.length ? CE_COURSES.map(ceRowHtml).join("") : `<p class="offempty">Nothing logged yet.</p>`;
+  el.querySelectorAll("[data-cf]").forEach(inp => inp.onblur = () => saveCeField(inp));
+  el.querySelectorAll("[data-cf-remove]").forEach(btn => btn.onclick = async () => {
+    const id = btn.closest("[data-id]").dataset.id;
+    if (!confirm("Remove this course from the log? This cannot be undone here.")) return;
+    await rpc("kad_broker_ce_course_delete", {p_id: id});
+    CE_COURSES = CE_COURSES.filter(x => x.id !== id); renderCeList();
+  });
+  el.querySelectorAll("[data-cf-attach]").forEach(btn => btn.onclick = () => btn.closest("[data-id]").querySelector("[data-cf-file]").click());
+  el.querySelectorAll("[data-cf-file]").forEach(inp => inp.onchange = () => {
+    const file = inp.files[0]; if (file) attachCertificate(inp.closest("[data-id]").dataset.id, file);
+  });
+  el.querySelectorAll("[data-cert-view]").forEach(a => a.onclick = async e => {
+    e.preventDefault();
+    const id = a.closest("[data-id]").dataset.id, c = CE_COURSES.find(x => x.id === id);
+    if (!c || !c.certificate_path) return;
+    const {data, error} = await sbc.storage.from("ce-certificates").createSignedUrl(c.certificate_path, 3600);
+    if (!error && data) window.open(data.signedUrl, "_blank");
+  });
+}
+const ceAddBtn = $("#ce_add_btn");
+if (ceAddBtn) ceAddBtn.onclick = async () => {
+  const r = await rpc("kad_broker_ce_course_save", {p: {course_title: "", course_date: "", hours: "", certificate_path: null}});
+  if (!r) return;
+  CE_COURSES = [{id: r.id, course_title: "", course_date: "", hours: null, certificate_path: null}, ...CE_COURSES];
+  renderCeList();
+};
+// "Drop a certificate and have that be read and include a certificate in the log" (Frans, 2026-12-09) -
+// text-extracted best-effort guess at course title/date/hours (pdf.js; regex, not an LLM - no server to
+// call one from). Always left as ordinary editable fields afterward, same as a manually-typed row, since a
+// guess from certificate layout can be wrong and nothing here ever silently asserts a fact (CLAUDE.md).
+// Images aren't parsed (no OCR) - they still attach and log, just with blank fields to fill by hand.
+async function parseCertificatePdf(file) {
+  const buf = await file.arrayBuffer();
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  const doc = await pdfjsLib.getDocument({data: buf}).promise;
+  let text = "";
+  for (let i = 1; i <= doc.numPages; i++) {
+    const content = await (await doc.getPage(i)).getTextContent();
+    text += content.items.map(it => it.str).join(" ") + "\n";
+  }
+  const hoursMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ce\s*)?(?:hours|hrs|credit hours)\b/i);
+  const hours = hoursMatch ? parseFloat(hoursMatch[1]) : "";
+  let date = "";
+  const dm1 = text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+  if (dm1) { let [, m, d, y] = dm1; if (y.length === 2) y = "20" + y; date = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; }
+  else {
+    const months = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+    const dm2 = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(\d{4})\b/i);
+    if (dm2) date = `${dm2[3]}-${String(months.indexOf(dm2[1].toLowerCase()) + 1).padStart(2, "0")}-${dm2[2].padStart(2, "0")}`;
+  }
+  let title = "";
+  const tm = text.match(/Course\s*(?:Title|Name)?\s*:?\s*([A-Za-z0-9][^\n]{4,80}?)(?:\s{2,}|\n|Date|Hours|$)/i);
+  if (tm) title = tm[1].trim();
+  return {title, date, hours};
+}
+async function handleCertDrop(file) {
+  const dz = $("#ce_dropzone"), original = dz.textContent;
+  dz.textContent = "Reading certificate…";
+  let parsed = {title: "", date: "", hours: ""};
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+    try { parsed = await parseCertificatePdf(file); } catch (e) { console.error("Certificate parse failed", e); }
+  }
+  const r = await rpc("kad_broker_ce_course_save", {p: {course_title: parsed.title, course_date: parsed.date, hours: parsed.hours, certificate_path: null}});
+  dz.textContent = original;
+  if (!r) return;
+  CE_COURSES = [{id: r.id, course_title: parsed.title, course_date: parsed.date,
+    hours: parsed.hours === "" ? null : parsed.hours, certificate_path: null}, ...CE_COURSES];
+  await attachCertificate(r.id, file);
+}
+const ceDropzone = $("#ce_dropzone");
+if (ceDropzone) {
+  ceDropzone.onclick = () => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/pdf,image/*";
+    inp.onchange = () => inp.files[0] && handleCertDrop(inp.files[0]);
+    inp.click();
+  };
+  ceDropzone.ondragover = e => { e.preventDefault(); ceDropzone.classList.add("dragover"); };
+  ceDropzone.ondragleave = () => ceDropzone.classList.remove("dragover");
+  ceDropzone.ondrop = e => {
+    e.preventDefault(); ceDropzone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0]; if (file) handleCertDrop(file);
+  };
 }
 // ---- Settings screen (2026-12-07): tabs after TTE.app's System settings; no dashboard tiles here ----
 // Order (Frans 2026-12-07): "your detail, team, office, and then proposal, managing director, and people" -
@@ -1115,6 +1339,7 @@ async function settingsTab(k) {
     };
     document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) i.value = b[i.dataset.k] || ""; });
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
+    renderBrokerExtras();
     return;
   }
   if (k === "people") {
