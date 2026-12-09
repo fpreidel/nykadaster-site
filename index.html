@@ -1078,6 +1078,7 @@ async function renderBrokerExtras() {
 const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
     <div class="setgrid">
       <label>State<input type="text" data-lf="state" value="${esc(l.state || "")}" placeholder="e.g. NJ"></label>
+      <label>Company<input type="text" data-lf="company" value="${esc(l.company || "")}" placeholder="e.g. Brown Harris Stevens"></label>
       <label>Licence number<input type="text" data-lf="license_number" value="${esc(l.license_number || "")}"></label>
       <label>Licensed as<input type="text" data-lf="licensed_as" value="${esc(l.licensed_as || "")}"></label>
       <label>Licensed since<input type="date" data-lf="license_since" value="${esc(l.license_since || "")}"></label>
@@ -1088,7 +1089,7 @@ const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
 const saveLicenseField = inp => {
   const id = inp.closest("[data-id]").dataset.id, l = ADD_LICENSES.find(x => x.id === id); if (!l) return;
   l[inp.dataset.lf] = inp.value.trim();
-  return queueSave(id, () => rpc("kad_broker_license_save", {p: {id, state: l.state || "", license_number: l.license_number || "",
+  return queueSave(id, () => rpc("kad_broker_license_save", {p: {id, state: l.state || "", company: l.company || "", license_number: l.license_number || "",
     licensed_as: l.licensed_as || "", license_since: l.license_since || "", license_expires: l.license_expires || ""}}));
 };
 function renderLicenseList() {
@@ -1104,9 +1105,9 @@ function renderLicenseList() {
 }
 const addLicenseBtn = $("#add_license_btn");
 if (addLicenseBtn) addLicenseBtn.onclick = async () => {
-  const r = await rpc("kad_broker_license_save", {p: {state: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}});
+  const r = await rpc("kad_broker_license_save", {p: {state: "", company: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}});
   if (!r) return;
-  ADD_LICENSES = [...ADD_LICENSES, {id: r.id, state: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}];
+  ADD_LICENSES = [...ADD_LICENSES, {id: r.id, state: "", company: "", license_number: "", licensed_as: "", license_since: "", license_expires: ""}];
   renderLicenseList();
 };
 // Continuing education - "Course title, course date, hours... a container for the PDF also a button for
