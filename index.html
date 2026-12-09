@@ -406,7 +406,7 @@
   .msgrow + .msgrow { padding-top:16px; border-top:1px solid rgba(255,255,255,.08); }
   .msgrow-head { display:flex; justify-content:space-between; gap:12px; font-size:12px; opacity:.6; }
   .msgrow-subj { font-size:14px; font-weight:600; margin-top:2px; }
-  .msgrow-body { font-size:14px; opacity:.85; margin-top:2px; white-space:pre-wrap; }
+  .msgrow-body { font-size:14px; margin-top:2px; white-space:pre-wrap; }
   .msgmore { margin-top:8px; background:none; border:0; color:inherit; opacity:.7; font-size:13px; text-decoration:underline; cursor:pointer; padding:0; }
   .msgmore:hover { opacity:1; }
   @media (max-width:760px) { .offdetail-row { grid-template-columns:1fr; } .offdetail-main b { font-size:26px; } }
@@ -1189,14 +1189,28 @@ async function settingsTab(k) {
     const fmtWhen = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US",
       {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}); };
     // Strip for display only - never touches the stored body. Checked against 30+ real synced e-mails
-    // (Frans, 2026-12-08: "remove the signatures for each message"), not guessed: the company signature
-    // block always carries a "Direct:/Cell:/Fax:/Email:" contact line, and a reply quotes the earlier
-    // message under either an Outlook "From: ...\nSent: ..." header or an Apple Mail "On <date> ... wrote:"
-    // line - cut the quoted thread first (its own signatures ride along inside it), then drop the exact
-    // two name/title lines that sit above the contact line in every real example, so a short reply with no
-    // blank line before the signature (e.g. "Perfect") isn't swallowed by a looser, length-based guess.
-    const SIG_CONTACT_RE = /\b(direct|cell|fax|tel|phone|mobile)\s*:/i;
-    const QUOTE_BOUNDARY_RE = /^-{2,}\s*Original Message\s*-{2,}\s*$|^On\s.+\swrote:\s*$/i;
+    // across many different agents (Frans, 2026-12-08: "remove all signatures"), not guessed: a reply
+    // quotes the earlier message under an Outlook "From: ...\nSent: ..." header, an Apple Mail
+    // "On <date> ... wrote:" line, or a plain "----" divider - cut there first (quoted signatures ride
+    // along inside it). Within what's left, find the EARLIEST line that looks like real signature/
+    // boilerplate content (a labeled contact line, a mail-client icon placeholder, the required real-estate
+    // license disclosure, a "Member of ..." affiliation line, or the firm's name) and cut from there to the
+    // end - nothing meaningful ever follows a signature - absorbing one bare name line directly above it
+    // if there is one. Finding the signature by its EARLIEST line, not its last, is what makes this safe:
+    // an early version walked backward from the last match and had to guess how many lines to take with
+    // it, which both left real signatures mostly untouched (boilerplate lines break up a contiguous walk)
+    // and, separately, swallowed a short reply with no blank line before the signature ("Perfect").
+    const SIG_ANCHORS = [
+      /\b(direct|cell|fax|tel|phone|mobile|ph)\s*:/i,   // "Direct:  212-317-3661", "Ph: 917 710 8686"
+      /^￼/,                                         // mail-client icon placeholder line
+      /^licensed\b/i,                                    // required license disclosure, every agent carries one
+      /^member of\b/i,                                   // "Member of Luxury Portfolio International"
+      /^[ocemtf]\.?\s*:\s*[\d(@]/i,                       // "O: 212.906.0507", "E: name@bhsusa.com"
+      /\bbrown harris stevens\b/i,                        // the firm's name (BHS-specific, not a general rule)
+    ];
+    const isSigLine = l => SIG_ANCHORS.some(re => re.test(l.trim()));
+    const NAME_LIKE_RE = /^[A-Z][\w.'-]*(\s+[A-Z][\w.'-]*){0,3}$/;
+    const QUOTE_BOUNDARY_RE = /^-{2,}\s*Original Message\s*-{2,}\s*$|^On\s.+\swrote:\s*$|^-{3,}\s*$/i;
     const stripSignature = body => {
       if (!body) return "";
       const lines = body.split(/\r?\n/);
@@ -1209,12 +1223,11 @@ async function settingsTab(k) {
         }
       }
       const kept = lines.slice(0, end);
-      let sigStart = -1;
-      for (let i = kept.length - 1; i >= 0; i--) if (SIG_CONTACT_RE.test(kept[i])) { sigStart = i; break; }
-      if (sigStart === -1) return kept.join("\n").trim();
-      let i = sigStart, capped = Math.max(0, sigStart - 2);
-      while (i > capped && lines[i - 1].trim()) i--;
-      return kept.slice(0, i).join("\n").trim();
+      let start = -1;
+      for (let i = 0; i < kept.length; i++) if (isSigLine(kept[i])) { start = i; break; }
+      if (start === -1) return kept.join("\n").trim();
+      if (start > 0 && NAME_LIKE_RE.test(kept[start - 1].trim())) start--;
+      return kept.slice(0, start).join("\n").replace(/\n[-_=~]{3,}\s*$/, "").trim();
     };
     const msgList = (items, kind, key, showAll) => {
       if (!items.length) return `<p class="offempty">None on file.</p>`;
