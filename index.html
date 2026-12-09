@@ -521,16 +521,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <details class="officegrp" style="background:var(--k2);color:#eef1f4">
       <summary><h3>License</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="officegrp-body">
+        <p class="sub" style="margin:0 0 4px;color:var(--brass)">License</p>
         <div class="setgrid">
           <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
           <label>Licensed as<input type="text" data-k="licensed_as" placeholder="Your name as it appears on your licence, e.g. Frans Preidel"></label>
           <label>Licensed since<input type="date" data-k="license_since"></label>
           <label>Licence expires<input type="date" data-k="license_expires"></label>
         </div>
-        <p class="sub" style="margin:16px 0 4px">Additional licenses</p>
+        <p class="sub" style="margin:16px 0 4px;color:var(--brass)">Additional licenses</p>
         <div id="add_license_list"></div>
         <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
-        <button type="button" class="btn ghost" id="ce_jump_btn">Continuing education</button>
       </div>
     </details>
     <details class="officegrp" id="ce_section" style="background:var(--k3);color:#fff">
@@ -1116,7 +1116,7 @@ const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
       <label>Licensed since<input type="date" data-lf="license_since" value="${esc(l.license_since || "")}"></label>
       <label>Licence expires<input type="date" data-lf="license_expires" value="${esc(l.license_expires || "")}"></label>
     </div>
-    <button type="button" class="btn ghost" data-lf-remove>Remove</button>
+    <div class="go" style="margin-top:8px"><button type="button" class="btn ghost" data-lf-remove>Remove</button></div>
   </div>`;
 const saveLicenseField = inp => {
   const id = inp.closest("[data-id]").dataset.id, l = ADD_LICENSES.find(x => x.id === id); if (!l) return;
@@ -1134,6 +1134,10 @@ function renderLicenseList() {
     await rpc("kad_broker_license_delete", {p_id: id});
     ADD_LICENSES = ADD_LICENSES.filter(x => x.id !== id); renderLicenseList();
   });
+  // "Add license" shares the last row's line, next to its Remove button (Frans, 2026-12-09) - moves the
+  // one persistent button, not a clone, so its click handler below needs no re-binding.
+  const lastGo = el.querySelector(".broker-rec:last-of-type .go");
+  (lastGo || el).appendChild(addLicenseBtn);
 }
 const addLicenseBtn = $("#add_license_btn");
 if (addLicenseBtn) addLicenseBtn.onclick = async () => {
@@ -1204,11 +1208,6 @@ function renderCeList() {
     if (!error && data) window.open(data.signedUrl, "_blank");
   });
 }
-const ceJumpBtn = $("#ce_jump_btn");
-if (ceJumpBtn) ceJumpBtn.onclick = () => {
-  const sec = $("#ce_section"); if (!sec) return;
-  sec.open = true; sec.scrollIntoView({behavior: "smooth", block: "start"});
-};
 const ceAddBtn = $("#ce_add_btn");
 if (ceAddBtn) ceAddBtn.onclick = async () => {
   const r = await rpc("kad_broker_ce_course_save", {p: {course_title: "", course_date: "", hours: "", certificate_path: null}});
