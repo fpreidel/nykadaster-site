@@ -287,7 +287,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .badge { background:var(--brass); color:#0a0b0d; font-weight:700; letter-spacing:0; font-size:12px; min-width:22px; height:22px;
     border-radius:11px; display:inline-flex; align-items:center; justify-content:center; padding:0 6px; }
   .settings { background:var(--k1); border-top:1px solid var(--k3); margin:18px -32px 0; padding:22px 32px 24px; color:#e8ecef; }
-  .settings .lbl { color:#c3c9cf; } .settings .sub { color:#b4bac0; }
+  .settings .sub { color:#b4bac0; }
   /* "Your details" caption above the broker's name, left-aligned, stacked (Frans, 2026-12-09: "the name
      should be in larger letters... the same size as... sales shows... on the left hand side, right
      underneath your details"). */
@@ -362,7 +362,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      saying your details with a down arrow, then a full width licensing... so that we don't see all the
      details unless we open up that option." Same .officegrp grey steps, just <details> instead of <div> -
      the Office tab's own .officegrp groups are plain <div>s and keep their old always-open look untouched. */
-  details.officegrp { padding:0; }
+  details.officegrp { padding:0; margin-top:28px; }
   details.officegrp > summary { padding:16px 32px; margin:0; cursor:pointer; list-style:none;
     display:flex; align-items:center; justify-content:space-between; gap:12px; }
   details.officegrp > summary::-webkit-details-marker { display:none; }
@@ -493,8 +493,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
-    <div class="sethead"><span class="lbl">Your details</span><span class="setname" id="set_who"></span></div>
-    <p class="sub" style="margin:4px 0 14px">Shown on what you send - listings, e-mails, agreements - once those are built. Only you see this page.</p>
+    <div class="sethead"><span class="setname" id="set_who"></span></div>
     <!-- Frans, 2026-12-09: "make the personal details page, like the office page, where there are
     sections that drop the grey scale, so the black is for the contact information. the second grey is
     for the DOS" - same .officegrp bg/fg steps the Office tab's groups use, k1 (black, same as this page's
