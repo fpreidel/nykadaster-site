@@ -1029,6 +1029,12 @@ $("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { 
 // ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
 const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v; };
+// Live, as-you-type formatting for any phone field (Frans, 2026-12-09: "auto set the telephone numbers
+// to look like telephone numbers... not only for the cell phone, but also for the office line").
+const phoneFmtLive = v => { const d = (v || "").replace(/\D/g, "").slice(0, 10);
+  if (!d) return ""; if (d.length <= 3) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; };
 // This edition is licensed to Brown Harris Stevens (Frans, 2026-12-09: "for the purposes of this sample,
 // we're going to have to say that this one is licensed to Brown Harris Stevens... all agents... that get
 // logged in... are licensed with Brown Harris Stevens"). Hardcoded here on purpose - which brokerage an
@@ -1350,7 +1356,11 @@ async function settingsTab(k) {
       const opt = addrSel.selectedOptions[0], phoneInput = document.querySelector('#settings [data-k="office_phone"]');
       if (opt && opt.dataset.phone) phoneInput.value = phoneFmt(opt.dataset.phone);
     };
-    document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) i.value = (i.dataset.k === "firm" ? b.firm || EDITION_BROKERAGE : b[i.dataset.k]) || ""; });
+    document.querySelectorAll("#settings [data-k]").forEach(i => { if (i !== addrSel) {
+      i.value = (i.dataset.k === "firm" ? b.firm || EDITION_BROKERAGE : b[i.dataset.k]) || "";
+      if (i.type === "tel" && i.value) i.value = phoneFmt(i.value);
+    } });
+    document.querySelectorAll('#settings input[type="tel"]').forEach(i => { i.oninput = () => { i.value = phoneFmtLive(i.value); }; });
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
     renderBrokerExtras();
     return;
