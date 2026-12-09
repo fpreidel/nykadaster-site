@@ -362,7 +362,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      saying your details with a down arrow, then a full width licensing... so that we don't see all the
      details unless we open up that option." Same .officegrp grey steps, just <details> instead of <div> -
      the Office tab's own .officegrp groups are plain <div>s and keep their old always-open look untouched. */
-  details.officegrp { padding:0; margin-top:28px; }
+  details.officegrp { padding:0; }
+  /* Gap only between the name and the first section - both sit on the same k1 background, so the gap is
+     invisible as a seam. Between sections of DIFFERENT shades (k1/k2/k3) there's no gap: touching bands is
+     the look Frans wants there - a gap would show the page's own (darker) background between them, which
+     reads as an unwanted black seam. */
+  .sethead + details.officegrp { margin-top:28px; }
   details.officegrp > summary { padding:16px 32px; margin:0; cursor:pointer; list-style:none;
     display:flex; align-items:center; justify-content:space-between; gap:12px; }
   details.officegrp > summary::-webkit-details-marker { display:none; }
@@ -499,8 +504,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     for the DOS" - same .officegrp bg/fg steps the Office tab's groups use, k1 (black, same as this page's
     own base) through k4. -->
     <details class="officegrp" style="background:var(--k1);color:#e8ecef">
-      <summary><h3>Your details</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
-      <div class="officegrp-body"><div class="setgrid">
+      <summary style="justify-content:flex-end"><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body"><h3 style="margin:0 0 10px">Contact information</h3><div class="setgrid">
         <label>First name<input type="text" data-k="first_name" autocomplete="given-name" placeholder="Your full legal first name"></label>
         <label>Last name<input type="text" data-k="last_name" autocomplete="family-name" placeholder="Your full legal last name"></label>
         <label>Pronouns<input type="text" data-k="pronouns" placeholder="e.g. he/him"></label>
