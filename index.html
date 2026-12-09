@@ -322,6 +322,9 @@
   .ltable input:focus { border-bottom-color:var(--brass); }
   .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
   .offhead { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  /* Frans, 2026-12-09, scrolling the roster: "keep image 3 as the header" - the office name/search bar and
+     its address line stay pinned to the top of the view instead of scrolling away with the list beneath. */
+  .offhead-sticky { position:sticky; top:0; z-index:5; background:var(--k1); padding-top:14px; margin-top:-14px; }
   /* Office switcher as the heading itself (Frans, 2026-12-08): "put a yellow drop-down icon right in
      front of Union Square... when I click Union Square, I can change the office right there." Still the
      same #off_pick <select> as before (same onchange, same options) - just restyled to read as the page
@@ -1166,7 +1169,8 @@ async function settingsTab(k) {
     // credentials. `thumbId` is the bhs_agent.id (null for an office_person row never linked to one, which
     // has no thumbnail to try). Fallback chain, worst first: local thumbnail -> BHS's own original URL ->
     // initials. wirePhotoFallback (below) walks that chain on each <img>'s onerror.
-    const blankSpan = (cls, letter) => `<span class="${cls}-ph ${cls}-ph-blank">${esc(letter)}</span>`;
+    // Frans, 2026-12-09, looking at rows with no photo: "remove any initial" - a blank circle, no letter.
+    const blankSpan = cls => `<span class="${cls}-ph ${cls}-ph-blank"></span>`;
     // V54, 2026-12-08 (Frans: "Create the Storage bucket, make it private, use signed URLs" - for staff
     // with no official BHS photo, who have no bhs_agent_id and so no CDN URL or git thumbnail to use).
     // office_person.photo_url holds a plain object path ("staff/<id>.jpg") in this case, not a URL - a
@@ -1176,14 +1180,18 @@ async function settingsTab(k) {
     const isStorePath = url => url && !/^https?:\/\//i.test(url);
     const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
     const photoOrInitial = (url, first, cls, thumbId) => {
-      const letter = (first || "?")[0] || "?";
-      if (!url) return blankSpan(cls, letter);
-      if (isStorePath(url)) return `<img class="${cls}-ph" data-store-path="${esc(url)}" data-blank="${esc(blankSpan(cls, letter))}" data-target="self"
+      if (!url) return blankSpan(cls);
+      if (isStorePath(url)) return `<img class="${cls}-ph" data-store-path="${esc(url)}" data-blank="${esc(blankSpan(cls))}" data-target="self"
         src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
       const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
-      return `<img class="${cls}-ph" data-orig="${esc(url)}" data-blank="${esc(blankSpan(cls, letter))}" data-target="self"
+      return `<img class="${cls}-ph" data-orig="${esc(url)}" data-blank="${esc(blankSpan(cls))}" data-target="self"
         src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
     };
+    // Sales Managers' photos looked unloaded for a different reason than V52's (bhs-img CDN size): Klym and
+    // Rotter have no photo_url of their own on office_person (nobody ever set one), even though they're also
+    // in the BHS roster with a real headshot + local thumbnail already working for the Agents list. Fall
+    // back to the linked bhs_agent's own photo before giving up to a blank circle.
+    const agentPhotoOf = bid => (mineAgents.find(x => x.id === bid) || {}).photo_url || "";
     // V51 detail row (Frans: "instead of a pop-up window, I need the row to be replaced with a detail
     // row... 2x larger... an 'X' on the top right to close and, right next to it... a sync icon... on/off
     // toggle with a verification"). `openKey` is "<source>:<id>" of the one row currently expanded (or
@@ -1329,13 +1337,13 @@ async function settingsTab(k) {
     // redundant and is gone from here; the fallback-to-original URL still needs plain object-fit:cover
     // (kept in CSS) since that copy was never cropped.
     const photoBig = (url, first, thumbId) => {
-      if (!url) return `<span class="offdetail-ph offdetail-ph-blank">${esc((first || "?")[0] || "?")}</span>`;
+      if (!url) return blankSpan("offdetail");
       if (isStorePath(url)) return `<span class="offdetail-ph"><img data-store-path="${esc(url)}"
-        data-blank="${esc(blankSpan("offdetail", (first || "?")[0] || "?"))}" data-target="parent"
+        data-blank="${esc(blankSpan("offdetail"))}" data-target="parent"
         src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
       const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
       return `<span class="offdetail-ph"><img data-orig="${esc(url)}"
-        data-blank="${esc(blankSpan("offdetail", (first || "?")[0] || "?"))}" data-target="parent"
+        data-blank="${esc(blankSpan("offdetail"))}" data-target="parent"
         src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
     };
     const detailHtml = (src, rec) => {
@@ -1349,7 +1357,12 @@ async function settingsTab(k) {
       // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
       // live (Camille Logan, "7183994111") before this fix; a tel field is reformatted on display, not just
       // on save, so stored-raw data (pre-dating this feature) still reads right the first time it's opened.
-      const field = (key, label, val, type) => { const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${editable
+      // `force` lets one field be editable on an otherwise read-only (bhs_agent) card - used only for
+      // license_type/license_number below, data BHS's own roster has no field for and never will, so it's
+      // Frans's own to keep current (Frans, 2026-12-09: "add a field for any agent called 'Licensed as'...
+      // make sure I have a space for the license #"). Everything else on a bhs_agent card stays read-only.
+      const field = (key, label, val, type, force) => { const canEdit = editable || force;
+        const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${canEdit
           ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
           : `<div class="static">${esc(shown) || "—"}</div>`}</div>`; };
       // Call/text/e-mail straight from the card (Frans, 2026-12-08) - the field itself is unchanged
@@ -1365,9 +1378,10 @@ async function settingsTab(k) {
           : `<a class="icbtn" href="mailto:${esc(val)}" title="E-mail">${MAIL_SVG}</a>`;
         return `<div><label>${label}</label><div class="ctwrap">${valueHtml}${actions}</div></div>`;
       };
+      const photoUrl = src === "office_person" ? (rec.photo_url || agentPhotoOf(rec.bhs_agent_id)) : rec.photo_url;
       return `<div class="offdetail" data-dsrc="${esc(src)}" data-did="${esc(id)}">
         <div class="offdetail-head">
-          ${photoBig(rec.photo_url, first, photoId)}
+          ${photoBig(photoUrl, first, photoId)}
           <div class="offdetail-main"><b data-detail-name>${esc(name)}</b>
             ${subtitleParts(rec, cfg).length ? `<span class="sub" style="font-size:16px" data-detail-sub>${subtitleParts(rec, cfg).map(esc).join(" · ")}</span>` : ""}
             <span class="offdetail-flash" data-flash>Saved</span></div>
@@ -1387,6 +1401,10 @@ async function settingsTab(k) {
             ${contactField("cell_phone", "Cell phone", rec.cell_phone || "", "tel")}
             ${contactField("email", "E-mail", rec.email || "", "email")}
           </div>
+          ${src === "bhs_agent" ? `<div class="offdetail-row">
+            ${field("license_type", "Licensed as", rec.license_type || "", "text", true)}
+            ${field("license_number", "License #", rec.license_number || "", "text", true)}
+          </div>` : ""}
         </div>
         ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
         ${wanted && Array.isArray(rec.kad_sync_candidates) && rec.kad_sync_candidates.length ? `
@@ -1405,7 +1423,7 @@ async function settingsTab(k) {
       </div>`;
     };
     const rowHtml = r => openKey === `office_person:${r.id}` ? detailHtml("office_person", r) : `<button type="button" class="offrow" data-src="office_person" data-id="${r.id}">
-        ${photoOrInitial(r.photo_url, r.name_first, "offrow", r.bhs_agent_id)}
+        ${photoOrInitial(r.photo_url || agentPhotoOf(r.bhs_agent_id), r.name_first, "offrow", r.bhs_agent_id)}
         <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.email || r.phone || r.cell_phone || r.title) ? `<span class="sub">${[r.email, r.phone && phoneFmt(r.phone), r.cell_phone && phoneFmt(r.cell_phone), r.title].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
     // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
@@ -1544,24 +1562,26 @@ async function settingsTab(k) {
     // that the search bar across all") - the pool mirrors exactly what renderBody() is showing for the
     // current offMode, same first-name/thumbId conventions rowHtml/agentRowHtml/managerRowHtml each use.
     const searchPool = () => offMode === "mine"
-      ? [...inGroup("sales_manager").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url})),
-         ...inGroup("staff").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url})),
+      ? [...inGroup("sales_manager").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url || agentPhotoOf(r.bhs_agent_id)})),
+         ...inGroup("staff").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url || agentPhotoOf(r.bhs_agent_id)})),
          ...mineAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))]
       : [...bhsManagers.map(m => ({src: "bhs_agent", id: m.agent_id, name: bhsNameOf(m), first: m.first_name, thumbId: m.agent_id, email: m.email, photo_url: m.photo_url})),
          ...bhsAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))];
     const draw = () => {
       box.innerHTML = `
-        <div class="offhead">
-          <select id="off_pick" class="off_pick_hero">
-            <option value="mine">${esc(off.name) || "(no office set)"}</option>
-            ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
-          </select>
-          <div class="personsearch-wrap">
-            <input type="search" id="person_search" class="personsearch" placeholder="Search by name…" autocomplete="off">
-            <div class="personsearch-results" id="person_search_results" hidden></div>
+        <div class="offhead-sticky">
+          <div class="offhead">
+            <select id="off_pick" class="off_pick_hero">
+              <option value="mine">${esc(off.name) || "(no office set)"}</option>
+              ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
+            </select>
+            <div class="personsearch-wrap">
+              <input type="search" id="person_search" class="personsearch" placeholder="Search by name…" autocomplete="off">
+              <div class="personsearch-results" id="person_search_results" hidden></div>
+            </div>
           </div>
+          ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         </div>
-        ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         <div id="off_body"></div>`;
       const psInput = $("#person_search"), psResults = $("#person_search_results");
       const closeSearch = () => { psInput.value = ""; psResults.hidden = true; psResults.innerHTML = ""; };
