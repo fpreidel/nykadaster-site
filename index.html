@@ -354,6 +354,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .officegrp { margin:0 -32px; padding:16px 32px 18px; }
   .officegrp h3 { margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
   .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
+  /* "Your details" sections as a collapsed-by-default accordion (Frans, 2026-12-09): "a full width banner
+     saying your details with a down arrow, then a full width licensing... so that we don't see all the
+     details unless we open up that option." Same .officegrp grey steps, just <details> instead of <div> -
+     the Office tab's own .officegrp groups are plain <div>s and keep their old always-open look untouched. */
+  details.officegrp { padding:0; }
+  details.officegrp > summary { padding:16px 32px; margin:0; cursor:pointer; list-style:none;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  details.officegrp > summary::-webkit-details-marker { display:none; }
+  details.officegrp > summary::marker { content:""; }
+  details.officegrp > summary h3 { opacity:.9; }
+  details.officegrp > summary .chev { flex:0 0 auto; opacity:.7; transition:transform .15s ease; }
+  details.officegrp[open] > summary .chev { transform:rotate(180deg); }
+  .officegrp-body { padding:0 32px 18px; }
   /* Additional licenses / continuing education records (Frans, 2026-12-09) - one .setgrid per record,
      divided from the next by the same hairline .offrow already uses, with its own remove button. */
   .broker-rec { border-top:1px solid rgba(255,255,255,.15); padding:14px 0; }
@@ -474,9 +487,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     sections that drop the grey scale, so the black is for the contact information. the second grey is
     for the DOS" - same .officegrp bg/fg steps the Office tab's groups use, k1 (black, same as this page's
     own base) through k4. -->
-    <div class="officegrp" style="background:var(--k1);color:#e8ecef">
-      <h3>Contact information</h3>
-      <div class="setgrid">
+    <details class="officegrp" style="background:var(--k1);color:#e8ecef">
+      <summary><h3>Your details</h3><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="officegrp-body"><div class="setgrid">
         <label>First name<input type="text" data-k="first_name" autocomplete="given-name" placeholder="Your full legal first name"></label>
         <label>Last name<input type="text" data-k="last_name" autocomplete="family-name" placeholder="Your full legal last name"></label>
         <label>Pronouns<input type="text" data-k="pronouns" placeholder="e.g. he/him"></label>
@@ -487,29 +500,36 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
         <label>Office telephone<input type="tel" data-k="office_phone" placeholder="(212) 555-0148"></label>
         <label>Website<input type="url" data-k="website" placeholder="https://"></label>
         <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
+      </div></div>
+    </details>
+    <details class="officegrp" style="background:var(--k2);color:#eef1f4">
+      <summary><h3>License</h3><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="officegrp-body">
+        <div class="setgrid">
+          <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
+          <label>Licensed as<input type="text" data-k="licensed_as" placeholder="Your name as it appears on your licence, e.g. Frans Preidel"></label>
+          <label>Licensed since<input type="date" data-k="license_since"></label>
+          <label>Licence expires<input type="date" data-k="license_expires"></label>
+        </div>
+        <button type="button" class="btn ghost" id="ce_jump_btn">Continuing education</button>
       </div>
-    </div>
-    <div class="officegrp" style="background:var(--k2);color:#eef1f4">
-      <h3>NY Department of State</h3>
-      <div class="setgrid">
-        <label>Licence number<input type="text" data-k="license_number" placeholder="NY Department of State"></label>
-        <label>Licensed as<input type="text" data-k="licensed_as" placeholder="Your name as it appears on your licence, e.g. Frans Preidel"></label>
-        <label>Licensed since<input type="date" data-k="license_since"></label>
-        <label>Licence expires<input type="date" data-k="license_expires"></label>
+    </details>
+    <details class="officegrp" style="background:var(--k3);color:#fff">
+      <summary><h3>Additional licenses</h3><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="officegrp-body">
+        <div id="add_license_list"></div>
+        <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
       </div>
-    </div>
-    <div class="officegrp" style="background:var(--k3);color:#fff">
-      <h3>Additional licenses</h3>
-      <div id="add_license_list"></div>
-      <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
-    </div>
-    <div class="officegrp" style="background:var(--k4);color:#fff">
-      <h3>Continuing education</h3>
-      <p class="sub" id="ce_total" style="margin:0 0 12px"></p>
-      <div id="ce_dropzone" class="ce-drop">Drop a certificate here - read automatically and added to the log below</div>
-      <div id="ce_list"></div>
-      <button type="button" class="btn ghost" id="ce_add_btn">Add course</button>
-    </div>
+    </details>
+    <details class="officegrp" id="ce_section" style="background:var(--k4);color:#fff">
+      <summary><h3>Continuing education</h3><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="officegrp-body">
+        <p class="sub" id="ce_total" style="margin:0 0 12px"></p>
+        <div id="ce_dropzone" class="ce-drop">Drop a certificate here - read automatically and added to the log below</div>
+        <div id="ce_list"></div>
+        <button type="button" class="btn ghost" id="ce_add_btn">Add course</button>
+      </div>
+    </details>
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
   </div>
@@ -1172,6 +1192,11 @@ function renderCeList() {
     if (!error && data) window.open(data.signedUrl, "_blank");
   });
 }
+const ceJumpBtn = $("#ce_jump_btn");
+if (ceJumpBtn) ceJumpBtn.onclick = () => {
+  const sec = $("#ce_section"); if (!sec) return;
+  sec.open = true; sec.scrollIntoView({behavior: "smooth", block: "start"});
+};
 const ceAddBtn = $("#ce_add_btn");
 if (ceAddBtn) ceAddBtn.onclick = async () => {
   const r = await rpc("kad_broker_ce_course_save", {p: {course_title: "", course_date: "", hours: "", certificate_path: null}});
