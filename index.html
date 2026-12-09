@@ -1504,7 +1504,14 @@ async function settingsTab(k) {
       psInput.oninput = () => {
         const q = psInput.value.trim().toLowerCase();
         if (!q) { psResults.hidden = true; psResults.innerHTML = ""; return; }
-        const matches = searchPool().filter(p => p.name.toLowerCase().includes(q)).slice(0, 8);
+        // Names are stored/shown "Last, First" (bhsNameOf) but people type "First Last" - match each
+        // typed word against the name regardless of order, not one literal substring (Frans, 2026-12-08:
+        // "rajan khanna" found nothing because "khanna, rajan" doesn't contain that exact phrase).
+        const qWords = q.split(/\s+/).filter(Boolean);
+        const matches = searchPool().filter(p => {
+          const name = p.name.toLowerCase();
+          return qWords.every(w => name.includes(w));
+        }).slice(0, 8);
         psResults.hidden = false;
         psResults.innerHTML = matches.length ? matches.map(p => `<button type="button" class="offsearch-hit" data-pick-src="${p.src}" data-pick-id="${p.id}">
             ${photoOrInitial(p.photo_url, p.first, "offrow", p.thumbId)}
