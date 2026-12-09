@@ -353,12 +353,16 @@
   .offrow-ph-blank { display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; }
   .offrow-txt { display:flex; flex-direction:column; min-width:0; }
   .offrow-txt b { font-weight:500; }
-  /* #setbody prefix: beats the generic "#setbody .sub{color:#b4bac0}" rule (line ~315, meant for dark
+  /* #off_body prefix: beats the generic "#setbody .sub{color:#b4bac0}" rule (line ~315, meant for dark
      settings backgrounds elsewhere) that was otherwise winning on specificity and washing this out to
      light-gray-on-gray - the real cause of the unreadable cards, not the opacity/size these also set.
      color:inherit (not a fixed var(--k0)) since 2026-12-08: group backgrounds now range dark (k3/k4) to
-     light (k5) - this has to follow whichever text color officegrp sets on each one, same as the name. */
-  #setbody .offrow-txt .sub, #setbody .offrow .sub { display:block; font-size:15px; color:inherit; opacity:.78; margin-top:2px; }
+     light (k5) - this has to follow whichever text color officegrp sets on each one, same as the name.
+     Scoped to all of #off_body, not just .offrow/.offrow-txt (Frans, 2026-12-08, pointing at the opened
+     detail card's own subtitle after this exact fix had already landed for the list rows above it: "please
+     make this text black or a darker grey") - same root cause, same fix, wherever .sub appears in this
+     view, so a third spot doesn't surface the identical fault again. */
+  #off_body .sub { display:block; font-size:15px; color:inherit; opacity:.78; margin-top:2px; }
   .officegrp .btn.ghost { margin-top:12px; color:inherit; border-color:currentColor; opacity:.85; }
   /* Detail row (V51, 2026-12-08): replaces the old .offmodal-wrap popup - Frans: "instead of a pop-up
      window, I need the row to be replaced with a detail row." Clicking a row swaps it, in place, for this
