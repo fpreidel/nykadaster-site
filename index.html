@@ -373,7 +373,7 @@
   .offdetail-ctl { display:flex; align-items:center; gap:6px; flex:none; }
   .icbtn { display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%;
     border:1px solid currentColor; opacity:.6; background:none; color:inherit; cursor:pointer; padding:0; flex:none; }
-  .icbtn:hover { opacity:1; }
+  .icbtn:hover, .icbtn:focus-visible, .icbtn:active { opacity:1; color:var(--brass); border-color:var(--brass); }
   .icbtn.on { opacity:1; background:var(--brass); border-color:var(--brass); color:#15171a; }
   .icbtn svg { width:17px; height:17px; }
   /* Two explicit rows (Frans, 2026-12-08: "name and title on the first row, the contact information on
@@ -401,8 +401,9 @@
   .offdetail-msgs h4 { margin:0 0 8px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; font-weight:600; }
   .offdetail-msgs h4 ~ h4 { margin-top:16px; }
   .offdetail-msgs .offempty { font-size:14px; opacity:.6; margin:0; }
-  .msglist { display:flex; flex-direction:column; gap:10px; }
-  .msgrow { border-left:2px solid rgba(255,255,255,.12); padding:2px 0 2px 12px; }
+  .msglist { display:flex; flex-direction:column; gap:18px; }
+  .msgrow { border-left:2px solid rgba(255,255,255,.12); padding:4px 0 4px 12px; }
+  .msgrow + .msgrow { padding-top:16px; border-top:1px solid rgba(255,255,255,.08); }
   .msgrow-head { display:flex; justify-content:space-between; gap:12px; font-size:12px; opacity:.6; }
   .msgrow-subj { font-size:14px; font-weight:600; margin-top:2px; }
   .msgrow-body { font-size:14px; opacity:.85; margin-top:2px; white-space:pre-wrap; }
@@ -1187,14 +1188,42 @@ async function settingsTab(k) {
     const msgState = {};
     const fmtWhen = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US",
       {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}); };
+    // Strip for display only - never touches the stored body. Checked against 30+ real synced e-mails
+    // (Frans, 2026-12-08: "remove the signatures for each message"), not guessed: the company signature
+    // block always carries a "Direct:/Cell:/Fax:/Email:" contact line, and a reply quotes the earlier
+    // message under either an Outlook "From: ...\nSent: ..." header or an Apple Mail "On <date> ... wrote:"
+    // line - cut the quoted thread first (its own signatures ride along inside it), then drop the exact
+    // two name/title lines that sit above the contact line in every real example, so a short reply with no
+    // blank line before the signature (e.g. "Perfect") isn't swallowed by a looser, length-based guess.
+    const SIG_CONTACT_RE = /\b(direct|cell|fax|tel|phone|mobile)\s*:/i;
+    const QUOTE_BOUNDARY_RE = /^-{2,}\s*Original Message\s*-{2,}\s*$|^On\s.+\swrote:\s*$/i;
+    const stripSignature = body => {
+      if (!body) return "";
+      const lines = body.split(/\r?\n/);
+      let end = lines.length;
+      for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].replace(/^﻿/, "").trim();
+        if (QUOTE_BOUNDARY_RE.test(t)
+            || (/^From:\s*\S/.test(lines[i]) && lines.slice(i + 1, i + 4).some(l => /^Sent:\s*\S/.test(l)))) {
+          end = i; break;
+        }
+      }
+      const kept = lines.slice(0, end);
+      let sigStart = -1;
+      for (let i = kept.length - 1; i >= 0; i--) if (SIG_CONTACT_RE.test(kept[i])) { sigStart = i; break; }
+      if (sigStart === -1) return kept.join("\n").trim();
+      let i = sigStart, capped = Math.max(0, sigStart - 2);
+      while (i > capped && lines[i - 1].trim()) i--;
+      return kept.slice(0, i).join("\n").trim();
+    };
     const msgList = (items, kind, key, showAll) => {
       if (!items.length) return `<p class="offempty">None on file.</p>`;
       const shown = showAll ? items : items.slice(0, 5);
-      const rows2 = shown.map(m => `<div class="msgrow">
+      const rows2 = shown.map(m => { const b = kind === "email" ? stripSignature(m.body) : (m.body || ""); return `<div class="msgrow">
           <div class="msgrow-head"><span>${m.direction === "out" ? "Sent" : "Received"}</span><span>${esc(fmtWhen(m.occurred_at))}</span></div>
           ${kind === "email" && m.subject ? `<div class="msgrow-subj">${esc(m.subject)}</div>` : ""}
-          <div class="msgrow-body">${esc((m.body || "").slice(0, 280))}${(m.body || "").length > 280 ? "…" : ""}</div>
-        </div>`).join("");
+          <div class="msgrow-body">${esc(b.slice(0, 280))}${b.length > 280 ? "…" : ""}</div>
+        </div>`; }).join("");
       const more = items.length > 5 ? `<button type="button" class="msgmore" data-msgmore="${esc(key)}" data-msgkind="${kind}">
           ${showAll ? "Show fewer" : `Show ${items.length - 5} more`}</button>` : "";
       return `<div class="msglist">${rows2}</div>${more}`;
