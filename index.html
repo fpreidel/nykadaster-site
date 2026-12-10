@@ -616,9 +616,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .syncpick-opt b { font-weight:500; }
   .syncpick-opt .sub { display:block; font-size:12.5px; opacity:.7; margin-top:1px; }
   .offdetail-msgs { margin-top:6px; }
-  .offdetail-msgs h4 { margin:0 0 8px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; font-weight:600; }
-  .offdetail-msgs h4 ~ h4 { margin-top:16px; }
+  .offdetail-msgs-hd { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; }
+  .offdetail-msgs-hd ~ .offdetail-msgs-hd { margin-top:16px; }
+  .offdetail-msgs h4 { margin:0; font-size:12px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; font-weight:600; }
   .offdetail-msgs .offempty { font-size:14px; opacity:.6; margin:0; }
+  .msgvis, .msgsubj { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); border-radius:6px;
+    color:inherit; font:inherit; font-size:12px; padding:3px 6px; }
+  .msgsubj { max-width:260px; margin-bottom:12px; }
   .msglist { display:flex; flex-direction:column; gap:18px; }
   .msgrow { border-left:2px solid rgba(255,255,255,.12); padding:4px 0 4px 12px; }
   .msgrow + .msgrow { padding-top:16px; border-top:1px solid rgba(255,255,255,.08); }
@@ -2131,6 +2135,37 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
           ${showAll ? "Show fewer" : `Show ${items.length - 5} more`}</button>` : "";
       return `<div class="msglist">${rows2}</div>${more}`;
     };
+    // Subject grouping (Frans, 2026-12-10, looking at Rajan Khanna's and Randall Henriksen's threads:
+    // "many of them are in relationship to a particular subject... there should immediately be a
+    // drop-down box... so I can look for emails with a particular subject matter... we can work on the
+    // sorting a little bit better later on"). Basic normalize-by-stripping-Re/Fwd for now, nothing
+    // smarter (no Message-ID/References threading) - that's the "later on" he set aside himself.
+    const normSubj = s => { let t = (s || "").trim(), m;
+      while ((m = t.match(/^(re|fwd?|fw)\s*:\s*/i))) t = t.slice(m[0].length).trim();
+      return t || "(no subject)"; };
+    const subjGroups = emails => {
+      const map = new Map();
+      for (const m of emails) {
+        const k = normSubj(m.subject), g = map.get(k) || {key: k, count: 0, latest: 0};
+        g.count++; g.latest = Math.max(g.latest, new Date(m.occurred_at).getTime() || 0);
+        map.set(k, g);
+      }
+      return [...map.values()].sort((a, b) => b.latest - a.latest);
+    };
+    const subjSelect = (emails, key, current) => {
+      const groups = subjGroups(emails);
+      if (groups.length <= 1) return "";
+      return `<select class="msgsubj" data-msgsubj="${esc(key)}">
+        <option value=""${current ? "" : " selected"}>All subjects (${emails.length})</option>
+        ${groups.map(g => `<option value="${esc(g.key)}"${current === g.key ? " selected" : ""}>${esc(g.key)} (${g.count})</option>`).join("")}
+      </select>`;
+    };
+    // Show/hide (Frans, 2026-12-10: "put a drop down next to it so we have the option to either show
+    // them or not show them" - for both e-mail and text messages).
+    const visSelect = (kind, key, hidden) => `<select class="msgvis" data-msgvis="${kind}" data-msgkey="${esc(key)}">
+        <option value="show"${hidden ? "" : " selected"}>Show</option>
+        <option value="hide"${hidden ? " selected" : ""}>Hide</option>
+      </select>`;
     const findRecord = (src, id) => src === "office_person" ? rows.find(x => x.id === id)
       : (mineAgents.find(x => x.id === id) || bhsAgents.find(x => x.id === id) || bhsManagers.find(x => x.agent_id === id));
     const patchAll = (src, id, patch) => {
@@ -2244,8 +2279,12 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
           </div>` : ""}
         ${wanted ? `<p class="offdetail-sync-note">Syncing into "New York Kadaster" in your Mac's Contacts (checked every minute). Turning this off stops future updates; it does not remove a card already made.</p>` : ""}
         ${ms && !ms.loading ? `<div class="offdetail-msgs">
-            <h4>E-mail</h4>${msgList(ms.emails, "email", msgKey, ms.showAllEmails)}
-            <h4>Text messages</h4>${msgList(ms.texts, "text", msgKey, ms.showAllTexts)}
+            <div class="offdetail-msgs-hd"><h4>E-mail</h4>${visSelect("email", msgKey, ms.emailsHidden)}</div>
+            ${ms.emailsHidden ? "" : (ms.emails.length ? subjSelect(ms.emails, msgKey, ms.subjectFilter) : "")
+              + msgList(ms.subjectFilter ? ms.emails.filter(m => normSubj(m.subject) === ms.subjectFilter) : ms.emails,
+                        "email", msgKey, ms.showAllEmails || !!ms.subjectFilter)}
+            <div class="offdetail-msgs-hd"><h4>Text messages</h4>${visSelect("text", msgKey, ms.textsHidden)}</div>
+            ${ms.textsHidden ? "" : msgList(ms.texts, "text", msgKey, ms.showAllTexts)}
           </div>` : `<div class="offdetail-msgs" data-msgs="${esc(msgKey)}"><p class="offempty">Loading correspondence…</p></div>`}
       </div>`;
     };
@@ -2341,10 +2380,12 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
       const msgsEl = body.querySelector("[data-msgs]");
       if (msgsEl && !msgState[msgsEl.dataset.msgs]) {
         const key = msgsEl.dataset.msgs, [msrc, mid] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
-        msgState[key] = {loading: true, emails: [], texts: [], showAllEmails: false, showAllTexts: false};
+        msgState[key] = {loading: true, emails: [], texts: [], showAllEmails: false, showAllTexts: false,
+                          emailsHidden: false, textsHidden: false, subjectFilter: null};
         rpc("kad_contact_messages", {p_src: msrc, p_id: mid}).then(d => {
           msgState[key] = {loading: false, emails: (d && d.emails) || [], texts: (d && d.texts) || [],
-                            showAllEmails: false, showAllTexts: false};
+                            showAllEmails: false, showAllTexts: false,
+                            emailsHidden: false, textsHidden: false, subjectFilter: null};
           if (openKey === key) renderBody();
         });
       }
@@ -2353,6 +2394,23 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
         if (!st) return;
         if (b.dataset.msgkind === "email") st.showAllEmails = !st.showAllEmails; else st.showAllTexts = !st.showAllTexts;
         renderBody();
+      });
+      body.querySelectorAll("[data-msgvis]").forEach(sel => {
+        sel.onclick = e => e.stopPropagation();
+        sel.onchange = () => {
+          const st = msgState[sel.dataset.msgkey]; if (!st) return;
+          const hide = sel.value === "hide";
+          if (sel.dataset.msgvis === "email") st.emailsHidden = hide; else st.textsHidden = hide;
+          renderBody();
+        };
+      });
+      body.querySelectorAll("[data-msgsubj]").forEach(sel => {
+        sel.onclick = e => e.stopPropagation();
+        sel.onchange = () => {
+          const st = msgState[sel.dataset.msgsubj]; if (!st) return;
+          st.subjectFilter = sel.value || null;
+          renderBody();
+        };
       });
     };
     const renderBody = () => {
