@@ -211,10 +211,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxrow .nt { color:var(--k5); font-size:12px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cxrow button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:3px 9px; cursor:pointer; }
   @media (max-width:760px) { .cxrow { flex-wrap:wrap; } .cxrow .nm { flex:1 1 100%; } }
-  #cx_filters { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
-  #cx_filters button { background:transparent; color:var(--k2); border:1px solid var(--k5); border-radius:20px; padding:7px 16px; font-size:13px; cursor:pointer; }
-  #cx_filters button:hover { border-color:var(--brass); }
-  #cx_filters button.on { background:var(--brass); border-color:var(--brass); color:#15171a; font-weight:600; }
+  .choices.cxtabs { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); margin:0 -32px 24px; }
+  .cxtabs .choice { padding:14px 18px; background:var(--k9); color:var(--k2); border-bottom-width:3px; }
+  .cxtabs .choice .t { font-size:13px; font-weight:400; letter-spacing:.08em; }
+  .cxtabs .choice:hover { background:var(--k7); filter:none; }
+  .cxtabs .choice.on { background:var(--k2); color:#fff; }
+  @media (max-width:760px) { .choices.cxtabs { margin:0 -18px 20px; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); } .cxtabs .choice { padding:12px 14px; } }
 
   .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
@@ -1212,7 +1214,7 @@ $("#home").onclick = () => {
   $("#tabs").classList.remove("picked");
   $("#view").innerHTML = ""; showSaved(); $("#dash").hidden = false;
   $("#dash").classList.add("home"); $("#dash").classList.remove("buildings-mode"); $("#nav_dash").classList.remove("on");     // main screen: Market only
-  showSettings(false);
+  showSettings(false); showContacts(false);
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
@@ -1650,12 +1652,12 @@ function renderContacts() {
     </div>`).join("");
     return `<div class="cxgroup"><h3>${BUCKET_LABEL[b]} <span class="n">${rows.length}</span></h3>${lines}</div>`;
   }).join("");
-  const filterRow = `<div id="cx_filters">${CX_FILTERS.map(([k, l]) =>
-    `<button type="button" class="${k === cxFilter ? "on" : ""}" data-cf="${k}">${l}</button>`).join("")}</div>`;
+  const filterRow = `<div class="choices cxtabs" id="cx_filters">${CX_FILTERS.map(([k, l]) =>
+    `<button type="button" class="choice${k === cxFilter ? " on" : ""}" data-cf="${k}"><span class="t">${l}</span></button>`).join("")}</div>`;
   const empty = CONTACTS.length ? "No contacts in this group yet." : "No contacts yet - add the first one above.";
   $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Everyone you work with</h2>
       <div class="sub">Clients, attorneys, financing, repairs, building managers, inspectors, title companies, movers, personal - independent of any one deal</div></div>
-    <div class="body" style="padding:20px 32px">${contactFormHtml()}${filterRow}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
+    <div class="body" style="padding:20px 32px">${filterRow}${contactFormHtml()}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
   wireContactForm();
   document.querySelectorAll("#cx_filters button").forEach(b => b.onclick = () => { cxFilter = b.dataset.cf; renderContacts(); });
   document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
