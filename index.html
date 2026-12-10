@@ -387,6 +387,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     transform:translateX(100%); transition:transform .25s ease; }
   .setview.slideover.open, .contactsview.slideover.open { transform:translateX(0); }
   .contactsview.slideover { background:var(--k8); color:inherit; padding:24px 32px 30px; }
+  /* Both panels' base rules (.setview above, .contactsview.slideover just above) carry a 24px padding-top
+     meant for plain content starting below it - zeroed here, slideover-only, since .slideover-topbar is now
+     the first thing in each and handles its own top spacing itself (5px, Frans: "move the x up to 5px from
+     the top"). A negative margin-top on .slideover-topbar instead (tried first) looked right on paper but
+     Chrome ignores it for a position:sticky element's own flow position - it only takes a sticky element at
+     its full, un-negative-margined static position, so the gap stayed; killing the padding at the source
+     avoids relying on that. */
+  .setview.slideover, .contactsview.slideover { padding-top:0; }
   /* Frans, 2026-12-10, second pass: "move the x up to 5px from the top and put the global name search box
      right next to it... that top bar should be black on both sides" - the close button no longer floats
      alone; it shares one small black toolbar (.slideover-topbar) with the global search box, pinned at the
