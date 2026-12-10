@@ -124,7 +124,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 
   /* V8: search panel and dashboard */
   [hidden] { display:none !important; }
-  .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:20px -32px 0; }
+  /* Frans, 2026-12-10, fifth pass continued: he measured it himself against a tile ("what is the top of
+     the box that says RENTALS") rather than trust another number from me - it was 96 (76 + this rule's
+     own 20px), not 76. Only #tabs (the home dashboard's own tile row) still used this base margin -
+     #stabs and #cx_filters, the two slide-overs' tile rows, already override it to 0 - so zeroing it here
+     reaches #tabs alone and nothing already-overridden. */
+  .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
     display:flex; flex-direction:column; justify-content:flex-start; }
   .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
