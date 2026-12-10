@@ -351,7 +351,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* "Your details" caption above the broker's name, left-aligned, stacked (Frans, 2026-12-09: "the name
      should be in larger letters... the same size as... sales shows... on the left hand side, right
      underneath your details"). */
-  .sethead { display:flex; align-items:center; gap:14px; }
+  /* Frans, 2026-12-10: the photo looked cropped at the top - drop it (and the name beside it) down a
+     few pixels so the full circle clears whatever sits above the settings panel. */
+  .sethead { display:flex; align-items:center; gap:14px; margin-top:6px; }
   .sethead .setname { font-size:24px; font-weight:300; letter-spacing:.02em; color:#fff; }
   .sethead .setphoto { width:48px; height:48px; border-radius:50%; object-fit:cover; flex:0 0 auto; }
   .setgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px 28px; }
@@ -683,7 +685,35 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
         <label>Public e-mail<input type="email" data-k="public_email" placeholder="If not your sign-in address"></label>
       </div></div>
     </details>
-    <details class="officegrp" style="background:var(--k2);color:#eef1f4">
+    <!-- Financial and budget (Frans, 2026-12-10: "right underneath contact information... commission an
+    agent has earned for any particular period of time, and also what his remaining ad budget is").
+    Commission is a repeatable, dated log (own table, same pattern as kad_broker_ce_course) so it can be
+    summed by period; ad budget is two single-value fields on user_metadata.broker, same as license_number
+    etc. - no table needed for one running total. */ -->
+    <details class="officegrp" id="fin_section" style="background:var(--k2);color:#eef1f4">
+      <summary><h3>Financial and budget</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body">
+        <p class="sub" style="margin:0 0 4px;color:var(--brass)">Ad budget</p>
+        <div class="setgrid">
+          <label>Ad budget<input type="number" step="0.01" min="0" data-k="ad_budget_total" placeholder="0.00"></label>
+          <label>Ad budget used<input type="number" step="0.01" min="0" data-k="ad_budget_used" placeholder="0.00"></label>
+        </div>
+        <p class="sub" id="ad_budget_remaining" style="margin:10px 0 0"></p>
+        <p class="sub" style="margin:20px 0 4px;color:var(--brass)">Commission</p>
+        <div class="setgrid" style="margin-bottom:10px">
+          <label>Period<select id="comm_period">
+            <option value="all">All time</option>
+            <option value="year">This year</option>
+            <option value="quarter">This quarter</option>
+            <option value="month">This month</option>
+          </select></label>
+        </div>
+        <p class="sub" id="comm_total" style="margin:0 0 12px"></p>
+        <div id="comm_list"></div>
+        <button type="button" class="btn ghost" id="comm_add_btn">Add commission</button>
+      </div>
+    </details>
+    <details class="officegrp" style="background:var(--k3);color:#fff">
       <summary><h3>License</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="officegrp-body">
         <p class="sub" style="margin:0 0 4px;color:var(--brass)">License</p>
@@ -701,7 +731,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
         <button type="button" class="btn ghost" id="add_license_btn">Add license</button>
       </div>
     </details>
-    <details class="officegrp" id="ce_section" style="background:var(--k3);color:#fff">
+    <details class="officegrp" id="ce_section" style="background:var(--k4);color:#fff">
       <summary><h3>Continuing education</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="officegrp-body">
         <p class="sub" id="ce_total" style="margin:0 0 12px"></p>
@@ -710,7 +740,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
         <button type="button" class="btn ghost" id="ce_add_btn">Add course</button>
       </div>
     </details>
-    <details class="officegrp" id="bio_section" style="background:var(--k4);color:#fff">
+    <!-- Wraps back to k1 rather than advancing to k5: k5 is a light background and every nested style
+    in this Bio block (textarea text, image overlay, drop-zone border) is hardcoded for a dark one -
+    reusing k1 keeps it readable without touching all of those; the divider lines between sections still
+    mark the boundary. -->
+    <details class="officegrp" id="bio_section" style="background:var(--k1);color:#fff">
       <summary><h3>Bio and images</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="officegrp-body">
         <div class="bio-bio"><label>Bio<textarea data-k="bio" rows="6" placeholder="A few sentences about yourself - used on your About Me page."></textarea></label></div>
@@ -1382,8 +1416,9 @@ async function openSettings() {
 // fit for the single-object user_metadata.broker the rest of this page lives on. Loaded once per open,
 // same as the rest of "Your details"; each field saves itself on blur, same convention as every other
 // editable record in this app (Office tab's detail cards).
-let ADD_LICENSES = [], CE_COURSES = [], BIO_IMAGES = [];
+let ADD_LICENSES = [], CE_COURSES = [], BIO_IMAGES = [], COMMISSION_ENTRIES = [];
 const CE_GOAL_HOURS = 22.5;
+let commPeriod = "all";
 // Tabbing quickly from one field to the next fires two overlapping blur-saves on the same record; each
 // sends the whole row, so whichever request's snapshot was built first can still land last and stomp the
 // other field. Queue saves per record id so each one starts only once the last has actually finished.
@@ -1395,10 +1430,74 @@ function queueSave(id, fn) {
   return next;
 }
 async function renderBrokerExtras() {
-  const [lic, ce, imgs] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {}), rpc("kad_broker_bio_images", {})]);
-  ADD_LICENSES = lic || []; CE_COURSES = ce || []; BIO_IMAGES = imgs || [];
-  renderLicenseList(); renderCeList(); renderBioImages(); renderProfilePhoto();
+  const [lic, ce, imgs, comm] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {}), rpc("kad_broker_bio_images", {}), rpc("kad_commission_entries", {})]);
+  ADD_LICENSES = lic || []; CE_COURSES = ce || []; BIO_IMAGES = imgs || []; COMMISSION_ENTRIES = comm || [];
+  renderLicenseList(); renderCeList(); renderBioImages(); renderProfilePhoto(); renderCommissionList(); renderAdBudgetRemaining();
 }
+// Ad budget: two single-value fields on user_metadata.broker (same as license_number etc.), so they load
+// and save themselves through the existing generic [data-k] mechanism - this just computes the display.
+function renderAdBudgetRemaining() {
+  const el = $("#ad_budget_remaining"); if (!el) return;
+  const total = parseFloat(document.querySelector('[data-k="ad_budget_total"]').value) || 0;
+  const used = parseFloat(document.querySelector('[data-k="ad_budget_used"]').value) || 0;
+  el.textContent = `$${(total - used).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})} remaining of $${total.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+}
+document.addEventListener("input", e => { if (e.target.matches('[data-k="ad_budget_total"], [data-k="ad_budget_used"]')) renderAdBudgetRemaining(); });
+// Commission log - "log and check what commission an agent has earned for any particular period of time"
+// (Frans, 2026-12-10). Own table (kad_commission_entry), same repeatable-record pattern as
+// kad_broker_ce_course: dated rows, summed client-side for whichever period is picked - no certificate,
+// so no attach/dropzone machinery to mirror.
+function periodStart(period) {
+  const now = new Date();
+  if (period === "year") return new Date(now.getFullYear(), 0, 1);
+  if (period === "quarter") return new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+  if (period === "month") return new Date(now.getFullYear(), now.getMonth(), 1);
+  return null;
+}
+const commRowHtml = c => `<div class="broker-rec" data-id="${esc(c.id)}">
+    <div class="setgrid">
+      <label>Date<input type="date" data-mf="earned_date" value="${esc(c.earned_date || "")}"></label>
+      <label>Amount<input type="number" step="0.01" min="0" data-mf="amount" value="${esc(c.amount != null ? c.amount : "")}" placeholder="0.00"></label>
+      <label>Note<input type="text" data-mf="note" value="${esc(c.note || "")}" placeholder="e.g. 45 West 10 Street, closed"></label>
+    </div>
+    <div class="go" style="margin-top:8px"><button type="button" class="btn ghost" data-mf-remove>Remove</button></div>
+  </div>`;
+const saveCommissionField = inp => {
+  const id = inp.closest("[data-id]").dataset.id, c = COMMISSION_ENTRIES.find(x => x.id === id); if (!c) return;
+  const key = inp.dataset.mf, val = inp.value.trim();
+  c[key] = key === "amount" ? (val === "" ? null : parseFloat(val)) : val;
+  return queueSave(id, () => rpc("kad_commission_entry_save", {p: {id, earned_date: c.earned_date || "", amount: c.amount != null ? c.amount : "", note: c.note || ""}})).then(renderCommissionTotal);
+};
+function renderCommissionTotal() {
+  const el = $("#comm_total"); if (!el) return;
+  const start = periodStart(commPeriod);
+  const rows = COMMISSION_ENTRIES.filter(c => !start || (c.earned_date && new Date(c.earned_date) >= start));
+  const sum = rows.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+  el.textContent = `$${sum.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})} earned (${rows.length} ${rows.length === 1 ? "entry" : "entries"})`;
+}
+function renderCommissionList() {
+  const el = $("#comm_list"); if (!el) return;
+  renderCommissionTotal();
+  const start = periodStart(commPeriod);
+  const rows = COMMISSION_ENTRIES.filter(c => !start || (c.earned_date && new Date(c.earned_date) >= start));
+  el.innerHTML = rows.length ? rows.map(commRowHtml).join("") : `<p class="offempty">Nothing logged yet${commPeriod === "all" ? "" : " for this period"}.</p>`;
+  el.querySelectorAll("[data-mf]").forEach(inp => inp.onblur = () => saveCommissionField(inp));
+  el.querySelectorAll("[data-mf-remove]").forEach(btn => btn.onclick = async () => {
+    const id = btn.closest("[data-id]").dataset.id;
+    if (!confirm("Remove this commission entry? This cannot be undone here.")) return;
+    await rpc("kad_commission_entry_delete", {p_id: id});
+    COMMISSION_ENTRIES = COMMISSION_ENTRIES.filter(x => x.id !== id); renderCommissionList();
+  });
+}
+const commAddBtn = $("#comm_add_btn");
+if (commAddBtn) commAddBtn.onclick = async () => {
+  const r = await rpc("kad_commission_entry_save", {p: {earned_date: "", amount: "", note: ""}});
+  if (!r) return;
+  COMMISSION_ENTRIES = [{id: r.id, earned_date: "", amount: null, note: ""}, ...COMMISSION_ENTRIES];
+  renderCommissionList();
+};
+const commPeriodSel = $("#comm_period");
+if (commPeriodSel) commPeriodSel.onchange = () => { commPeriod = commPeriodSel.value; renderCommissionList(); };
 const licenseRowHtml = l => `<div class="broker-rec" data-id="${esc(l.id)}">
     <div class="setgrid">
       <label>State<input type="text" data-lf="state" value="${esc(l.state || "")}" placeholder="e.g. NJ"></label>
