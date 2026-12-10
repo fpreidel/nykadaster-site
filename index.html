@@ -401,8 +401,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      very top of every slide-over from the moment it opens (not only once scrolled - "must keep a search
      bar at all times"), in front of whichever tab/filter color is showing underneath (Settings' per-tab
      k1-k4 shades, Contacts' light k8). var(--k0), the darkest step, reads as black regardless of panel. */
-  .slideover-topbar { position:sticky; top:0; z-index:20; background:var(--k0); margin:0 -32px; padding:4px 32px;
-    display:flex; align-items:center; gap:14px; min-height:46px; }
+  /* Frans, 2026-12-10, fifth pass: caught a real error here - I measured .top's own box (46px) and called
+     that "the main header's height," but .band has 30px of its own padding-top above .top, same black
+     color, so the actual dark strip a viewer sees before the main page is 30+46=76px, not 46. Matching
+     "the same height as the header" means 76px, full stop - height:76px (not min-height, not padding tied
+     to whichever child happens to be tallest) so it's exactly 76 regardless of whether the row holds a
+     search box (Contacts) or just an icon and the close button (Settings). */
+  .slideover-topbar { position:sticky; top:0; z-index:20; background:var(--k0); margin:0 -32px; padding:0 32px;
+    display:flex; align-items:center; gap:14px; height:76px; }
   .slideover-close { position:static; margin:0 0 0 auto; flex:0 0 auto; width:36px; height:36px; border-radius:50%;
     border:2px solid var(--brass); background:transparent; color:var(--brass); cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .slideover-close:hover { background:rgba(255,212,0,.14); }
@@ -429,7 +435,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      both shows the current choice and switches it - no separate label to fall out of step with it, which is
      exactly how the office roster's own old #off_pick briefly went stale (fixed in the first pass by
      setting .value by hand; fixed at the root here by there being only one such control left, period). */
-  .cx-heading { position:sticky; top:46px; z-index:15; background:var(--k0); color:#e8ecef; margin:0 -32px; padding:8px 32px 10px; }
+  .cx-heading { position:sticky; top:76px; z-index:15; background:var(--k0); color:#e8ecef; margin:0 -32px; padding:8px 32px 10px; }
   .cx-heading .sub { opacity:.75; font-size:13px; margin:2px 0 0; }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
