@@ -550,6 +550,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .bio-bio textarea { width:100%; box-sizing:border-box; background:transparent; border:1px solid #6d737a; border-radius:6px; color:#f1f4f6;
     font:400 15px "Helvetica Neue", Arial, sans-serif; padding:10px; resize:vertical; }
   .bio-bio textarea:focus { outline:none; border-color:var(--brass); }
+  /* Bio and images sits on var(--k5) (light) while every rule above assumes a dark background - these two
+     scoped overrides are the only ones that actually needed it (the circular remove button on each photo
+     has its own dark chip regardless of what's behind it, so it needed nothing). */
+  #bio_section .bio-bio textarea { color:var(--k0); border-color:rgba(10,11,13,.35); }
+  #bio_section .ce-drop { border-color:rgba(10,11,13,.3); }
   .offsearch-hit { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(255,255,255,.14);
     border:0; border-top:1px solid rgba(10,11,13,.15); padding:8px 0 8px 10px; font-size:15px; cursor:pointer; color:inherit; font-family:inherit; }
   .offsearch-hit:hover { background:rgba(255,255,255,.22); }
@@ -740,11 +745,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
         <button type="button" class="btn ghost" id="ce_add_btn">Add course</button>
       </div>
     </details>
-    <!-- Wraps back to k1 rather than advancing to k5: k5 is a light background and every nested style
-    in this Bio block (textarea text, image overlay, drop-zone border) is hardcoded for a dark one -
-    reusing k1 keeps it readable without touching all of those; the divider lines between sections still
-    mark the boundary. -->
-    <details class="officegrp" id="bio_section" style="background:var(--k1);color:#fff">
+    <details class="officegrp" id="bio_section" style="background:var(--k5);color:var(--k0)">
       <summary><h3>Bio and images</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="officegrp-body">
         <div class="bio-bio"><label>Bio<textarea data-k="bio" rows="6" placeholder="A few sentences about yourself - used on your About Me page."></textarea></label></div>
