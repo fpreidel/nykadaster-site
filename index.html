@@ -406,6 +406,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .slideover-close { position:static; margin:0 0 0 auto; flex:0 0 auto; width:36px; height:36px; border-radius:50%;
     border:2px solid var(--brass); background:transparent; color:var(--brass); cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .slideover-close:hover { background:rgba(255,212,0,.14); }
+  /* Frans, 2026-12-10, third pass: "bring the contact icon in... to the left of the slide out, so you have
+     the contact icon, the search bar, and the close icon, all at the same height." Same icon as the main
+     nav's own Contacts/Settings button (nav_contacts/nav_set) - purely an echo of it here, not a second
+     control, so it's a plain <span>, not a <button>. */
+  .slideover-navicon { flex:0 0 auto; width:36px; height:36px; display:flex; align-items:center; justify-content:center; color:#e8ecef; }
   @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
   /* Frans, 2026-12-10, second pass: "the current scroll header looks poor; the old header is better start
      - instead of only seeing the offices when you click, you should also see the other tabs... also the
@@ -419,8 +424,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      both shows the current choice and switches it - no separate label to fall out of step with it, which is
      exactly how the office roster's own old #off_pick briefly went stale (fixed in the first pass by
      setting .value by hand; fixed at the root here by there being only one such control left, period). */
-  .cx-heading { position:sticky; top:46px; z-index:15; background:var(--k0); color:#e8ecef; margin:0 -32px; padding:14px 32px 16px; }
-  .cx-heading .sub { opacity:.75; font-size:14px; }
+  .cx-heading { position:sticky; top:46px; z-index:15; background:var(--k0); color:#e8ecef; margin:0 -32px; padding:8px 32px 10px; }
+  .cx-heading .sub { opacity:.75; font-size:13px; margin:2px 0 0; }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
     font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -445,9 +450,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      Contacts-level .cx-heading on 2026-12-10 (one unified filter+office switcher, not Office-only) - this
      is the same look, just no longer scoped to a single office roster's own #off_pick. */
   .off_pick_hero { appearance:none; -webkit-appearance:none; background:transparent
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD400'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat left center/22px 22px;
-    border:0; color:inherit; font:400 30px "Helvetica Neue", Arial, sans-serif; letter-spacing:.01em;
-    padding:2px 4px 2px 30px; margin:0; cursor:pointer; outline:none; }
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD400'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat left center/18px 18px;
+    border:0; color:inherit; font:400 22px "Helvetica Neue", Arial, sans-serif; letter-spacing:.01em;
+    padding:2px 4px 2px 24px; margin:0; cursor:pointer; outline:none; }
   .off_pick_hero:focus { outline:2px solid var(--brass); outline-offset:3px; border-radius:3px; }
   /* One search bar, by name, across whichever groups are on screen right now (Frans: "make that the
      search bar across all") - replaces the old per-group search/filter bars entirely. */
@@ -457,7 +462,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .personsearch:focus { border-color:var(--brass); }
   .personsearch-results { position:absolute; left:0; right:0; top:calc(100% + 4px); background:#20232a;
     border:1px solid rgba(255,255,255,.3); border-radius:3px; z-index:20; max-height:360px; overflow:auto; }
-  @media (max-width:760px) { .off_pick_hero { font-size:24px; } .personsearch-wrap { flex:1 1 100%; } }
+  @media (max-width:760px) { .off_pick_hero { font-size:18px; } .personsearch-wrap { flex:1 1 100%; } }
   .officegrp { margin:0 -32px; padding:16px 32px 18px; }
   .officegrp h3 { margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.7; }
   .officegrp .offempty { margin:8px 0 10px; font-size:14px; opacity:.7; }
@@ -750,6 +755,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 <div class="slideover-backdrop" id="set_backdrop" hidden></div>
 <section class="setview slideover" id="setview" hidden>
   <div class="slideover-topbar">
+    <span class="slideover-navicon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></span>
     <button class="slideover-close" id="set_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="choices stabs6" id="stabs"></div>
@@ -758,6 +764,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 <div class="slideover-backdrop" id="cx_backdrop" hidden></div>
 <section class="contactsview slideover" id="contactsview" hidden>
   <div class="slideover-topbar">
+    <span class="slideover-navicon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></span>
     <div class="personsearch-wrap" style="flex:1 1 auto">
       <input type="search" id="cx_collapsed_search" class="personsearch" placeholder="Search all contacts…" autocomplete="off">
       <div class="personsearch-results" id="cx_collapsed_results" hidden></div>
@@ -1682,7 +1689,7 @@ async function openSettings() {
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
 const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", attorney:"Attorneys",
-  financing:"Financing", reno:"Reno", building_manager:"Building managers", other:"Other"};
+  financing:"Financing", reno:"Reno", building_manager:"Bldg.mgmt", other:"Other"};
 const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "reno", "building_manager", "other"];
 const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
@@ -1695,7 +1702,7 @@ const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // instead, since the office roster is a different data source entirely (office_person/bhs_agent, not
 // kad_contact), not another bucket value.
 const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
-  ["reno", "Reno"], ["building_manager", "Building managers"], ["other", "Other"], ["office", "Office"]];
+  ["reno", "Reno"], ["building_manager", "Bldg.mgmt"], ["other", "Other"], ["office", "Office"]];
 let CONTACTS = [], cxFilter = "all";
 // Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows all
 // categories... the dropdown will include clients....other as well as all the office choices" - these three
