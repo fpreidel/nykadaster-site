@@ -2380,6 +2380,10 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
           ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         </div>
         <div id="off_body"></div>`;
+      // A <select> defaults to its first <option> when nothing marks one selected - needed explicitly
+      // whenever draw() runs with offMode already switched to something other than "mine" (opening the
+      // roster directly on another office, from the Contacts-level collapsed dropdown or a search hit).
+      $("#off_pick").value = offMode;
       const psInput = $("#person_search"), psResults = $("#person_search_results");
       const closeSearch = () => { psInput.value = ""; psResults.hidden = true; psResults.innerHTML = ""; };
       $("#off_pick").onchange = async () => {
