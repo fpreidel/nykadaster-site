@@ -487,10 +487,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .off_pick_hero:focus { outline:2px solid var(--brass); outline-offset:3px; border-radius:3px; }
   /* One search bar, by name, across whichever groups are on screen right now (Frans: "make that the
      search bar across all") - replaces the old per-group search/filter bars entirely. */
-  .personsearch-wrap { position:relative; flex:0 1 320px; min-width:220px; }
+  /* Frans, 2026-12-10: "I actually typed something in the search box... I can't see anything" - .personsearch
+     had color:inherit, which picked up whichever panel hosts it (Contacts' own near-black text, meant for
+     its light k8 body) instead of the topbar's own color, which is always black regardless of panel. Set
+     explicitly here so the input text, the "No match." message and every search-result row (all color:inherit
+     further down the tree) resolve against black, not against whatever the host panel happens to be. */
+  .personsearch-wrap { position:relative; flex:0 1 320px; min-width:220px; color:#f1f4f6; }
   .personsearch { width:100%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:inherit;
     font:400 15px "Helvetica Neue", Arial, sans-serif; padding:9px 12px; border-radius:3px; outline:none; box-sizing:border-box; }
   .personsearch:focus { border-color:var(--brass); }
+  .personsearch-results .sub { color:#9aa3ab; }
   .personsearch-results { position:absolute; left:0; right:0; top:calc(100% + 4px); background:#20232a;
     border:1px solid rgba(255,255,255,.3); border-radius:3px; z-index:20; max-height:360px; overflow:auto; }
   @media (max-width:760px) { .off_pick_hero { font-size:18px; } .personsearch-wrap { flex:1 1 100%; } }
