@@ -1085,7 +1085,10 @@ $("#home").onclick = () => {
 $("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
   $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
   $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
-  setTimeout(() => $("#dash").scrollIntoView({behavior: "smooth", block: "start"}), 50); };
+  // Frans, 2026-12-09: "when this button is pushed from anywhere it needs to open to the top of the page" -
+  // scrollIntoView(#dash) aligned #dash's OWN top edge to the viewport, which sits below the logo band (not
+  // part of #dash), scrolling the band itself out of view. Plain scrollTo(top:0) is what's actually wanted.
+  setTimeout(() => window.scrollTo({top: 0, behavior: "smooth"}), 50); };
 // ---- Settings: the broker's own details, kept on the sign-in account (user_metadata.broker) ----
 const phoneFmt = v => { const d = (v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v; };
