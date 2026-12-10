@@ -129,9 +129,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     display:flex; flex-direction:column; justify-content:flex-start; }
   .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
   .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
-  .choice[data-t=sales] { background:var(--k2); color:#eef1f4; } .choice[data-t=sales] .d { color:#c3c9cf; }
-  .choice[data-t=rentals] { background:var(--k4); color:#fff; } .choice[data-t=rentals] .d { color:#eef1f4; }
-  .choice[data-t=buildings] { background:var(--k6); color:var(--k0); } .choice[data-t=buildings] .d { color:var(--k2); }
+  /* Frans, 2026-12-09: "the three colors need be a scaled darker because we will be adding a few more
+     tabs after the buildings tab" - compressed from k2/k4/k6 to consecutive k1/k2/k3, the same one-step
+     scheme .stabs6 already uses for its 6 tabs, leaving k4 through k9 (six steps) free for what's next. */
+  .choice[data-t=sales] { background:var(--k1); color:#eef1f4; } .choice[data-t=sales] .d { color:#c3c9cf; }
+  .choice[data-t=rentals] { background:var(--k2); color:#fff; } .choice[data-t=rentals] .d { color:#eef1f4; }
+  .choice[data-t=buildings] { background:var(--k3); color:#eef1f4; } .choice[data-t=buildings] .d { color:#c3c9cf; }
   .choice:hover { filter:brightness(1.08); }
   .choice.on { border-bottom-color:var(--brass); }
   .choices.picked .choice:not(.on) { opacity:.72; }
@@ -239,43 +242,42 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .sug .kind { float:right; color:var(--brass); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin-left:12px; }
   .bname { font-size:16px; color:var(--muted); margin-top:2px; }
 
-  /* V21: the criteria take the colour of the chosen search (Sales dark, Rentals mid, Buildings light) */
+  /* V21: the criteria take the colour of the chosen search (all three dark now - see the k1/k2/k3 note below) */
   .band { padding-bottom:0; }
   .panel { max-width:none; margin:0 -32px; padding:22px 32px 26px; }
-  .panel.t-sales { background:#24272b; color:#f1f4f6; }
+  .panel.t-sales { background:var(--k1); color:#f1f4f6; }
   .panel.t-sales .grp .lbl, .panel.t-sales .go .sub { color:#c3c9cf; }
   .panel.t-sales input[type=text], .panel.t-sales input[type=number], .panel.t-sales select { color:#f1f4f6; border-bottom-color:#6d737a; }
   .panel.t-sales input::placeholder { color:#9ba1a7; }
   .panel.t-sales .opts label { border-color:#7a8087; color:#f1f4f6; }
   .panel.t-sales .btn.ghost { color:#f1f4f6; border-color:#7a8087; }
   .panel.t-sales .more { border-top-color:#6d737a; }
-  .panel.t-rentals { background:#666b71; color:#ffffff; }
+  .panel.t-rentals { background:var(--k2); color:#ffffff; }
   .panel.t-rentals .grp .lbl, .panel.t-rentals .go .sub { color:#f1f4f6; }
   .panel.t-rentals input[type=text], .panel.t-rentals input[type=number], .panel.t-rentals select { color:#ffffff; border-bottom-color:#d3d9df; }
   .panel.t-rentals input::placeholder { color:#e3e7eb; }
   .panel.t-rentals .opts label { border-color:#d3d9df; color:#ffffff; }
   .panel.t-rentals .btn.ghost { color:#ffffff; border-color:#d3d9df; }
   .panel.t-rentals .more { border-top-color:#d3d9df; }
-  .panel.t-buildings { background:#c3c9cf; color:#0a0b0d; }
-  .panel.t-buildings .grp .lbl, .panel.t-buildings .go .sub { color:#24272b; }
-  .panel.t-buildings input[type=text], .panel.t-buildings input[type=number], .panel.t-buildings select { color:#0a0b0d; border-bottom-color:#3d4146; }
-  .panel.t-buildings input::placeholder { color:#3d4146; }
-  .panel.t-buildings .opts label { border-color:#3d4146; color:#0a0b0d; }
-  .panel.t-buildings .btn.ghost { color:#0a0b0d; border-color:#3d4146; }
-  .panel.t-buildings .more { border-top-color:#3d4146; }
-  .panel.t-buildings input:focus, .panel.t-buildings select:focus { border-bottom-color:var(--k0); border-bottom-width:2px; }
+  .panel.t-buildings { background:var(--k3); color:#f1f4f6; }
+  .panel.t-buildings .grp .lbl, .panel.t-buildings .go .sub { color:#c3c9cf; }
+  .panel.t-buildings input[type=text], .panel.t-buildings input[type=number], .panel.t-buildings select { color:#f1f4f6; border-bottom-color:#6d737a; }
+  .panel.t-buildings input::placeholder { color:#9ba1a7; }
+  .panel.t-buildings .opts label { border-color:#7a8087; color:#f1f4f6; }
+  .panel.t-buildings .btn.ghost { color:#f1f4f6; border-color:#7a8087; }
+  .panel.t-buildings .more { border-top-color:#6d737a; }
   .panel.t-buildings .opts label:has(input:checked) { border-color:var(--k0); color:var(--k0); }
   .panel.t-buildings .btn:not(.ghost) { box-shadow:inset 0 0 0 1px var(--k0); }
   .panel.t-rentals .opts label:has(input:checked) { color:#15171a; }
   @media (max-width:760px) { .panel { margin:0 -18px; padding:18px 18px 22px; } }
   /* V33: a single building reached from the Buildings panel collapses the panel to one line (Frans 2026-12-07:
-     "the search bar should be reduced to a single line... with an expand icon"), in the same light-on-dark style
-     the Buildings panel itself takes (.panel.t-buildings) - it is standing in for that panel, not a new one. */
-  .panelbar { max-width:none; margin:0 -32px; padding:14px 32px; background:#c3c9cf; color:#0a0b0d;
+     "the search bar should be reduced to a single line... with an expand icon"), in the same style the
+     Buildings panel itself takes (.panel.t-buildings) - it is standing in for that panel, not a new one. */
+  .panelbar { max-width:none; margin:0 -32px; padding:14px 32px; background:var(--k3); color:#f1f4f6;
     display:flex; align-items:center; justify-content:space-between; gap:16px; }
   .panelbar .pbar-addr { font:500 16px "Helvetica Neue", Arial, sans-serif; }
-  .panelbar .pbar-addr .sub { display:block; font-size:12px; color:#3d4146; font-weight:400; margin-top:2px; }
-  .panelbar .btn.ghost { color:#0a0b0d; border-color:#3d4146; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+  .panelbar .pbar-addr .sub { display:block; font-size:12px; color:#c3c9cf; font-weight:400; margin-top:2px; }
+  .panelbar .btn.ghost { color:#f1f4f6; border-color:#7a8087; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
   @media (max-width:760px) { .panelbar { margin:0 -18px; padding:12px 18px; } }
   /* V22: Dashboard and Settings, top right */
   .band .top { align-items:center; }
