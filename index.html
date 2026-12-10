@@ -387,32 +387,32 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     transform:translateX(100%); transition:transform .25s ease; }
   .setview.slideover.open, .contactsview.slideover.open { transform:translateX(0); }
   .contactsview.slideover { background:var(--k8); color:inherit; padding:24px 32px 30px; }
-  /* Frans, 2026-12-10: "the 'x' always a yellow outline and a yellow X with clear background" - a fixed
-     brass outline/icon reads at a consistent contrast against every panel background this button sits on
-     (Settings' per-tab k1-k4 shades, Contacts' light k8, the office roster's dark k1), instead of inheriting
-     whatever text color surrounds it. */
-  .slideover-close { position:sticky; top:14px; float:right; margin:0 14px 0 0; width:36px; height:36px; border-radius:50%;
-    border:2px solid var(--brass); background:transparent; color:var(--brass); cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2; }
+  /* Frans, 2026-12-10, second pass: "move the x up to 5px from the top and put the global name search box
+     right next to it... that top bar should be black on both sides" - the close button no longer floats
+     alone; it shares one small black toolbar (.slideover-topbar) with the global search box, pinned at the
+     very top of every slide-over from the moment it opens (not only once scrolled - "must keep a search
+     bar at all times"), in front of whichever tab/filter color is showing underneath (Settings' per-tab
+     k1-k4 shades, Contacts' light k8). var(--k0), the darkest step, reads as black regardless of panel. */
+  .slideover-topbar { position:sticky; top:0; z-index:20; background:var(--k0); margin:0 -32px; padding:5px 32px;
+    display:flex; align-items:center; gap:14px; min-height:46px; }
+  .slideover-close { position:static; margin:0 0 0 auto; flex:0 0 auto; width:36px; height:36px; border-radius:50%;
+    border:2px solid var(--brass); background:transparent; color:var(--brass); cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .slideover-close:hover { background:rgba(255,212,0,.14); }
-  /* The close button floats (sticky, top-right) over whatever's first in the panel - its own tab row -
-     so that row needs more clearance here than the 20px .choices gives everywhere else it's used. */
-  .slideover .choices { margin-top:50px; }
   @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
-  /* Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows
-     all categories, and a search bar that searches all contacts" - one compact bar that takes over the
-     slim scrolled-past moment between the tile row and the office roster's own (no-longer-sticky, see
-     .offhead-sticky below) header, for every filter, not just Office. Zero-height (hidden) at rest, so the
-     tile row is what's on screen when the panel first opens or any filter is picked (Frans: "make sure the
-     tabs start on the top") - #contactsview's own scroll listener (openContacts, below) un-hides it once
-     the tile row has scrolled past, and position:sticky then pins it at top:0 immediately. */
-  .cx-collapsed { position:sticky; top:0; z-index:15; background:var(--k1); color:#e8ecef;
-    align-items:center; gap:14px; margin:0 -32px; padding:14px 32px; }
-  .cx-collapsed:not([hidden]) { display:flex; }
-  .cx-collapsed-label { font:400 20px "Helvetica Neue", Arial, sans-serif; white-space:nowrap; }
-  .cx-collapsed-pick { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:inherit;
-    font:400 14px "Helvetica Neue", Arial, sans-serif; padding:7px 10px; border-radius:3px; outline:none; max-width:180px; }
-  .cx-collapsed-pick:focus { border-color:var(--brass); }
-  @media (max-width:760px) { .cx-collapsed-label { display:none; } }
+  /* Frans, 2026-12-10, second pass: "the current scroll header looks poor; the old header is better start
+     - instead of only seeing the offices when you click, you should also see the other tabs... also the
+     sticky needs to be full width." The unified filter+office switcher (every CX_FILTERS entry plus every
+     BHS office, merged) now reuses the office roster's own former heading look (.off_pick_hero, below) -
+     a big page-heading-sized dropdown with a brass chevron - instead of the small boxed <select> tried
+     first. No scroll listener/hidden-attribute toggling either: it sits in normal flow right under the tile
+     row from the moment a filter is picked, and position:sticky alone pins it (right under the always-on
+     topbar above, hence top:46px - that bar's own min-height) once the tile row scrolls past. margin:0
+     -32px breaks it to the panel's own edges, same as .officehost's own full-bleed rule below. One <select>
+     both shows the current choice and switches it - no separate label to fall out of step with it, which is
+     exactly how the office roster's own old #off_pick briefly went stale (fixed in the first pass by
+     setting .value by hand; fixed at the root here by there being only one such control left, period). */
+  .cx-heading { position:sticky; top:46px; z-index:15; background:var(--k0); color:#e8ecef; margin:0 -32px; padding:14px 32px 16px; }
+  .cx-heading .sub { opacity:.75; font-size:14px; }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
     font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -432,16 +432,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      Contacts' own 32px padding, so none of the office-roster CSS below (all of it built assuming a dark
      ancestor - light text, white-tinted overlays) needed to change. */
   .officehost { background:var(--k1); color:#e8ecef; margin:0 -32px; padding:24px 32px 30px; }
-  .offhead { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
-  /* Frans, 2026-12-09, scrolling the roster: "keep image 3 as the header" - pinned the office name/search
-     bar to the top of the view. Superseded 2026-12-10 by .cx-collapsed above, one unified bar shared by
-     every Contacts filter, not just Office - this stays a plain (non-sticky) block now, matching
-     .officehost's own background so no seam shows as it scrolls away under .cx-collapsed. */
-  .offhead-sticky { background:var(--k1); }
-  /* Office switcher as the heading itself (Frans, 2026-12-08): "put a yellow drop-down icon right in
-     front of Union Square... when I click Union Square, I can change the office right there." Still the
-     same #off_pick <select> as before (same onchange, same options) - just restyled to read as the page
-     heading with a brass chevron in front, instead of a boxed dropdown off to the side. */
+  /* Office switcher as a page heading (Frans, 2026-12-08): "put a yellow drop-down icon right in front of
+     Union Square... when I click Union Square, I can change the office right there." Moved out to the
+     Contacts-level .cx-heading on 2026-12-10 (one unified filter+office switcher, not Office-only) - this
+     is the same look, just no longer scoped to a single office roster's own #off_pick. */
   .off_pick_hero { appearance:none; -webkit-appearance:none; background:transparent
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD400'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat left center/22px 22px;
     border:0; color:inherit; font:400 30px "Helvetica Neue", Arial, sans-serif; letter-spacing:.01em;
@@ -747,22 +741,26 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 </div>
 <div class="slideover-backdrop" id="set_backdrop" hidden></div>
 <section class="setview slideover" id="setview" hidden>
-  <button class="slideover-close" id="set_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="slideover-topbar">
+    <button class="slideover-close" id="set_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
   <div class="choices stabs6" id="stabs"></div>
   <div id="setbody"></div>
 </section>
 <div class="slideover-backdrop" id="cx_backdrop" hidden></div>
 <section class="contactsview slideover" id="contactsview" hidden>
-  <button class="slideover-close" id="cx_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="cx-collapsed" id="cx_collapsed" hidden>
-    <span class="cx-collapsed-label" id="cx_collapsed_label"></span>
-    <select id="cx_collapsed_pick" class="cx-collapsed-pick"></select>
-    <div class="personsearch-wrap" style="flex:1 1 240px">
+  <div class="slideover-topbar">
+    <div class="personsearch-wrap" style="flex:1 1 auto">
       <input type="search" id="cx_collapsed_search" class="personsearch" placeholder="Search all contacts…" autocomplete="off">
       <div class="personsearch-results" id="cx_collapsed_results" hidden></div>
     </div>
+    <button class="slideover-close" id="cx_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="choices stabs-cx" id="cx_filters"></div>
+  <div class="cx-heading" id="cx_heading">
+    <select id="cx_heading_pick" class="off_pick_hero"></select>
+    <p class="sub" id="cx_heading_sub"></p>
+  </div>
   <div id="contactsbody"></div>
 </section>
 <main>
@@ -1697,7 +1695,7 @@ let CONTACTS = [], cxFilter = "all";
 // and its "search all contacts" can cover every office and every one of my own office's people regardless
 // of which filter is currently open, not just whichever one renderOfficeRoster happens to have loaded.
 let BHS_OFFICES = [], MY_OFFICE = null, MY_OFFICE_PEOPLE = [];
-let cxOfficeMode = "mine", cxOfficeLabel = "";
+let cxOfficeMode = "mine";
 const cxOfficePersonName = r => r.name_last && r.name_first ? `${r.name_last}, ${r.name_first}`
   : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
 const cxBhsAgentName = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}`
@@ -1718,9 +1716,10 @@ function cxCollapsedOptions() {
   return filterOpts + officeOpts;
 }
 function renderCxCollapsed() {
-  const label = cxFilter === "office" ? (cxOfficeLabel || "Office") : ((CX_FILTERS.find(([k]) => k === cxFilter) || [, "All"])[1]);
-  $("#cx_collapsed_label").textContent = label;
-  $("#cx_collapsed_pick").value = cxFilter === "office" ? `office:${cxOfficeMode}` : `filter:${cxFilter}`;
+  $("#cx_heading_pick").value = cxFilter === "office" ? `office:${cxOfficeMode}` : `filter:${cxFilter}`;
+  const off = cxFilter === "office" ? (cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode)) : null;
+  $("#cx_heading_sub").textContent = off && (off.address || off.phone)
+    ? [off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).join(" · ") : "";
 }
 function cxSwitchTo(mode, focusKey) {
   cxFilter = mode.startsWith("office:") ? "office" : mode.slice(7);
@@ -1770,13 +1769,10 @@ async function openContacts() {
   [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE] = await Promise.all([
     rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {})]);
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
-  $("#cx_collapsed_pick").innerHTML = cxCollapsedOptions();
-  $("#cx_collapsed_pick").onchange = () => cxSwitchTo($("#cx_collapsed_pick").value);
+  $("#cx_heading_pick").innerHTML = cxCollapsedOptions();
+  $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
-  $("#contactsview").onscroll = () => {
-    $("#cx_collapsed").hidden = $("#contactsview").scrollTop <= $("#cx_filters").offsetHeight - 20;
-  };
   await loadContacts();
   $("#contactsview").scrollTop = 0;
 }
@@ -1793,8 +1789,8 @@ function contactFormHtml() {
     <button type="button" class="btn ghost" id="cx_cancel" hidden>Cancel</button>
   </form>`;
 }
-function setCxOfficeContext(mode, label) {
-  cxOfficeMode = mode; cxOfficeLabel = label;
+function setCxOfficeContext(mode) {
+  cxOfficeMode = mode;
   renderCxCollapsed();
 }
 function renderContacts(officeMode, focusKey) {
@@ -1965,7 +1961,7 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
         rpc("kad_bhs_office_agents", {p_office_id: offMode}), rpc("kad_bhs_office_managers", {p_office_id: offMode})]);
       bhsAgents = bhsAgents || []; bhsManagers = bhsManagers || [];
     }
-    setCxOfficeContext(offMode, offMode === "mine" ? off.name : (bhsOffices.find(o => o.id === offMode) || {}).name || "Office");
+    setCxOfficeContext(offMode);
     // Frans, 2026-12-08: "put them alphabetically by last name" - already the sort order every one of these
     // lists comes back in (every RPC orders by last_name, first_name at the SQL level); last-name-first
     // display just makes that sort visible on the card itself, instead of alphabetical order with the sort
@@ -2355,75 +2351,13 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
       body.innerHTML = bhsSection();
       wireDetailControls(body);
     };
-    // One search box, by name, across whichever groups are on screen right now (Frans, 2026-12-08: "make
-    // that the search bar across all") - the pool mirrors exactly what renderBody() is showing for the
-    // current offMode, same first-name/thumbId conventions rowHtml/agentRowHtml/managerRowHtml each use.
-    const searchPool = () => offMode === "mine"
-      ? [...inGroup("sales_manager").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url || agentPhotoOf(r.bhs_agent_id)})),
-         ...inGroup("staff").map(r => ({src: "office_person", id: r.id, name: nameOf(r), first: r.name_first, thumbId: r.bhs_agent_id, email: r.email, photo_url: r.photo_url || agentPhotoOf(r.bhs_agent_id)})),
-         ...mineAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))]
-      : [...bhsManagers.map(m => ({src: "bhs_agent", id: m.agent_id, name: bhsNameOf(m), first: m.first_name, thumbId: m.agent_id, email: m.email, photo_url: m.photo_url})),
-         ...bhsAgents.map(a => ({src: "bhs_agent", id: a.id, name: bhsNameOf(a), first: a.first_name, thumbId: a.id, email: a.email, photo_url: a.photo_url}))];
+    // Frans, 2026-12-10, second pass: the office-picker and name search that used to live here moved out to
+    // the Contacts-level .cx-heading/topbar (one unified switcher and one global search, shared by every
+    // filter, not just Office) - office_person's own search/select and their handlers go with them. offMode
+    // itself still only ever changes via cxSwitchTo => a fresh renderOfficeRoster(hostBox, offMode, ...)
+    // call, never in place, so there's nothing left here to re-wire on an office switch.
     const draw = () => {
-      box.innerHTML = `
-        <div class="offhead-sticky">
-          <div class="offhead">
-            <select id="off_pick" class="off_pick_hero">
-              <option value="mine">${esc(off.name) || "(no office set)"}</option>
-              ${bhsOffices.length ? `<optgroup label="Brown Harris Stevens">${bhsOffices.map(o => `<option value="${o.id}">${esc(o.name)} (${o.agent_count})</option>`).join("")}</optgroup>` : ""}
-            </select>
-            <div class="personsearch-wrap">
-              <input type="search" id="person_search" class="personsearch" placeholder="Search by name…" autocomplete="off">
-              <div class="personsearch-results" id="person_search_results" hidden></div>
-            </div>
-          </div>
-          ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
-        </div>
-        <div id="off_body"></div>`;
-      // A <select> defaults to its first <option> when nothing marks one selected - needed explicitly
-      // whenever draw() runs with offMode already switched to something other than "mine" (opening the
-      // roster directly on another office, from the Contacts-level collapsed dropdown or a search hit).
-      $("#off_pick").value = offMode;
-      const psInput = $("#person_search"), psResults = $("#person_search_results");
-      const closeSearch = () => { psInput.value = ""; psResults.hidden = true; psResults.innerHTML = ""; };
-      $("#off_pick").onchange = async () => {
-        offMode = $("#off_pick").value; openKey = null; closeSearch();
-        setCxOfficeContext(offMode, offMode === "mine" ? off.name : (bhsOffices.find(o => o.id === offMode) || {}).name || "Office");
-        if (offMode === "mine") { renderBody(); return; }
-        $("#off_body").innerHTML = '<div class="loading">Loading</div>';
-        [bhsAgents, bhsManagers] = await Promise.all([
-          rpc("kad_bhs_office_agents", {p_office_id: offMode}),
-          rpc("kad_bhs_office_managers", {p_office_id: offMode})
-        ]);
-        bhsAgents = bhsAgents || []; bhsManagers = bhsManagers || [];
-        renderBody();
-      };
-      psInput.oninput = () => {
-        const q = psInput.value.trim().toLowerCase();
-        if (!q) { psResults.hidden = true; psResults.innerHTML = ""; return; }
-        // Names are stored/shown "Last, First" (bhsNameOf) but people type "First Last" - match each
-        // typed word against the name regardless of order, not one literal substring (Frans, 2026-12-08:
-        // "rajan khanna" found nothing because "khanna, rajan" doesn't contain that exact phrase).
-        const qWords = q.split(/\s+/).filter(Boolean);
-        const matches = searchPool().filter(p => {
-          const name = p.name.toLowerCase();
-          return qWords.every(w => name.includes(w));
-        }).slice(0, 8);
-        psResults.hidden = false;
-        psResults.innerHTML = matches.length ? matches.map(p => `<button type="button" class="offsearch-hit" data-pick-src="${p.src}" data-pick-id="${p.id}">
-            ${photoOrInitial(p.photo_url, p.first, "offrow", p.thumbId)}
-            <span class="offrow-txt"><b>${esc(p.name)}</b>${p.email ? `<span class="sub">${esc(p.email)}</span>` : ""}</span>
-          </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
-        wirePhotoFallback(psResults);
-        psResults.querySelectorAll("[data-pick-id]").forEach(b => b.onclick = () => {
-          openKey = `${b.dataset.pickSrc}:${b.dataset.pickId}`;
-          closeSearch(); renderBody();
-          $("#off_body .offdetail")?.scrollIntoView({block: "center", behavior: "smooth"});
-        });
-      };
-      // Blur fires before a result button's click - delay the hide so the click still lands.
-      psInput.onblur = () => setTimeout(() => { psResults.hidden = true; }, 150);
-      psInput.onfocus = () => { if (psInput.value.trim()) psResults.hidden = false; };
+      box.innerHTML = '<div id="off_body"></div>';
       renderBody();
     };
     draw();
