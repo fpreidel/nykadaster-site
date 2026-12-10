@@ -411,6 +411,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      nav's own Contacts/Settings button (nav_contacts/nav_set) - purely an echo of it here, not a second
      control, so it's a plain <span>, not a <button>. */
   .slideover-navicon { flex:0 0 auto; width:36px; height:36px; display:flex; align-items:center; justify-content:center; color:#e8ecef; }
+  /* Frans, 2026-12-10, fourth pass: "make it black so there's no white bar on the bottom" - .choices'
+     own base rule (margin:20px -32px 0, used everywhere else) left a 20px strip of the panel's own
+     lighter background showing between the topbar and the tile row. Zeroed here, scoped to the two
+     slide-overs only, so the main dashboard's own spacing above its tile row is untouched. */
+  .setview.slideover .choices, .contactsview.slideover .choices { margin-top:0; }
   @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
   /* Frans, 2026-12-10, second pass: "the current scroll header looks poor; the old header is better start
      - instead of only seeing the offices when you click, you should also see the other tabs... also the
