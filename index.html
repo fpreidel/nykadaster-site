@@ -341,7 +341,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .offhead { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
   /* Frans, 2026-12-09, scrolling the roster: "keep image 3 as the header" - the office name/search bar and
      its address line stay pinned to the top of the view instead of scrolling away with the list beneath. */
-  .offhead-sticky { position:sticky; top:0; z-index:5; background:var(--k1); padding-top:14px; margin-top:-14px; }
+  /* Background matches #setview's own tab color (TAB_BG[1], Office is STABS index 1 - k2), not a fixed
+     k1 - the mismatch left a visible seam above the office card (Frans, 2026-12-09: "remove the black
+     block"), since #setview's own 24px top padding renders in k2 while this sticky header sat on k1. */
+  .offhead-sticky { position:sticky; top:0; z-index:5; background:var(--k2); padding-top:14px; margin-top:-14px; }
   /* Office switcher as the heading itself (Frans, 2026-12-08): "put a yellow drop-down icon right in
      front of Union Square... when I click Union Square, I can change the office right there." Still the
      same #off_pick <select> as before (same onchange, same options) - just restyled to read as the page
