@@ -211,12 +211,23 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxrow .nt { color:var(--k5); font-size:12px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cxrow button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:3px 9px; cursor:pointer; }
   @media (max-width:760px) { .cxrow { flex-wrap:wrap; } .cxrow .nm { flex:1 1 100%; } }
-  .choices.cxtabs { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); margin:0 -32px 24px; }
-  .cxtabs .choice { padding:14px 18px; background:var(--k9); color:var(--k2); border-bottom-width:3px; }
-  .cxtabs .choice .t { font-size:13px; font-weight:400; letter-spacing:.08em; }
-  .cxtabs .choice:hover { background:var(--k7); filter:none; }
-  .cxtabs .choice.on { background:var(--k2); color:#fff; }
-  @media (max-width:760px) { .choices.cxtabs { margin:0 -18px 20px; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); } .cxtabs .choice { padding:12px 14px; } }
+  /* Frans, 2026-12-09: "why do you not make the contact tab look like this" (the Settings .stabs6 row) -
+     same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
+     the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
+  .choices.stabs-cx { grid-template-columns:repeat(11, 1fr); }
+  .stabs-cx .choice .t { font-size:13px; letter-spacing:.08em; }
+  .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
+  .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
+  .stabs-cx .choice:nth-child(3) { background:var(--k2); color:#eef1f4; }
+  .stabs-cx .choice:nth-child(4) { background:var(--k3); color:#fff; }
+  .stabs-cx .choice:nth-child(5) { background:var(--k4); color:#fff; }
+  .stabs-cx .choice:nth-child(6) { background:var(--k5); color:var(--k0); }
+  .stabs-cx .choice:nth-child(7) { background:var(--k6); color:var(--k0); }
+  .stabs-cx .choice:nth-child(8) { background:var(--k7); color:var(--k0); }
+  .stabs-cx .choice:nth-child(9) { background:var(--k8); color:var(--k0); }
+  .stabs-cx .choice:nth-child(10) { background:var(--k9); color:var(--k0); }
+  .stabs-cx .choice:nth-child(11) { background:var(--k9); color:var(--k0); }
+  @media (max-width:760px) { .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); } .stabs-cx .choice .t { font-size:11px; } }
 
   .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
@@ -696,6 +707,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   <section class="setview" id="setview" hidden>
     <div id="setbody"></div>
   </section>
+  <div class="choices stabs-cx" id="cx_filters" hidden></div>
   <section class="contactsview" id="contactsview" hidden>
     <div id="contactsbody"></div>
   </section>
@@ -1181,7 +1193,7 @@ tab = null;
 function showSignIn(note) {
   $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
   if ($("#setview")) { $("#setview").hidden = true; $("#stabs").hidden = true; $("#nav_set").classList.remove("on"); $("#dash").hidden = false; $("#saved").hidden = false; }
-  if ($("#contactsview")) { $("#contactsview").hidden = true; $("#nav_contacts").classList.remove("on"); }
+  if ($("#contactsview")) { $("#contactsview").hidden = true; $("#cx_filters").hidden = true; $("#nav_contacts").classList.remove("on"); }
   $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
   $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
     <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
@@ -1613,7 +1625,7 @@ const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorn
 let CONTACTS = [], cxFilter = "all";
 function showContacts(on) {
   $("#contactsview").hidden = !on; $("#nav_contacts").classList.toggle("on", on);
-  $("#tabs").hidden = on;
+  $("#tabs").hidden = on; $("#cx_filters").hidden = !on;
   $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
   if (on) { tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
     $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); $("#dash").classList.remove("buildings-mode"); }
@@ -1622,6 +1634,13 @@ async function openContacts() {
   if (!$("#contactsview").hidden) { showContacts(false); return; }
   if (!$("#setview").hidden) showSettings(false);
   showContacts(true);
+  $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
+    `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
+  document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
+    cxFilter = b.dataset.cf;
+    document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
+    renderContacts();
+  });
   await loadContacts();
   window.scrollTo({top: 0, behavior: "smooth"});
 }
@@ -1652,14 +1671,11 @@ function renderContacts() {
     </div>`).join("");
     return `<div class="cxgroup"><h3>${BUCKET_LABEL[b]} <span class="n">${rows.length}</span></h3>${lines}</div>`;
   }).join("");
-  const filterRow = `<div class="choices cxtabs" id="cx_filters">${CX_FILTERS.map(([k, l]) =>
-    `<button type="button" class="choice${k === cxFilter ? " on" : ""}" data-cf="${k}"><span class="t">${l}</span></button>`).join("")}</div>`;
   const empty = CONTACTS.length ? "No contacts in this group yet." : "No contacts yet - add the first one above.";
   $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Everyone you work with</h2>
       <div class="sub">Clients, attorneys, financing, repairs, building managers, inspectors, title companies, movers, personal - independent of any one deal</div></div>
-    <div class="body" style="padding:20px 32px">${filterRow}${contactFormHtml()}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
+    <div class="body" style="padding:20px 32px">${contactFormHtml()}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
   wireContactForm();
-  document.querySelectorAll("#cx_filters button").forEach(b => b.onclick = () => { cxFilter = b.dataset.cf; renderContacts(); });
   document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
     if (ev.target.closest("[data-del]")) return;
     editContact(row.dataset.id);
