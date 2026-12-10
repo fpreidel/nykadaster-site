@@ -390,6 +390,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .slideover-close { position:sticky; top:14px; float:right; margin:0 14px 0 0; width:36px; height:36px; border-radius:50%;
     border:0; background:rgba(127,127,127,.18); color:inherit; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2; }
   .slideover-close:hover { background:rgba(127,127,127,.3); }
+  /* The close button floats (sticky, top-right) over whatever's first in the panel - its own tab row -
+     so that row needs more clearance here than the 20px .choices gives everywhere else it's used. */
+  .slideover .choices { margin-top:50px; }
   @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
