@@ -591,11 +591,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      card header already shows - office data is entered by an office admin, never here, so nothing in this
      card is editable except the license fields below (Frans's own to keep current - BHS's roster has no
      field for those). */
-  .offdetail-lines { display:flex; flex-direction:column; gap:10px; font-size:19px; }
-  .offdetail-line { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  .offdetail-lines { display:flex; flex-direction:column; gap:6px; font-size:15px; margin-top:8px; }
+  .offdetail-line { display:flex; align-items:center; gap:10px; }
   .offdetail-line .v { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .offdetail-line .icbtns { display:flex; gap:6px; flex:none; }
-  .offdetail-line .icbtn { width:30px; height:30px; text-decoration:none; }
+  .offdetail-line .icbtns { display:flex; gap:4px; flex:none; }
+  .offdetail-line .icbtn { width:24px; height:24px; text-decoration:none; }
+  .offdetail-line .icbtn svg { width:12px; height:12px; }
   .offdetail-fields { display:flex; flex-direction:column; gap:14px; font-size:19px; }
   .offdetail-row { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 24px; }
   .offdetail-fields label { display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; opacity:.6; margin-bottom:3px; }
@@ -2221,16 +2222,16 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
           ${photoBig(photoUrl, first, photoId)}
           <div class="offdetail-main"><b data-detail-name>${esc(name)}</b>
             ${rec.title ? `<span class="sub" style="font-size:16px">${esc(rec.title)}</span>` : ""}
+            <div class="offdetail-lines">
+              ${line(rec.email, null, v => `<a class="icbtn" href="mailto:${esc(v)}" title="E-mail">${MAIL_SVG}</a>`)}
+              ${line(rec[cfg.phone], phoneFmt, v => `<a class="icbtn" href="tel:${digits(v)}" title="Call">${CALL_SVG}</a>`)}
+              ${line(rec.cell_phone, phoneFmt, v => `<a class="icbtn" href="tel:${digits(v)}" title="Call">${CALL_SVG}</a><a class="icbtn" href="sms:${digits(v)}" title="Text">${TEXT_SVG}</a>`)}
+            </div>
             <span class="offdetail-flash" data-flash>Saved</span></div>
           <div class="offdetail-ctl">
             <button type="button" class="icbtn ${wanted ? "on" : ""}" data-sync title="${wanted ? "Syncing - click to stop" : "Sync to your contacts"}">${SYNC_SVG}</button>
             <button type="button" class="icbtn" data-close title="Close">${CLOSE_SVG}</button>
           </div>
-        </div>
-        <div class="offdetail-lines">
-          ${line(rec.email, null, v => `<a class="icbtn" href="mailto:${esc(v)}" title="E-mail">${MAIL_SVG}</a>`)}
-          ${line(rec[cfg.phone], phoneFmt, v => `<a class="icbtn" href="tel:${digits(v)}" title="Call">${CALL_SVG}</a>`)}
-          ${line(rec.cell_phone, phoneFmt, v => `<a class="icbtn" href="tel:${digits(v)}" title="Call">${CALL_SVG}</a><a class="icbtn" href="sms:${digits(v)}" title="Text">${TEXT_SVG}</a>`)}
         </div>
         ${src === "bhs_agent" ? `<div class="offdetail-fields">
           <div class="offdetail-row">
