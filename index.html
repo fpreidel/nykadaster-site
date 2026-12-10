@@ -574,7 +574,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      block; the list reflows around it, nothing dims or floats. */
   .offdetail { display:flex; flex-direction:column; gap:12px; width:100%; border-top:1px solid rgba(10,11,13,.15); padding:18px 0 20px; }
   .offdetail-head { display:flex; align-items:flex-start; gap:16px; }
-  .offdetail-ph { width:140px; height:140px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); overflow:hidden; }
+  .offdetail-ph { width:180px; height:180px; border-radius:50%; object-fit:cover; flex:none; background:rgba(255,255,255,.3); overflow:hidden; }
   .offdetail-ph img { width:100%; height:100%; object-fit:cover; display:block; }
   .offdetail-ph-blank { display:flex; align-items:center; justify-content:center; font-size:48px; font-weight:600; }
   .offdetail-main { flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -585,10 +585,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .icbtn:hover, .icbtn:focus-visible, .icbtn:active { opacity:1; color:var(--brass); border-color:var(--brass); }
   .icbtn.on { opacity:1; background:var(--brass); border-color:var(--brass); color:#15171a; }
   .icbtn svg { width:17px; height:17px; }
-  /* Two explicit rows (Frans, 2026-12-08: "name and title on the first row, the contact information on
-     the second row") - not one auto-wrapping grid of everything, which only happened to look like two
-     rows at a wide-enough width. Group dropped from this card entirely ("since I'm not editing... the
-     group should be removed from that") - see the HANDOFF entry for what that costs. */
+  /* Name, email, phone, cell phone - one line each, icons trailing (Frans, 2026-12-10: "have Steve Klim,
+     then his email address, his telephone number, and his cell phone number, and then have the icons of
+     what we can do behind those lines"). Replaces an earlier label+input grid that duplicated what the
+     card header already shows - office data is entered by an office admin, never here, so nothing in this
+     card is editable except the license fields below (Frans's own to keep current - BHS's roster has no
+     field for those). */
+  .offdetail-lines { display:flex; flex-direction:column; gap:10px; font-size:19px; }
+  .offdetail-line { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  .offdetail-line .v { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .offdetail-line .icbtns { display:flex; gap:6px; flex:none; }
+  .offdetail-line .icbtn { width:30px; height:30px; text-decoration:none; }
   .offdetail-fields { display:flex; flex-direction:column; gap:14px; font-size:19px; }
   .offdetail-row { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 24px; }
   .offdetail-fields label { display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; opacity:.6; margin-bottom:3px; }
@@ -597,12 +604,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .offdetail-fields input:focus, .offdetail-fields select:focus { outline:none; border-bottom-color:var(--brass); opacity:1; }
   .offdetail-fields select { background:none; }
   .offdetail-fields .static { opacity:.9; min-height:1.2em; }
-  /* Call/text/e-mail actions sit beside the field instead of replacing it - still editable, still visible,
-     just with a one-tap way to act on whatever's already saved there. */
-  .ctwrap { display:flex; align-items:center; gap:6px; }
-  .ctwrap input, .ctwrap .static { flex:1; min-width:0; width:auto; }
-  .ctwrap .icbtn { width:30px; height:30px; text-decoration:none; }
-  .ctwrap .icbtn svg { width:15px; height:15px; }
   .offdetail-flash { font-size:12px; opacity:0; transition:opacity .2s; margin-top:2px; }
   .offdetail-flash.show { opacity:.7; }
   .offdetail-sync-note { font-size:13px; opacity:.65; margin:0; }
@@ -2138,40 +2139,18 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
     };
     const flash = (detail, msg) => { const el = detail.querySelector("[data-flash]"); if (!el) return;
       el.textContent = msg; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 1400); };
-    // Frans, 2026-12-08, on v54: "email and telephone number to show up first. And then behind it
-    // should be the title, so that at least the most important information is easily readable starting
-    // from the left" - email/phone are how you reach someone, so they lead; title is context, after.
-    const subtitleParts = (rec, cfg) => [rec.email, rec[cfg.phone] && phoneFmt(rec[cfg.phone]), rec.cell_phone && phoneFmt(rec.cell_phone), rec.title].filter(Boolean);
-    const refreshName = detail => {
-      const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
-      const cfg = SRC_CFG[src], first = rec[cfg.first] || "", last = rec[cfg.last] || "";
-      const nm = detail.querySelector("[data-detail-name]");
-      if (nm) nm.textContent = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
-      const parts = subtitleParts(rec, cfg), existingSub = detail.querySelector("[data-detail-sub]");
-      if (existingSub) { if (parts.length) existingSub.innerHTML = parts.map(esc).join(" · "); else existingSub.remove(); }
-      else if (parts.length && nm) nm.insertAdjacentHTML("afterend", `<span class="sub" style="font-size:16px" data-detail-sub>${parts.map(esc).join(" · ")}</span>`);
-    };
+    // Office data (name/title/phone/cell/e-mail) is entered by an office admin, never edited from this
+    // card (Frans, 2026-12-10: "I am fine with leaving the editable part out"). The only field still saved
+    // from here is license_type/license_number, Frans's own to keep current regardless of src - BHS's
+    // roster has no field for those.
     const saveField = async inp => {
       const detail = inp.closest("[data-dsrc]"), src = detail.dataset.dsrc, id = detail.dataset.did;
       const rec = findRecord(src, id); if (!rec) return;
-      const key = inp.dataset.df, cfg = SRC_CFG[src];
+      const key = inp.dataset.df;
       let value = inp.value.trim(); if (inp.type === "tel") { value = phoneFmt(value); inp.value = value; }
-      let saved;
-      if (src === "office_person") {
-        // kad_office_person_save upserts the WHOLE row (no coalesce server-side) - every field must ride
-        // along, not just the one just edited, or the others would be overwritten with blanks.
-        const o = {id, group: key === "group" ? value : (rec.group || OFFICE_GROUPS[0][0]), bhs_agent_id: rec.bhs_agent_id,
-          name_first: key === "name_first" ? value : rec.name_first, name_last: key === "name_last" ? value : rec.name_last,
-          title: key === "title" ? value : (rec.title || ""), email: key === "email" ? value : (rec.email || ""),
-          phone: key === "phone" ? value : (rec.phone || ""),
-          cell_phone: key === "cell_phone" ? value : (rec.cell_phone || "")};
-        saved = await rpc("kad_office_person_save", {p: o});
-        if (saved) patchAll(src, id, o);
-      } else {
-        saved = await rpc("kad_bhs_agent_save", {p: {id, [key]: value}});
-        if (saved) patchAll(src, id, {[key]: value});
-      }
-      if (saved) { flash(detail, "Saved"); refreshName(detail); } else flash(detail, "Not saved");
+      const saved = await rpc("kad_bhs_agent_save", {p: {id, [key]: value}});
+      if (saved) patchAll(src, id, {[key]: value});
+      flash(detail, saved ? "Saved" : "Not saved");
     };
     const toggleSync = async detail => {
       const src = detail.dataset.dsrc, id = detail.dataset.did, rec = findRecord(src, id); if (!rec) return;
@@ -2218,63 +2197,47 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
     const detailHtml = (src, rec) => {
       const cfg = SRC_CFG[src], id = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.id;
       const photoId = src === "bhs_agent" ? (rec.agent_id || rec.id) : rec.bhs_agent_id;
-      const editable = src === "office_person";
       const first = rec[cfg.first] || "", last = rec[cfg.last] || "";
       const name = (last && first) ? `${last}, ${first}` : ([first, last].filter(Boolean).join(" ") || "(no name)");
       const wanted = !!rec.kad_sync_wanted;
       const msgKey = `${src}:${id}`, ms = msgState[msgKey];
       // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
-      // live (Camille Logan, "7183994111") before this fix; a tel field is reformatted on display, not just
-      // on save, so stored-raw data (pre-dating this feature) still reads right the first time it's opened.
-      // `force` lets one field be editable on an otherwise read-only (bhs_agent) card - used only for
-      // license_type/license_number below, data BHS's own roster has no field for and never will, so it's
-      // Frans's own to keep current (Frans, 2026-12-09: "add a field for any agent called 'Licensed as'...
-      // make sure I have a space for the license #"). Everything else on a bhs_agent card stays read-only.
-      const field = (key, label, val, type, force) => { const canEdit = editable || force;
-        const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${canEdit
+      // live (Camille Logan, "7183994111") before this fix; reformatted on display, so stored-raw data
+      // (pre-dating this feature) still reads right the first time it's opened.
+      // license_type/license_number stay editable regardless of src - data BHS's own roster has no field
+      // for and never will, so it's Frans's own to keep current (Frans, 2026-12-09: "add a field for any
+      // agent called 'Licensed as'... make sure I have a space for the license #").
+      const field = (key, label, val, type, force) => {
+        const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${force
           ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
           : `<div class="static">${esc(shown) || "—"}</div>`}</div>`; };
-      // Call/text/e-mail straight from the card (Frans, 2026-12-08) - the field itself is unchanged
-      // (still editable where it already was), these just sit beside it. Only shown when there's a value.
-      const contactField = (key, label, val, type) => {
-        if (!val) return field(key, label, val, type);
-        const shown = type === "tel" ? phoneFmt(val) : val;
-        const valueHtml = editable
-          ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
-          : `<div class="static">${esc(shown)}</div>`;
-        const actions = type === "tel"
-          ? `<a class="icbtn" href="tel:${esc(val.replace(/[^\d+]/g, ""))}" title="Call">${CALL_SVG}</a><a class="icbtn" href="sms:${esc(val.replace(/[^\d+]/g, ""))}" title="Text">${TEXT_SVG}</a>`
-          : `<a class="icbtn" href="mailto:${esc(val)}" title="E-mail">${MAIL_SVG}</a>`;
-        return `<div><label>${label}</label><div class="ctwrap">${valueHtml}${actions}</div></div>`;
-      };
+      // Name, title, email, phone, cell - one line each, icons trailing (Frans, 2026-12-10). Office data is
+      // never edited from this card (an office admin enters it), so these are plain text, not inputs.
+      const digits = v => esc(v.replace(/[^\d+]/g, ""));
+      const line = (val, fmt, actions) => val ? `<div class="offdetail-line"><span class="v">${esc(fmt ? fmt(val) : val)}</span><span class="icbtns">${actions(val)}</span></div>` : "";
       const photoUrl = src === "office_person" ? (rec.photo_url || agentPhotoOf(rec.bhs_agent_id)) : rec.photo_url;
       return `<div class="offdetail" data-dsrc="${esc(src)}" data-did="${esc(id)}">
         <div class="offdetail-head">
           ${photoBig(photoUrl, first, photoId)}
           <div class="offdetail-main"><b data-detail-name>${esc(name)}</b>
-            ${subtitleParts(rec, cfg).length ? `<span class="sub" style="font-size:16px" data-detail-sub>${subtitleParts(rec, cfg).map(esc).join(" · ")}</span>` : ""}
+            ${rec.title ? `<span class="sub" style="font-size:16px">${esc(rec.title)}</span>` : ""}
             <span class="offdetail-flash" data-flash>Saved</span></div>
           <div class="offdetail-ctl">
             <button type="button" class="icbtn ${wanted ? "on" : ""}" data-sync title="${wanted ? "Syncing - click to stop" : "Sync to your contacts"}">${SYNC_SVG}</button>
             <button type="button" class="icbtn" data-close title="Close">${CLOSE_SVG}</button>
           </div>
         </div>
-        <div class="offdetail-fields">
+        <div class="offdetail-lines">
+          ${line(rec.email, null, v => `<a class="icbtn" href="mailto:${esc(v)}" title="E-mail">${MAIL_SVG}</a>`)}
+          ${line(rec[cfg.phone], phoneFmt, v => `<a class="icbtn" href="tel:${digits(v)}" title="Call">${CALL_SVG}</a>`)}
+          ${line(rec.cell_phone, phoneFmt, v => `<a class="icbtn" href="tel:${digits(v)}" title="Call">${CALL_SVG}</a><a class="icbtn" href="sms:${digits(v)}" title="Text">${TEXT_SVG}</a>`)}
+        </div>
+        ${src === "bhs_agent" ? `<div class="offdetail-fields">
           <div class="offdetail-row">
-            ${field(cfg.first, "First", first)}
-            ${field(cfg.last, "Last", last)}
-            ${field("title", "Title", rec.title || "")}
-          </div>
-          <div class="offdetail-row">
-            ${contactField(cfg.phone, "Phone", rec[cfg.phone] || "", "tel")}
-            ${contactField("cell_phone", "Cell phone", rec.cell_phone || "", "tel")}
-            ${contactField("email", "E-mail", rec.email || "", "email")}
-          </div>
-          ${src === "bhs_agent" ? `<div class="offdetail-row">
             ${field("license_type", "Licensed as", rec.license_type || "", "text", true)}
             ${field("license_number", "License #", rec.license_number || "", "text", true)}
-          </div>` : ""}
-        </div>
+          </div>
+        </div>` : ""}
         ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
         ${wanted && Array.isArray(rec.kad_sync_candidates) && rec.kad_sync_candidates.length ? `
           <div class="offdetail-syncpick">
@@ -2295,8 +2258,8 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
         ${photoOrInitial(r.photo_url || agentPhotoOf(r.bhs_agent_id), r.name_first, "offrow", r.bhs_agent_id)}
         <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.email || r.phone || r.cell_phone || r.title) ? `<span class="sub">${[r.email, r.phone && phoneFmt(r.phone), r.cell_phone && phoneFmt(r.cell_phone), r.title].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
-    // bhs_agent rows (the company directory) are always read-only here - detailHtml's own `editable` flag
-    // (src === "office_person") is what actually gates the fields; this list never offers edit controls.
+    // bhs_agent rows (the company directory) are always read-only here, same as office_person - this list
+    // never offers edit controls (2026-12-10: office data is entered by an office admin, not from here).
     const agentRowHtml = a => openKey === `bhs_agent:${a.id}` ? detailHtml("bhs_agent", a) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${a.id}">
         ${photoOrInitial(a.photo_url, a.first_name, "offrow", a.id)}
         <span class="offrow-txt"><b>${esc(bhsNameOf(a))}</b>${a.email || a.mobile || a.cell_phone ? `<span class="sub">${[a.email, a.mobile && phoneFmt(a.mobile), a.cell_phone && phoneFmt(a.cell_phone)].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
