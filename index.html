@@ -1596,15 +1596,18 @@ async function openSettings() {
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
 const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", attorney:"Attorneys",
-  financing:"Financing", repairs:"Repairs", building_manager:"Building managers", personal:"Personal", other:"Other"};
-const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "repairs", "building_manager", "personal", "other"];
+  financing:"Financing", repairs:"Repairs", building_manager:"Building managers", inspector:"Inspectors",
+  title_company:"Title companies", mover:"Movers", personal:"Personal", other:"Other"};
+const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "repairs", "building_manager",
+  "inspector", "title_company", "mover", "personal", "other"];
 const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
-// repairs" then, asked which other vendor types, "building managers" - Clients is a filter over three
-// real bucket values (seller/buyer/prospect), not a bucket of its own, so a deal's auto-created contact
-// still lands in the exact right one.
+// repairs" then, asked which other vendor types, "building managers" then "add inspectors, title
+// companies, movers" - Clients is a filter over three real bucket values (seller/buyer/prospect), not a
+// bucket of its own, so a deal's auto-created contact still lands in the exact right one.
 const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
-  ["repairs", "Repairs"], ["building_manager", "Building managers"], ["personal", "Personal"], ["other", "Other"]];
+  ["repairs", "Repairs"], ["building_manager", "Building managers"], ["inspector", "Inspectors"],
+  ["title_company", "Title companies"], ["mover", "Movers"], ["personal", "Personal"], ["other", "Other"]];
 let CONTACTS = [], cxFilter = "all";
 function showContacts(on) {
   $("#contactsview").hidden = !on; $("#nav_contacts").classList.toggle("on", on);
@@ -1651,7 +1654,7 @@ function renderContacts() {
     `<button type="button" class="${k === cxFilter ? "on" : ""}" data-cf="${k}">${l}</button>`).join("")}</div>`;
   const empty = CONTACTS.length ? "No contacts in this group yet." : "No contacts yet - add the first one above.";
   $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Everyone you work with</h2>
-      <div class="sub">Clients, attorneys, financing, repairs, building managers, personal - independent of any one deal</div></div>
+      <div class="sub">Clients, attorneys, financing, repairs, building managers, inspectors, title companies, movers, personal - independent of any one deal</div></div>
     <div class="body" style="padding:20px 32px">${contactFormHtml()}${filterRow}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
   wireContactForm();
   document.querySelectorAll("#cx_filters button").forEach(b => b.onclick = () => { cxFilter = b.dataset.cf; renderContacts(); });
