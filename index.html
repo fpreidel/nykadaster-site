@@ -211,6 +211,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxrow .nt { color:var(--k5); font-size:12px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cxrow button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:3px 9px; cursor:pointer; }
   @media (max-width:760px) { .cxrow { flex-wrap:wrap; } .cxrow .nm { flex:1 1 100%; } }
+  #cx_filters { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+  #cx_filters button { background:transparent; color:var(--k2); border:1px solid var(--k5); border-radius:20px; padding:7px 16px; font-size:13px; cursor:pointer; }
+  #cx_filters button:hover { border-color:var(--brass); }
+  #cx_filters button.on { background:var(--brass); border-color:var(--brass); color:#15171a; font-weight:600; }
 
   .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
@@ -1591,9 +1595,17 @@ async function openSettings() {
 // ---- Contacts (Frans, 2026-12-09: "contacts do fit into various buckets... keeping contacts on the
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
-const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", vendor:"Vendors", personal:"Personal", other:"Other"};
-const BUCKET_ORDER = ["seller", "buyer", "prospect", "vendor", "personal", "other"];
-let CONTACTS = [];
+const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", attorney:"Attorneys",
+  financing:"Financing", repairs:"Repairs", building_manager:"Building managers", personal:"Personal", other:"Other"};
+const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "repairs", "building_manager", "personal", "other"];
+const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
+// Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
+// repairs" then, asked which other vendor types, "building managers" - Clients is a filter over three
+// real bucket values (seller/buyer/prospect), not a bucket of its own, so a deal's auto-created contact
+// still lands in the exact right one.
+const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
+  ["repairs", "Repairs"], ["building_manager", "Building managers"], ["personal", "Personal"], ["other", "Other"]];
+let CONTACTS = [], cxFilter = "all";
 function showContacts(on) {
   $("#contactsview").hidden = !on; $("#nav_contacts").classList.toggle("on", on);
   $("#tabs").hidden = on;
@@ -1622,7 +1634,8 @@ function contactFormHtml() {
   </form>`;
 }
 function renderContacts() {
-  const groups = BUCKET_ORDER.map(b => {
+  const buckets = cxFilter === "all" ? BUCKET_ORDER : cxFilter === "clients" ? CLIENT_BUCKETS : [cxFilter];
+  const groups = buckets.map(b => {
     const rows = CONTACTS.filter(c => c.bucket === b);
     if (!rows.length) return "";
     const lines = rows.map(c => `<div class="cxrow" data-id="${c.id}">
@@ -1634,10 +1647,14 @@ function renderContacts() {
     </div>`).join("");
     return `<div class="cxgroup"><h3>${BUCKET_LABEL[b]} <span class="n">${rows.length}</span></h3>${lines}</div>`;
   }).join("");
+  const filterRow = `<div id="cx_filters">${CX_FILTERS.map(([k, l]) =>
+    `<button type="button" class="${k === cxFilter ? "on" : ""}" data-cf="${k}">${l}</button>`).join("")}</div>`;
+  const empty = CONTACTS.length ? "No contacts in this group yet." : "No contacts yet - add the first one above.";
   $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Everyone you work with</h2>
-      <div class="sub">Buyers, sellers, prospects, vendors, personal - independent of any one deal</div></div>
-    <div class="body" style="padding:20px 32px">${contactFormHtml()}${groups || '<p class="nodata" style="margin-top:0">No contacts yet - add the first one above.</p>'}</div></div>`;
+      <div class="sub">Clients, attorneys, financing, repairs, building managers, personal - independent of any one deal</div></div>
+    <div class="body" style="padding:20px 32px">${contactFormHtml()}${filterRow}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
   wireContactForm();
+  document.querySelectorAll("#cx_filters button").forEach(b => b.onclick = () => { cxFilter = b.dataset.cf; renderContacts(); });
   document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
     if (ev.target.closest("[data-del]")) return;
     editContact(row.dataset.id);
