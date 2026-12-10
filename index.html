@@ -214,7 +214,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* Frans, 2026-12-09: "why do you not make the contact tab look like this" (the Settings .stabs6 row) -
      same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
      the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
-  .choices.stabs-cx { grid-template-columns:repeat(7, 1fr); }
+  .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); }
   .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
   .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
@@ -223,6 +223,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .stabs-cx .choice:nth-child(5) { background:var(--k4); color:#fff; }
   .stabs-cx .choice:nth-child(6) { background:var(--k5); color:var(--k0); }
   .stabs-cx .choice:nth-child(7) { background:var(--k6); color:var(--k0); }
+  .stabs-cx .choice:nth-child(8) { background:var(--k7); color:var(--k0); }
   @media (max-width:760px) { .choices.stabs-cx { grid-template-columns:repeat(3, 1fr); } .stabs-cx .choice .t { font-size:13px; } }
 
   .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
@@ -374,6 +375,25 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      permanent top nav, since only the "Your details" tab had one. */
   .setview { background:var(--k1); color:#e8ecef; padding:24px 32px 30px; margin-top:-28px;
     position:relative; left:50%; right:50%; width:100vw; margin-left:-50vw; margin-right:-50vw; }
+  /* Frans, 2026-12-10: "slide-over panel" for Settings and Contacts, instead of navigating away from
+     the dashboard and losing your tab, filters and scroll position underneath. Both reuse their existing
+     background/color/tab-row rules above/below - only position, size and open/close motion are new here,
+     so each overrides the breakout-page-content rule it had as a full-page view (position/width/margin
+     above, and .contactsview's own margin-top below) with fixed-panel values instead. */
+  .slideover-backdrop { position:fixed; inset:0; background:rgba(5,6,8,.55); z-index:900; opacity:0; pointer-events:none; transition:opacity .25s ease; }
+  .slideover-backdrop.open { opacity:1; pointer-events:auto; }
+  .setview.slideover, .contactsview.slideover { position:fixed; top:0; right:0; bottom:0; left:auto;
+    width:min(720px, 94vw); height:100vh; margin:0; z-index:901; overflow-y:auto; box-shadow:-12px 0 40px rgba(0,0,0,.4);
+    transform:translateX(100%); transition:transform .25s ease; }
+  .setview.slideover.open, .contactsview.slideover.open { transform:translateX(0); }
+  .contactsview.slideover { background:var(--k8); color:inherit; padding:24px 32px 30px; }
+  .slideover-close { position:sticky; top:14px; float:right; margin:0 14px 0 0; width:36px; height:36px; border-radius:50%;
+    border:0; background:rgba(127,127,127,.18); color:inherit; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2; }
+  .slideover-close:hover { background:rgba(127,127,127,.3); }
+  /* The close button floats (sticky, top-right) over whatever's first in the panel - its own tab row -
+     so that row needs more clearance here than the 20px .choices gives everywhere else it's used. */
+  .slideover .choices { margin-top:50px; }
+  @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
     font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -388,13 +408,18 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     border-bottom:1px solid #4f555b; color:#f1f4f6; font:400 15px "Helvetica Neue", Arial, sans-serif; padding:7px 2px; outline:none; }
   .ltable input:focus { border-bottom-color:var(--brass); }
   .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
+  /* Office roster (2026-12-10): moved from Settings (dark panel throughout) into Contacts (light panel) -
+     .officehost gives it back the same dark k1 box .setview used to provide for free, edge to edge within
+     Contacts' own 32px padding, so none of the office-roster CSS below (all of it built assuming a dark
+     ancestor - light text, white-tinted overlays) needed to change. */
+  .officehost { background:var(--k1); color:#e8ecef; margin:0 -32px; padding:24px 32px 30px; }
   .offhead { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
   /* Frans, 2026-12-09, scrolling the roster: "keep image 3 as the header" - the office name/search bar and
      its address line stay pinned to the top of the view instead of scrolling away with the list beneath. */
-  /* Background matches #setview's own tab color (TAB_BG[1], Office is STABS index 1 - k2), not a fixed
-     k1 - the mismatch left a visible seam above the office card (Frans, 2026-12-09: "remove the black
-     block"), since #setview's own 24px top padding renders in k2 while this sticky header sat on k1. */
-  .offhead-sticky { position:sticky; top:0; z-index:5; background:var(--k2); padding-top:14px; margin-top:-14px; }
+  /* Background matches .officehost's own k1 (was #setview's "office" tab color, k2, before the roster
+     moved to Contacts) - the mismatch left a visible seam above the office card (Frans, 2026-12-09: "remove
+     the black block") once before; keep it matched if either shade ever changes again. */
+  .offhead-sticky { position:sticky; top:0; z-index:5; background:var(--k1); padding-top:14px; margin-top:-14px; }
   /* Office switcher as the heading itself (Frans, 2026-12-08): "put a yellow drop-down icon right in
      front of Union Square... when I click Union Square, I can change the office right there." Still the
      same #off_pick <select> as before (same onchange, same options) - just restyled to read as the page
@@ -548,11 +573,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .pgroups input:focus { border-bottom-color:var(--brass); }
   @media (max-width:760px) { .pgroups { grid-template-columns:1fr; } .setview { padding:18px 18px 22px; } .ltable { font-size:13px; } }
   /* V27: the settings tabs sit in the band as six grey blocks; the search blocks are hidden there */
-  .choices.stabs6 { grid-template-columns:repeat(6, 1fr); }
+  /* Frans, 2026-12-10: Office left for Contacts, so .stabs6 is down to 5 tabs (was 6) - 5 columns, one
+     fewer shade. Both .stabs6 and .stabs-cx (below) are also narrower now that each sits inside its own
+     slide-over panel (720px) instead of spanning the full page - a fixed, smaller column count that fits
+     that width reads better than the old wide columns squeezed down, or than wrapping unevenly. */
+  .choices.stabs6 { grid-template-columns:repeat(5, 1fr); }
   .stabs6 .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs6 .choice:nth-child(1) { background:var(--k1); color:#eef1f4; } .stabs6 .choice:nth-child(2) { background:var(--k2); color:#eef1f4; }
   .stabs6 .choice:nth-child(3) { background:var(--k3); color:#fff; }   .stabs6 .choice:nth-child(4) { background:var(--k4); color:#fff; }
-  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); } .stabs6 .choice:nth-child(6) { background:var(--k6); color:var(--k0); }
+  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); }
   .stabs6.picked .choice:not(.on) { opacity:1; }
   .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
   .navb.icon:focus-visible { outline:2px solid var(--brass); outline-offset:3px; }
@@ -625,8 +654,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
   </div>
-  <div class="choices stabs6" id="stabs" hidden></div>
-  <div class="choices stabs-cx" id="cx_filters" hidden></div>
   <div class="choices" id="tabs">
     <button class="choice" data-t="sales" type="button"><span class="t">Listings</span><span class="d">Apartments and townhouses for sale</span></button>
     <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
@@ -700,13 +727,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
     <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
+<div class="slideover-backdrop" id="set_backdrop" hidden></div>
+<section class="setview slideover" id="setview" hidden>
+  <button class="slideover-close" id="set_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="choices stabs6" id="stabs"></div>
+  <div id="setbody"></div>
+</section>
+<div class="slideover-backdrop" id="cx_backdrop" hidden></div>
+<section class="contactsview slideover" id="contactsview" hidden>
+  <button class="slideover-close" id="cx_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="choices stabs-cx" id="cx_filters"></div>
+  <div id="contactsbody"></div>
+</section>
 <main>
-  <section class="setview" id="setview" hidden>
-    <div id="setbody"></div>
-  </section>
-  <section class="contactsview" id="contactsview" hidden>
-    <div id="contactsbody"></div>
-  </section>
   <div id="saved"></div>
   <div id="view"></div>
   <div id="dash" class="dash home"></div>
@@ -1188,8 +1221,10 @@ async function dashboard() {
 tab = null;
 function showSignIn(note) {
   $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
-  if ($("#setview")) { $("#setview").hidden = true; $("#stabs").hidden = true; $("#nav_set").classList.remove("on"); $("#dash").hidden = false; $("#saved").hidden = false; }
-  if ($("#contactsview")) { $("#contactsview").hidden = true; $("#cx_filters").hidden = true; $("#nav_contacts").classList.remove("on"); }
+  if ($("#setview")) { $("#setview").hidden = true; $("#setview").classList.remove("open"); $("#set_backdrop").hidden = true; $("#set_backdrop").classList.remove("open");
+    $("#nav_set").classList.remove("on"); $("#dash").hidden = false; $("#saved").hidden = false; }
+  if ($("#contactsview")) { $("#contactsview").hidden = true; $("#contactsview").classList.remove("open"); $("#cx_backdrop").hidden = true; $("#cx_backdrop").classList.remove("open");
+    $("#nav_contacts").classList.remove("on"); }
   $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
   $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
     <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
@@ -1512,20 +1547,14 @@ if (bioDropzone) {
 // ---- Settings screen (2026-12-07): tabs after TTE.app's System settings; no dashboard tiles here ----
 // Order (Frans 2026-12-07): "your detail, team, office, and then proposal, managing director, and people" -
 // the first three are what matters day to day; the last three keep their old relative order.
-// Frans, 2026-12-08: "rather than go in your details, team, and then office, I'd like office to go
-// second... that also means that the color scale for all the things go up 1 grade for the office and
-// down 1 grade for team." TAB_BG/TAB_FG (below) are indexed purely by position in this array, so simply
-// reordering it is the whole fix - office moving to index 1 and team to index 2 shifts their background
-// shade automatically, nothing else to change.
-const STABS = [["details", "Your details"], ["office", "Office"], ["team", "Team"], ["proposal", "Proposal numbers"],
+// Frans, 2026-12-10: "move the office tab" (its roster) "to the contacts" - Office is gone from here
+// entirely; see renderOfficeRoster() below, now called from Contacts instead. Team is the only remaining
+// tab with its own panel shade (k3, "when I click on Team... the panel underneath it should be the same
+// color") - looked up by key, not array position, so this doesn't shift again if the order changes.
+const STABS = [["details", "Your details"], ["team", "Team"], ["proposal", "Proposal numbers"],
   ["directors", "Managing directors"], ["people", "People"]];
-// The content panel takes on the same shade as its own tab (k1/k2/k3 for the first three - Frans: "when I
-// click on Your detail... the information below it indeed should be black. When I click on Team... the panel
-// underneath it should be the same color"). Scoped to tabs 1-3 only, which he named; proposal/directors/people
-// stay on the original dark k1 panel - their existing text/table colors were never tuned for the lighter k4-k6
-// shades those tabs would otherwise take on.
-const TAB_BG = ["var(--k1)", "var(--k2)", "var(--k3)"];
-const TAB_FG = ["#e8ecef", "#eef1f4", "#fff"];
+const TAB_BG = {team: "var(--k3)"};
+const TAB_FG = {team: "#fff"};
 const LISTS = {
   team: {what: "Everyone who can be a listing agent or a partner on an agreement. Not everyone here needs a sign-in.",
     cols: [["name_first", "First"], ["name_last", "Last"], ["license", "Licence #"], ["email", "E-mail", "email"], ["mobile", "Mobile", "tel"], ["office_phone", "Office", "tel"]]},
@@ -1583,23 +1612,38 @@ const PROPOSAL = [
 let SET = {}, stab = "details";
 const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const when = x => x ? new Date(x).toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}) : "—";
+// Slide-over panels (Frans, 2026-12-10: "slide-over panel" for Settings and Contacts, so checking a
+// reference doesn't interrupt whatever you were doing on the dashboard underneath). Unlike the old
+// showSettings/showContacts, these never touch #tabs/#dash/#saved/#view/#panel/#nav_dash - the dashboard
+// keeps whatever tab, search and scroll position it had; the panel only opens and shuts on top of it.
+// hidden is removed before the open class is added (and only restored after the close transition ends),
+// so the slide animation has something to animate instead of just appearing/vanishing.
+function openPanel(viewSel, backdropSel) {
+  const el = $(viewSel), bd = $(backdropSel);
+  clearTimeout(el._closeT);
+  el.hidden = false; bd.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add("open"); bd.classList.add("open"); }));
+}
+function closePanel(viewSel, backdropSel) {
+  const el = $(viewSel), bd = $(backdropSel);
+  el.classList.remove("open"); bd.classList.remove("open");
+  clearTimeout(el._closeT);
+  el._closeT = setTimeout(() => { el.hidden = true; bd.hidden = true; }, 260);
+}
 function showSettings(on) {
-  $("#setview").hidden = !on; $("#nav_set").setAttribute("aria-expanded", String(on));
-  $("#nav_set").classList.toggle("on", on);                         // yellow ring while Settings is open
-  $("#tabs").hidden = on; $("#stabs").hidden = !on;                 // settings tabs where the search blocks were
-  $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
-  if (on) { tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
-    $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); $("#dash").classList.remove("buildings-mode"); }
+  $("#nav_set").setAttribute("aria-expanded", String(on));
+  $("#nav_set").classList.toggle("on", on);                          // yellow ring while Settings is open
+  if (on) openPanel("#setview", "#set_backdrop"); else closePanel("#setview", "#set_backdrop");
 }
 async function openSettings() {
-  if (!$("#setview").hidden) { showSettings(false); return; }
-  if (!$("#contactsview").hidden) showContacts(false);
+  if ($("#nav_set").classList.contains("on")) { showSettings(false); return; }
+  if ($("#nav_contacts").classList.contains("on")) showContacts(false);
   showSettings(true);
   $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
   SET = (await rpc("kad_settings", {})) || {};
   settingsTab(stab);
-  window.scrollTo({top: 0, behavior: "smooth"});
+  $("#setview").scrollTop = 0;
 }
 
 // ---- Contacts (Frans, 2026-12-09: "contacts do fit into various buckets... keeping contacts on the
@@ -1614,19 +1658,20 @@ const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // companies, movers" then "remove inspectors, title, movers, and personal, change repair to reno" - the
 // list settled shorter than it grew. Clients is a filter over three real bucket values
 // (seller/buyer/prospect), not a bucket of its own, so a deal's auto-created contact still lands right.
+// Frans, 2026-12-10: "move the office tab to the contacts" - Office is a filter here now too, same row,
+// last tile; picking it swaps the usual add-form/bucket-groups body for renderOfficeRoster() (below)
+// instead, since the office roster is a different data source entirely (office_person/bhs_agent, not
+// kad_contact), not another bucket value.
 const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
-  ["reno", "Reno"], ["building_manager", "Building managers"], ["other", "Other"]];
+  ["reno", "Reno"], ["building_manager", "Building managers"], ["other", "Other"], ["office", "Office"]];
 let CONTACTS = [], cxFilter = "all";
 function showContacts(on) {
-  $("#contactsview").hidden = !on; $("#nav_contacts").classList.toggle("on", on);
-  $("#tabs").hidden = on; $("#cx_filters").hidden = !on;
-  $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
-  if (on) { tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
-    $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); $("#dash").classList.remove("buildings-mode"); }
+  $("#nav_contacts").classList.toggle("on", on);
+  if (on) openPanel("#contactsview", "#cx_backdrop"); else closePanel("#contactsview", "#cx_backdrop");
 }
 async function openContacts() {
-  if (!$("#contactsview").hidden) { showContacts(false); return; }
-  if (!$("#setview").hidden) showSettings(false);
+  if ($("#nav_contacts").classList.contains("on")) { showContacts(false); return; }
+  if ($("#nav_set").classList.contains("on")) showSettings(false);
   showContacts(true);
   $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
@@ -1636,7 +1681,7 @@ async function openContacts() {
     renderContacts();
   });
   await loadContacts();
-  window.scrollTo({top: 0, behavior: "smooth"});
+  $("#contactsview").scrollTop = 0;
 }
 async function loadContacts() { CONTACTS = (await rpc("kad_contacts", {})) || []; renderContacts(); }
 function contactFormHtml() {
@@ -1652,6 +1697,13 @@ function contactFormHtml() {
   </form>`;
 }
 function renderContacts() {
+  if (cxFilter === "office") {
+    $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Your office</h2>
+        <div class="sub">Sales managers, staff and agents at your own BHS office, or any other</div></div>
+      <div class="body" style="padding:20px 32px" id="cx_office_body"></div></div>`;
+    renderOfficeRoster($("#cx_office_body"));
+    return;
+  }
   const buckets = cxFilter === "all" ? BUCKET_ORDER : cxFilter === "clients" ? CLIENT_BUCKETS : [cxFilter];
   const groups = buckets.map(b => {
     const rows = CONTACTS.filter(c => c.bucket === b);
@@ -1707,9 +1759,8 @@ async function settingsTab(k) {
   stab = k;
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === k));
   $("#stabs").classList.add("picked");
-  const tabIdx = STABS.findIndex(([sk]) => sk === k);
-  $("#setview").style.background = TAB_BG[tabIdx] || "";
-  $("#setview").style.color = TAB_FG[tabIdx] || "";
+  $("#setview").style.background = TAB_BG[k] || "";
+  $("#setview").style.color = TAB_FG[k] || "";
   const box = $("#setbody");
   if ($("#settings").parentElement === box) { $("#settings").hidden = true; document.querySelector(".band").appendChild($("#settings")); }
   if (k === "details") {
@@ -1761,8 +1812,38 @@ async function settingsTab(k) {
     };
     return;
   }
-  if (k === "office") {
-    box.innerHTML = '<div class="loading">Loading</div>';
+  const L = LISTS[k], rows = ((SET[k] && SET[k].value) || []).slice();
+  const draw = () => {
+    box.innerHTML = `<p class="sub" style="margin:0 0 12px">${L.what}</p>
+      <table class="ltable"><tr>${L.cols.map(c => `<th>${c[1].toUpperCase()}</th>`).join("")}${L.active ? "<th>ACTIVE</th>" : ""}<th></th></tr>
+      ${rows.map((r, i) => `<tr>${L.cols.map(([f, , t]) => `<td><input type="${t || "text"}" data-r="${i}" data-f="${f}" value="${esc(r[f])}"></td>`).join("")}
+        ${L.active ? `<td><input type="checkbox" data-r="${i}" data-f="active" ${r.active !== false ? "checked" : ""}></td>` : ""}
+        <td><button class="x" type="button" data-del="${i}" title="Remove">×</button></td></tr>`).join("")}</table>
+      <div class="go" style="margin-top:16px"><button class="btn ghost" id="sv_add" type="button">Add a row</button>
+        <button class="btn" id="sv_save" type="button">Save</button><span class="sub" id="sv_msg">${savedLine(k)}</span></div>`;
+    box.querySelectorAll("[data-r]").forEach(i => i.oninput = i.onchange = () => {
+      rows[+i.dataset.r][i.dataset.f] = i.type === "checkbox" ? i.checked : i.value; });
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
+    $("#sv_add").onclick = () => { rows.push(L.active ? {active: true} : {}); draw(); };
+    $("#sv_save").onclick = async () => {
+      const clean = rows.map(r => { const o = {...r};
+        L.cols.forEach(([f, , t]) => { o[f] = (o[f] || "").trim(); if (t === "tel") o[f] = phoneFmt(o[f]); }); return o; })
+        .filter(r => L.cols.some(([f]) => r[f]));
+      rows.splice(0, rows.length, ...clean); draw();
+      await saveSetting(k, clean);
+    };
+  };
+  draw();
+}
+// Frans, 2026-12-10: "slide-over panel... and yes move the roster" - this was Settings' STABS "office"
+// tab (491 lines, unchanged below except hostBox/box setup); it renders inside Contacts now, when its
+// own filter tile is picked, instead of inside Settings. Its own dark panel (.officehost, k1) travels
+// with it, since Contacts' own slide-over is light - everything else (office profile, roster, BHS
+// company-directory search, Mac Contacts sync, e-mail/text correspondence) is exactly what "Office"
+// always was; only who calls it changed.
+async function renderOfficeRoster(hostBox) {
+  hostBox.innerHTML = '<div class="officehost"><div class="loading">Loading</div></div>';
+  const box = hostBox.querySelector(".officehost");
     const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
     let rows = (await rpc("kad_office_people", {})) || [];
     const bhsOffices = (await rpc("kad_bhs_offices", {})) || [];
@@ -2250,30 +2331,6 @@ async function settingsTab(k) {
       renderBody();
     };
     draw();
-    return;
-  }
-  const L = LISTS[k], rows = ((SET[k] && SET[k].value) || []).slice();
-  const draw = () => {
-    box.innerHTML = `<p class="sub" style="margin:0 0 12px">${L.what}</p>
-      <table class="ltable"><tr>${L.cols.map(c => `<th>${c[1].toUpperCase()}</th>`).join("")}${L.active ? "<th>ACTIVE</th>" : ""}<th></th></tr>
-      ${rows.map((r, i) => `<tr>${L.cols.map(([f, , t]) => `<td><input type="${t || "text"}" data-r="${i}" data-f="${f}" value="${esc(r[f])}"></td>`).join("")}
-        ${L.active ? `<td><input type="checkbox" data-r="${i}" data-f="active" ${r.active !== false ? "checked" : ""}></td>` : ""}
-        <td><button class="x" type="button" data-del="${i}" title="Remove">×</button></td></tr>`).join("")}</table>
-      <div class="go" style="margin-top:16px"><button class="btn ghost" id="sv_add" type="button">Add a row</button>
-        <button class="btn" id="sv_save" type="button">Save</button><span class="sub" id="sv_msg">${savedLine(k)}</span></div>`;
-    box.querySelectorAll("[data-r]").forEach(i => i.oninput = i.onchange = () => {
-      rows[+i.dataset.r][i.dataset.f] = i.type === "checkbox" ? i.checked : i.value; });
-    box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
-    $("#sv_add").onclick = () => { rows.push(L.active ? {active: true} : {}); draw(); };
-    $("#sv_save").onclick = async () => {
-      const clean = rows.map(r => { const o = {...r};
-        L.cols.forEach(([f, , t]) => { o[f] = (o[f] || "").trim(); if (t === "tel") o[f] = phoneFmt(o[f]); }); return o; })
-        .filter(r => L.cols.some(([f]) => r[f]));
-      rows.splice(0, rows.length, ...clean); draw();
-      await saveSetting(k, clean);
-    };
-  };
-  draw();
 }
 async function saveSetting(key, value) {
   $("#sv_msg").textContent = "Saving…";
@@ -2285,6 +2342,15 @@ async function saveSetting(key, value) {
 $("#nav_set").onclick = openSettings;
 $("#nav_contacts").onclick = openContacts;
 $("#set_close").onclick = () => { $("#settings").hidden = true; };
+$("#set_panel_close").onclick = () => showSettings(false);
+$("#set_backdrop").onclick = () => showSettings(false);
+$("#cx_panel_close").onclick = () => showContacts(false);
+$("#cx_backdrop").onclick = () => showContacts(false);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("#nav_set").classList.contains("on")) showSettings(false);
+  else if ($("#nav_contacts").classList.contains("on")) showContacts(false);
+});
 // Every [data-k] field now saves itself on blur, queued so two near-simultaneous blurs can't race and
 // stomp each other (same SAVE_QUEUE/queueSave pattern as Additional licenses/CE) - not just on the Save
 // button (Frans, 2026-12-09: License fields he'd typed were gone again after a reload; these fields only
