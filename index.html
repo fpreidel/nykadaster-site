@@ -34,8 +34,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .num { font-variant-numeric:tabular-nums; letter-spacing:.02em; }
 
   /* readout band */
-  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:30px 32px 6px; }
-  .band .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  /* Frans, 2026-12-10: "everything that's in that header has to be moved to the elevation in the middle" -
+     .top (brand+nav, 46px) sat flush against the 76px dark zone's bottom edge (30px padding above it, 0
+     below, once .choices' own margin was zeroed). Split the 30px evenly - 15 above (here), 15 below (on
+     .top itself, next rule) - so the content centers inside 76px instead of hugging its bottom. */
+  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:15px 32px 6px; }
+  .band .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:15px; }
   .band .brand { font-size:24px; letter-spacing:.24em; text-transform:uppercase; font-weight:400; cursor:pointer; color:#f1f4f6;
     background:none; border:0; padding:0; font-family:inherit; }
   .band .brand:hover b, .band .brand:hover { color:#fff; }
