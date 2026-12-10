@@ -387,13 +387,32 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     transform:translateX(100%); transition:transform .25s ease; }
   .setview.slideover.open, .contactsview.slideover.open { transform:translateX(0); }
   .contactsview.slideover { background:var(--k8); color:inherit; padding:24px 32px 30px; }
+  /* Frans, 2026-12-10: "the 'x' always a yellow outline and a yellow X with clear background" - a fixed
+     brass outline/icon reads at a consistent contrast against every panel background this button sits on
+     (Settings' per-tab k1-k4 shades, Contacts' light k8, the office roster's dark k1), instead of inheriting
+     whatever text color surrounds it. */
   .slideover-close { position:sticky; top:14px; float:right; margin:0 14px 0 0; width:36px; height:36px; border-radius:50%;
-    border:0; background:rgba(127,127,127,.18); color:inherit; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2; }
-  .slideover-close:hover { background:rgba(127,127,127,.3); }
+    border:2px solid var(--brass); background:transparent; color:var(--brass); cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2; }
+  .slideover-close:hover { background:rgba(255,212,0,.14); }
   /* The close button floats (sticky, top-right) over whatever's first in the panel - its own tab row -
      so that row needs more clearance here than the 20px .choices gives everywhere else it's used. */
   .slideover .choices { margin-top:50px; }
   @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
+  /* Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows
+     all categories, and a search bar that searches all contacts" - one compact bar that takes over the
+     slim scrolled-past moment between the tile row and the office roster's own (no-longer-sticky, see
+     .offhead-sticky below) header, for every filter, not just Office. Zero-height (hidden) at rest, so the
+     tile row is what's on screen when the panel first opens or any filter is picked (Frans: "make sure the
+     tabs start on the top") - #contactsview's own scroll listener (openContacts, below) un-hides it once
+     the tile row has scrolled past, and position:sticky then pins it at top:0 immediately. */
+  .cx-collapsed { position:sticky; top:0; z-index:15; background:var(--k1); color:#e8ecef;
+    align-items:center; gap:14px; margin:0 -32px; padding:14px 32px; }
+  .cx-collapsed:not([hidden]) { display:flex; }
+  .cx-collapsed-label { font:400 20px "Helvetica Neue", Arial, sans-serif; white-space:nowrap; }
+  .cx-collapsed-pick { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:inherit;
+    font:400 14px "Helvetica Neue", Arial, sans-serif; padding:7px 10px; border-radius:3px; outline:none; max-width:180px; }
+  .cx-collapsed-pick:focus { border-color:var(--brass); }
+  @media (max-width:760px) { .cx-collapsed-label { display:none; } }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
     font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -414,12 +433,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      ancestor - light text, white-tinted overlays) needed to change. */
   .officehost { background:var(--k1); color:#e8ecef; margin:0 -32px; padding:24px 32px 30px; }
   .offhead { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
-  /* Frans, 2026-12-09, scrolling the roster: "keep image 3 as the header" - the office name/search bar and
-     its address line stay pinned to the top of the view instead of scrolling away with the list beneath. */
-  /* Background matches .officehost's own k1 (was #setview's "office" tab color, k2, before the roster
-     moved to Contacts) - the mismatch left a visible seam above the office card (Frans, 2026-12-09: "remove
-     the black block") once before; keep it matched if either shade ever changes again. */
-  .offhead-sticky { position:sticky; top:0; z-index:5; background:var(--k1); padding-top:14px; margin-top:-14px; }
+  /* Frans, 2026-12-09, scrolling the roster: "keep image 3 as the header" - pinned the office name/search
+     bar to the top of the view. Superseded 2026-12-10 by .cx-collapsed above, one unified bar shared by
+     every Contacts filter, not just Office - this stays a plain (non-sticky) block now, matching
+     .officehost's own background so no seam shows as it scrolls away under .cx-collapsed. */
+  .offhead-sticky { background:var(--k1); }
   /* Office switcher as the heading itself (Frans, 2026-12-08): "put a yellow drop-down icon right in
      front of Union Square... when I click Union Square, I can change the office right there." Still the
      same #off_pick <select> as before (same onchange, same options) - just restyled to read as the page
@@ -736,6 +754,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 <div class="slideover-backdrop" id="cx_backdrop" hidden></div>
 <section class="contactsview slideover" id="contactsview" hidden>
   <button class="slideover-close" id="cx_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="cx-collapsed" id="cx_collapsed" hidden>
+    <span class="cx-collapsed-label" id="cx_collapsed_label"></span>
+    <select id="cx_collapsed_pick" class="cx-collapsed-pick"></select>
+    <div class="personsearch-wrap" style="flex:1 1 240px">
+      <input type="search" id="cx_collapsed_search" class="personsearch" placeholder="Search all contacts…" autocomplete="off">
+      <div class="personsearch-results" id="cx_collapsed_results" hidden></div>
+    </div>
+  </div>
   <div class="choices stabs-cx" id="cx_filters"></div>
   <div id="contactsbody"></div>
 </section>
@@ -1665,9 +1691,70 @@ const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
   ["reno", "Reno"], ["building_manager", "Building managers"], ["other", "Other"], ["office", "Office"]];
 let CONTACTS = [], cxFilter = "all";
+// Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows all
+// categories... the dropdown will include clients....other as well as all the office choices" - these three
+// are fetched once per Contacts-open (not per keystroke/per office-switch) so the collapsed bar's dropdown
+// and its "search all contacts" can cover every office and every one of my own office's people regardless
+// of which filter is currently open, not just whichever one renderOfficeRoster happens to have loaded.
+let BHS_OFFICES = [], MY_OFFICE = null, MY_OFFICE_PEOPLE = [];
+let cxOfficeMode = "mine", cxOfficeLabel = "";
+const cxOfficePersonName = r => r.name_last && r.name_first ? `${r.name_last}, ${r.name_first}`
+  : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
+const cxBhsAgentName = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}`
+  : ([a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)");
 function showContacts(on) {
   $("#nav_contacts").classList.toggle("on", on);
   if (on) openPanel("#contactsview", "#cx_backdrop"); else closePanel("#contactsview", "#cx_backdrop");
+}
+function syncCxTiles() {
+  document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
+}
+// The collapsed bar's own options are built once (BHS_OFFICES doesn't change while Contacts is open) -
+// "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable
+// office_person roster (kad_office_people), not a read-only company-directory view of the same office.
+function cxCollapsedOptions() {
+  const filterOpts = CX_FILTERS.filter(([k]) => k !== "office").map(([k, l]) => `<option value="filter:${k}">${esc(l)}</option>`).join("");
+  const officeOpts = BHS_OFFICES.map(o => `<option value="office:${MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id}">${esc(o.name)}</option>`).join("");
+  return filterOpts + officeOpts;
+}
+function renderCxCollapsed() {
+  const label = cxFilter === "office" ? (cxOfficeLabel || "Office") : ((CX_FILTERS.find(([k]) => k === cxFilter) || [, "All"])[1]);
+  $("#cx_collapsed_label").textContent = label;
+  $("#cx_collapsed_pick").value = cxFilter === "office" ? `office:${cxOfficeMode}` : `filter:${cxFilter}`;
+}
+function cxSwitchTo(mode, focusKey) {
+  cxFilter = mode.startsWith("office:") ? "office" : mode.slice(7);
+  syncCxTiles();
+  renderContacts(mode.startsWith("office:") ? mode.slice(7) : undefined, focusKey);
+  $("#contactsview").scrollTop = 0;
+}
+async function cxCollapsedSearch(q) {
+  const results = $("#cx_collapsed_results");
+  q = q.trim();
+  if (!q) { results.hidden = true; results.innerHTML = ""; return; }
+  const qWords = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = n => qWords.every(w => n.toLowerCase().includes(w));
+  const contactHits = CONTACTS.filter(c => matches(c.name)).slice(0, 6)
+    .map(c => ({kind: "contact", id: c.id, name: c.name, sub: BUCKET_LABEL[c.bucket] || c.bucket}));
+  const mineHits = MY_OFFICE_PEOPLE.filter(r => matches(cxOfficePersonName(r))).slice(0, 6)
+    .map(r => ({kind: "office_person", id: r.id, name: cxOfficePersonName(r), sub: "Your office"}));
+  const company = (await rpc("kad_bhs_search", {p_query: q})) || [];
+  // A company-directory hit at my OWN office still opens in the editable "mine" view, same office_id-to-
+  // "mine" mapping cxCollapsedOptions uses for the dropdown, not a second read-only view of my own roster.
+  const companyHits = company.slice(0, 6).map(a => ({kind: "bhs_agent", id: a.id, name: cxBhsAgentName(a), sub: a.office_name,
+    officeMode: MY_OFFICE && a.office_name === MY_OFFICE.name ? "mine" : a.office_id}));
+  const all = [...contactHits, ...mineHits, ...companyHits];
+  results.hidden = false;
+  results.innerHTML = all.length ? all.map((h, i) => `<button type="button" class="offsearch-hit" data-hit="${i}">
+      <span class="offrow-txt"><b>${esc(h.name)}</b><span class="sub">${esc(h.sub)}</span></span>
+    </button>`).join("") : `<p class="offempty" style="margin:4px 0 0">No match.</p>`;
+  results.querySelectorAll("[data-hit]").forEach(b => b.onclick = () => {
+    const h = all[+b.dataset.hit];
+    results.hidden = true; $("#cx_collapsed_search").value = "";
+    if (h.kind === "contact") { cxSwitchTo("filter:all"); editContact(h.id); }
+    else if (h.kind === "office_person") cxSwitchTo("office:mine", `office_person:${h.id}`);
+    else cxSwitchTo(`office:${h.officeMode}`, `bhs_agent:${h.id}`);
+  });
 }
 async function openContacts() {
   if ($("#nav_contacts").classList.contains("on")) { showContacts(false); return; }
@@ -1677,9 +1764,19 @@ async function openContacts() {
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
     cxFilter = b.dataset.cf;
-    document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
+    syncCxTiles();
     renderContacts();
   });
+  [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE] = await Promise.all([
+    rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {})]);
+  BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
+  $("#cx_collapsed_pick").innerHTML = cxCollapsedOptions();
+  $("#cx_collapsed_pick").onchange = () => cxSwitchTo($("#cx_collapsed_pick").value);
+  $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
+  $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
+  $("#contactsview").onscroll = () => {
+    $("#cx_collapsed").hidden = $("#contactsview").scrollTop <= $("#cx_filters").offsetHeight - 20;
+  };
   await loadContacts();
   $("#contactsview").scrollTop = 0;
 }
@@ -1696,12 +1793,17 @@ function contactFormHtml() {
     <button type="button" class="btn ghost" id="cx_cancel" hidden>Cancel</button>
   </form>`;
 }
-function renderContacts() {
+function setCxOfficeContext(mode, label) {
+  cxOfficeMode = mode; cxOfficeLabel = label;
+  renderCxCollapsed();
+}
+function renderContacts(officeMode, focusKey) {
+  renderCxCollapsed();
   if (cxFilter === "office") {
     $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Your office</h2>
         <div class="sub">Sales managers, staff and agents at your own BHS office, or any other</div></div>
       <div class="body" style="padding:20px 32px" id="cx_office_body"></div></div>`;
-    renderOfficeRoster($("#cx_office_body"));
+    renderOfficeRoster($("#cx_office_body"), officeMode, focusKey);
     return;
   }
   const buckets = cxFilter === "all" ? BUCKET_ORDER : cxFilter === "clients" ? CLIENT_BUCKETS : [cxFilter];
@@ -1841,7 +1943,7 @@ async function settingsTab(k) {
 // with it, since Contacts' own slide-over is light - everything else (office profile, roster, BHS
 // company-directory search, Mac Contacts sync, e-mail/text correspondence) is exactly what "Office"
 // always was; only who calls it changed.
-async function renderOfficeRoster(hostBox) {
+async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
   hostBox.innerHTML = '<div class="officehost"><div class="loading">Loading</div></div>';
   const box = hostBox.querySelector(".officehost");
     const off = (await rpc("kad_office", {})) || {name: "", address: "", phone: ""};
@@ -1854,7 +1956,16 @@ async function renderOfficeRoster(hostBox) {
     // trip per keystroke).
     const myBhsOffice = bhsOffices.find(o => o.name === off.name);
     let mineAgents = myBhsOffice ? ((await rpc("kad_bhs_office_agents", {p_office_id: myBhsOffice.id})) || []) : [];
-    let offMode = "mine", bhsAgents = [], bhsManagers = [];
+    // Frans, 2026-12-10: picking a specific office from the Contacts-level collapsed dropdown, or a
+    // company-directory search hit, can open this roster already switched to that office - not always
+    // "mine" the way every entry before this did (clicking the plain "Office" tile still defaults to mine).
+    let offMode = initialMode || "mine", bhsAgents = [], bhsManagers = [];
+    if (offMode !== "mine") {
+      [bhsAgents, bhsManagers] = await Promise.all([
+        rpc("kad_bhs_office_agents", {p_office_id: offMode}), rpc("kad_bhs_office_managers", {p_office_id: offMode})]);
+      bhsAgents = bhsAgents || []; bhsManagers = bhsManagers || [];
+    }
+    setCxOfficeContext(offMode, offMode === "mine" ? off.name : (bhsOffices.find(o => o.id === offMode) || {}).name || "Office");
     // Frans, 2026-12-08: "put them alphabetically by last name" - already the sort order every one of these
     // lists comes back in (every RPC orders by last_name, first_name at the SQL level); last-name-first
     // display just makes that sort visible on the card itself, instead of alphabetical order with the sort
@@ -1905,7 +2016,7 @@ async function renderOfficeRoster(hostBox) {
     // place - simplest correct way to keep exactly one row open, with the list re-rendered as a whole on
     // every change (open, close, edit, sync, remove), same pattern the rest of this tab already uses for
     // filtering/search.
-    let openKey = null;
+    let openKey = initialFocus || null;
     // E-mail/text correspondence (V64, 2026-12-08) - loaded once per card, on open, not with the list: these
     // come from tools/kad_message_sync.py matching known contacts' own e-mail/phone, so most rows will have
     // none, and fetching all of them up front for every row in the Agents (184) list would be wasted work.
@@ -2269,10 +2380,15 @@ async function renderOfficeRoster(hostBox) {
           ${off.address || off.phone ? `<p class="sub" style="margin:2px 0 16px">${[off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
         </div>
         <div id="off_body"></div>`;
+      // A <select> defaults to its first <option> when nothing marks one selected - needed explicitly
+      // whenever draw() runs with offMode already switched to something other than "mine" (opening the
+      // roster directly on another office, from the Contacts-level collapsed dropdown or a search hit).
+      $("#off_pick").value = offMode;
       const psInput = $("#person_search"), psResults = $("#person_search_results");
       const closeSearch = () => { psInput.value = ""; psResults.hidden = true; psResults.innerHTML = ""; };
       $("#off_pick").onchange = async () => {
         offMode = $("#off_pick").value; openKey = null; closeSearch();
+        setCxOfficeContext(offMode, offMode === "mine" ? off.name : (bhsOffices.find(o => o.id === offMode) || {}).name || "Office");
         if (offMode === "mine") { renderBody(); return; }
         $("#off_body").innerHTML = '<div class="loading">Loading</div>';
         [bhsAgents, bhsManagers] = await Promise.all([
@@ -2311,6 +2427,7 @@ async function renderOfficeRoster(hostBox) {
       renderBody();
     };
     draw();
+    if (initialFocus) $("#off_body .offdetail")?.scrollIntoView({block: "center", behavior: "smooth"});
 }
 async function saveSetting(key, value) {
   $("#sv_msg").textContent = "Saving…";
