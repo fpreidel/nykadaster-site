@@ -2132,24 +2132,6 @@ async function renderOfficeRoster(hostBox) {
         ${photoOrInitial(r.photo_url || agentPhotoOf(r.bhs_agent_id), r.name_first, "offrow", r.bhs_agent_id)}
         <span class="offrow-txt"><b>${esc(nameOf(r))}</b>${(r.email || r.phone || r.cell_phone || r.title) ? `<span class="sub">${[r.email, r.phone && phoneFmt(r.phone), r.cell_phone && phoneFmt(r.cell_phone), r.title].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span>
       </button>`;
-    // Frans, 2026-12-08: "this is NOT manual input....; you have all the locations that agents and managers
-    // are associated with. so simply display all the managers and agents??" Checked again before building:
-    // Agents, yes - the full Union Square roster is real, complete data, so Agents now shows it automatically,
-    // nobody has to add anyone. Sales Managers, no - there is still no field anywhere (BHS's own agent title,
-    // the office roster page, or the company leadership page) that marks who manages a branch; the one row
-    // that looked like a lead ("Leader") turned out to be scrape noise (see the dedup cleanup this same turn)
-    // attached to the wrong person's profile entirely. So Sales Managers keeps the search-to-add from before -
-    // picking a result adds them with photo and live BHS contact details, no typing - since nothing in the data
-    // can tell us who they are automatically. Staff has neither a BHS field nor a list from Frans yet.
-    // V52: the Admin/Agent switch that gated these is gone - this is Frans's own roster, so "Add to
-    // {label}" is simply available again, same as before V51. Sales Managers lost its own search-to-add
-    // bar 2026-12-08 (see the global person-search below, which replaced it) - it now adds a blank row
-    // the same way Staff always has.
-    const addNew = async gk => {
-      const o = {group: gk, name_first: "", name_last: "", title: "", email: "", phone: ""};
-      const saved = await rpc("kad_office_person_save", {p: o});
-      if (saved) { o.id = saved.id; rows = [...rows, o]; openKey = `office_person:${o.id}`; renderBody(); }
-    };
     // bhs_agent rows (the company directory) are always read-only here - detailHtml's own `editable` flag
     // (src === "office_person") is what actually gates the fields; this list never offers edit controls.
     const agentRowHtml = a => openKey === `bhs_agent:${a.id}` ? detailHtml("bhs_agent", a) : `<button type="button" class="offrow" data-src="bhs_agent" data-id="${a.id}">
@@ -2161,16 +2143,15 @@ async function renderOfficeRoster(hostBox) {
         <h3>${label} (${mineAgents.length})</h3>
         <div data-agentlist>${mineAgents.length ? mineAgents.map(agentRowHtml).join("") : `<p class="offempty">No BHS roster for this office.</p>`}</div>
       </div>`;
-    // No "Add to Sales Managers" here (Frans, 2026-12-09, looking at this exact button: "the agent does not
-    // have the ability to manage that, so remove") - a sales manager is a BHS-assigned role, not something
-    // this roster tool should let anyone hand out. Staff keeps its add button; sales_manager does not.
+    // Neither "Add to Sales Managers" (Frans, 2026-12-09: "the agent does not have the ability to manage
+    // that, so remove") nor "Add to Staff" (Frans, 2026-12-10: "that still is an admin job") appear here
+    // anymore - adding anyone to the office roster, whichever group, is admin's to do, not this view's.
     const section = ([gk, label, bg, fg]) => {
       if (gk === "agent") return agentsSection([gk, label, bg, fg]);
       const g = inGroup(gk); return `
       <div class="officegrp" style="background:${bg};color:${fg}">
         <h3>${label}</h3>
         ${g.length ? g.map(rowHtml).join("") : `<p class="offempty">Nobody yet.</p>`}
-        ${gk !== "sales_manager" ? `<button type="button" class="btn ghost" data-addgrp="${gk}">Add to ${label}</button>` : ""}
       </div>`; };
     // Frans, 2026-12-07: "check the other 11 offices for their managers too and place them with their
     // respective offices, so that when I change the office, the correct managers and agents appear." Each
@@ -2258,7 +2239,6 @@ async function renderOfficeRoster(hostBox) {
       if (offMode === "mine") {
         body.innerHTML = OFFICE_GROUPS.map(section).join("");
         wireDetailControls(body);
-        body.querySelectorAll("[data-addgrp]").forEach(b => b.onclick = () => addNew(b.dataset.addgrp));
         return;
       }
       body.innerHTML = bhsSection();
