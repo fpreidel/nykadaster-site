@@ -387,16 +387,21 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     transform:translateX(100%); transition:transform .25s ease; }
   .setview.slideover.open, .contactsview.slideover.open { transform:translateX(0); }
   .contactsview.slideover { background:var(--k8); color:inherit; padding:24px 32px 30px; }
+  /* Both panels' base rules (.setview above, .contactsview.slideover just above) carry a 24px padding-top
+     meant for plain content starting below it - zeroed here, slideover-only, since .slideover-topbar is now
+     the first thing in each and handles its own top spacing itself (5px, Frans: "move the x up to 5px from
+     the top"). A negative margin-top on .slideover-topbar instead (tried first) looked right on paper but
+     Chrome ignores it for a position:sticky element's own flow position - it only takes a sticky element at
+     its full, un-negative-margined static position, so the gap stayed; killing the padding at the source
+     avoids relying on that. */
+  .setview.slideover, .contactsview.slideover { padding-top:0; }
   /* Frans, 2026-12-10, second pass: "move the x up to 5px from the top and put the global name search box
      right next to it... that top bar should be black on both sides" - the close button no longer floats
      alone; it shares one small black toolbar (.slideover-topbar) with the global search box, pinned at the
      very top of every slide-over from the moment it opens (not only once scrolled - "must keep a search
      bar at all times"), in front of whichever tab/filter color is showing underneath (Settings' per-tab
      k1-k4 shades, Contacts' light k8). var(--k0), the darkest step, reads as black regardless of panel. */
-  /* .setview/.contactsview.slideover both carry their own padding-top:24px (for plain, non-sticky content) -
-     margin-top:-24px cancels that just for this one child, so the black reaches all the way to the panel's
-     actual top edge instead of leaving a strip of the panel's own background showing above the search box. */
-  .slideover-topbar { position:sticky; top:0; z-index:20; background:var(--k0); margin:-24px -32px 0; padding:5px 32px;
+  .slideover-topbar { position:sticky; top:0; z-index:20; background:var(--k0); margin:0 -32px; padding:5px 32px;
     display:flex; align-items:center; gap:14px; min-height:46px; }
   .slideover-close { position:static; margin:0 0 0 auto; flex:0 0 auto; width:36px; height:36px; border-radius:50%;
     border:2px solid var(--brass); background:transparent; color:var(--brass); cursor:pointer; display:flex; align-items:center; justify-content:center; }
