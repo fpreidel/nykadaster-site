@@ -444,8 +444,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      both shows the current choice and switches it - no separate label to fall out of step with it, which is
      exactly how the office roster's own old #off_pick briefly went stale (fixed in the first pass by
      setting .value by hand; fixed at the root here by there being only one such control left, period). */
-  .cx-heading { position:sticky; top:76px; z-index:15; background:var(--k0); color:#e8ecef; margin:0 -32px; padding:8px 32px 10px; }
-  .cx-heading .sub { opacity:.75; font-size:13px; margin:2px 0 0; }
+  /* Frans, 2026-12-10: "put the address on the same line as the office name and make the color lighter" -
+     was a stacked <select> then <p>; now one flex row, baseline-aligned, with the address following right
+     after. Color was color:#e8ecef at opacity:.75 - against the black header that renders muted/grayish;
+     swapped for a plain lighter gray (#b7bec5) at full opacity instead, so it reads clearly rather than
+     looking dimmed out. */
+  .cx-heading { position:sticky; top:76px; z-index:15; background:var(--k0); color:#e8ecef; margin:0 -32px;
+    padding:8px 32px 10px; display:flex; align-items:baseline; flex-wrap:nowrap; gap:14px; }
+  /* The <select> sized itself off its widest OPTION (every CX_FILTERS entry + every BHS office, some
+     long), not the short selected text - 348px wide for "Union Square" alone, measured live. Capped so
+     the row has room for the address next to it instead of wrapping to a second line. */
+  .cx-heading #cx_heading_pick { flex:0 1 auto; min-width:0; max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cx-heading .sub { color:#b7bec5; font-size:14px; margin:0; flex:1 1 auto; min-width:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .stabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 20px; }
   .stabs button { background:transparent; color:#f1f4f6; border:1px solid #6d737a; border-radius:10px; padding:9px 18px;
     font:400 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -1831,9 +1842,13 @@ function setCxOfficeContext(mode) {
 function renderContacts(officeMode, focusKey) {
   renderCxCollapsed();
   if (cxFilter === "office") {
-    $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Your office</h2>
-        <div class="sub">Sales managers, staff and agents at your own BHS office, or any other</div></div>
-      <div class="body" style="padding:20px 32px" id="cx_office_body"></div></div>`;
+    // Frans, 2026-12-10: "remove that whole white block saying contact your office... go straight to
+    // that gray block... make that whole section full bleed." The white .card/.head intro was the only
+    // thing stopping .officehost's own margin:0 -32px (below, in renderOfficeRoster) from breaking out to
+    // the panel's real edges - it broke out against the card's own 32px-padded .body instead, same number
+    // by coincidence, so the roster only ever looked full-bleed against the card, not the panel. Dropping
+    // the card outright - not just hiding it - lets that existing rule reach the panel's true edge.
+    $("#contactsbody").innerHTML = `<div id="cx_office_body"></div>`;
     renderOfficeRoster($("#cx_office_body"), officeMode, focusKey);
     return;
   }
