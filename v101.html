@@ -214,7 +214,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* Frans, 2026-12-09: "why do you not make the contact tab look like this" (the Settings .stabs6 row) -
      same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
      the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
-  .choices.stabs-cx { grid-template-columns:repeat(8, 1fr); }
+  .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); }
   .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
   .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
@@ -570,11 +570,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .pgroups input:focus { border-bottom-color:var(--brass); }
   @media (max-width:760px) { .pgroups { grid-template-columns:1fr; } .setview { padding:18px 18px 22px; } .ltable { font-size:13px; } }
   /* V27: the settings tabs sit in the band as six grey blocks; the search blocks are hidden there */
-  .choices.stabs6 { grid-template-columns:repeat(6, 1fr); }
+  /* Frans, 2026-12-10: Office left for Contacts, so .stabs6 is down to 5 tabs (was 6) - 5 columns, one
+     fewer shade. Both .stabs6 and .stabs-cx (below) are also narrower now that each sits inside its own
+     slide-over panel (720px) instead of spanning the full page - a fixed, smaller column count that fits
+     that width reads better than the old wide columns squeezed down, or than wrapping unevenly. */
+  .choices.stabs6 { grid-template-columns:repeat(5, 1fr); }
   .stabs6 .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs6 .choice:nth-child(1) { background:var(--k1); color:#eef1f4; } .stabs6 .choice:nth-child(2) { background:var(--k2); color:#eef1f4; }
   .stabs6 .choice:nth-child(3) { background:var(--k3); color:#fff; }   .stabs6 .choice:nth-child(4) { background:var(--k4); color:#fff; }
-  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); } .stabs6 .choice:nth-child(6) { background:var(--k6); color:var(--k0); }
+  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); }
   .stabs6.picked .choice:not(.on) { opacity:1; }
   .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
   .navb.icon:focus-visible { outline:2px solid var(--brass); outline-offset:3px; }
