@@ -124,17 +124,20 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 
   /* V8: search panel and dashboard */
   [hidden] { display:none !important; }
-  .choices { display:grid; grid-template-columns:repeat(3, 1fr); margin:20px -32px 0; }
+  .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:20px -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
     display:flex; flex-direction:column; justify-content:flex-start; }
   .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
   .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
   /* Frans, 2026-12-09: "the three colors need be a scaled darker because we will be adding a few more
      tabs after the buildings tab" - compressed from k2/k4/k6 to consecutive k1/k2/k3, the same one-step
-     scheme .stabs6 already uses for its 6 tabs, leaving k4 through k9 (six steps) free for what's next. */
+     scheme .stabs6 already uses for its 6 tabs. Sellers/Buyers (added the same day, "create a link for
+     the buyers, sellers and contacts") continue the same sequence at k4/k5, leaving k6-k9 free still. */
   .choice[data-t=sales] { background:var(--k1); color:#eef1f4; } .choice[data-t=sales] .d { color:#c3c9cf; }
   .choice[data-t=rentals] { background:var(--k2); color:#fff; } .choice[data-t=rentals] .d { color:#eef1f4; }
   .choice[data-t=buildings] { background:var(--k3); color:#eef1f4; } .choice[data-t=buildings] .d { color:#c3c9cf; }
+  .choice[data-t=sellers] { background:var(--k4); color:#fff; } .choice[data-t=sellers] .d { color:#eef1f4; }
+  .choice[data-t=buyers] { background:var(--k5); color:var(--k0); } .choice[data-t=buyers] .d { color:var(--k2); }
   .choice:hover { filter:brightness(1.08); }
   .choice.on { border-bottom-color:var(--brass); }
   .choices.picked .choice:not(.on) { opacity:.72; }
@@ -176,6 +179,38 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .more { display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--k3); }
   .more.open { display:block; }
   .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
+
+  .dealadd { display:flex; gap:10px; padding:4px 24px 20px; flex-wrap:wrap; }
+  .dealadd input[type=text] { flex:1; min-width:180px; border:0; border-bottom:1px solid var(--k4); padding:8px 2px; font:inherit; background:none; }
+  .dealadd input[type=text]:focus { border-bottom-color:var(--brass); outline:0; }
+  .pipeline { display:grid; grid-template-columns:repeat(7, 1fr); gap:10px; padding:0 24px 24px; }
+  .pstage { background:var(--k9); border:1px solid var(--line); border-radius:6px; padding:10px; min-height:90px; }
+  .pstage h4 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--k4); margin:0 0 8px; font-weight:600; }
+  .pstage h4 .n { color:var(--k5); font-weight:400; }
+  .pdeal { background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:13px; }
+  .pdeal .h { font-weight:600; line-height:1.3; }
+  .pdeal .c { color:var(--k4); font-size:12px; margin-top:3px; }
+  .pdeal .age { color:var(--k5); font-size:11px; margin-top:4px; }
+  .pdeal .btns { display:flex; gap:5px; margin-top:7px; }
+  .pdeal .btns button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:11px; padding:2px 7px; cursor:pointer; line-height:1.5; }
+  .pdeal .btns button:hover { background:var(--k9); }
+  @media (max-width:980px) { .pipeline { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
+
+  .contactsview { margin-top:26px; }
+  .cxadd { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+  .cxadd input[type=text], .cxadd select { border:0; border-bottom:1px solid var(--k4); padding:8px 2px; font:inherit; background:none; }
+  .cxadd input[type=text]:focus, .cxadd select:focus { border-bottom-color:var(--brass); outline:0; }
+  .cxadd #cx_name, .cxadd #cx_email { flex:1 1 160px; }
+  .cxadd #cx_phone { flex:0 1 140px; }
+  .cxadd #cx_notes { flex:1 1 100%; }
+  .cxgroup h3 { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:20px 0 8px; font-weight:500; }
+  .cxgroup h3 .n { color:var(--k5); }
+  .cxrow { display:flex; align-items:center; gap:14px; padding:9px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .cxrow .nm { font-weight:600; flex:0 0 180px; }
+  .cxrow .em, .cxrow .ph { color:var(--k4); font-size:13px; flex:0 0 170px; }
+  .cxrow .nt { color:var(--k5); font-size:12px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cxrow button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:3px 9px; cursor:pointer; }
+  @media (max-width:760px) { .cxrow { flex-wrap:wrap; } .cxrow .nm { flex:1 1 100%; } }
 
   .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
@@ -219,7 +254,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .samplenote { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#8a5a00; background:#fff3c4;
     padding:2px 8px; margin-left:10px; vertical-align:1px; }
   .swatch { display:inline-block; width:12px; height:12px; background:var(--yel); vertical-align:-1px; margin-right:6px; }
-  @media (max-width:760px) { .choices { margin:16px -18px 0; } .choice { padding:16px 14px; } .choice .t { font-size:16px; letter-spacing:.08em; } .choice .d { font-size:11px; } .tiles { grid-template-columns:1fr 1fr; } .tile { min-height:0; } .tile .v { font-size:24px; } .row { grid-template-columns:1fr; } .crit { grid-template-columns:1fr 1fr; } .tabs button { padding:12px 12px; } .tabs .count { display:none; } }
+  @media (max-width:760px) { .choices { margin:16px -18px 0; grid-template-columns:repeat(3, 1fr); } .choice { padding:16px 14px; } .choice .t { font-size:16px; letter-spacing:.08em; } .choice .d { font-size:11px; } .tiles { grid-template-columns:1fr 1fr; } .tile { min-height:0; } .tile .v { font-size:24px; } .row { grid-template-columns:1fr; } .crit { grid-template-columns:1fr 1fr; } .tabs button { padding:12px 12px; } .tabs .count { display:none; } }
   @media (max-width:760px) {
     .band, main { padding-left:18px; padding-right:18px; } .ruler { margin:10px -18px 0; }
     .steps { grid-template-columns:repeat(3, 1fr); } .stats { grid-template-columns:repeat(2, 1fr); }
@@ -514,6 +549,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 <div class="band">
   <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
+    <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
     <div class="sethead"><img id="set_photo" class="setphoto" alt="" hidden><span class="setname" id="set_who"></span></div>
@@ -577,9 +613,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   </div>
   <div class="choices stabs6" id="stabs" hidden></div>
   <div class="choices" id="tabs">
-    <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d">Apartments and townhouses for sale</span></button>
+    <button class="choice" data-t="sales" type="button"><span class="t">Listings</span><span class="d">Apartments and townhouses for sale</span></button>
     <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
     <button class="choice" data-t="buildings" type="button"><span class="t">Buildings</span><span class="d" id="sub_buildings">Every residential building in the city</span></button>
+    <button class="choice" data-t="sellers" type="button"><span class="t">Sellers</span><span class="d">Your seller-side deals, evaluate to closing</span></button>
+    <button class="choice" data-t="buyers" type="button"><span class="t">Buyers</span><span class="d">Your buyer-side deals, evaluate to closing</span></button>
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="row">
@@ -650,6 +688,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 <main>
   <section class="setview" id="setview" hidden>
     <div id="setbody"></div>
+  </section>
+  <section class="contactsview" id="contactsview" hidden>
+    <div id="contactsbody"></div>
   </section>
   <div id="saved"></div>
   <div id="view"></div>
@@ -830,6 +871,19 @@ const NODATA = {
 };
 function setTab(t, keepOpen) {
   if (!$("#setview").hidden) showSettings(false);
+  // Sellers/Buyers are pipelines, not a search panel (Frans, 2026-12-09, design discussion: a deal moving
+  // through stages is a different kind of tool than a filter form over listings) - no .panel opens for them.
+  if (t === "sellers" || t === "buyers") {
+    $("#panel").hidden = true; $("#panelbar").hidden = true;
+    tab = (t === tab) ? null : t;
+    document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+    $("#tabs").classList.toggle("picked", !!tab);
+    document.querySelectorAll("[data-for]").forEach(el => { el.hidden = true; el.classList.remove("open"); });
+    $("#dash").classList.remove("buildings-mode");
+    if (tab) renderPipeline(tab === "sellers" ? "seller" : "buyer");
+    else { $("#view").innerHTML = ""; $("#dash").hidden = false; }
+    return;
+  }
   const panel = $("#panel");
   $("#panelbar").hidden = true;   // a tab click always means the real panel, never the collapsed one-line bar
   if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; }   // a second click closes it
@@ -897,6 +951,78 @@ async function search(p) {
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
+// ---- Sellers/Buyers pipelines (Frans 2026-12-09: "create a link for the buyers, sellers and contacts" -
+// a deal in progress, moving through 7 fixed stages; see migration 20261228000000 for why this is a
+// separate table from Contacts, not a contact attribute). ----
+const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STAGES = ["evaluate", "exclusive", "show", "negotiate", "dealmemo", "contract", "closing"];
+const STAGE_LABEL = {evaluate:"Evaluate", exclusive:"Exclusive", show:"Show", negotiate:"Negotiate", dealmemo:"Deal memo", contract:"Contract", closing:"Closing"};
+const ageDays = iso => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "today" : Math.floor(d) + "d"; };
+let PIPELINE_CONTACTS = [];
+async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names are plural: sellers/buyers)
+  $("#dash").hidden = true;
+  $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
+  const [deals, contacts] = await Promise.all([rpc("kad_deals", {p_side: side}), rpc("kad_contacts", {})]);
+  if (tab !== (side === "seller" ? "sellers" : "buyers")) return;   // tab switched while this was loading
+  PIPELINE_CONTACTS = Array.isArray(contacts) ? contacts : [];
+  const label = side === "seller" ? "Sellers" : "Buyers";
+  const dl = PIPELINE_CONTACTS.map(c => `<option value="${escHtml(c.name)}">`).join("");
+  const byId = {}; (deals || []).forEach(d => byId[d.id] = d);
+  const cols = STAGES.map(s => {
+    const here = (deals || []).filter(d => d.stage === s);
+    const cards = here.map(d => `<div class="pdeal">
+      <div class="h">${escHtml(d.headline)}</div>
+      <div class="c">${d.contact_name ? escHtml(d.contact_name) : "No contact"}</div>
+      <div class="age">in stage ${ageDays(d.stage_changed_at)}</div>
+      <div class="btns">
+        ${s !== STAGES[0] ? `<button type="button" data-prev="${d.id}" title="Move to ${STAGE_LABEL[STAGES[STAGES.indexOf(s) - 1]]}">‹</button>` : ""}
+        ${s !== STAGES[STAGES.length - 1] ? `<button type="button" data-next="${d.id}" title="Move to ${STAGE_LABEL[STAGES[STAGES.indexOf(s) + 1]]}">›</button>` : ""}
+        <button type="button" data-del="${d.id}" title="Delete">×</button>
+      </div></div>`).join("");
+    return `<div class="pstage"><h4>${STAGE_LABEL[s]} <span class="n">${here.length}</span></h4>${cards}</div>`;
+  }).join("");
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">${label}</span><h2>Your ${side}-side deals</h2>
+      <div class="sub">7 stages, evaluate to closing</div></div>
+    <div class="body" style="padding-top:4px">
+      <form id="deal_add_form" class="dealadd">
+        <input type="text" id="deal_headline" placeholder="123 Main St #4B, or a short description" required>
+        <input type="text" id="deal_contact_name" list="deal_contact_dl" placeholder="Contact name (optional)">
+        <datalist id="deal_contact_dl">${dl}</datalist>
+        <button type="submit" class="btn">Add deal</button>
+      </form>
+      <div class="pipeline">${cols}</div>
+    </div></div>`;
+  $("#deal_add_form").onsubmit = async ev => {
+    ev.preventDefault();
+    const headline = $("#deal_headline").value.trim();
+    if (!headline) return;
+    const name = $("#deal_contact_name").value.trim();
+    let contact_id = null;
+    if (name) {
+      const existing = PIPELINE_CONTACTS.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (existing) contact_id = existing.id;
+      else { const r = await rpc("kad_contact_save", {p: {name, bucket: side}}); contact_id = r && r.id; }
+    }
+    await rpc("kad_deal_save", {p: {side, headline, contact_id}});
+    renderPipeline(side);
+  };
+  document.querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
+    const d = byId[b.dataset.next], i = STAGES.indexOf(d.stage);
+    await rpc("kad_deal_save", {p: {id: d.id, side: d.side, stage: STAGES[i + 1], contact_id: d.contact_id, headline: d.headline}});
+    renderPipeline(side);
+  });
+  document.querySelectorAll("[data-prev]").forEach(b => b.onclick = async () => {
+    const d = byId[b.dataset.prev], i = STAGES.indexOf(d.stage);
+    await rpc("kad_deal_save", {p: {id: d.id, side: d.side, stage: STAGES[i - 1], contact_id: d.contact_id, headline: d.headline}});
+    renderPipeline(side);
+  });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete this deal?")) return;
+    await rpc("kad_deal_delete", {p_id: b.dataset.del});
+    renderPipeline(side);
+  });
+  $("#view").scrollIntoView({behavior:"smooth", block:"start"});
+}
 
 // ---- V9: saved and recent searches. Kept in this browser (localStorage) until there are user accounts. ----
 const STORE = "nyk.searches.v1";
@@ -1046,8 +1172,9 @@ async function dashboard() {
 }
 tab = null;
 function showSignIn(note) {
-  $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
+  $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
   if ($("#setview")) { $("#setview").hidden = true; $("#stabs").hidden = true; $("#nav_set").classList.remove("on"); $("#dash").hidden = false; $("#saved").hidden = false; }
+  if ($("#contactsview")) { $("#contactsview").hidden = true; $("#nav_contacts").classList.remove("on"); }
   $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
   $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
     <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
@@ -1068,7 +1195,7 @@ function showSignIn(note) {
 let started = false;
 function startApp() {
   if (started) return; started = true;
-  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
+  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   dashboard(); showSaved();
 }
@@ -1451,6 +1578,7 @@ function showSettings(on) {
 }
 async function openSettings() {
   if (!$("#setview").hidden) { showSettings(false); return; }
+  if (!$("#contactsview").hidden) showContacts(false);
   showSettings(true);
   $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
@@ -1458,6 +1586,89 @@ async function openSettings() {
   settingsTab(stab);
   window.scrollTo({top: 0, behavior: "smooth"});
 }
+
+// ---- Contacts (Frans, 2026-12-09: "contacts do fit into various buckets... keeping contacts on the
+// setting side, but make references to them from the dashboard side" - its own persistent icon rather
+// than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
+const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", vendor:"Vendors", personal:"Personal", other:"Other"};
+const BUCKET_ORDER = ["seller", "buyer", "prospect", "vendor", "personal", "other"];
+let CONTACTS = [];
+function showContacts(on) {
+  $("#contactsview").hidden = !on; $("#nav_contacts").classList.toggle("on", on);
+  $("#tabs").hidden = on;
+  $("#dash").hidden = on; $("#saved").hidden = on; if (on) $("#view").innerHTML = "";
+  if (on) { tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
+    $("#tabs").classList.remove("picked"); $("#nav_dash").classList.remove("on"); $("#dash").classList.remove("buildings-mode"); }
+}
+async function openContacts() {
+  if (!$("#contactsview").hidden) { showContacts(false); return; }
+  if (!$("#setview").hidden) showSettings(false);
+  showContacts(true);
+  await loadContacts();
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+async function loadContacts() { CONTACTS = (await rpc("kad_contacts", {})) || []; renderContacts(); }
+function contactFormHtml() {
+  return `<form id="cx_add_form" class="cxadd">
+    <input type="hidden" id="cx_id">
+    <input type="text" id="cx_name" placeholder="Name" required>
+    <input type="text" id="cx_email" placeholder="Email">
+    <input type="text" id="cx_phone" placeholder="Phone">
+    <select id="cx_bucket">${BUCKET_ORDER.map(b => `<option value="${b}">${BUCKET_LABEL[b]}</option>`).join("")}</select>
+    <input type="text" id="cx_notes" placeholder="Notes">
+    <button type="submit" class="btn" id="cx_submit">Add contact</button>
+    <button type="button" class="btn ghost" id="cx_cancel" hidden>Cancel</button>
+  </form>`;
+}
+function renderContacts() {
+  const groups = BUCKET_ORDER.map(b => {
+    const rows = CONTACTS.filter(c => c.bucket === b);
+    if (!rows.length) return "";
+    const lines = rows.map(c => `<div class="cxrow" data-id="${c.id}">
+      <span class="nm">${escHtml(c.name)}</span>
+      <span class="em">${c.email ? escHtml(c.email) : ""}</span>
+      <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span>
+      <span class="nt">${c.notes ? escHtml(c.notes) : ""}</span>
+      <button type="button" data-del="${c.id}">Delete</button>
+    </div>`).join("");
+    return `<div class="cxgroup"><h3>${BUCKET_LABEL[b]} <span class="n">${rows.length}</span></h3>${lines}</div>`;
+  }).join("");
+  $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Everyone you work with</h2>
+      <div class="sub">Buyers, sellers, prospects, vendors, personal - independent of any one deal</div></div>
+    <div class="body" style="padding:20px 32px">${contactFormHtml()}${groups || '<p class="nodata" style="margin-top:0">No contacts yet - add the first one above.</p>'}</div></div>`;
+  wireContactForm();
+  document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
+    if (ev.target.closest("[data-del]")) return;
+    editContact(row.dataset.id);
+  });
+  document.querySelectorAll("#contactsbody [data-del]").forEach(b => b.onclick = async ev => {
+    ev.stopPropagation();
+    if (!confirm("Delete this contact?")) return;
+    await rpc("kad_contact_delete", {p_id: b.dataset.del});
+    loadContacts();
+  });
+}
+function editContact(id) {
+  const c = CONTACTS.find(x => x.id === id); if (!c) return;
+  $("#cx_id").value = c.id; $("#cx_name").value = c.name; $("#cx_email").value = c.email || "";
+  $("#cx_phone").value = c.phone || ""; $("#cx_bucket").value = c.bucket; $("#cx_notes").value = c.notes || "";
+  $("#cx_submit").textContent = "Save"; $("#cx_cancel").hidden = false;
+  $("#cx_name").scrollIntoView({behavior:"smooth", block:"center"});
+}
+function wireContactForm() {
+  $("#cx_add_form").onsubmit = async ev => {
+    ev.preventDefault();
+    const name = $("#cx_name").value.trim();
+    if (!name) return;
+    const p = {name, email: $("#cx_email").value.trim(), phone: $("#cx_phone").value.trim(),
+      bucket: $("#cx_bucket").value, notes: $("#cx_notes").value.trim()};
+    if ($("#cx_id").value) p.id = $("#cx_id").value;
+    await rpc("kad_contact_save", {p});
+    await loadContacts();
+  };
+  $("#cx_cancel").onclick = () => renderContacts();
+}
+
 function savedLine(key) { return SET[key] ? "Last saved " + when(SET[key].updated_at) : "Not saved yet"; }
 async function settingsTab(k) {
   stab = k;
@@ -2039,6 +2250,7 @@ async function saveSetting(key, value) {
   $("#sv_msg").textContent = "Saved. " + savedLine(key);
 }
 $("#nav_set").onclick = openSettings;
+$("#nav_contacts").onclick = openContacts;
 $("#set_close").onclick = () => { $("#settings").hidden = true; };
 // Every [data-k] field now saves itself on blur, queued so two near-simultaneous blurs can't race and
 // stomp each other (same SAVE_QUEUE/queueSave pattern as Additional licenses/CE) - not just on the Save
