@@ -2205,9 +2205,9 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
       // Numbers read like numbers everywhere (CLAUDE.md) - a raw unformatted phone number showed up here
       // live (Camille Logan, "7183994111") before this fix; reformatted on display, so stored-raw data
       // (pre-dating this feature) still reads right the first time it's opened.
-      // license_type/license_number stay editable regardless of src - data BHS's own roster has no field
-      // for and never will, so it's Frans's own to keep current (Frans, 2026-12-09: "add a field for any
-      // agent called 'Licensed as'... make sure I have a space for the license #").
+      // license_type/license_number: columns and this helper both stay (Frans, 2026-12-10: "not important
+      // here... they will be auto-filled... keep the fields, but don't display them here") - no caller
+      // left in this card on purpose, not dead code; the auto-fill feature is the next thing to use it.
       const field = (key, label, val, type, force) => {
         const shown = type === "tel" ? phoneFmt(val) : val; return `<div><label>${label}</label>${force
           ? `<input type="${type || "text"}" data-df="${key}" value="${esc(shown)}">`
@@ -2233,12 +2233,6 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
             <button type="button" class="icbtn" data-close title="Close">${CLOSE_SVG}</button>
           </div>
         </div>
-        ${src === "bhs_agent" ? `<div class="offdetail-fields">
-          <div class="offdetail-row">
-            ${field("license_type", "Licensed as", rec.license_type || "", "text", true)}
-            ${field("license_number", "License #", rec.license_number || "", "text", true)}
-          </div>
-        </div>` : ""}
         ${rec.role ? `<p class="offdetail-sync-note">Office role: ${esc(rec.role)}</p>` : ""}
         ${wanted && Array.isArray(rec.kad_sync_candidates) && rec.kad_sync_candidates.length ? `
           <div class="offdetail-syncpick">
