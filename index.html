@@ -214,8 +214,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* Frans, 2026-12-09: "why do you not make the contact tab look like this" (the Settings .stabs6 row) -
      same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
      the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
-  .choices.stabs-cx { grid-template-columns:repeat(11, 1fr); }
-  .stabs-cx .choice .t { font-size:13px; letter-spacing:.08em; }
+  .choices.stabs-cx { grid-template-columns:repeat(7, 1fr); }
+  .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
   .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
   .stabs-cx .choice:nth-child(3) { background:var(--k2); color:#eef1f4; }
@@ -223,11 +223,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .stabs-cx .choice:nth-child(5) { background:var(--k4); color:#fff; }
   .stabs-cx .choice:nth-child(6) { background:var(--k5); color:var(--k0); }
   .stabs-cx .choice:nth-child(7) { background:var(--k6); color:var(--k0); }
-  .stabs-cx .choice:nth-child(8) { background:var(--k7); color:var(--k0); }
-  .stabs-cx .choice:nth-child(9) { background:var(--k8); color:var(--k0); }
-  .stabs-cx .choice:nth-child(10) { background:var(--k9); color:var(--k0); }
-  .stabs-cx .choice:nth-child(11) { background:var(--k9); color:var(--k0); }
-  @media (max-width:760px) { .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); } .stabs-cx .choice .t { font-size:11px; } }
+  @media (max-width:760px) { .choices.stabs-cx { grid-template-columns:repeat(3, 1fr); } .stabs-cx .choice .t { font-size:13px; } }
 
   .dash h2.sec { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; margin:30px 0 10px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
@@ -1610,18 +1606,16 @@ async function openSettings() {
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
 const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", attorney:"Attorneys",
-  financing:"Financing", repairs:"Repairs", building_manager:"Building managers", inspector:"Inspectors",
-  title_company:"Title companies", mover:"Movers", personal:"Personal", other:"Other"};
-const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "repairs", "building_manager",
-  "inspector", "title_company", "mover", "personal", "other"];
+  financing:"Financing", reno:"Reno", building_manager:"Building managers", other:"Other"};
+const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "reno", "building_manager", "other"];
 const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
 // repairs" then, asked which other vendor types, "building managers" then "add inspectors, title
-// companies, movers" - Clients is a filter over three real bucket values (seller/buyer/prospect), not a
-// bucket of its own, so a deal's auto-created contact still lands in the exact right one.
+// companies, movers" then "remove inspectors, title, movers, and personal, change repair to reno" - the
+// list settled shorter than it grew. Clients is a filter over three real bucket values
+// (seller/buyer/prospect), not a bucket of its own, so a deal's auto-created contact still lands right.
 const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
-  ["repairs", "Repairs"], ["building_manager", "Building managers"], ["inspector", "Inspectors"],
-  ["title_company", "Title companies"], ["mover", "Movers"], ["personal", "Personal"], ["other", "Other"]];
+  ["reno", "Reno"], ["building_manager", "Building managers"], ["other", "Other"]];
 let CONTACTS = [], cxFilter = "all";
 function showContacts(on) {
   $("#contactsview").hidden = !on; $("#nav_contacts").classList.toggle("on", on);
@@ -1673,7 +1667,7 @@ function renderContacts() {
   }).join("");
   const empty = CONTACTS.length ? "No contacts in this group yet." : "No contacts yet - add the first one above.";
   $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Everyone you work with</h2>
-      <div class="sub">Clients, attorneys, financing, repairs, building managers, inspectors, title companies, movers, personal - independent of any one deal</div></div>
+      <div class="sub">Clients, attorneys, financing, reno, building managers - independent of any one deal</div></div>
     <div class="body" style="padding:20px 32px">${contactFormHtml()}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
   wireContactForm();
   document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
