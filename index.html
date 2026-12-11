@@ -702,6 +702,30 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
   .nform .sug { top:40px; }
   .nform .sug div { text-align:left; }
+  /* where everyone is in the process (2026-12-11) */
+  .drow .prog { flex:0 0 250px; font-size:13px; color:var(--k4); }
+  .drow .pl { color:var(--ink); font-weight:500; font-size:14px; }
+  .sbar { display:flex; gap:3px; margin:6px 0 5px; } .sbar i { flex:1; height:5px; background:var(--k7); } .sbar i.on { background:var(--yel); box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+  .fu.late { color:#a3261d; font-weight:500; } .prog .none { color:var(--muted); }
+  .ddetail { padding-top:22px; }
+  .ddetail h3 { margin:30px 0 12px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
+  .ddetail .dline { display:flex; flex-wrap:wrap; gap:14px 40px; margin-top:14px; font-size:16px; }
+  .ddetail .dcell .l { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .ddetail .fuform { padding:0; } .ddetail .fuform .nrow { margin-bottom:0; } .ddetail .fuform .nrow[hidden] { display:none; }
+  .ddetail .funow { font-size:16px; } .ddetail .funow .fn { color:var(--muted); } .ddetail .funow + .nrow { margin-top:16px; }
+  .ddetail .lnk { border:0; background:none; padding:4px 6px; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .ddetail .lnk:hover { color:var(--k0); }
+  .steps2 { list-style:none; margin:0; padding:0; }
+  .steps2 li { position:relative; display:flex; align-items:center; gap:14px; min-height:42px; font-size:16px; color:var(--k4); flex-wrap:wrap; }
+  .steps2 .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
+  .steps2 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-21px; width:2px; background:var(--k6); }
+  .steps2 .sl { flex:0 1 270px; } .steps2 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); }
+  .steps2 .past, .steps2 .now { color:var(--ink); } .steps2 .past .dot { background:var(--k3); border-color:var(--k3); } .steps2 li.past::after { background:var(--k3); }
+  .steps2 .now { font-weight:600; } .steps2 .now .dot { background:var(--yel); border-color:var(--k0); }
+  .steps2 .todo .lnk:not(.nx) { opacity:0; } .steps2 .todo:hover .lnk, .steps2 .todo .lnk:focus-visible { opacity:1; }
+  .steps2 .ask { display:flex; gap:10px; align-items:center; } .steps2 .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
+  .steps2 .ask .btn { padding:8px 18px; }
+  @media (max-width:760px) { .drow { flex-wrap:wrap; } .drow .prog { flex:1 1 100%; padding-left:56px; box-sizing:border-box; } .steps2 .todo .lnk:not(.nx) { opacity:1; } }
 </style>
 </head>
 <body>
@@ -1232,8 +1256,15 @@ function wireBuildingPicker(onPick) {
   };
   inp.addEventListener("blur", settle);
 }
-const STAGES = ["evaluate", "exclusive", "show", "negotiate", "dealmemo", "contract", "closing"];
-const STAGE_LABEL = {evaluate:"Evaluate", exclusive:"Exclusive", show:"Show", negotiate:"Negotiate", dealmemo:"Deal memo", contract:"Contract", closing:"Closing"};
+// PROGRESS (Frans 2026-12-11: "we need to know where these people are"). The steps live in the database (kad_deal_step) and
+// arrive with each deal; nothing here repeats them.
+const FOLLOW = {call:"Call", email:"E-mail", meeting:"Meeting", evaluation:"Evaluation pitch", other:"Other"};
+const followOpts = `<option value=""></option>` + Object.entries(FOLLOW).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
+const todayIso = () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset()); return n.toISOString().slice(0, 10); };
+const dayOf = x => { if (!x) return ""; const d = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
+  return d.toLocaleDateString("en-US", {month:"short", day:"numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : {year:"numeric"})}); };
+const followLine = f => f ? `<span class="fu${f.on < todayIso() ? " late" : ""}">${FOLLOW[f.type]} ${f.on === todayIso() ? "today" : dayOf(f.on)}${f.on < todayIso() ? ", overdue" : ""}</span>` : "";
+const stepBar = d => `<div class="sbar" role="img" aria-label="Step ${d.step_ord} of ${d.step_count}">${Array.from({length: d.step_count}, (_, i) => `<i class="${i < d.step_ord ? "on" : ""}"></i>`).join("")}</div>`;
 const ageDays = iso => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "today" : Math.floor(d) + "d"; };
 const initials = s => { const w = String(s ?? "").trim().split(/\s+/).filter(Boolean); return w.length ? escHtml((w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase()) : "?"; };
 let PIPELINE_CONTACTS = [];
@@ -1247,28 +1278,30 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   $(side === "seller" ? "#sub_sellers" : "#sub_buyers").textContent = `${dn} ${side}-side ${dn === 1 ? "deal" : "deals"}`;
   PIPELINE_CONTACTS = Array.isArray(contacts) ? contacts : [];
   const dl = PIPELINE_CONTACTS.map(c => `<option value="${escHtml(c.name)}">`).join("");
-  const sortKey = side === "seller" ? (localStorage.getItem("kad_deal_sort") || "address") : "name";
-  const sorted = (deals || []).slice().sort((a, b) =>
-    (sortKey === "name" ? (a.contact_name || "") : a.headline).localeCompare(sortKey === "name" ? (b.contact_name || "") : b.headline));
+  const keep = localStorage.getItem("kad_deal_sort") || "address";
+  const sortKey = side === "buyer" && keep === "address" ? "name" : keep;                 // a buyer has no address yet
+  const byText = (a, b) => sortKey === "name" ? (a.contact_name || "").localeCompare(b.contact_name || "") : a.headline.localeCompare(b.headline);
+  const sorted = (deals || []).slice().sort((a, b) => (sortKey === "step" ? b.step_ord - a.step_ord : 0) || byText(a, b));   // furthest along first
   const rows = sorted.map(d => {
     const name = d.contact_name ? escHtml(d.contact_name) : "No contact";
     const addr = escHtml(d.headline);
     const [primary, secondary] = sortKey === "name" ? [name, addr] : [addr, name];
-    const meta = [secondary !== primary ? secondary : "", STAGE_LABEL[d.stage], ageDays(d.stage_changed_at) + " in stage"].filter(Boolean).join(" &middot; ");
+    const meta = secondary !== primary ? secondary : "";
     return `<div class="drow" data-open="${d.id}">
       <div class="avatar">${initials(d.contact_name || d.headline)}</div>
       <div class="info">
         <div class="h">${primary}</div>
         <div class="meta">${meta}</div>
       </div>
+      <div class="prog"><div class="pl">${escHtml(d.step_label)}</div>${stepBar(d)}<div class="pf">${followLine(d.follow_up) || `<span class="none">No follow-up set</span>`}</div></div>
     </div>`;
   }).join("") || `<div class="empty">No ${side}-side deals yet.</div>`;
-  const sortbar = side === "seller" ? `<div class="sortbar">Sort by
+  const sortbar = `<div class="sortbar">Sort by
       <div class="seg">
-        <button type="button" data-sort="address" class="${sortKey === "address" ? "on" : ""}">Address</button>
-        <button type="button" data-sort="name" class="${sortKey === "name" ? "on" : ""}">Owner's name</button>
+        ${[...(side === "seller" ? [["address", "Address"], ["name", "Owner's name"]] : [["name", "Name"]]), ["step", "Progress"]].map(([k, t]) =>
+          `<button type="button" data-sort="${k}" class="${sortKey === k ? "on" : ""}">${t}</button>`).join("")}
       </div>
-    </div>` : "";
+    </div>`;
   $("#view").innerHTML = `<div class="actionbar ${side}">
       <div class="actionbar-inner">
         <button type="button" class="btn" id="intake_start">+ New ${side === "seller" ? "Seller" : "Buyer"}</button>
@@ -1313,10 +1346,11 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
           </select></label>
           <label class="w1">Date<input type="date" id="deal_occurred_at" required></label>
         </div>
-        <h3>${side === "seller" ? "Follow-up" : "Notes"}</h3>
+        <h3>Follow-up</h3>
         <div class="nrow">
-          ${side === "seller" ? `<label class="w1">Meeting to pitch or evaluate<input type="date" id="deal_pitch_meeting"></label>` : ""}
-          <label class="w3">${side === "seller" ? "Notes" : "What was discussed"}<input type="text" id="deal_notes"></label>
+          <label class="w1">What<select id="deal_fu_type">${followOpts}</select></label>
+          <label class="w1">When<input type="date" id="deal_fu_on"></label>
+          <label class="w3">Notes<input type="text" id="deal_notes"></label>
         </div>
         <div class="nbtns"><button type="submit" class="btn">Next</button><button type="button" class="btn ghost" id="intake_cancel">Cancel</button>
           <span class="nnote" id="intake_msg"></span></div>
@@ -1348,20 +1382,22 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     setUnit(pick.mode, pick.mode === "house" ? (cls[0] === "A" ? "One-family house, no unit" : "Two-family house, no unit") : "");
     if (pick.mode !== "house") $("#deal_unit").focus(); else $("#deal_contact_name").focus();
   };
-  const today = () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset()); return n.toISOString().slice(0, 10); };
+  const today = todayIso;
   const intakeOpen = on => {
     $("#deal_add_form").hidden = !on; $("#intake_start").hidden = on; $("#intake_title").hidden = !on;
     document.querySelector(".dlist").hidden = on; const sb = document.querySelector(".sortbar"); if (sb) sb.hidden = on;
     $("#deal_add_form").reset(); $("#intake_msg").textContent = ""; INTAKE_BLDG = null;
     if (side === "seller") setUnit("none");
-    $("#referral_box").hidden = $("#campaign_box").hidden = true; $("#deal_referral_name").required = false;
+    pair(); $("#referral_box").hidden = $("#campaign_box").hidden = true; $("#deal_referral_name").required = false;
     if (on) { $("#deal_occurred_at").value = today(); (side === "seller" ? $("#intake_bldg_q") : $("#deal_contact_name")).focus(); }
   };
   if (side === "seller") {
     wireBuildingPicker(onBuilding);
     $("#deal_whole").onchange = () => setUnit("askwhole");
   }
-  if ($("#deal_pitch_meeting")) $("#deal_pitch_meeting").onchange = e => e.target.classList.toggle("set", !!e.target.value);
+  // a follow-up is optional, but half of one is not: choosing what asks for when, and the other way round
+  const pair = () => { const a = $("#deal_fu_type"), b = $("#deal_fu_on"); a.required = !!b.value; b.required = !!a.value; b.classList.toggle("set", !!b.value); };
+  $("#deal_fu_type").onchange = $("#deal_fu_on").onchange = pair;
   $("#intake_start").onclick = () => intakeOpen(true);
   $("#intake_cancel").onclick = () => intakeOpen(false);
   $("#deal_lead_source").onchange = () => {
@@ -1380,13 +1416,14 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     const btn = document.querySelector("#deal_add_form .btn"); btn.disabled = true; say("Saving…");
     const r = await rpc("kad_deal_intake", {p: {
       side, contact_name: $("#deal_contact_name").value.trim(), lead_source: src, method: $("#deal_method").value,
-      occurred_at: (day === today() ? new Date() : new Date(day + "T12:00")).toISOString(), notes: $("#deal_notes").value.trim(),
+      occurred_at: (day === today() ? new Date() : new Date(day + "T12:00")).toISOString(), notes: $("#deal_fu_type").value ? null : $("#deal_notes").value.trim(),   // typed beside a follow-up, it is about the follow-up
       bbl: INTAKE_BLDG ? INTAKE_BLDG.bbl : null,
       address: INTAKE_BLDG ? INTAKE_BLDG.label : null,
       unit: side === "seller" ? $("#deal_unit").value.trim().toUpperCase() : null,
       lead_source_contact_name: src === "referral" ? $("#deal_referral_name").value.trim() : null,
       lead_source_detail: src === "marketing_campaign" ? $("#deal_campaign").value.trim() : null,
-      pitch_meeting_at: side === "seller" ? ($("#deal_pitch_meeting").value || null) : null,
+      follow_up_type: $("#deal_fu_type").value || null, follow_up_on: $("#deal_fu_on").value || null,
+      follow_up_notes: $("#deal_fu_type").value ? $("#deal_notes").value.trim() : null,
     }});
     btn.disabled = false;
     if (!r || !r.deal_id) return say("Not saved: " + ((r && r.message) || "no answer"));
@@ -1405,32 +1442,59 @@ async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
   if (!d || !d.id) { renderPipeline(side); return; }
-  const i = STAGES.indexOf(d.stage);
   const LEAD_SOURCE_LABEL = {past_client:"Past client", personal_connection:"Personal connection", referral:"Referral",
     marketing_campaign:"Marketing campaign", cold_outreach:"Cold outreach", website_lead:"Website lead", other:"Other"};
+  const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
+  const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
+  const next = d.steps.find(x => x.ord === d.step_ord + 1);
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
     <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
     <h2>${escHtml(d.headline)}</h2>
-    <div class="dfield"><span class="l">Owner</span>${d.contact_name ? escHtml(d.contact_name) : "No contact"}</div>
-    ${d.unit ? `<div class="dfield"><span class="l">Unit</span>${escHtml(d.unit)}</div>` : ""}
-    <div class="dfield"><span class="l">Lead source</span>${d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source) : "—"}
-      ${d.lead_source === "referral" && d.lead_source_contact_name ? " — referred by " + escHtml(d.lead_source_contact_name) : ""}
-      ${d.lead_source === "marketing_campaign" && d.lead_source_detail ? " — " + escHtml(d.lead_source_detail) : ""}</div>
-    <div class="dfield"><span class="l">Stage</span>${STAGE_LABEL[d.stage]} <span style="color:var(--k5)">(in stage ${ageDays(d.stage_changed_at)})</span></div>
-    <div class="btns">
-      ${i > 0 ? `<button type="button" id="detail_prev">‹ Move to ${STAGE_LABEL[STAGES[i - 1]]}</button>` : ""}
-      ${i < STAGES.length - 1 ? `<button type="button" id="detail_next">Move to ${STAGE_LABEL[STAGES[i + 1]]} ›</button>` : ""}
-      <button type="button" class="del" id="detail_del">Delete</button>
+    <div class="dline">
+      ${cell(side === "seller" ? "Owner" : "Buyer", d.contact_name ? escHtml(d.contact_name) : "No contact")}
+      ${cell("How you know them", d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
+        + (d.lead_source === "referral" && d.lead_source_contact_name ? ", by " + escHtml(d.lead_source_contact_name) : "")
+        + (d.lead_source === "marketing_campaign" && d.lead_source_detail ? ", " + escHtml(d.lead_source_detail) : "") : "")}
+      ${cell("First contact", fc.on ? METHOD[fc.method] + ", " + dayOf(fc.on) : "")}
+      ${cell("Notes", fc.notes ? escHtml(fc.notes) : "")}
     </div>
+    <h3>Follow-up</h3>
+    <form class="nform fuform" id="fu_form" novalidate>
+      ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
+        <button type="button" class="lnk" id="fu_done">Done</button> <button type="button" class="lnk" id="fu_change">Change</button></div>` : ""}
+      <div class="nrow" id="fu_new" ${fu ? "hidden" : ""}>
+        <label class="w1">What<select id="fu_type" required>${followOpts}</select></label>
+        <label class="w1">When<input type="date" id="fu_on" required></label>
+        <label class="w3">Notes<input type="text" id="fu_notes"></label>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+    <h3>Progress</h3>
+    <ol class="steps2">${d.steps.map(x => { const state = x.ord < d.step_ord ? "past" : x.ord === d.step_ord ? "now" : "todo";
+      return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span>
+        <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
+        ${state === "now" && x.ord > 1 ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
+        ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
+    <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
+  const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
+    renderDealDetail(side, dealId); };
   $("#detail_back").onclick = () => renderPipeline(side);
-  $("#detail_prev") && ($("#detail_prev").onclick = async () => {
-    await rpc("kad_deal_save", {p: {id: d.id, side: d.side, stage: STAGES[i - 1], contact_id: d.contact_id, headline: d.headline}});
-    renderDealDetail(side, dealId);
-  });
-  $("#detail_next") && ($("#detail_next").onclick = async () => {
-    await rpc("kad_deal_save", {p: {id: d.id, side: d.side, stage: STAGES[i + 1], contact_id: d.contact_id, headline: d.headline}});
-    renderDealDetail(side, dealId);
+  $("#fu_form").onsubmit = ev => { ev.preventDefault();
+    const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
+    act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
+  if (fu) {
+    $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
+    $("#fu_change").onclick = () => { $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); };
+  }
+  if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
+  // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
+  document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+    const li = b.parentElement; b.hidden = true;
+    li.insertAdjacentHTML("beforeend", `<span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
+    const ask = li.querySelector(".ask"), [save, no] = ask.querySelectorAll("button");
+    save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: ask.querySelector("input").value || null});
+    no.onclick = () => { ask.remove(); b.hidden = false; };
   });
   $("#detail_del").onclick = async () => {
     if (!confirm("Delete this deal?")) return;
