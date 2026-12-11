@@ -190,14 +190,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .intakestep { flex:1 1 100%; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--k4); font-weight:600; }
   .intakebtns { display:flex; gap:10px; }
   .dlist { padding:0 24px 24px; }
-  .dlist .sortbar { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:12px; color:var(--k4); }
-  .dlist .sortbar button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:4px 10px; cursor:pointer; }
-  .dlist .sortbar button.on { background:var(--k4); color:#fff; border-color:var(--k4); }
-  .drow { display:flex; align-items:center; gap:14px; padding:10px 12px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; cursor:pointer; background:#fff; }
+  .dlist .sortbar { display:flex; align-items:center; gap:10px; margin:0 0 18px; font-size:11px; color:var(--k4); text-transform:uppercase; letter-spacing:.06em; }
+  .dlist .sortbar .seg { display:flex; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
+  .dlist .sortbar .seg button { border:0; border-left:1px solid var(--line); background:#fff; color:var(--k3); font:inherit; text-transform:inherit; letter-spacing:inherit; padding:6px 14px; cursor:pointer; }
+  .dlist .sortbar .seg button:first-child { border-left:0; }
+  .dlist .sortbar .seg button.on { background:var(--ink); color:#fff; }
+  .drow { display:flex; align-items:center; gap:16px; padding:16px 4px; border-top:1px solid var(--line); cursor:pointer; }
+  .drow:last-child { border-bottom:1px solid var(--line); }
   .drow:hover { background:var(--k9); }
-  .drow .h { font-weight:600; flex:1 1 40%; }
+  .drow .h { font-weight:600; font-size:15px; color:var(--ink); flex:1 1 40%; }
   .drow .c { color:var(--k4); font-size:13px; flex:1 1 25%; }
-  .drow .stage { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--k0); background:var(--k9); border-radius:4px; padding:3px 8px; white-space:nowrap; }
+  .drow .stage { font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--k3); background:var(--k8); border-radius:3px; padding:4px 9px; white-space:nowrap; }
   .drow .age { color:var(--k5); font-size:11px; flex:0 0 64px; text-align:right; }
   .empty { color:var(--k4); font-size:13px; padding:16px 0; }
   .ddetail { padding:0 24px 24px; }
@@ -1200,9 +1203,11 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
       <div class="age">${ageDays(d.stage_changed_at)}</div>
     </div>`;
   }).join("") || `<div class="empty">No ${side}-side deals yet.</div>`;
-  const sortbar = side === "seller" ? `<div class="sortbar">Sort by:
-      <button type="button" data-sort="address" class="${sortKey === "address" ? "on" : ""}">Address</button>
-      <button type="button" data-sort="name" class="${sortKey === "name" ? "on" : ""}">Owner's name</button>
+  const sortbar = side === "seller" ? `<div class="sortbar">Sort by
+      <div class="seg">
+        <button type="button" data-sort="address" class="${sortKey === "address" ? "on" : ""}">Address</button>
+        <button type="button" data-sort="name" class="${sortKey === "name" ? "on" : ""}">Owner's name</button>
+      </div>
     </div>` : "";
   $("#view").innerHTML = `<div class="card">
     <div class="body" style="padding-top:22px">
