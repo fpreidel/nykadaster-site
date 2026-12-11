@@ -679,6 +679,29 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
   .navb.icon:focus-visible { outline:2px solid var(--brass); outline-offset:3px; }
   @media (max-width:760px) { .choices.stabs6 { grid-template-columns:repeat(3, 1fr); } .stabs6 .choice .t { font-size:13px; } }
+  /* New seller / new buyer: titled lines, one Next; yellow underline = still to be filled in (2026-12-11) */
+  .nform { padding:6px 24px 26px; }
+  .actionbar .bartitle { color:#fff; font-size:17px; letter-spacing:.06em; line-height:38px; } .actionbar.buyer .bartitle { color:var(--k0); }
+  .actionbar .bartitle[hidden], .actionbar .sortbar[hidden] { display:none; }
+  .nform input[type=date]:not(:required):not(.set) { color:var(--k5); }
+  .nform h3 { margin:0 0 12px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
+  .nform .nrow { display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-end; margin-bottom:34px; }
+  .nform label { display:block; font-size:12px; color:var(--muted); min-width:0; }
+  .nform label[hidden], .nform .nnote[hidden] { display:none; }
+  .nform .w1 { flex:1 1 130px; } .nform .w2 { flex:2 1 190px; } .nform .w3 { flex:3 1 300px; }
+  .nform .nfield { position:relative; display:block; }
+  .nform input[type=text], .nform input[type=date], .nform select { display:block; width:100%; height:38px; box-sizing:border-box; margin:0;
+    padding:6px 2px; border:0; border-bottom:2px solid var(--k6); border-radius:0; background:transparent; color:var(--ink);
+    font:400 17px "Helvetica Neue", Arial, sans-serif; outline:0; -webkit-appearance:none; appearance:none; }
+  .nform select { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center; padding-right:18px; }
+  .nform input:focus, .nform select:focus { border-bottom-color:var(--k2); }
+  .nform :is(input, select):required:invalid { border-bottom-color:var(--yel); border-bottom-width:3px; }
+  .nform .whole { display:flex; align-items:center; gap:7px; height:38px; font-size:14px; color:var(--ink); cursor:pointer; }
+  .nform .nnote { font-size:14px; color:var(--muted); line-height:38px; }
+  .nform .nbtns { display:flex; gap:12px; align-items:center; }
+  .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
+  .nform .sug { top:40px; }
+  .nform .sug div { text-align:left; }
 </style>
 </head>
 <body>
@@ -1164,11 +1187,11 @@ const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":
 // its own closure (not the search bar's sugRows/sugHi globals) since it's a different control that can be
 // on screen at the same time. onPick(v) fires with {bbl, label} when a building is chosen.
 function wireBuildingPicker(onPick) {
-  let t, rows = [], hi = -1;
+  let t, rows = [], hi = -1, picked = false;
   const sugEl = $("#intake_bldg_sug"), inp = $("#intake_bldg_q");
   const hide = () => { sugEl.hidden = true; rows = []; hi = -1; };
   const draw = () => {
-    sugEl.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${r.label}
+    sugEl.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><span class="kind">${BORO[r.bbl[0]]}</span>${r.label}
       ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl}</small>` : r.city_range ? `<small>City lists it as ${esc(r.city_range)}</small>` : ""}</div>`).join("");
     sugEl.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; pick(); });
   };
@@ -1176,11 +1199,11 @@ function wireBuildingPicker(onPick) {
     if (hi < 0 || !rows[hi]) return;
     const r = rows[hi];
     inp.value = r.kind === "name" ? (r.address || r.label) : r.label;
+    picked = true; hide();
     onPick({bbl: r.bbl, label: inp.value});
-    hide();
   };
   inp.addEventListener("input", e => {
-    onPick(null);
+    picked = false; onPick(null);
     clearTimeout(t);
     const q = e.target.value.trim();
     if (q.length < 2) { hide(); return; }
@@ -1191,6 +1214,7 @@ function wireBuildingPicker(onPick) {
       rows = Array.isArray(r) ? r : []; hi = -1;
       if (!rows.length) { hide(); return; }
       sugEl.hidden = false; draw();
+      if (document.activeElement !== inp) settle();       // he tabbed on before the list arrived
     }, 200);
   });
   inp.addEventListener("keydown", e => {
@@ -1200,7 +1224,13 @@ function wireBuildingPicker(onPick) {
     else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); pick(); }
     else if (e.key === "Escape") hide();
   });
-  inp.addEventListener("blur", () => setTimeout(hide, 150));
+  // leaving the field with an address that has exactly one match takes it; the same address in two boroughs is his pick
+  const settle = () => {
+    const typed = norm(inp.value), same = rows.filter(r => r.label.toUpperCase() === typed);
+    if (picked || !same.length) { setTimeout(hide, 150); return; }
+    if (same.length === 1) { hi = rows.indexOf(same[0]); pick(); }
+  };
+  inp.addEventListener("blur", settle);
 }
 const STAGES = ["evaluate", "exclusive", "show", "negotiate", "dealmemo", "contract", "closing"];
 const STAGE_LABEL = {evaluate:"Evaluate", exclusive:"Exclusive", show:"Show", negotiate:"Negotiate", dealmemo:"Deal memo", contract:"Contract", closing:"Closing"};
@@ -1242,30 +1272,28 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   $("#view").innerHTML = `<div class="actionbar ${side}">
       <div class="actionbar-inner">
         <button type="button" class="btn" id="intake_start">+ New ${side === "seller" ? "Seller" : "Buyer"}</button>
+        <span class="bartitle" id="intake_title" hidden>New ${side === "seller" ? "Seller" : "Buyer"}</span>
         ${sortbar}
       </div>
     </div>
     <div class="card">
     <div class="body" style="padding-top:22px">
-      <form id="deal_add_form" class="dealadd" hidden>
+      <form id="deal_add_form" class="nform" autocomplete="off" novalidate hidden>
         ${side === "seller" ? `
-        <div id="intake_part1">
-          <div class="intakestep">Step 1, part 1 — Identify the apartment</div>
-          <div style="position:relative;flex:1 1 100%"><input type="text" id="intake_bldg_q" placeholder="Address or building name" autocomplete="off" role="combobox" aria-autocomplete="list">
-            <div id="intake_bldg_sug" class="sug" hidden></div></div>
-          <input type="text" id="deal_unit" placeholder="Unit (optional - e.g. 4B)">
-          <div class="intakebtns">
-            <button type="button" class="btn" id="intake_part1_next">Next</button>
-            <button type="button" class="btn ghost" id="intake_cancel">Cancel</button>
-          </div>
+        <h3>Identify the apartment</h3>
+        <div class="nrow">
+          <label class="w3">Address or building name
+            <span class="nfield"><input type="text" id="intake_bldg_q" required role="combobox" aria-autocomplete="list"><span id="intake_bldg_sug" class="sug" hidden></span></span></label>
+          <label class="w1" id="unit_box" hidden>Unit<input type="text" id="deal_unit"></label>
+          <label class="whole" id="whole_box" hidden><input type="checkbox" id="deal_whole">Whole building</label>
+          <span class="nnote" id="unit_note" hidden></span>
         </div>` : ""}
-        <div id="intake_part2" ${side === "seller" ? "hidden" : ""}>
-          <div class="intakestep">Step 1${side === "seller" ? ", part 2" : ""} — Initial substantive contact</div>
-          ${side === "seller" ? `<div class="sub" id="intake_bldg_picked" style="flex:1 1 100%"></div>` : ""}
-          <input type="text" id="deal_contact_name" list="deal_contact_dl" placeholder="Contact name" required>
+        <h3>Initial substantive contact</h3>
+        <div class="nrow">
+          <label class="w2">Contact name<input type="text" id="deal_contact_name" list="deal_contact_dl" required></label>
           <datalist id="deal_contact_dl">${dl}</datalist>
-          <select id="deal_lead_source" required>
-            <option value="">How do you know this person?</option>
+          <label class="w2">How do you know this person?<select id="deal_lead_source" required>
+            <option value=""></option>
             <option value="past_client">Past client</option>
             <option value="personal_connection">Personal connection</option>
             <option value="referral">Referral</option>
@@ -1273,86 +1301,97 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
             <option value="cold_outreach">Cold outreach</option>
             <option value="website_lead">Website lead</option>
             <option value="other">Other</option>
-          </select>
-          <input type="text" id="deal_referral_name" list="deal_contact_dl" placeholder="Who referred them?" hidden>
-          <input type="text" id="deal_campaign" placeholder="Which campaign?" hidden>
-          <input type="datetime-local" id="deal_occurred_at" required>
-          <select id="deal_method" required>
-            <option value="">How?</option>
+          </select></label>
+          <label class="w2" id="referral_box" hidden>Who referred them?<input type="text" id="deal_referral_name" list="deal_contact_dl"></label>
+          <label class="w2" id="campaign_box" hidden>Which campaign?<input type="text" id="deal_campaign"></label>
+          <label class="w1">Contact by<select id="deal_method" required>
+            <option value=""></option>
             <option value="call">Call</option>
             <option value="email">Email</option>
             <option value="text">Text</option>
             <option value="in_person">In person</option>
-          </select>
-          <textarea id="deal_notes" placeholder="Notes - what was discussed"></textarea>
-          ${side === "seller" ? `
-          <div class="intakestep">Step 1, part 3 — Set meeting to pitch/evaluate (optional)</div>
-          <input type="date" id="deal_pitch_meeting">` : ""}
-          <div class="intakebtns">
-            <button type="submit" class="btn">Log contact &amp; start deal</button>
-            ${side === "seller" ? `<button type="button" class="btn ghost" id="intake_part2_back">Back</button>` : ""}
-            <button type="button" class="btn ghost" id="intake_cancel2">Cancel</button>
-          </div>
+          </select></label>
+          <label class="w1">Date<input type="date" id="deal_occurred_at" required></label>
         </div>
+        <h3>${side === "seller" ? "Follow-up" : "Notes"}</h3>
+        <div class="nrow">
+          ${side === "seller" ? `<label class="w1">Meeting to pitch or evaluate<input type="date" id="deal_pitch_meeting"></label>` : ""}
+          <label class="w3">${side === "seller" ? "Notes" : "What was discussed"}<input type="text" id="deal_notes"></label>
+        </div>
+        <div class="nbtns"><button type="submit" class="btn">Next</button><button type="button" class="btn ghost" id="intake_cancel">Cancel</button>
+          <span class="nnote" id="intake_msg"></span></div>
       </form>
       <div class="dlist">${rows}</div>
     </div></div>`;
+  // NEW SELLER / NEW BUYER (Frans 2026-12-11: "clean, one line, and not a big mess"): everything on one screen, a yellow
+  // underline on whatever still has to be filled in, one Next button.
   let INTAKE_BLDG = null;
-  const resetIntake = () => {
-    $("#deal_add_form").hidden = true;
-    $("#intake_start").hidden = false;
-    $("#deal_add_form").reset();
-    INTAKE_BLDG = null;
-    if (side === "seller") { $("#intake_part1").hidden = false; $("#intake_part2").hidden = true; $("#intake_bldg_picked").textContent = ""; }
+  // THE ADDRESS DECIDES WHETHER THERE IS A UNIT ("if ... it's a townhouse with a single owner ... there is no apartment
+  // number. So that ... should not show up until you put in the address"). A one- or two-family house (city class A/B) is
+  // sold whole: no unit. Anything else: the unit is required. Co-op and condo: always. A building with one owner can also
+  // be sold whole, so only there "Whole building" is offered.
+  const setUnit = (mode, note) => {            // "none" | "ask" | "askwhole" | "house"
+    const ask = mode === "ask" || mode === "askwhole", whole = mode === "askwhole" && $("#deal_whole").checked;
+    $("#unit_box").hidden = !ask || whole; $("#deal_unit").required = ask && !whole;
+    $("#whole_box").hidden = mode !== "askwhole";
+    if (!ask || whole) $("#deal_unit").value = "";
+    $("#unit_note").hidden = !note; $("#unit_note").textContent = note || "";
   };
-  const openPart2 = () => {
-    if (side === "seller") { $("#intake_part1").hidden = true; $("#intake_part2").hidden = false;
-      $("#intake_bldg_picked").textContent = INTAKE_BLDG ? ("Apartment: " + INTAKE_BLDG.label) : ""; }
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    $("#deal_occurred_at").value = now.toISOString().slice(0, 16);
-    $("#deal_contact_name").focus();
+  const onBuilding = async pick => {
+    INTAKE_BLDG = pick; $("#deal_whole").checked = false; setUnit("none");
+    if (!pick) return;
+    const b = await rpc("kad_building", {p_bbl: pick.bbl});
+    if (INTAKE_BLDG !== pick) return;                                   // he has typed on since
+    const cls = (b && v(b.facts, "building_class")) || "";
+    const coopCondo = /^(C6|C8|D0|D4|R)/.test(cls);
+    pick.mode = /^[AB]/.test(cls) ? "house" : coopCondo ? "ask" : "askwhole";
+    setUnit(pick.mode, pick.mode === "house" ? (cls[0] === "A" ? "One-family house, no unit" : "Two-family house, no unit") : "");
+    if (pick.mode !== "house") $("#deal_unit").focus(); else $("#deal_contact_name").focus();
   };
-  $("#intake_start").onclick = () => {
-    $("#intake_start").hidden = true;
-    $("#deal_add_form").hidden = false;
-    if (side === "seller") { $("#intake_bldg_q").focus(); wireBuildingPicker(v => INTAKE_BLDG = v); }
-    else openPart2();
+  const today = () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset()); return n.toISOString().slice(0, 10); };
+  const intakeOpen = on => {
+    $("#deal_add_form").hidden = !on; $("#intake_start").hidden = on; $("#intake_title").hidden = !on;
+    document.querySelector(".dlist").hidden = on; const sb = document.querySelector(".sortbar"); if (sb) sb.hidden = on;
+    $("#deal_add_form").reset(); $("#intake_msg").textContent = ""; INTAKE_BLDG = null;
+    if (side === "seller") setUnit("none");
+    $("#referral_box").hidden = $("#campaign_box").hidden = true; $("#deal_referral_name").required = false;
+    if (on) { $("#deal_occurred_at").value = today(); (side === "seller" ? $("#intake_bldg_q") : $("#deal_contact_name")).focus(); }
   };
-  $("#intake_cancel") && ($("#intake_cancel").onclick = resetIntake);
-  $("#intake_cancel2") && ($("#intake_cancel2").onclick = resetIntake);
   if (side === "seller") {
-    $("#intake_part1_next").onclick = () => {
-      if (!INTAKE_BLDG) { alert("Pick a building from the list first."); return; }
-      openPart2();
-    };
-    $("#intake_part2_back").onclick = () => { $("#intake_part2").hidden = true; $("#intake_part1").hidden = false; $("#intake_bldg_q").focus(); };
+    wireBuildingPicker(onBuilding);
+    $("#deal_whole").onchange = () => setUnit("askwhole");
   }
+  if ($("#deal_pitch_meeting")) $("#deal_pitch_meeting").onchange = e => e.target.classList.toggle("set", !!e.target.value);
+  $("#intake_start").onclick = () => intakeOpen(true);
+  $("#intake_cancel").onclick = () => intakeOpen(false);
   $("#deal_lead_source").onchange = () => {
-    const v = $("#deal_lead_source").value;
-    $("#deal_referral_name").hidden = v !== "referral";
-    $("#deal_referral_name").required = v === "referral";
-    $("#deal_campaign").hidden = v !== "marketing_campaign";
+    const x = $("#deal_lead_source").value;
+    $("#referral_box").hidden = x !== "referral"; $("#deal_referral_name").required = x === "referral";
+    $("#campaign_box").hidden = x !== "marketing_campaign";
   };
   $("#deal_add_form").onsubmit = async ev => {
     ev.preventDefault();
-    const contact_name = $("#deal_contact_name").value.trim();
-    const lead_source = $("#deal_lead_source").value;
-    const method = $("#deal_method").value;
-    if (!contact_name || !lead_source || !method) return;
-    if (side === "seller" && !INTAKE_BLDG) { alert("Pick a building first."); return; }
-    const occurred_at = $("#deal_occurred_at").value ? new Date($("#deal_occurred_at").value).toISOString() : null;
-    const notes = $("#deal_notes").value.trim();
-    await rpc("kad_deal_intake", {p: {
-      side, contact_name, lead_source, method, occurred_at, notes,
+    const say = (t, el) => { $("#intake_msg").textContent = t; if (el) el.focus(); };
+    if (side === "seller" && !INTAKE_BLDG) return say("Pick the building from the list.", $("#intake_bldg_q"));
+    if (side === "seller" && !INTAKE_BLDG.mode) return say("Still looking up the building, one moment.");
+    const missing = [...document.querySelectorAll("#deal_add_form [required]")].find(e => !e.value.trim());
+    if (missing) return say("Fill in what is underlined in yellow.", missing);
+    const day = $("#deal_occurred_at").value, src = $("#deal_lead_source").value;
+    const btn = document.querySelector("#deal_add_form .btn"); btn.disabled = true; say("Saving…");
+    const r = await rpc("kad_deal_intake", {p: {
+      side, contact_name: $("#deal_contact_name").value.trim(), lead_source: src, method: $("#deal_method").value,
+      occurred_at: (day === today() ? new Date() : new Date(day + "T12:00")).toISOString(), notes: $("#deal_notes").value.trim(),
       bbl: INTAKE_BLDG ? INTAKE_BLDG.bbl : null,
       address: INTAKE_BLDG ? INTAKE_BLDG.label : null,
-      unit: side === "seller" ? $("#deal_unit").value.trim() : null,
-      lead_source_contact_name: lead_source === "referral" ? $("#deal_referral_name").value.trim() : null,
-      lead_source_detail: lead_source === "marketing_campaign" ? $("#deal_campaign").value.trim() : null,
+      unit: side === "seller" ? $("#deal_unit").value.trim().toUpperCase() : null,
+      lead_source_contact_name: src === "referral" ? $("#deal_referral_name").value.trim() : null,
+      lead_source_detail: src === "marketing_campaign" ? $("#deal_campaign").value.trim() : null,
       pitch_meeting_at: side === "seller" ? ($("#deal_pitch_meeting").value || null) : null,
     }});
-    renderPipeline(side);
+    btn.disabled = false;
+    if (!r || !r.deal_id) return say("Not saved: " + ((r && r.message) || "no answer"));
+    await renderPipeline(side);                                         // refreshes the tab's count
+    renderDealDetail(side, r.deal_id);                                  // and on to the deal itself
   };
   document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => {
     localStorage.setItem("kad_deal_sort", b.dataset.sort);
