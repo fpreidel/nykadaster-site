@@ -1122,6 +1122,49 @@ async function search(p) {
 // a deal in progress, moving through 7 fixed stages; see migration 20261228000000 for why this is a
 // separate table from Contacts, not a contact attribute). ----
 const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Step 1 part 1's own building picker - same kad_suggest typeahead the Buildings search bar uses, kept as
+// its own closure (not the search bar's sugRows/sugHi globals) since it's a different control that can be
+// on screen at the same time. onPick(v) fires with {bbl, label} when a building is chosen.
+function wireBuildingPicker(onPick) {
+  let t, rows = [], hi = -1;
+  const sugEl = $("#intake_bldg_sug"), inp = $("#intake_bldg_q");
+  const hide = () => { sugEl.hidden = true; rows = []; hi = -1; };
+  const draw = () => {
+    sugEl.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${r.label}
+      ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl}</small>` : ""}</div>`).join("");
+    sugEl.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; pick(); });
+  };
+  const pick = () => {
+    if (hi < 0 || !rows[hi]) return;
+    const r = rows[hi];
+    inp.value = r.kind === "name" ? (r.address || r.label) : r.label;
+    onPick({bbl: r.bbl, label: inp.value});
+    hide();
+  };
+  inp.addEventListener("input", e => {
+    onPick(null);
+    clearTimeout(t);
+    const q = e.target.value.trim();
+    if (q.length < 2) { hide(); return; }
+    t = setTimeout(async () => {
+      const asked = q;
+      const r = await rpc("kad_suggest", {q: /^\d/.test(q) ? norm(q) : q});
+      if (inp.value.trim() !== asked) return;
+      rows = Array.isArray(r) ? r : []; hi = -1;
+      if (!rows.length) { hide(); return; }
+      sugEl.hidden = false; draw();
+    }, 200);
+  });
+  inp.addEventListener("keydown", e => {
+    if (sugEl.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, rows.length - 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, -1); draw(); }
+    else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); pick(); }
+    else if (e.key === "Escape") hide();
+  });
+  inp.addEventListener("blur", () => setTimeout(hide, 150));
+}
 const STAGES = ["evaluate", "exclusive", "show", "negotiate", "dealmemo", "contract", "closing"];
 const STAGE_LABEL = {evaluate:"Evaluate", exclusive:"Exclusive", show:"Show", negotiate:"Negotiate", dealmemo:"Deal memo", contract:"Contract", closing:"Closing"};
 const ageDays = iso => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "today" : Math.floor(d) + "d"; };
@@ -1156,47 +1199,106 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     <div class="body" style="padding-top:4px">
       <button type="button" class="btn" id="intake_start">+ New ${side === "seller" ? "Seller" : "Buyer"}</button>
       <form id="deal_add_form" class="dealadd" hidden>
-        <div class="intakestep">Step 1 — Initial substantive contact</div>
-        <input type="text" id="deal_contact_name" list="deal_contact_dl" placeholder="Contact name" required>
-        <datalist id="deal_contact_dl">${dl}</datalist>
-        <input type="datetime-local" id="deal_occurred_at" required>
-        <select id="deal_method" required>
-          <option value="">How?</option>
-          <option value="call">Call</option>
-          <option value="email">Email</option>
-          <option value="text">Text</option>
-          <option value="in_person">In person</option>
-          <option value="referral">Referral</option>
-        </select>
-        <textarea id="deal_notes" placeholder="Notes - what was discussed"></textarea>
-        <div class="intakebtns">
-          <button type="submit" class="btn">Log contact &amp; start deal</button>
-          <button type="button" class="btn ghost" id="intake_cancel">Cancel</button>
+        ${side === "seller" ? `
+        <div id="intake_part1">
+          <div class="intakestep">Step 1, part 1 — Identify the apartment</div>
+          <div style="position:relative;flex:1 1 100%"><input type="text" id="intake_bldg_q" placeholder="Address or building name" autocomplete="off" role="combobox" aria-autocomplete="list">
+            <div id="intake_bldg_sug" class="sug" hidden></div></div>
+          <input type="text" id="deal_unit" placeholder="Unit (optional - e.g. 4B)">
+          <div class="intakebtns">
+            <button type="button" class="btn" id="intake_part1_next">Next</button>
+            <button type="button" class="btn ghost" id="intake_cancel">Cancel</button>
+          </div>
+        </div>` : ""}
+        <div id="intake_part2" ${side === "seller" ? "hidden" : ""}>
+          <div class="intakestep">Step 1${side === "seller" ? ", part 2" : ""} — Initial substantive contact</div>
+          ${side === "seller" ? `<div class="sub" id="intake_bldg_picked" style="flex:1 1 100%"></div>` : ""}
+          <input type="text" id="deal_contact_name" list="deal_contact_dl" placeholder="Contact name" required>
+          <datalist id="deal_contact_dl">${dl}</datalist>
+          <select id="deal_lead_source" required>
+            <option value="">How do you know this person?</option>
+            <option value="past_client">Past client</option>
+            <option value="personal_connection">Personal connection</option>
+            <option value="referral">Referral</option>
+            <option value="marketing_campaign">Marketing campaign</option>
+            <option value="cold_outreach">Cold outreach</option>
+            <option value="website_lead">Website lead</option>
+            <option value="other">Other</option>
+          </select>
+          <input type="text" id="deal_referral_name" list="deal_contact_dl" placeholder="Who referred them?" hidden>
+          <input type="text" id="deal_campaign" placeholder="Which campaign?" hidden>
+          <input type="datetime-local" id="deal_occurred_at" required>
+          <select id="deal_method" required>
+            <option value="">How?</option>
+            <option value="call">Call</option>
+            <option value="email">Email</option>
+            <option value="text">Text</option>
+            <option value="in_person">In person</option>
+          </select>
+          <textarea id="deal_notes" placeholder="Notes - what was discussed"></textarea>
+          <div class="intakebtns">
+            <button type="submit" class="btn">Log contact &amp; start deal</button>
+            ${side === "seller" ? `<button type="button" class="btn ghost" id="intake_part2_back">Back</button>` : ""}
+            <button type="button" class="btn ghost" id="intake_cancel2">Cancel</button>
+          </div>
         </div>
       </form>
       <div class="pipeline">${cols}</div>
     </div></div>`;
-  $("#intake_start").onclick = () => {
-    $("#intake_start").hidden = true;
-    $("#deal_add_form").hidden = false;
+  let INTAKE_BLDG = null;
+  const resetIntake = () => {
+    $("#deal_add_form").hidden = true;
+    $("#intake_start").hidden = false;
+    $("#deal_add_form").reset();
+    INTAKE_BLDG = null;
+    if (side === "seller") { $("#intake_part1").hidden = false; $("#intake_part2").hidden = true; $("#intake_bldg_picked").textContent = ""; }
+  };
+  const openPart2 = () => {
+    if (side === "seller") { $("#intake_part1").hidden = true; $("#intake_part2").hidden = false;
+      $("#intake_bldg_picked").textContent = INTAKE_BLDG ? ("Apartment: " + INTAKE_BLDG.label) : ""; }
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     $("#deal_occurred_at").value = now.toISOString().slice(0, 16);
     $("#deal_contact_name").focus();
   };
-  $("#intake_cancel").onclick = () => {
-    $("#deal_add_form").hidden = true;
-    $("#intake_start").hidden = false;
-    $("#deal_add_form").reset();
+  $("#intake_start").onclick = () => {
+    $("#intake_start").hidden = true;
+    $("#deal_add_form").hidden = false;
+    if (side === "seller") { $("#intake_bldg_q").focus(); wireBuildingPicker(v => INTAKE_BLDG = v); }
+    else openPart2();
+  };
+  $("#intake_cancel") && ($("#intake_cancel").onclick = resetIntake);
+  $("#intake_cancel2") && ($("#intake_cancel2").onclick = resetIntake);
+  if (side === "seller") {
+    $("#intake_part1_next").onclick = () => {
+      if (!INTAKE_BLDG) { alert("Pick a building from the list first."); return; }
+      openPart2();
+    };
+    $("#intake_part2_back").onclick = () => { $("#intake_part2").hidden = true; $("#intake_part1").hidden = false; $("#intake_bldg_q").focus(); };
+  }
+  $("#deal_lead_source").onchange = () => {
+    const v = $("#deal_lead_source").value;
+    $("#deal_referral_name").hidden = v !== "referral";
+    $("#deal_referral_name").required = v === "referral";
+    $("#deal_campaign").hidden = v !== "marketing_campaign";
   };
   $("#deal_add_form").onsubmit = async ev => {
     ev.preventDefault();
     const contact_name = $("#deal_contact_name").value.trim();
+    const lead_source = $("#deal_lead_source").value;
     const method = $("#deal_method").value;
-    if (!contact_name || !method) return;
+    if (!contact_name || !lead_source || !method) return;
+    if (side === "seller" && !INTAKE_BLDG) { alert("Pick a building first."); return; }
     const occurred_at = $("#deal_occurred_at").value ? new Date($("#deal_occurred_at").value).toISOString() : null;
     const notes = $("#deal_notes").value.trim();
-    await rpc("kad_deal_intake", {p: {side, contact_name, method, occurred_at, notes}});
+    await rpc("kad_deal_intake", {p: {
+      side, contact_name, lead_source, method, occurred_at, notes,
+      bbl: INTAKE_BLDG ? INTAKE_BLDG.bbl : null,
+      address: INTAKE_BLDG ? INTAKE_BLDG.label : null,
+      unit: side === "seller" ? $("#deal_unit").value.trim() : null,
+      lead_source_contact_name: lead_source === "referral" ? $("#deal_referral_name").value.trim() : null,
+      lead_source_detail: lead_source === "marketing_campaign" ? $("#deal_campaign").value.trim() : null,
+    }});
     renderPipeline(side);
   };
   document.querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
