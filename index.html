@@ -152,7 +152,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .choice:hover, .choice:active { color:var(--brass); }
   .choice:hover .d, .choice:active .d { color:var(--brass); }
   .choice.on { border-bottom-color:var(--brass); }
-  .choices.picked .choice:not(.on) { opacity:.72; }
+  /* no dimming of the tabs not picked (Frans 2026-12-11: "Why does the color of the buyers tab change? ... The color
+     should remain"): each keeps its own gray; the yellow line alone marks the open one */
   .tabs { display:flex; gap:0; max-width:1116px; margin:20px auto 0; border-bottom:1px solid var(--k3); }
   .tabs button { background:none; border:0; color:#b4bac0; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.2em;
     text-transform:uppercase; padding:12px 26px 11px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
