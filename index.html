@@ -189,18 +189,25 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .dealadd textarea:focus { border-bottom-color:var(--brass); outline:0; }
   .intakestep { flex:1 1 100%; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--k4); font-weight:600; }
   .intakebtns { display:flex; gap:10px; }
-  .pipeline { display:grid; grid-template-columns:repeat(7, 1fr); gap:10px; padding:0 24px 24px; }
-  .pstage { background:var(--k9); border:1px solid var(--line); border-radius:6px; padding:10px; min-height:90px; }
-  .pstage h4 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--k4); margin:0 0 8px; font-weight:600; }
-  .pstage h4 .n { color:var(--k5); font-weight:400; }
-  .pdeal { background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:13px; }
-  .pdeal .h { font-weight:600; line-height:1.3; }
-  .pdeal .c { color:var(--k4); font-size:12px; margin-top:3px; }
-  .pdeal .age { color:var(--k5); font-size:11px; margin-top:4px; }
-  .pdeal .btns { display:flex; gap:5px; margin-top:7px; }
-  .pdeal .btns button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:11px; padding:2px 7px; cursor:pointer; line-height:1.5; }
-  .pdeal .btns button:hover { background:var(--k9); }
-  @media (max-width:980px) { .pipeline { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
+  .dlist { padding:0 24px 24px; }
+  .dlist .sortbar { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:12px; color:var(--k4); }
+  .dlist .sortbar button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:4px 10px; cursor:pointer; }
+  .dlist .sortbar button.on { background:var(--k4); color:#fff; border-color:var(--k4); }
+  .drow { display:flex; align-items:center; gap:14px; padding:10px 12px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; cursor:pointer; background:#fff; }
+  .drow:hover { background:var(--k9); }
+  .drow .h { font-weight:600; flex:1 1 40%; }
+  .drow .c { color:var(--k4); font-size:13px; flex:1 1 25%; }
+  .drow .stage { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--k0); background:var(--k9); border-radius:4px; padding:3px 8px; white-space:nowrap; }
+  .drow .age { color:var(--k5); font-size:11px; flex:0 0 64px; text-align:right; }
+  .empty { color:var(--k4); font-size:13px; padding:16px 0; }
+  .ddetail { padding:0 24px 24px; }
+  .ddetail .back { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:4px 10px; cursor:pointer; margin-bottom:16px; }
+  .ddetail .dfield { margin-bottom:12px; font-size:14px; }
+  .ddetail .dfield .l { color:var(--k4); font-size:11px; text-transform:uppercase; letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .ddetail .btns { display:flex; gap:8px; margin-top:20px; }
+  .ddetail .btns button { border:1px solid var(--k4); background:none; border-radius:4px; font-size:13px; padding:6px 14px; cursor:pointer; }
+  .ddetail .btns button:hover { background:var(--k9); }
+  .ddetail .btns .del { border-color:#b33; color:#b33; }
 
   .contactsview { margin-top:26px; }
   .cxadd { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
@@ -1178,25 +1185,27 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   const dn = (deals || []).length;
   $(side === "seller" ? "#sub_sellers" : "#sub_buyers").textContent = `${dn} ${side}-side ${dn === 1 ? "deal" : "deals"}`;
   PIPELINE_CONTACTS = Array.isArray(contacts) ? contacts : [];
-  const label = side === "seller" ? "Sellers" : "Buyers";
   const dl = PIPELINE_CONTACTS.map(c => `<option value="${escHtml(c.name)}">`).join("");
-  const byId = {}; (deals || []).forEach(d => byId[d.id] = d);
-  const cols = STAGES.map(s => {
-    const here = (deals || []).filter(d => d.stage === s);
-    const cards = here.map(d => `<div class="pdeal">
-      <div class="h">${escHtml(d.headline)}</div>
-      <div class="c">${d.contact_name ? escHtml(d.contact_name) : "No contact"}</div>
-      <div class="age">in stage ${ageDays(d.stage_changed_at)}</div>
-      <div class="btns">
-        ${s !== STAGES[0] ? `<button type="button" data-prev="${d.id}" title="Move to ${STAGE_LABEL[STAGES[STAGES.indexOf(s) - 1]]}">‹</button>` : ""}
-        ${s !== STAGES[STAGES.length - 1] ? `<button type="button" data-next="${d.id}" title="Move to ${STAGE_LABEL[STAGES[STAGES.indexOf(s) + 1]]}">›</button>` : ""}
-        <button type="button" data-del="${d.id}" title="Delete">×</button>
-      </div></div>`).join("");
-    return `<div class="pstage"><h4>${STAGE_LABEL[s]} <span class="n">${here.length}</span></h4>${cards}</div>`;
-  }).join("");
-  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">${label}</span><h2>Your ${side}-side deals</h2>
-      <div class="sub">7 stages, evaluate to closing</div></div>
-    <div class="body" style="padding-top:4px">
+  const sortKey = side === "seller" ? (localStorage.getItem("kad_deal_sort") || "address") : "name";
+  const sorted = (deals || []).slice().sort((a, b) =>
+    (sortKey === "name" ? (a.contact_name || "") : a.headline).localeCompare(sortKey === "name" ? (b.contact_name || "") : b.headline));
+  const rows = sorted.map(d => {
+    const name = d.contact_name ? escHtml(d.contact_name) : "No contact";
+    const addr = escHtml(d.headline);
+    const [primary, secondary] = sortKey === "name" ? [name, addr] : [addr, name];
+    return `<div class="drow" data-open="${d.id}">
+      <div class="h">${primary}</div>
+      ${secondary !== primary ? `<div class="c">${secondary}</div>` : ""}
+      <div class="stage">${STAGE_LABEL[d.stage]}</div>
+      <div class="age">${ageDays(d.stage_changed_at)}</div>
+    </div>`;
+  }).join("") || `<div class="empty">No ${side}-side deals yet.</div>`;
+  const sortbar = side === "seller" ? `<div class="sortbar">Sort by:
+      <button type="button" data-sort="address" class="${sortKey === "address" ? "on" : ""}">Address</button>
+      <button type="button" data-sort="name" class="${sortKey === "name" ? "on" : ""}">Owner's name</button>
+    </div>` : "";
+  $("#view").innerHTML = `<div class="card">
+    <div class="body" style="padding-top:22px">
       <button type="button" class="btn" id="intake_start">+ New ${side === "seller" ? "Seller" : "Buyer"}</button>
       <form id="deal_add_form" class="dealadd" hidden>
         ${side === "seller" ? `
@@ -1246,7 +1255,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
           </div>
         </div>
       </form>
-      <div class="pipeline">${cols}</div>
+      <div class="dlist">${sortbar}${rows}</div>
     </div></div>`;
   let INTAKE_BLDG = null;
   const resetIntake = () => {
@@ -1305,21 +1314,50 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     }});
     renderPipeline(side);
   };
-  document.querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
-    const d = byId[b.dataset.next], i = STAGES.indexOf(d.stage);
-    await rpc("kad_deal_save", {p: {id: d.id, side: d.side, stage: STAGES[i + 1], contact_id: d.contact_id, headline: d.headline}});
+  document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => {
+    localStorage.setItem("kad_deal_sort", b.dataset.sort);
     renderPipeline(side);
   });
-  document.querySelectorAll("[data-prev]").forEach(b => b.onclick = async () => {
-    const d = byId[b.dataset.prev], i = STAGES.indexOf(d.stage);
+  document.querySelectorAll("[data-open]").forEach(r => r.onclick = () => renderDealDetail(side, r.dataset.open));
+  $("#view").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+async function renderDealDetail(side, dealId) {
+  $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
+  const d = await rpc("kad_deal_get", {p_id: dealId});
+  if (!d || !d.id) { renderPipeline(side); return; }
+  const i = STAGES.indexOf(d.stage);
+  const LEAD_SOURCE_LABEL = {past_client:"Past client", personal_connection:"Personal connection", referral:"Referral",
+    marketing_campaign:"Marketing campaign", cold_outreach:"Cold outreach", website_lead:"Website lead", other:"Other"};
+  $("#view").innerHTML = `<div class="card"><div class="body ddetail">
+    <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
+    <h2>${escHtml(d.headline)}</h2>
+    <div class="dfield"><span class="l">Owner</span>${d.contact_name ? escHtml(d.contact_name) : "No contact"}</div>
+    ${d.unit ? `<div class="dfield"><span class="l">Unit</span>${escHtml(d.unit)}</div>` : ""}
+    <div class="dfield"><span class="l">Lead source</span>${d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source) : "—"}
+      ${d.lead_source === "referral" && d.lead_source_contact_name ? " — referred by " + escHtml(d.lead_source_contact_name) : ""}
+      ${d.lead_source === "marketing_campaign" && d.lead_source_detail ? " — " + escHtml(d.lead_source_detail) : ""}</div>
+    <div class="dfield"><span class="l">Stage</span>${STAGE_LABEL[d.stage]} <span style="color:var(--k5)">(in stage ${ageDays(d.stage_changed_at)})</span></div>
+    <div class="btns">
+      ${i > 0 ? `<button type="button" id="detail_prev">‹ Move to ${STAGE_LABEL[STAGES[i - 1]]}</button>` : ""}
+      ${i < STAGES.length - 1 ? `<button type="button" id="detail_next">Move to ${STAGE_LABEL[STAGES[i + 1]]} ›</button>` : ""}
+      <button type="button" class="del" id="detail_del">Delete</button>
+    </div>
+  </div></div>`;
+  $("#detail_back").onclick = () => renderPipeline(side);
+  $("#detail_prev") && ($("#detail_prev").onclick = async () => {
     await rpc("kad_deal_save", {p: {id: d.id, side: d.side, stage: STAGES[i - 1], contact_id: d.contact_id, headline: d.headline}});
-    renderPipeline(side);
+    renderDealDetail(side, dealId);
   });
-  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+  $("#detail_next") && ($("#detail_next").onclick = async () => {
+    await rpc("kad_deal_save", {p: {id: d.id, side: d.side, stage: STAGES[i + 1], contact_id: d.contact_id, headline: d.headline}});
+    renderDealDetail(side, dealId);
+  });
+  $("#detail_del").onclick = async () => {
     if (!confirm("Delete this deal?")) return;
-    await rpc("kad_deal_delete", {p_id: b.dataset.del});
+    await rpc("kad_deal_delete", {p_id: d.id});
     renderPipeline(side);
-  });
+  };
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
