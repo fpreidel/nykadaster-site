@@ -190,11 +190,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .intakestep { flex:1 1 100%; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--k4); font-weight:600; }
   .intakebtns { display:flex; gap:10px; }
   .dlist { padding:0 24px 24px; }
-  .dlist .sortbar { display:flex; align-items:center; gap:10px; margin:0 0 18px; font-size:11px; color:var(--k4); text-transform:uppercase; letter-spacing:.06em; }
-  .dlist .sortbar .seg { display:flex; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
-  .dlist .sortbar .seg button { border:0; border-left:1px solid var(--line); background:#fff; color:var(--k3); font:inherit; text-transform:inherit; letter-spacing:inherit; padding:6px 14px; cursor:pointer; }
-  .dlist .sortbar .seg button:first-child { border-left:0; }
-  .dlist .sortbar .seg button.on { background:var(--ink); color:#fff; }
+  .actionbar { display:flex; align-items:center; gap:16px; padding:5px 24px; flex-wrap:wrap; }
+  .actionbar.seller { background:var(--k4); }
+  .actionbar.buyer { background:var(--k5); }
+  .actionbar .sortbar { display:flex; align-items:center; gap:10px; font-size:11px; color:#fff; text-transform:uppercase; letter-spacing:.06em; }
+  .actionbar.buyer .sortbar { color:var(--k0); }
+  .actionbar .sortbar .seg { display:flex; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
+  .actionbar .sortbar .seg button { border:0; border-left:1px solid var(--line); background:#fff; color:var(--k3); font:inherit; text-transform:inherit; letter-spacing:inherit; padding:6px 14px; cursor:pointer; }
+  .actionbar .sortbar .seg button:first-child { border-left:0; }
+  .actionbar .sortbar .seg button.on { background:var(--ink); color:#fff; }
   .drow { display:flex; align-items:center; gap:14px; padding:14px 4px; border-top:1px solid var(--line); cursor:pointer; }
   .drow:last-child { border-bottom:1px solid var(--line); }
   .drow:hover { background:var(--k9); }
@@ -1212,9 +1216,12 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
         <button type="button" data-sort="name" class="${sortKey === "name" ? "on" : ""}">Owner's name</button>
       </div>
     </div>` : "";
-  $("#view").innerHTML = `<div class="card">
-    <div class="body" style="padding-top:22px">
+  $("#view").innerHTML = `<div class="actionbar ${side}">
       <button type="button" class="btn" id="intake_start">+ New ${side === "seller" ? "Seller" : "Buyer"}</button>
+      ${sortbar}
+    </div>
+    <div class="card">
+    <div class="body" style="padding-top:22px">
       <form id="deal_add_form" class="dealadd" hidden>
         ${side === "seller" ? `
         <div id="intake_part1">
@@ -1263,7 +1270,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
           </div>
         </div>
       </form>
-      <div class="dlist">${sortbar}${rows}</div>
+      <div class="dlist">${rows}</div>
     </div></div>`;
   let INTAKE_BLDG = null;
   const resetIntake = () => {
