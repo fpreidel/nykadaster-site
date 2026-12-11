@@ -758,11 +758,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
   </div>
   <div class="choices" id="tabs">
-    <button class="choice" data-t="sales" type="button"><span class="t">Listings</span><span class="d">Apartments and townhouses for sale</span></button>
-    <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d">Apartments and houses for rent</span></button>
+    <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d" id="sub_sales">Apartments and townhouses for sale</span></button>
+    <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d" id="sub_rentals">Apartments and houses for rent</span></button>
     <button class="choice" data-t="buildings" type="button"><span class="t">Buildings</span><span class="d" id="sub_buildings">Every residential building in the city</span></button>
-    <button class="choice" data-t="sellers" type="button"><span class="t">Sellers</span><span class="d">Your seller-side deals, evaluate to closing</span></button>
-    <button class="choice" data-t="buyers" type="button"><span class="t">Buyers</span><span class="d">Your buyer-side deals, evaluate to closing</span></button>
+    <button class="choice" data-t="sellers" type="button"><span class="t">Sellers</span><span class="d" id="sub_sellers">Your seller-side deals, evaluate to closing</span></button>
+    <button class="choice" data-t="buyers" type="button"><span class="t">Buyers</span><span class="d" id="sub_buyers">Your buyer-side deals, evaluate to closing</span></button>
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="row">
@@ -1099,6 +1099,10 @@ async function search(p) {
   // ONE MATCH, STRAIGHT TO ITS PAGE (Frans 2026-12-07: "When an address is put in and search is hit and the
   // result is a single building... go straight to the detail page; no need for this page.") - the results table
   // only earns its place once there is more than one row to choose from.
+  // Found-set count stays live in the nav tab itself, not just this page (Frans 2026-12-10: "for the second
+  // row just mark the numbers, for the found set in each") - DASH.total was the unfiltered baseline; this
+  // replaces it with whatever the current filter actually matches.
+  $("#sub_buildings").textContent = d.count.toLocaleString("en-US") + " residential building" + (d.count === 1 ? "" : "s");
   if (d.count === 1 && d.rows.length === 1) { showBuilding(d.rows[0].bbl); return; }
   const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
   const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}</td>
@@ -1129,6 +1133,9 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const [deals, contacts] = await Promise.all([rpc("kad_deals", {p_side: side}), rpc("kad_contacts", {})]);
   if (tab !== (side === "seller" ? "sellers" : "buyers")) return;   // tab switched while this was loading
+  // keep this tab's own found-set count live - a deal added/moved/deleted below re-renders through here
+  const dn = (deals || []).length;
+  $(side === "seller" ? "#sub_sellers" : "#sub_buyers").textContent = `${dn} ${side}-side ${dn === 1 ? "deal" : "deals"}`;
   PIPELINE_CONTACTS = Array.isArray(contacts) ? contacts : [];
   const label = side === "seller" ? "Sellers" : "Buyers";
   const dl = PIPELINE_CONTACTS.map(c => `<option value="${escHtml(c.name)}">`).join("");
@@ -1310,7 +1317,17 @@ async function dashboard() {
     <h2 class="sec" style="margin-top:22px">Residential buildings · live, from the city's records</h2>
     <div class="tiles" id="dash_b"><div class="loading">Counting buildings</div></div>
     <div class="tiles" id="dash_boro" style="margin-top:10px"></div></section>`;
-  const d = await rpc("kad_dashboard", {});
+  // Found-set counts for all five tabs (Frans 2026-12-10, nav bar design discussion: "just mark the
+  // numbers, for the found set in each"). Sales/Rentals have no real listings table yet - 0 is the honest
+  // count, not a placeholder. Sellers/Buyers count every deal in that side's pipeline (no filter UI there
+  // yet, so the found set is the whole pipeline); renderPipeline() keeps its own tab's count live after that.
+  $("#sub_sales").textContent = "0 listings for sale";
+  $("#sub_rentals").textContent = "0 listings for rent";
+  const [d, sellerDeals, buyerDeals] = await Promise.all([
+    rpc("kad_dashboard", {}), rpc("kad_deals", {p_side: "seller"}), rpc("kad_deals", {p_side: "buyer"})]);
+  const sn = Array.isArray(sellerDeals) ? sellerDeals.length : 0, bn = Array.isArray(buyerDeals) ? buyerDeals.length : 0;
+  $("#sub_sellers").textContent = `${sn} seller-side ${sn === 1 ? "deal" : "deals"}`;
+  $("#sub_buyers").textContent = `${bn} buyer-side ${bn === 1 ? "deal" : "deals"}`;
   if (!d || d.code) { $("#dash_b").innerHTML = '<div class="loading">The building counts did not load.</div>'; return; }
   const own = d.by_ownership || [];
   window.DASH = {total: own.reduce((a, r) => a + r.buildings, 0)};
