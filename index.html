@@ -153,17 +153,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .choice:hover .d, .choice:active .d { color:var(--brass); }
   .choice.on { border-bottom-color:var(--brass); }
   .choices.picked .choice:not(.on) { opacity:.72; }
-  .saved { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 6px; }
-  .saved .lbl { margin-right:6px; }
-  .schip { display:inline-flex; align-items:center; gap:8px; background:var(--k9); border:1px solid var(--line); border-radius:20px;
-    padding:6px 8px 6px 14px; font-size:14px; cursor:pointer; }
-  .schip:hover { border-color:var(--brass); background:#fff; }
-  .schip small { color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
-  .schip .x { border:0; background:none; color:var(--k4); cursor:pointer; font-size:15px; padding:0 4px; }
-  .schip.recent { background:transparent; border-style:dashed; }
-  .savebox { display:none; gap:10px; align-items:center; margin-top:12px; }
-  .savebox.open { display:flex; }
-  .savebox input { max-width:340px; }
   .tabs { display:flex; gap:0; max-width:1116px; margin:20px auto 0; border-bottom:1px solid var(--k3); }
   .tabs button { background:none; border:0; color:#b4bac0; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.2em;
     text-transform:uppercase; padding:12px 26px 11px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
@@ -831,8 +820,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     </div>
 
     <div class="go"><button class="btn" id="go">Search</button><button class="btn ghost" type="reset" id="clear">Clear</button>
-      <button class="btn ghost" type="button" id="moreBtn">More criteria</button><button class="btn ghost" type="button" id="saveBtn">Save search</button><span class="sub" id="gonote"></span></div>
-    <div class="savebox" id="savebox"><input type="text" id="saveName" placeholder="Name this search — e.g. UWS pre-war co-ops"><button class="btn" type="button" id="saveOk">Save</button><button class="btn ghost" type="button" id="saveNo">Cancel</button></div>
+      <button class="btn ghost" type="button" id="moreBtn">More criteria</button><span class="sub" id="gonote"></span></div>
   </form>
   <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
     <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
@@ -864,7 +852,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   <div id="contactsbody"></div>
 </section>
 <main>
-  <div id="saved"></div>
   <div id="view"></div>
   <div id="dash" class="dash home"></div>
 </main>
@@ -1066,16 +1053,15 @@ function setTab(t, keepOpen) {
   document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab; el.classList.remove("open"); });
   $("#moreBtn").style.display = tab === "buildings" ? "none" : "";
   $("#gonote").textContent = tab && tab !== "buildings" ? "No listings are loaded yet - this search returns nothing for now." : "";
-  $("#savebox").classList.remove("open");
   $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
 $("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; };
 $("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
 $("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
-$("#go").onclick = () => { page = 0; remember(); search(); };
+$("#go").onclick = () => { page = 0; search(); };
 $("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
-  if (e.key === "Enter" && e.target.id !== "saveName") { hideSug(); e.preventDefault(); page = 0; remember(); search(); } });
+  if (e.key === "Enter") { hideSug(); e.preventDefault(); page = 0; search(); } });
 
 function params() {
   const p = {}, val = id => $(id).value.trim();
@@ -1203,73 +1189,8 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
-// ---- V9: saved and recent searches. Kept in this browser (localStorage) until there are user accounts. ----
-const STORE = "nyk.searches.v1";
-const loadS = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {saved: [], recent: []}; } catch (e) { return {saved: [], recent: []}; } };
-const keepS = x => localStorage.setItem(STORE, JSON.stringify(x));
-const TABNAME = {sales: "Sales", rentals: "Rentals", buildings: "Buildings"};
-function formState() {
-  return [...document.querySelectorAll("#panel input, #panel select")].map(e =>
-    e.type === "checkbox" || e.type === "radio" ? e.checked : e.value);
-}
-function setForm(st) {
-  document.querySelector("#panel").reset();
-  [...document.querySelectorAll("#panel input, #panel select")].forEach((e, i) => {
-    if (st[i] === undefined) return;
-    if (e.type === "checkbox" || e.type === "radio") e.checked = !!st[i]; else e.value = st[i];
-  });
-}
-function describe(t) {
-  const bits = [], q = $("#f_q").value.trim(), zip = $("#f_zip").value.trim();
-  if (q) bits.push(q);
-  const boro = [...document.querySelectorAll("input[name=boro]:checked")].map(x => BORO[x.value]); if (boro.length) bits.push(boro.join(", "));
-  if (zip) bits.push(zip);
-  document.querySelectorAll(`[data-for="${t}"] input:checked`).forEach(x => bits.push(x.parentElement.textContent.trim()));
-  return bits.slice(0, 4).join(" · ") || "Everything";
-}
-// case/whitespace-insensitive compare key for formState() (Frans 2026-12-11: two recent searches differing
-// only by the case of what was typed - "205 EAST 69 STREEt" vs "...STREET" - showed up as two chips).
-const stateKey = st => JSON.stringify(st.map(v => typeof v === "string" ? v.trim().toLowerCase() : v));
-// Deduping alone wasn't enough (2026-12-11, "still there") - whichever casing was typed MOST RECENTLY won
-// the display text, so a stray lowercase letter could survive and keep reappearing. A cleanly all-caps
-// name - matching how every other recent chip already looks - now always wins over a mixed-case one,
-// independent of which was typed later; the timestamp still updates, so it still moves to the top.
-const clean = s => s === s.toUpperCase();
-function remember() {
-  if (!tab) return;
-  const S = loadS(), state = formState(), key = stateKey(state);
-  const dup = S.recent.find(r => r.tab === tab && stateKey(r.state) === key);
-  const name = describe(tab);
-  const entry = {tab, name: dup && clean(dup.name) && !clean(name) ? dup.name : name,
-    state: dup && clean(dup.name) && !clean(name) ? dup.state : state, at: new Date().toISOString()};
-  S.recent = [entry, ...S.recent.filter(r => !(r.tab === entry.tab && stateKey(r.state) === key))].slice(0, 6);
-  keepS(S); showSaved();
-}
-function runEntry(e) {
-  setTab(e.tab, true); setForm(e.state); page = 0;
-  search(e.tab === "buildings" ? params() : undefined);
-  window.scrollTo({top: 0, behavior: "smooth"});
-}
-function showSaved() {
-  const S = loadS();
-  const chip = (e, i, kind) => `<span class="schip ${kind}" data-k="${kind}" data-i="${i}"><span>${kind === "saved" ? e.name : e.name}</span><small>${TABNAME[e.tab]}</small><button class="x" title="Remove" data-x="${kind}:${i}">×</button></span>`;
-  $("#saved").innerHTML =
-    (S.saved.length ? `<div class="saved"><span class="lbl">Saved searches</span>${S.saved.map((e, i) => chip(e, i, "saved")).join("")}</div>` : "") +
-    (S.recent.length ? `<div class="saved"><span class="lbl">Recent</span>${S.recent.map((e, i) => chip(e, i, "recent")).join("")}</div>` : "");
-  document.querySelectorAll("#saved .schip").forEach(c => c.onclick = ev => {
-    if (ev.target.dataset.x) { const [k, i] = ev.target.dataset.x.split(":"); const S2 = loadS(); S2[k].splice(+i, 1); keepS(S2); showSaved(); return; }
-    runEntry(loadS()[c.dataset.k][+c.dataset.i]);
-  });
-}
-$("#saveBtn").onclick = () => { $("#savebox").classList.add("open"); $("#saveName").value = describe(tab); $("#saveName").select(); };
-$("#saveNo").onclick = () => $("#savebox").classList.remove("open");
-$("#saveOk").onclick = () => {
-  const name = $("#saveName").value.trim() || describe(tab);
-  const S = loadS(); S.saved = [{tab, name, state: formState(), at: new Date().toISOString()}, ...S.saved.filter(x => x.name !== name)];
-  keepS(S); $("#savebox").classList.remove("open"); showSaved();
-  $("#gonote").textContent = `Saved as “${name}” - on this computer, in this browser.`;
-};
-$("#saveName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); $("#saveOk").click(); } });
+// Saved/recent searches (V9) removed entirely (Frans 2026-12-11: "I had asked to remove all these, I do
+// not see the purpose for it"). Dropped the feature, not just the display bug.
 
 
 // ---- autocomplete: addresses that start with what is typed, building names that contain it (2026-12-06) ----
@@ -1375,10 +1296,10 @@ tab = null;
 function showSignIn(note) {
   $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
   if ($("#setview")) { $("#setview").hidden = true; $("#setview").classList.remove("open"); $("#set_backdrop").hidden = true; $("#set_backdrop").classList.remove("open");
-    $("#nav_set").classList.remove("on"); $("#dash").hidden = false; $("#saved").hidden = false; }
+    $("#nav_set").classList.remove("on"); $("#dash").hidden = false; }
   if ($("#contactsview")) { $("#contactsview").hidden = true; $("#contactsview").classList.remove("open"); $("#cx_backdrop").hidden = true; $("#cx_backdrop").classList.remove("open");
     $("#nav_contacts").classList.remove("on"); }
-  $("#saved").innerHTML = ""; $("#dash").innerHTML = "";
+  $("#dash").innerHTML = "";
   $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
     <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
     <input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
@@ -1400,15 +1321,15 @@ function startApp() {
   if (started) return; started = true;
   $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
-  dashboard(); showSaved();
+  dashboard();
 }
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
   if (!started) return;
-  tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#savebox").classList.remove("open");
+  tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true;
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
-  $("#view").innerHTML = ""; showSaved(); $("#dash").hidden = false;
+  $("#view").innerHTML = ""; $("#dash").hidden = false;
   $("#dash").classList.add("home"); $("#dash").classList.remove("buildings-mode"); $("#nav_dash").classList.remove("on");     // main screen: Market only
   showSettings(false); showContacts(false);
   window.scrollTo({top: 0, behavior: "smooth"});
