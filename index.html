@@ -1227,10 +1227,13 @@ function describe(t) {
   document.querySelectorAll(`[data-for="${t}"] input:checked`).forEach(x => bits.push(x.parentElement.textContent.trim()));
   return bits.slice(0, 4).join(" · ") || "Everything";
 }
+// case/whitespace-insensitive compare key for formState() (Frans 2026-12-11: two recent searches differing
+// only by the case of what was typed - "205 EAST 69 STREEt" vs "...STREET" - showed up as two chips).
+const stateKey = st => JSON.stringify(st.map(v => typeof v === "string" ? v.trim().toLowerCase() : v));
 function remember() {
   if (!tab) return;
   const S = loadS(), entry = {tab, name: describe(tab), state: formState(), at: new Date().toISOString()};
-  S.recent = [entry, ...S.recent.filter(r => !(r.tab === entry.tab && JSON.stringify(r.state) === JSON.stringify(entry.state)))].slice(0, 6);
+  S.recent = [entry, ...S.recent.filter(r => !(r.tab === entry.tab && stateKey(r.state) === stateKey(entry.state)))].slice(0, 6);
   keepS(S); showSaved();
 }
 function runEntry(e) {
