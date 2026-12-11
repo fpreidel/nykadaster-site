@@ -346,7 +346,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .nav .tag { margin-right:10px; }
   .navb { background:transparent; color:#f1f4f6; border:1px solid #6d737a; padding:9px 16px; font:500 12px "Helvetica Neue", Arial, sans-serif;
     letter-spacing:.18em; text-transform:uppercase; cursor:pointer; display:inline-flex; align-items:center; gap:9px; }
-  .navb:hover, .navb[aria-expanded=true] { border-color:var(--brass); color:#fff; }
+  /* Frans 2026-12-11: same rule as the tabs - hover/press turns the icon yellow, nothing else changes.
+     aria-expanded (the gear while Settings is open) is a separate, persistent "open" indicator, kept as
+     its own border-color treatment - not a hover/press state. */
+  .navb:hover, .navb:active { color:var(--brass); }
+  .navb[aria-expanded=true] { border-color:var(--brass); color:#fff; }
   .badge { background:var(--brass); color:#0a0b0d; font-weight:700; letter-spacing:0; font-size:12px; min-width:22px; height:22px;
     border-radius:11px; display:inline-flex; align-items:center; justify-content:center; padding:0 6px; }
   .settings { background:var(--k1); border-top:1px solid var(--k3); margin:18px -32px 0; padding:22px 32px 24px; color:#e8ecef; }
