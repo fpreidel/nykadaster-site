@@ -1230,10 +1230,19 @@ function describe(t) {
 // case/whitespace-insensitive compare key for formState() (Frans 2026-12-11: two recent searches differing
 // only by the case of what was typed - "205 EAST 69 STREEt" vs "...STREET" - showed up as two chips).
 const stateKey = st => JSON.stringify(st.map(v => typeof v === "string" ? v.trim().toLowerCase() : v));
+// Deduping alone wasn't enough (2026-12-11, "still there") - whichever casing was typed MOST RECENTLY won
+// the display text, so a stray lowercase letter could survive and keep reappearing. A cleanly all-caps
+// name - matching how every other recent chip already looks - now always wins over a mixed-case one,
+// independent of which was typed later; the timestamp still updates, so it still moves to the top.
+const clean = s => s === s.toUpperCase();
 function remember() {
   if (!tab) return;
-  const S = loadS(), entry = {tab, name: describe(tab), state: formState(), at: new Date().toISOString()};
-  S.recent = [entry, ...S.recent.filter(r => !(r.tab === entry.tab && stateKey(r.state) === stateKey(entry.state)))].slice(0, 6);
+  const S = loadS(), state = formState(), key = stateKey(state);
+  const dup = S.recent.find(r => r.tab === tab && stateKey(r.state) === key);
+  const name = describe(tab);
+  const entry = {tab, name: dup && clean(dup.name) && !clean(name) ? dup.name : name,
+    state: dup && clean(dup.name) && !clean(name) ? dup.state : state, at: new Date().toISOString()};
+  S.recent = [entry, ...S.recent.filter(r => !(r.tab === entry.tab && stateKey(r.state) === key))].slice(0, 6);
   keepS(S); showSaved();
 }
 function runEntry(e) {
