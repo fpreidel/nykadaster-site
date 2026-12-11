@@ -147,7 +147,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .choice[data-t=buildings] { background:var(--k3); color:#eef1f4; } .choice[data-t=buildings] .d { color:#c3c9cf; }
   .choice[data-t=sellers] { background:var(--k4); color:#fff; } .choice[data-t=sellers] .d { color:#eef1f4; }
   .choice[data-t=buyers] { background:var(--k5); color:var(--k0); } .choice[data-t=buyers] .d { color:var(--k2); }
-  .choice:hover { filter:brightness(1.08); }
+  /* Frans 2026-12-11: "do not change the background color, change the text to yellow" - was
+     filter:brightness(1.08), which lightens the background too. */
+  .choice:hover, .choice:active { color:var(--brass); }
+  .choice:hover .d, .choice:active .d { color:var(--brass); }
   .choice.on { border-bottom-color:var(--brass); }
   .choices.picked .choice:not(.on) { opacity:.72; }
   .saved { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 6px; }
