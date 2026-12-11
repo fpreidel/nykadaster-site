@@ -914,7 +914,24 @@ const norm = s => s.trim().toUpperCase().replace(/\s+/g, " ")
   .replace(/ ST$/, " STREET").replace(/ AVE?$/, " AVENUE").replace(/ PL$/, " PLACE").replace(/ RD$/, " ROAD").replace(/ BLVD$/, " BOULEVARD")
   .replace(/ (\d+)(ST|ND|RD|TH)\b/, " $1");
 
-async function showBuilding(bbl) {
+// THE ADDRESS HE TYPED IS THE ADDRESS THE PAGE SHOWS (Frans 2026-12-11, 305 East 24th Street). One building can have
+// entrances on several streets, and the city lists a wide front as a range (301-313): b.addresses holds the low number
+// only, b.ranges the whole range. Returns {line, range}: the typed address, and the city's range when it is inside one.
+function askedAddress(asked, b) {
+  const q = (asked || "").toUpperCase().replace(/\s+/g, " ").trim(), m = q.match(/^(\d+-)?(\d+)([A-Z])? (.+)$/);
+  if (!m) return null;
+  const exact = b.addresses.filter(a => a.address.toUpperCase() === q)[0] || b.addresses.filter(a => a.address.toUpperCase().startsWith(q))[0];
+  if (exact) return {line: exact.address, range: null};
+  const split = h => { const x = h.match(/^(\d+-)?(\d+)([A-Z])?$/); return x && (x[3] ? [(x[1] || "") + x[2], x[3].charCodeAt(0), 1] : [x[1] || "", +x[2], 2]); };
+  const [stem, n] = split((m[1] || "") + m[2] + (m[3] || ""));
+  for (const r of b.ranges || []) {
+    const lo = split(r.low), hi = split(r.high);
+    if (lo && hi && lo[0] === stem && n >= lo[1] && n <= hi[1] && (n - lo[1]) % lo[2] === 0 && r.street.startsWith(m[4]))
+      return {line: (m[1] || "") + m[2] + (m[3] || "") + " " + r.street, range: r.low + "–" + r.high + " " + r.street};
+  }
+  return null;
+}
+async function showBuilding(bbl, asked) {
   // THE WHOLE DASHBOARD, MARKET ROW INCLUDED (Frans 2026-12-07: "I did tell you to remove the market row as
   // well" - V29 only fixed the Buildings SEARCH tab; a single building's own page, reached from a search
   // result or the autocomplete, still sat under the full Your day/Sellers/Buyers/Market dashboard, proven live
@@ -937,8 +954,10 @@ async function showBuilding(bbl) {
     // and when, so a source never silently overwrites what is known") - just one hover away, not printed under
     // every one of twenty-odd tiles.
     `<div class="fact${WIDE.has(k) ? " wide" : ""}" title="${esc(f[k].src)}${f[k].date ? " · " + esc(f[k].date) : ""}"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div></div>`).join("");
-  const addrs = b.addresses.map(a => `<div class="addr">${a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
-  const addrLine = main ? main.address : "BBL " + b.bbl;
+  const rangeOf = a => (b.ranges || []).filter(r => r.low + " " + r.street === a.address.toUpperCase())[0];
+  const addrs = b.addresses.map(a => `<div class="addr">${rangeOf(a) ? `${rangeOf(a).low}–${rangeOf(a).high} ${rangeOf(a).street}` : a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
+  const hit = askedAddress(asked, b);
+  const addrLine = hit ? hit.line : main ? main.address : "BBL " + b.bbl;
   const searchQ = encodeURIComponent(addrLine + ", " + BORO[b.bbl[0]] + ", NY");
   // KAD# first (Frans 2026-12-07: format "borough letter + sequence", backfilled for every building at once -
   // see 20261215000000_building_kad_code.sql), then BBL, boro-block-lot dashed, then BIN.
@@ -961,8 +980,9 @@ async function showBuilding(bbl) {
          <span>No photo on file yet</span><span class="sub">Photos on Google ↗</span></a>`;
   const lat = +v(f, "latitude"), lon = +v(f, "longitude");
   const bmap = (lat && lon) ? `<div class="bmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
-  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${addrLine}</h2>
-    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(addrLine)}</h2>
+    ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
+    ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "frans" ? "Frans" : n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
     <div class="media">${photo}${bmap}</div>
     <div class="btabs"><button class="on" data-bt="general">General</button><button data-bt="addrs">Addresses and stretches</button></div>
     <div data-btp="general"><div class="grid">${facts}</div></div>
@@ -1116,9 +1136,9 @@ async function search(p) {
   // row just mark the numbers, for the found set in each") - DASH.total was the unfiltered baseline; this
   // replaces it with whatever the current filter actually matches.
   $("#sub_buildings").textContent = d.count.toLocaleString("en-US") + " residential building" + (d.count === 1 ? "" : "s");
-  if (d.count === 1 && d.rows.length === 1) { showBuilding(d.rows[0].bbl); return; }
+  if (d.count === 1 && d.rows.length === 1) { showBuilding(d.rows[0].bbl, lastP.q); return; }
   const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
-  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}</td>
+  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.city_range ? `<div class="sub">also ${esc(r.city_range)}</div>` : ""}${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}</td>
     <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
     <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td></tr>`).join("");
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings</span>
@@ -1127,7 +1147,7 @@ async function search(p) {
     ${n ? `<div class="body" style="padding-top:4px"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th></tr>${rows}</table></div>
     <div class="pager">${page ? '<button id="prev">‹ Previous 50</button>' : ""}${to < n ? '<button id="next">Next 50 ›</button>' : ""}</div>` : '<div class="nodata">No building matches all of these.</div>'}
     <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). Condops have no class of their own and are not told apart.</p></div>`;
-  document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b, lastP.q));
   if ($("#prev")) $("#prev").onclick = () => { page--; search(lastP); };
   if ($("#next")) $("#next").onclick = () => { page++; search(lastP); };
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
@@ -1147,7 +1167,7 @@ function wireBuildingPicker(onPick) {
   const hide = () => { sugEl.hidden = true; rows = []; hi = -1; };
   const draw = () => {
     sugEl.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${r.label}
-      ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl}</small>` : ""}</div>`).join("");
+      ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl}</small>` : r.city_range ? `<small>City lists it as ${esc(r.city_range)}</small>` : ""}</div>`).join("");
     sugEl.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; pick(); });
   };
   const pick = () => {
@@ -1389,13 +1409,13 @@ const hideSug = () => { $("#sug").hidden = true; sugRows = []; sugHi = -1; };
 function drawSug() {
   $("#sug").innerHTML = sugRows.map((r, i) => `<div data-i="${i}" class="${i === sugHi ? "hi" : ""}">
     <span class="kind">${r.kind === "name" ? "Name" : BORO[r.bbl[0]]}</span>${r.label}
-    ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl} · ${BORO[r.bbl[0]]}</small>` : ""}</div>`).join("");
+    ${r.kind === "name" ? `<small>${r.address || "BBL " + r.bbl} · ${BORO[r.bbl[0]]}</small>` : r.city_range ? `<small>City lists it as ${esc(r.city_range)}</small>` : ""}</div>`).join("");
   $("#sug").querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); sugHi = +d.dataset.i; sugPick(); });
 }
 function sugPick() {
   if (sugHi < 0 || !sugRows[sugHi]) return false;
   const r = sugRows[sugHi]; $("#f_q").value = r.kind === "name" ? r.label : r.label; hideSug();
-  showBuilding(r.bbl); $("#view").scrollIntoView({behavior: "smooth", block: "start"});
+  showBuilding(r.bbl, r.kind === "name" ? "" : r.label); $("#view").scrollIntoView({behavior: "smooth", block: "start"});
   return true;
 }
 $("#f_q").addEventListener("input", e => {
