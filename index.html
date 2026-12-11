@@ -1236,6 +1236,9 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
             <option value="in_person">In person</option>
           </select>
           <textarea id="deal_notes" placeholder="Notes - what was discussed"></textarea>
+          ${side === "seller" ? `
+          <div class="intakestep">Step 1, part 3 — Set meeting to pitch/evaluate (optional)</div>
+          <input type="date" id="deal_pitch_meeting">` : ""}
           <div class="intakebtns">
             <button type="submit" class="btn">Log contact &amp; start deal</button>
             ${side === "seller" ? `<button type="button" class="btn ghost" id="intake_part2_back">Back</button>` : ""}
@@ -1298,6 +1301,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
       unit: side === "seller" ? $("#deal_unit").value.trim() : null,
       lead_source_contact_name: lead_source === "referral" ? $("#deal_referral_name").value.trim() : null,
       lead_source_detail: lead_source === "marketing_campaign" ? $("#deal_campaign").value.trim() : null,
+      pitch_meeting_at: side === "seller" ? ($("#deal_pitch_meeting").value || null) : null,
     }});
     renderPipeline(side);
   };
