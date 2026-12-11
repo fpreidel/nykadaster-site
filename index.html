@@ -195,13 +195,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .dlist .sortbar .seg button { border:0; border-left:1px solid var(--line); background:#fff; color:var(--k3); font:inherit; text-transform:inherit; letter-spacing:inherit; padding:6px 14px; cursor:pointer; }
   .dlist .sortbar .seg button:first-child { border-left:0; }
   .dlist .sortbar .seg button.on { background:var(--ink); color:#fff; }
-  .drow { display:flex; align-items:center; gap:16px; padding:16px 4px; border-top:1px solid var(--line); cursor:pointer; }
+  .drow { display:flex; align-items:center; gap:14px; padding:14px 4px; border-top:1px solid var(--line); cursor:pointer; }
   .drow:last-child { border-bottom:1px solid var(--line); }
   .drow:hover { background:var(--k9); }
-  .drow .h { font-weight:600; font-size:15px; color:var(--ink); flex:1 1 40%; }
-  .drow .c { color:var(--k4); font-size:13px; flex:1 1 25%; }
-  .drow .stage { font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--k3); background:var(--k8); border-radius:3px; padding:4px 9px; white-space:nowrap; }
-  .drow .age { color:var(--k5); font-size:11px; flex:0 0 64px; text-align:right; }
+  .drow .avatar { flex:0 0 42px; width:42px; height:42px; border-radius:50%; background:var(--k8); color:var(--k3); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; letter-spacing:.02em; }
+  .drow .info { min-width:0; flex:1; }
+  .drow .h { font-weight:600; font-size:16px; color:var(--ink); }
+  .drow .meta { color:var(--k4); font-size:13px; margin-top:3px; }
   .empty { color:var(--k4); font-size:13px; padding:16px 0; }
   .ddetail { padding:0 24px 24px; }
   .ddetail .back { border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:4px 10px; cursor:pointer; margin-bottom:16px; }
@@ -1178,6 +1178,7 @@ function wireBuildingPicker(onPick) {
 const STAGES = ["evaluate", "exclusive", "show", "negotiate", "dealmemo", "contract", "closing"];
 const STAGE_LABEL = {evaluate:"Evaluate", exclusive:"Exclusive", show:"Show", negotiate:"Negotiate", dealmemo:"Deal memo", contract:"Contract", closing:"Closing"};
 const ageDays = iso => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "today" : Math.floor(d) + "d"; };
+const initials = s => { const w = String(s ?? "").trim().split(/\s+/).filter(Boolean); return w.length ? escHtml((w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase()) : "?"; };
 let PIPELINE_CONTACTS = [];
 async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names are plural: sellers/buyers)
   $("#dash").hidden = true;
@@ -1196,11 +1197,13 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     const name = d.contact_name ? escHtml(d.contact_name) : "No contact";
     const addr = escHtml(d.headline);
     const [primary, secondary] = sortKey === "name" ? [name, addr] : [addr, name];
+    const meta = [secondary !== primary ? secondary : "", STAGE_LABEL[d.stage], ageDays(d.stage_changed_at) + " in stage"].filter(Boolean).join(" &middot; ");
     return `<div class="drow" data-open="${d.id}">
-      <div class="h">${primary}</div>
-      ${secondary !== primary ? `<div class="c">${secondary}</div>` : ""}
-      <div class="stage">${STAGE_LABEL[d.stage]}</div>
-      <div class="age">${ageDays(d.stage_changed_at)}</div>
+      <div class="avatar">${initials(d.contact_name || d.headline)}</div>
+      <div class="info">
+        <div class="h">${primary}</div>
+        <div class="meta">${meta}</div>
+      </div>
     </div>`;
   }).join("") || `<div class="empty">No ${side}-side deals yet.</div>`;
   const sortbar = side === "seller" ? `<div class="sortbar">Sort by
