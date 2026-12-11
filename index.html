@@ -190,10 +190,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .intakestep { flex:1 1 100%; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--k4); font-weight:600; }
   .intakebtns { display:flex; gap:10px; }
   .dlist { padding:0 24px 24px; }
-  .actionbar { width:100vw; position:relative; left:50%; right:50%; margin-left:-50vw; margin-right:-50vw; box-sizing:border-box; }
+  .actionbar { width:100vw; position:relative; left:50%; right:50%; margin-left:-50vw; margin-right:-50vw; box-sizing:border-box;
+    margin-top:-28px; }   /* cancels main's 28px top padding: the bar sits against the tabs (Frans 2026-12-11) */
   .actionbar.seller { background:var(--k4); }
   .actionbar.buyer { background:var(--k5); }
-  .actionbar .actionbar-inner { max-width:1180px; margin:0 auto; padding:10px 32px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .actionbar .actionbar-inner { max-width:1180px; margin:0 auto; padding:20px 32px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
   .actionbar .sortbar { display:flex; align-items:center; gap:10px; font-size:11px; color:#fff; text-transform:uppercase; letter-spacing:.06em; }
   .actionbar.buyer .sortbar { color:var(--k0); }
   .actionbar .sortbar .seg { display:flex; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
