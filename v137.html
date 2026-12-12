@@ -738,7 +738,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
 </head>
 <body>
 <div class="band">
-  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V136</span>
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V137</span>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
@@ -1272,7 +1272,7 @@ const todayIso = () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.g
 const dayOf = x => { if (!x) return ""; const d = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
   return d.toLocaleDateString("en-US", {month:"short", day:"numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : {year:"numeric"})}); };
 const followLine = f => f ? `<span class="fu${f.on < todayIso() ? " late" : ""}">${FOLLOW[f.type]} ${f.on === todayIso() ? "today" : dayOf(f.on)}${f.on < todayIso() ? ", overdue" : ""}</span>` : "";
-// THE SYSTEM ASKS, HE SAYS YES (2026-12-11). Test only: the answer is kept, nothing is sent - there is no code here that can.
+// THE SYSTEM ASKS, HE SAYS YES (2026-12-11). Test: yes goes to HIS phone, through his Mac - never to the contact.
 const firstName = n => (n || "").trim().split(/\s+/)[0];
 const thankText = n => { const same = dayOf(n.on) === dayOf(new Date().toISOString()), who = firstName(n.about);
   const met = {call: same ? `I just got off the phone with ${who}` : `I had a call with ${who}`, in_person: same ? `I just met with ${who}` : `I met with ${who}`}[n.method] || `I have been in touch with ${who}`;
@@ -1474,8 +1474,8 @@ async function renderDealDetail(side, dealId) {
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
       <div class="nb"><button type="button" class="btn" id="nudge_yes">Yes, thank ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button>
-        <span class="tst">Test mode: nothing is sent</span></div></div>`
-      : d.nudge_test ? `<div class="nudge done"><div class="nq">Test only. ${escHtml(d.nudge_test.to)} received nothing. This is the text they would have had:</div>
+        <span class="tst">Test mode: goes to your phone only</span></div></div>`
+      : d.nudge_test ? `<div class="nudge done"><div class="nq">${d.nudge_test.state !== "to_me" ? "Test only." : d.nudge_test.sent_at ? "Sent to your phone." : d.nudge_test.error ? "Not sent: your Mac could not send it." : `<span id="nudge_wait">On its way to your phone&hellip;</span>`} ${escHtml(d.nudge_test.to)} received nothing. This is the text:</div>
       <div class="bubble">${escHtml(d.nudge_test.body)}</div><button type="button" class="lnk" id="nudge_again">Try again</button></div>` : ""}
     <h3>Follow-up</h3>
     <form class="nform fuform" id="fu_form" novalidate>
@@ -1500,7 +1500,14 @@ async function renderDealDetail(side, dealId) {
     renderDealDetail(side, dealId); };
   $("#detail_back").onclick = () => renderPipeline(side);
   const nudge = (state, body) => act("kad_nudge_answer", {p_id: d.id, p_kind: "thank_referrer", p_state: state, p_body: body || null});
-  if ($("#nudge_yes")) { $("#nudge_yes").onclick = () => nudge("test", $("#nudge_body").value); $("#nudge_no").onclick = () => nudge("declined"); }
+  if ($("#nudge_yes")) { $("#nudge_yes").onclick = () => nudge("to_me", $("#nudge_body").value); $("#nudge_no").onclick = () => nudge("declined"); }
+  if ($("#nudge_wait")) { const began = Date.now(), tick = async () => {                  // his Mac sends it, within half a minute
+    if (!$("#nudge_wait")) return;
+    const n = ((await rpc("kad_deal_get", {p_id: d.id})) || {}).nudge_test;
+    if (!$("#nudge_wait")) return;
+    if (n && (n.sent_at || n.error)) { renderDealDetail(side, dealId); return; }
+    if (Date.now() - began > 90000) { $("#nudge_wait").textContent = "Not sent yet: your Mac has not picked it up (is it on?)."; return; }
+    setTimeout(tick, 4000); }; setTimeout(tick, 4000); }
   if ($("#nudge_again")) $("#nudge_again").onclick = () => nudge("again");
   $("#fu_form").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
