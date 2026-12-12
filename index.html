@@ -2327,10 +2327,10 @@ async function settingsTab(k) {
   }
   if (k === "people") {
     box.innerHTML = '<div class="loading">Loading</div>';
-    const rows = (await rpc("kad_people", {})) || [];
+    const rows = ((await rpc("kad_people", {})) || {}).people || [];      // the people at one's own firm
     box.innerHTML = `<p class="sub" style="margin:0 0 12px">Everyone who can sign in. Sign-ups are switched off; a new account is made with the admin key (ask Claude for now).</p>
       <table class="ltable"><tr><th>E-MAIL</th><th>NAME</th><th>ROLE</th><th>ACCOUNT SINCE</th><th>LAST SIGNED IN</th></tr>
-      ${rows.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(r.name || "—")}</td><td>${r.role === "owner" ? "Owner" : esc(r.role)}</td><td>${when(r.created_at)}</td><td>${when(r.last_sign_in_at)}</td></tr>`).join("")}</table>`;
+      ${rows.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(r.name || "—")}</td><td>${r.role === "admin" ? "Administrator" : "Agent"}</td><td>${when(r.created_at)}</td><td>${when(r.last_sign_in_at)}</td></tr>`).join("")}</table>`;
     return;
   }
   if (k === "proposal") {
