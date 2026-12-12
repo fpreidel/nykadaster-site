@@ -751,6 +751,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
   .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
   .cxacts { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:14px; } .cxacts .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .cxacts .cxshare.on { font-weight:600; text-decoration-color:var(--yel); text-decoration-thickness:3px; }
+  .thread { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:15px; } .thread .l { font-size:12px; color:var(--muted); }
+  .thtop { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:12px; } .thtop .l { flex:1 1 auto; } .thtop button { border:0; border-bottom:2px solid transparent; background:none; padding:4px 2px; font:inherit; font-size:14px; color:var(--k3); cursor:pointer; } .thtop button.on { font-weight:600; border-bottom-color:var(--yel); color:var(--ink); } .thtop button:disabled { color:var(--k5); cursor:default; }
+  .thm { max-width:82%; margin:0 0 12px; padding:10px 14px; background:#fff; border:1px solid var(--line); } .thm.out { margin-left:auto; background:var(--k7); border-color:var(--k7); }
+  .thh { font-size:12px; color:var(--muted); margin-bottom:3px; } .ths { font-weight:500; margin-bottom:3px; } .thb { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; }
+  .thread .lnk { border:0; background:none; padding:5px 0 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -2339,6 +2344,57 @@ function drawContacts() {
     if (r && r.id) c.bucket = e.value; else { e.value = c.bucket; alert("Not saved: " + ((r && r.message) || "no answer")); } });
   if (CX_OPEN) { const id = CX_OPEN; CX_OPEN = null; openCard(id); }
 }
+// (moved out of the office roster 2026-12-11: the contact's card trims e-mails the same way)
+const SIG_ANCHORS = [
+  /\b(direct|cell|fax|tel|phone|mobile|ph)\s*:/i,   // "Direct:  212-317-3661", "Ph: 917 710 8686"
+  /^￼/,                                         // mail-client icon placeholder line
+  /^licensed\b/i,                                    // required license disclosure, every agent carries one
+  /^member of\b/i,                                   // "Member of Luxury Portfolio International"
+  /^[ocemtf]\.?\s*:\s*[\d(@]/i,                       // "O: 212.906.0507", "E: name@bhsusa.com"
+  /\bbrown harris stevens\b/i,                        // the firm's name (BHS-specific, not a general rule)
+];
+const isSigLine = l => SIG_ANCHORS.some(re => re.test(l.trim()));
+const NAME_LIKE_RE = /^[A-Z][\w.'-]*(\s+[A-Z][\w.'-]*){0,3}$/;
+const QUOTE_BOUNDARY_RE = /^-{2,}\s*Original Message\s*-{2,}\s*$|^On\s.+\swrote:\s*$|^-{3,}\s*$/i;
+const stripSignature = body => {
+  if (!body) return "";
+  const lines = body.split(/\r?\n/);
+  let end = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].replace(/^﻿/, "").trim();
+    if (QUOTE_BOUNDARY_RE.test(t)
+        || (/^From:\s*\S/.test(lines[i]) && lines.slice(i + 1, i + 4).some(l => /^Sent:\s*\S/.test(l)))) {
+      end = i; break;
+    }
+  }
+  const kept = lines.slice(0, end);
+  let start = -1;
+  for (let i = 0; i < kept.length; i++) if (isSigLine(kept[i])) { start = i; break; }
+  if (start === -1) return kept.join("\n").trim();
+  if (start > 0 && NAME_LIKE_RE.test(kept[start - 1].trim())) start--;
+  return kept.slice(0, start).join("\n").replace(/\n[-_=~]{3,}\s*$/, "").trim();
+};
+
+// E-MAILS AND TEXTS WITH ONE PERSON (Frans 2026-12-11: "now collect emails and texts for all my contacts"): newest first, 40 at a time. His own only -
+// the database answers nobody else.
+async function drawThread(box, id, st) {
+  const r = await rpc("kad_contact_thread", {p: {src: "kad_contact", id, kind: st.kind, limit: 40, offset: st.rows.length}});
+  if (!box.isConnected) return;
+  if (!r || r.code) { box.innerHTML = `<p class="sub">The messages did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
+  st.rows = st.rows.concat(r.rows);
+  const total = st.kind === "email" ? r.emails : st.kind === "text" ? r.texts : r.emails + r.texts, n = x => x.toLocaleString("en-US");
+  if (!r.emails && !r.texts) { box.innerHTML = `<span class="l">E-mails and texts</span><div>None with this person.</div>`; return; }
+  box.innerHTML = `<div class="thtop"><span class="l">E-mails and texts, only you see these</span>${[["all", "All", r.emails + r.texts], ["email", "E-mails", r.emails], ["text", "Texts", r.texts]].map(([k, t, c]) =>
+      `<button type="button" data-kind="${k}" class="${k === st.kind ? "on" : ""}" ${c ? "" : "disabled"}>${t} ${n(c)}</button>`).join("")}</div>
+    ${st.rows.map((m, i) => { const b = (m.kind === "email" ? stripSignature(m.body) || m.body : m.body) || "(no text)", long = b.length > 320;
+      return `<div class="thm ${m.direction}"><div class="thh">${m.direction === "out" ? "You" : "Them"}, ${when(m.occurred_at)} &middot; ${m.kind === "email" ? "e-mail" : m.in_group ? "text in a group" : "text"}</div>
+        ${m.kind === "email" ? `<div class="ths">${escHtml(m.subject || "(no subject)")}</div>` : ""}<div class="thb">${escHtml(long && !st.open.has(i) ? b.slice(0, 300).trim() + "…" : b)}</div>${long ? `<button type="button" class="lnk" data-long="${i}">${st.open.has(i) ? "Less" : "Read all"}</button>` : ""}</div>`; }).join("")}
+    ${st.rows.length < total ? `<button type="button" class="lnk" data-older>Show older (${n(total - st.rows.length)} more)</button>` : ""}`;
+  box.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => drawThread(box, id, {kind: b.dataset.kind, rows: [], open: new Set()}));
+  if (box.querySelector("[data-older]")) box.querySelector("[data-older]").onclick = e => { e.target.disabled = true; drawThread(box, id, st); };
+  box.querySelectorAll("[data-long]").forEach(b => b.onclick = () => { const i = +b.dataset.long, m = st.rows[i], t = (m.kind === "email" ? stripSignature(m.body) || m.body : m.body), el = b.previousElementSibling;
+    if (st.open.has(i)) { st.open.delete(i); el.textContent = t.slice(0, 300).trim() + "…"; b.textContent = "Read all"; } else { st.open.add(i); el.textContent = t; b.textContent = "Less"; } });
+}
 // everything on one person's card
 async function openCard(id) {
   const box = document.querySelector(`[data-more="${id}"]`); if (!box) return;
@@ -2351,7 +2407,8 @@ async function openCard(id) {
       ${one("Birthday", k.birthday && !k.birthday.startsWith("1604") ? k.birthday : "")}${one("Your notes here", c.notes)}${one("Note on the card", k.note)}</div>
     ${c.card_gone ? `<p class="sub">No longer in your address book.</p>` : ""}
     ${c.mine ? `<div class="cxacts"><button type="button" class="lnk" data-edit>Edit</button>${CX_TEAMS.map(t => { const on = ((CONTACTS.find(x => x.id === id) || {}).shared_teams || []).includes(t.id);
-      return `<button type="button" class="lnk cxshare ${on ? "on" : ""}" data-team="${t.id}">${on ? "Shared with " : "Share with "}${escHtml(t.name)}</button>`; }).join("")}<button type="button" class="lnk" data-kill>Delete</button></div>` : ""}`;
+      return `<button type="button" class="lnk cxshare ${on ? "on" : ""}" data-team="${t.id}">${on ? "Shared with " : "Share with "}${escHtml(t.name)}</button>`; }).join("")}<button type="button" class="lnk" data-kill>Delete</button></div>` : ""}<div class="thread"><span class="l">E-mails and texts</span><div>Loading</div></div>`;
+  drawThread(box.querySelector(".thread"), id, {kind: "all", rows: [], open: new Set()});
   if (!c.mine) return;
   box.querySelector("[data-edit]").onclick = () => editContact(id);
   box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
@@ -2573,35 +2630,6 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
     // an early version walked backward from the last match and had to guess how many lines to take with
     // it, which both left real signatures mostly untouched (boilerplate lines break up a contiguous walk)
     // and, separately, swallowed a short reply with no blank line before the signature ("Perfect").
-    const SIG_ANCHORS = [
-      /\b(direct|cell|fax|tel|phone|mobile|ph)\s*:/i,   // "Direct:  212-317-3661", "Ph: 917 710 8686"
-      /^￼/,                                         // mail-client icon placeholder line
-      /^licensed\b/i,                                    // required license disclosure, every agent carries one
-      /^member of\b/i,                                   // "Member of Luxury Portfolio International"
-      /^[ocemtf]\.?\s*:\s*[\d(@]/i,                       // "O: 212.906.0507", "E: name@bhsusa.com"
-      /\bbrown harris stevens\b/i,                        // the firm's name (BHS-specific, not a general rule)
-    ];
-    const isSigLine = l => SIG_ANCHORS.some(re => re.test(l.trim()));
-    const NAME_LIKE_RE = /^[A-Z][\w.'-]*(\s+[A-Z][\w.'-]*){0,3}$/;
-    const QUOTE_BOUNDARY_RE = /^-{2,}\s*Original Message\s*-{2,}\s*$|^On\s.+\swrote:\s*$|^-{3,}\s*$/i;
-    const stripSignature = body => {
-      if (!body) return "";
-      const lines = body.split(/\r?\n/);
-      let end = lines.length;
-      for (let i = 0; i < lines.length; i++) {
-        const t = lines[i].replace(/^﻿/, "").trim();
-        if (QUOTE_BOUNDARY_RE.test(t)
-            || (/^From:\s*\S/.test(lines[i]) && lines.slice(i + 1, i + 4).some(l => /^Sent:\s*\S/.test(l)))) {
-          end = i; break;
-        }
-      }
-      const kept = lines.slice(0, end);
-      let start = -1;
-      for (let i = 0; i < kept.length; i++) if (isSigLine(kept[i])) { start = i; break; }
-      if (start === -1) return kept.join("\n").trim();
-      if (start > 0 && NAME_LIKE_RE.test(kept[start - 1].trim())) start--;
-      return kept.slice(0, start).join("\n").replace(/\n[-_=~]{3,}\s*$/, "").trim();
-    };
     const msgList = (items, kind, key, showAll) => {
       if (!items.length) return `<p class="offempty">None on file.</p>`;
       const shown = showAll ? items : items.slice(0, 5);
