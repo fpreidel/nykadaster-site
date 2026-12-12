@@ -474,6 +474,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* The <select> sized itself off its widest OPTION (every CX_FILTERS entry + every BHS office, some
      long), not the short selected text - 348px wide for "Union Square" alone, measured live. Capped so
      the row has room for the address next to it instead of wrapping to a second line. */
+  .cx-heading[hidden] { display:none; }
   .cx-heading #cx_heading_pick { flex:0 1 auto; min-width:0; max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .cx-heading .sub { color:#b7bec5; font-size:14px; margin:0; flex:1 1 auto; min-width:0;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -2187,10 +2188,10 @@ async function openSettings() {
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
 const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", broker:"Brokers", attorney:"Attorneys",
-  financing:"Financing", reno:"Reno", building_manager:"Bldg.mgmt", other:"Other", unsorted:"Not sorted"};
+  financing:"Financing", reno:"Reno", building_manager:"Building management", other:"Other", unsorted:"Not sorted"};
 // Frans, 2026-12-11: "let change these with all / clients / brokers / transact / office / other". A tab gathers one or more groups; a person is still put in one group, so
 // that an attorney can be told from a lender. Whoever is not sorted yet is under Other.
-const TAB_BUCKETS = {clients: ["seller", "buyer", "prospect"], broker: ["broker"], transact: ["attorney", "financing", "reno", "building_manager"], other: ["other", "unsorted"]};
+const TAB_BUCKETS = {clients: ["seller", "buyer", "prospect"], broker: ["broker"], transact: ["attorney", "financing", "building_manager"], other: ["reno", "other", "unsorted"]};
 const bucketOptions = v => Object.entries(TAB_BUCKETS).map(([t, l]) => { const o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
   return l.length > 1 ? `<optgroup label="${t === "clients" ? "Clients" : t === "transact" ? "Transact" : "Other"}">${o}</optgroup>` : o; }).join("");
 // Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
@@ -2222,22 +2223,21 @@ function showContacts(on) {
 function syncCxTiles() {
   document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
 }
-// The collapsed bar's own options are built once (BHS_OFFICES doesn't change while Contacts is open) -
-// "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable
-// office_person roster (kad_office_people), not a read-only company-directory view of the same office.
-function cxCollapsedOptions() {
-  const filterOpts = CX_FILTERS.filter(([k]) => k !== "office").map(([k, l]) => `<option value="filter:${k}">${esc(l)}</option>`).join("");
-  const officeOpts = BHS_OFFICES.map(o => `<option value="office:${MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id}">${esc(o.name)}</option>`).join("");
-  return filterOpts + officeOpts;
-}
+// The bar under the tabs only where there is something to choose that the tabs do not say already (Frans, 2026-12-11: "this is simply repeating the choices already
+// available"): Transact by kind, Office by office. Nowhere else.
+let cxKind = "all";
+// "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable office_person roster, not a read-only directory view of the same office.
 function renderCxCollapsed() {
-  $("#cx_heading_pick").value = cxFilter === "office" ? `office:${cxOfficeMode}` : `filter:${cxFilter}`;
-  const off = cxFilter === "office" ? (cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode)) : null;
+  const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), office = cxFilter === "office"; bar.hidden = !office && cxFilter !== "transact";
+  if (bar.hidden) return;
+  const list = office ? BHS_OFFICES.map(o => ["office:" + (MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id), o.name]) : [["kind:all", "All"], ...TAB_BUCKETS.transact.map(b => ["kind:" + b, BUCKET_LABEL[b]])];
+  pick.innerHTML = list.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); pick.value = office ? "office:" + cxOfficeMode : "kind:" + cxKind; pick.setAttribute("aria-label", office ? "Office" : "Kind");
+  const off = office ? (cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode)) : null;
   $("#cx_heading_sub").textContent = off && (off.address || off.phone)
     ? [off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).join(" · ") : "";
 }
 function cxSwitchTo(mode, focusKey) {
-  cxFilter = mode.startsWith("office:") ? "office" : mode.slice(7);
+  if (mode.startsWith("kind:")) cxKind = mode.slice(5); else cxFilter = mode.startsWith("office:") ? "office" : mode.slice(7);
   syncCxTiles();
   renderContacts(mode.startsWith("office:") ? mode.slice(7) : undefined, focusKey);
   $("#contactsview").scrollTop = 0;
@@ -2277,14 +2277,13 @@ async function openContacts() {
   $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
-    cxFilter = b.dataset.cf;
+    cxFilter = b.dataset.cf; cxKind = "all";
     syncCxTiles();
     renderContacts();
   });
   [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE] = await Promise.all([
     rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {})]);
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
-  $("#cx_heading_pick").innerHTML = cxCollapsedOptions();
   $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
@@ -2296,7 +2295,7 @@ let CX_Q = "", CX_OPEN = null, CX_TOTAL = 0, cxAsk = 0;
 // a page at a time, found by the database: there are thousands now
 async function loadContacts(more) {
   const ask = ++cxAsk, p = {q: CX_Q, limit: 100, offset: more ? CONTACTS.length : 0};
-  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = TAB_BUCKETS[cxFilter];
+  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = cxFilter === "transact" && cxKind !== "all" ? [cxKind] : TAB_BUCKETS[cxFilter];
   const [r, t] = await Promise.all([rpc("kad_contact_page", {p}), CX_TEAMS.asked ? CX_TEAMS : rpc("kad_teams", {})]);
   if (ask !== cxAsk) return;
   if (!CX_TEAMS.asked) { CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); CX_TEAMS.asked = true; }
