@@ -465,7 +465,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxtags label { display:flex; align-items:center; gap:9px; font-size:14px; color:var(--ink); min-height:30px; cursor:pointer; } .cxcard .cxtags input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--ink); } .cxtags p { grid-column:1 / -1; margin:0; font-size:13px; color:#a11; }
   @media (max-width:760px) { .cxcard .cxrow .cxtag { width:118px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .cxtags label { min-height:40px; } }
   .cx-heading select[hidden] { display:none; } .cx-heading #cx_heading_firm { flex:0 1 auto; min-width:0; max-width:300px; text-overflow:ellipsis; }
-  @media (max-width:760px) { .contactsview .cx-heading { flex-wrap:wrap; gap:2px 14px; } .contactsview .cx-heading #cx_heading_firm { flex:1 1 100%; max-width:none; } .contactsview .cx-heading .sub { flex:1 1 0; } }
+  @media (max-width:760px) { .contactsview .cx-heading { flex-wrap:wrap; gap:2px 14px; } .contactsview .cx-heading #cx_heading_firm { flex:1 1 100%; max-width:none; } }
+  /* the address right below the office (Frans 2026-12-12) */
+  .cxplace { flex:1 1 0; min-width:0; } .contactsview .cx-heading .cxplace #cx_heading_pick { display:block; max-width:100%; } .contactsview .cx-heading .cxplace #cx_heading_pick[hidden] { display:none; } .contactsview .cx-heading .cxplace .sub { padding-left:24px; margin-top:2px; white-space:pre-line; overflow:visible; } .cxplace .sub:empty { display:none; }
+  @media (max-width:760px) { .cxplace { flex:1 1 100%; } }
   @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
   /* Frans, 2026-12-10, second pass: "the current scroll header looks poor; the old header is better start
      - instead of only seeing the offices when you click, you should also see the other tabs... also the
@@ -990,8 +993,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   </div>
   <div class="choices stabs-cx" id="cx_filters"></div>
   <div class="cx-heading" id="cx_heading" hidden>
-    <select id="cx_heading_firm" class="off_pick_hero" aria-label="Company" hidden></select><select id="cx_heading_pick" class="off_pick_hero"></select>
-    <p class="sub" id="cx_heading_sub"></p>
+    <select id="cx_heading_firm" class="off_pick_hero" aria-label="Company" hidden></select><div class="cxplace"><select id="cx_heading_pick" class="off_pick_hero"></select>
+    <p class="sub" id="cx_heading_sub"></p></div>
   </div>
   <div id="contactsbody"></div>
 </section>
@@ -2298,7 +2301,7 @@ function renderCxCollapsed() {
   else pick.innerHTML = opt(["spot:", `All offices (${n(cxSpots.agents)})`]) + group("New York City", l.filter(o => o.nyc).map(spot)) + group("Outside the city", l.filter(o => !o.nyc).map(spot));
   pick.value = cxFirm === "firm" ? "office:" + cxOfficeMode : "spot:" + cxSpot;
   const off = cxFirm !== "firm" ? null : cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode);
-  sub.textContent = off && (off.address || off.phone) ? [off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).join(" · ") : "";
+  sub.textContent = off && (off.address || off.phone) ? [(off.address || "").replace(/ (\d{5})$/, "\u00a0$1"), off.phone && phoneFmt(off.phone)].filter(Boolean).join("\n") : "";
 }
 // one company of the state's list, or everybody; q = what is searched in it
 async function toCompany(id, q = "", spot = "") {
