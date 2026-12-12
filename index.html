@@ -451,6 +451,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      lighter background showing between the topbar and the tile row. Zeroed here, scoped to the two
      slide-overs only, so the main dashboard's own spacing above its tile row is untouched. */
   .setview.slideover .choices, .contactsview.slideover .choices { margin-top:0; }
+  /* the groups of one person */
+  .cxside, .cxftag { position:relative; } .cxcard .cxtag { border:0; border-bottom:1px solid var(--k6); border-radius:0; background:none; color:var(--k3); font:400 13px/1.4 "Helvetica Neue", Arial, sans-serif; text-align:left; width:150px; padding:4px 18px 4px 0; cursor:pointer; position:relative; overflow-wrap:anywhere; }
+  .cxcard .cxtag::after { content:""; position:absolute; right:4px; top:8px; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); } .cxcard .cxtag.no { color:var(--muted); } .cxcard .cxtag:hover, .cxcard .cxtag:focus-visible { border-bottom-color:var(--ink); color:var(--ink); }
+  .cxcard .cxftag .cxtag { width:100%; font-size:16px; color:var(--ink); padding:6px 20px 6px 2px; } .cxcard .cxftag .cxtag::after { top:12px; }
+  .cxtags { position:absolute; right:0; z-index:30; width:min(350px, 78vw); box-sizing:border-box; display:grid; grid-template-columns:1.25fr 1fr; gap:0 18px; background:#fff; border:1px solid var(--k5); box-shadow:0 10px 28px rgba(0,0,0,.2); padding:6px 14px 10px; cursor:default; text-align:left; }
+  .cxtags .col > div { padding:6px 0; border-bottom:1px solid var(--line); } .cxtags .col > div:last-child { border-bottom:0; } .cxtags b { display:block; font-size:12px; font-weight:400; color:var(--muted); padding:2px 0; }
+  .cxtags label { display:flex; align-items:center; gap:9px; font-size:14px; color:var(--ink); min-height:30px; cursor:pointer; } .cxcard .cxtags input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--ink); } .cxtags p { grid-column:1 / -1; margin:0; font-size:13px; color:#a11; }
+  @media (max-width:760px) { .cxcard .cxrow .cxtag { width:118px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .cxtags label { min-height:40px; } }
+  .cx-heading select[hidden] { display:none; } .cx-heading #cx_heading_firm { flex:0 1 auto; min-width:0; max-width:300px; text-overflow:ellipsis; }
+  @media (max-width:760px) { .contactsview .cx-heading { flex-wrap:wrap; gap:2px 14px; } .contactsview .cx-heading #cx_heading_firm { flex:1 1 100%; max-width:none; } .contactsview .cx-heading .sub { flex:1 1 0; } }
   @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
   /* Frans, 2026-12-10, second pass: "the current scroll header looks poor; the old header is better start
      - instead of only seeing the offices when you click, you should also see the other tabs... also the
@@ -975,7 +985,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   </div>
   <div class="choices stabs-cx" id="cx_filters"></div>
   <div class="cx-heading" id="cx_heading" hidden>
-    <select id="cx_heading_pick" class="off_pick_hero"></select>
+    <select id="cx_heading_firm" class="off_pick_hero" aria-label="Company" hidden></select><select id="cx_heading_pick" class="off_pick_hero"></select>
     <p class="sub" id="cx_heading_sub"></p>
   </div>
   <div id="contactsbody"></div>
@@ -2208,24 +2218,37 @@ async function openSettings() {
 // ---- Contacts (Frans, 2026-12-09: "contacts do fit into various buckets... keeping contacts on the
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
-const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", broker:"Brokers", attorney:"Attorneys",
-  financing:"Financing", reno:"Reno", building_manager:"Building management", photographer:"Photographers", floorplan:"Floor plans", engineer:"Engineers", stager:"Stagers", other:"Other", unsorted:"Not sorted"};
-// Frans, 2026-12-11: "let change these with all / clients / brokers / transact / office / other". A tab gathers one or more groups; a person is still put in one group, so
-// that an attorney can be told from a lender. Whoever is not sorted yet is under Other.
-const TAB_BUCKETS = {clients: ["seller", "buyer", "prospect"], broker: ["broker"], transact: ["attorney", "financing", "building_manager", "photographer", "floorplan", "engineer", "stager"], other: ["reno", "other", "unsorted"]};
-const bucketOptions = v => Object.entries(TAB_BUCKETS).map(([t, l]) => { const o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
-  return l.length > 1 ? `<optgroup label="${t === "clients" ? "Clients" : t === "transact" ? "Transact" : "Other"}">${o}</optgroup>` : o; }).join("");
-// Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
-// repairs" then, asked which other vendor types, "building managers" then "add inspectors, title
-// companies, movers" then "remove inspectors, title, movers, and personal, change repair to reno" - the
-// list settled shorter than it grew. Clients is a filter over three real bucket values
-// (seller/buyer/prospect), not a bucket of its own, so a deal's auto-created contact still lands right.
-// Frans, 2026-12-10: "move the office tab to the contacts" - Office is a filter here now too, same row,
-// last tile; picking it swaps the usual add-form/bucket-groups body for renderOfficeRoster() (below)
-// instead, since the office roster is a different data source entirely (office_person/bhs_agent, not
-// kad_contact), not another bucket value.
-const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["broker", "Brokers"], ["transact", "Transact"], ["office", "Office"], ["other", "Other"]];
-let CONTACTS = [], cxFilter = "all";
+const BUCKET_LABEL = {attorney:"Attorneys", financing:"Financing", engineer:"Engineers", building_manager:"Building management", photographer:"Photographers", floorplan:"Floor plans", stager:"Stagers",
+  landscaper:"Landscapers", gardener:"Gardeners", reno:"Reno", broker:"Brokers", seller:"Sellers", buyer:"Buyers", prospect:"Prospects", personal:"Personal", other:"Other", unsorted:"Not sorted"};
+// TWO ROWS (Frans, 2026-12-12: "top row Transact, vendors, brokers, bottom row clients, personal, other"). The top row will be provided by Kadaster or the company, the bottom row is the
+// agent's own; for now both hold only his own contacts. A person can be in more than one group, so somebody tagged attorney and buyer is under Transact and under Clients. Nobody's group yet = Other.
+const CX_FILTERS = [["transact", "Transact"], ["vendors", "Vendors"], ["broker", "Brokers"], ["clients", "Clients"], ["personal", "Personal"], ["other", "Other"]];
+const TAB_BUCKETS = {transact: ["attorney", "financing", "engineer", "building_manager"], vendors: ["photographer", "floorplan", "stager", "landscaper", "gardener", "reno"], broker: ["broker"],
+  clients: ["seller", "buyer", "prospect"], personal: ["personal"], other: ["other", "unsorted"]};
+const bucketOptions = v => CX_FILTERS.map(([t, n]) => { const l = TAB_BUCKETS[t], o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
+  return l.length > 1 ? `<optgroup label="${n}">${o}</optgroup>` : o; }).join("");
+const tagNames = c => (c.tags || []).map(t => BUCKET_LABEL[t] || t).join(", ") || BUCKET_LABEL.unsorted;
+const tagBtn = (c, id = "") => `<button type="button" class="cxtag${(c.tags || []).length ? "" : " no"}" data-tags="${c.id}" ${id} aria-haspopup="true" aria-expanded="false" aria-label="Groups of ${esc(c.name)}: ${esc(tagNames(c))}">${escHtml(tagNames(c))}</button>`;
+// the groups one person is in, to tick; every tick is saved at once
+function openTags(btn, c, done) {
+  const was = document.querySelector(".cxtags"), mine = was && was.previousElementSibling === btn; if (was) was.shut(); if (mine) return;
+  const pop = document.createElement("div"); pop.className = "cxtags"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Groups");
+  const part = ts => `<div class="col">${CX_FILTERS.filter(([t]) => ts.includes(t)).map(([t, n]) => { const l = TAB_BUCKETS[t].filter(b => b !== "unsorted"); return `<div>${l.length > 1 ? `<b>${n}</b>` : ""}${l.map(b => `<label><input type="checkbox" value="${b}" ${(c.tags || []).includes(b) ? "checked" : ""}>${BUCKET_LABEL[b]}</label>`).join("")}</div>`; }).join("")}</div>`;
+  pop.innerHTML = part(["transact", "vendors"]) + part(["broker", "clients", "personal", "other"]) + `<p role="alert"></p>`;
+  const away = e => { if (!pop.contains(e.target) && e.target !== btn) pop.shut(); }, key = e => { if (e.key === "Escape") { e.stopPropagation(); pop.shut(); btn.focus(); } };
+  pop.shut = () => { pop.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); };
+  pop.onclick = e => e.stopPropagation(); pop.onkeydown = key; btn.after(pop); const place = () => { pop.style.top = btn.offsetTop + btn.offsetHeight + 2 + "px"; }; place(); btn.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
+  let line = Promise.resolve();
+  pop.querySelectorAll("input").forEach(i => i.onchange = () => {
+    // Other = fits nowhere else, so it goes off as soon as something else is ticked, and the other way round
+    if (i.checked) pop.querySelectorAll("input:checked").forEach(x => { if (x !== i && (i.value === "other" || x.value === "other")) x.checked = false; });
+    const on = [...pop.querySelectorAll("input:checked")].map(x => x.value), l = [...(c.tags || []).filter(t => on.includes(t)), ...on.filter(t => !(c.tags || []).includes(t))];
+    c.tags = l; line = line.then(async () => { const r = await rpc("kad_contact_edit", {p_id: c.id, p_field: "tags", p_value: l});
+      if (r && r.id) { pop.querySelector("p").textContent = ""; btn.textContent = tagNames(r); place(); btn.classList.toggle("no", !r.tags.length); btn.setAttribute("aria-label", `Groups of ${c.name}: ${tagNames(r)}`); done(r); }
+      else { const g = await rpc("kad_contact_get", {p_id: c.id}); if (g && g.id) { c.tags = g.tags; pop.querySelectorAll("input").forEach(x => x.checked = g.tags.includes(x.value)); } pop.querySelector("p").textContent = "Not saved: " + ((r && r.message) || "no answer"); } }); });
+  pop.querySelector("input").focus({preventScroll: true}); pop.scrollIntoView({block: "nearest"});
+}
+let CONTACTS = [], cxFilter = "all";   // "all": no tile picked, everybody
 // Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows all
 // categories... the dropdown will include clients....other as well as all the office choices" - these three
 // are fetched once per Contacts-open (not per keystroke/per office-switch) so the collapsed bar's dropdown
@@ -2244,14 +2267,16 @@ function showContacts(on) {
 function syncCxTiles() {
   document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
 }
-// The bar under the tabs only where there is something to choose that the tabs do not say already (Frans, 2026-12-11: "this is simply repeating the choices already
-// available"): Transact by kind, Office by office, and Clients by buyers or sellers (2026-12-12: "in the client section put buyers and sellers drop down").
-let cxKind = "all";
-const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact};
+// The bar under the tabs only where there is something to choose that the tabs do not say already: Transact and Vendors by kind, Clients by buyers or sellers, and Brokers by company and then
+// by office (Frans 2026-12-12: Brokers "replaces the office, and will get two dropdowns broker, and (where applicable) office"). It opens on his own office. "own" = the brokers among his contacts.
+let cxKind = "all", cxFirm = "firm", MY_FIRM = "";
+const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, vendors: TAB_BUCKETS.vendors};
+const onRoster = () => cxFilter === "broker" && cxFirm === "firm" && BHS_OFFICES.length > 0;
 // "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable office_person roster, not a read-only directory view of the same office.
 function renderCxCollapsed() {
-  const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), office = cxFilter === "office"; bar.hidden = !office && !CX_KINDS[cxFilter];
-  if (bar.hidden) return;
+  const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), office = onRoster(), firm = $("#cx_heading_firm"); firm.hidden = cxFilter !== "broker" || !BHS_OFFICES.length; pick.hidden = cxFilter === "broker" && !office; bar.hidden = firm.hidden && !CX_KINDS[cxFilter];
+  if (!firm.hidden) { firm.innerHTML = `<option value="firm">${escHtml(MY_FIRM || "My company")}</option><option value="own">Brokers among my contacts</option>`; firm.value = cxFirm; }
+  if (bar.hidden || pick.hidden) { $("#cx_heading_sub").textContent = ""; return; }
   const list = office ? BHS_OFFICES.map(o => ["office:" + (MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id), o.name]) : [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, BUCKET_LABEL[b]])];
   pick.innerHTML = list.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); pick.value = office ? "office:" + cxOfficeMode : "kind:" + cxKind; pick.setAttribute("aria-label", office ? "Office" : "Kind");
   const off = office ? (cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode)) : null;
@@ -2259,7 +2284,7 @@ function renderCxCollapsed() {
     ? [off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).join(" · ") : "";
 }
 function cxSwitchTo(mode, focusKey) {
-  if (mode.startsWith("kind:")) cxKind = mode.slice(5); else cxKind = "all", cxFilter = mode.startsWith("office:") ? "office" : mode.slice(7);
+  if (mode.startsWith("kind:")) cxKind = mode.slice(5); else { cxKind = "all"; cxFilter = mode.startsWith("office:") ? "broker" : mode.slice(7); cxFirm = "firm"; }
   syncCxTiles();
   renderContacts(mode.startsWith("office:") ? mode.slice(7) : undefined, focusKey);
   $("#contactsview").scrollTop = 0;
@@ -2271,7 +2296,7 @@ async function cxCollapsedSearch(q) {
   const qWords = q.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = n => qWords.every(w => n.toLowerCase().includes(w));
   const contactHits = ((await rpc("kad_contact_suggest", {q})) || []).slice(0, 6)
-    .map(c => ({kind: "contact", id: c.id, name: c.name, sub: BUCKET_LABEL[c.bucket] || c.bucket}));
+    .map(c => ({kind: "contact", id: c.id, name: c.name, sub: tagNames(c)}));
   const mineHits = MY_OFFICE_PEOPLE.filter(r => matches(cxOfficePersonName(r))).slice(0, 6)
     .map(r => ({kind: "office_person", id: r.id, name: cxOfficePersonName(r), sub: "Your office"}));
   const company = (await rpc("kad_bhs_search", {p_query: q})) || [];
@@ -2299,13 +2324,14 @@ async function openContacts() {
   $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
-    cxFilter = b.dataset.cf; cxKind = "all";
+    cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = "firm";
     syncCxTiles();
     renderContacts();
   });
-  [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE] = await Promise.all([
-    rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {})]);
+  let people; [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE, people] = await Promise.all([
+    rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {}), rpc("kad_people", {})]); MY_FIRM = (people && people.firm) || "";
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
+  $("#cx_heading_firm").onchange = () => { cxFirm = $("#cx_heading_firm").value; renderContacts(); $("#contactsview").scrollTop = 0; };
   $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
@@ -2317,7 +2343,7 @@ let CX_Q = "", CX_OPEN = null, CX_TOTAL = 0, cxAsk = 0;
 // a page at a time, found by the database: there are thousands now
 async function loadContacts(more) {
   const ask = ++cxAsk, p = {q: CX_Q, limit: 100, offset: more ? CONTACTS.length : 0};
-  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = CX_KINDS[cxFilter] && cxKind !== "all" ? [cxKind] : TAB_BUCKETS[cxFilter];
+  if (cxFilter !== "all") p.buckets = CX_KINDS[cxFilter] && cxKind !== "all" ? [cxKind] : TAB_BUCKETS[cxFilter];
   const [r, t] = await Promise.all([rpc("kad_contact_page", {p}), CX_TEAMS.asked ? CX_TEAMS : rpc("kad_teams", {})]);
   if (ask !== cxAsk) return;
   if (!CX_TEAMS.asked) { CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); CX_TEAMS.asked = true; }
@@ -2330,7 +2356,7 @@ function contactFormHtml() {
     <input type="text" id="cx_name" placeholder="First name"><input type="text" id="cx_last" placeholder="Last name">
     <input type="text" id="cx_email" placeholder="Email">
     <input type="text" id="cx_phone" placeholder="Phone">
-    <select id="cx_bucket">${bucketOptions()}</select>
+    <select id="cx_bucket" aria-label="Group">${bucketOptions()}</select>
     <input type="text" id="cx_notes" placeholder="Notes">
     <button type="submit" class="btn" id="cx_submit">Add contact</button>
     <button type="button" class="btn ghost" id="cx_cancel" hidden>Cancel</button>
@@ -2342,7 +2368,7 @@ function setCxOfficeContext(mode) {
 }
 function renderContacts(officeMode, focusKey) {
   renderCxCollapsed();
-  if (cxFilter === "office") {
+  if (onRoster()) {
     // Frans, 2026-12-10: "remove that whole white block saying contact your office... go straight to
     // that gray block... make that whole section full bleed." The white .card/.head intro was the only
     // thing stopping .officehost's own margin:0 -32px (below, in renderOfficeRoster) from breaking out to
@@ -2358,8 +2384,8 @@ function renderContacts(officeMode, focusKey) {
     <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_gone"></div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
   wireContactForm(); let t;
   $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { CX_Q = $("#cx_q").value.trim(); CX_OPEN = null; loadContacts(); }, 200); };
-  $("#cx_all").onclick = () => { $("#cx_q").value = ""; CX_Q = ""; CX_OPEN = null; loadContacts(); };
-  $("#cx_new").onclick = () => { $("#cx_add_form").reset(); $("#cx_id").value = ""; $("#cx_submit").textContent = "Add contact"; $("#cx_cancel").hidden = false; $("#cx_formbox").hidden = false; $("#cx_name").focus(); };
+  $("#cx_all").onclick = () => { CX_Q = ""; CX_OPEN = null; cxSwitchTo("filter:all"); };
+  $("#cx_new").onclick = () => { $("#cx_add_form").reset(); $("#cx_id").value = ""; $("#cx_bucket").value = cxKind !== "all" ? cxKind : cxFilter === "all" || cxFilter === "other" ? "unsorted" : TAB_BUCKETS[cxFilter].length === 1 ? TAB_BUCKETS[cxFilter][0] : "unsorted"; $("#cx_submit").textContent = "Add contact"; $("#cx_cancel").hidden = false; $("#cx_formbox").hidden = false; $("#cx_name").focus(); };
   loadContacts();
 }
 // ONE PERSON IN THE LIST (Frans 2026-12-12: "put name on fist line, email on line two with button to email, and phone numbers below bith phone and text on cell and phone for work"). E-mail and
@@ -2378,20 +2404,18 @@ function whoHtml(c) {
 }
 function drawContacts() {
   if (!$("#cx_list")) return;
-  $("#cx_all").hidden = !CX_Q;
+  $("#cx_all").hidden = !CX_Q && cxFilter === "all";
   $("#cx_n").textContent = CX_TOTAL.toLocaleString("en-US") + (CX_TOTAL === 1 ? " contact" : " contacts");
   $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow" data-id="${c.id}">
       <div class="cxwho">${whoHtml(c)}</div><div class="cxside">
-      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `<select data-group="${c.id}" aria-label="Group">${bucketOptions(c.bucket)}</select><button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>`}
+      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `${tagBtn(c)}<button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>`}
     </div></div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
     || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : "No contacts in this group yet."}</p>`;
   if ($("#cx_next")) $("#cx_next").onclick = () => loadContacts(true);
-  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { const w = ev.target.closest("[data-write]"); if (w) openCard(r.dataset.id, {kind: w.dataset.write, to: w.dataset.to}); else if (!ev.target.closest("select, [data-bin], a")) openCard(r.dataset.id); });
+  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { const w = ev.target.closest("[data-write]"); if (w) openCard(r.dataset.id, {kind: w.dataset.write, to: w.dataset.to}); else if (!ev.target.closest("select, [data-bin], [data-tags], .cxtags, a")) openCard(r.dataset.id); });
   document.querySelectorAll("#cx_list [data-bin]").forEach(b => b.onclick = () => askDelete(b.dataset.bin));
   drawDeleted();
-  document.querySelectorAll("#cx_list [data-group]").forEach(e => e.onchange = async () => { const c = CONTACTS.find(x => x.id === e.dataset.group);
-    const r = await rpc("kad_contact_edit", {p_id: c.id, p_field: "bucket", p_value: e.value});
-    if (r && r.id) c.bucket = e.value; else { e.value = c.bucket; alert("Not saved: " + ((r && r.message) || "no answer")); } });
+  document.querySelectorAll("#cx_list .cxrow [data-tags]").forEach(b => b.onclick = () => { const c = CONTACTS.find(x => x.id === b.dataset.tags); openTags(b, c, r => { c.tags = r.tags; }); });
   if (CX_OPEN) { const id = CX_OPEN; CX_OPEN = null; openCard(id); }
 }
 // (moved out of the office roster 2026-12-11: the contact's card trims e-mails the same way)
@@ -2539,10 +2563,10 @@ async function askDelete(id) {
   if (!c || !c.id) { box.innerHTML = `<p class="sub">This did not load: ${escHtml((c && c.message) || "no answer")}</p>`; return; }
   const inBook = c.cards > 0, more = [c.deals ? `${c.deals === 1 ? "The deal" : `The ${c.deals} deals`} with this person ${c.deals === 1 ? "stays" : "stay"}, without the link to this contact.` : "", "Their e-mails and texts are no longer kept in Kadaster. Your Mac keeps them.",
     inBook && (c.card || {}).tte ? "This person came from The Terrace Experts. If they are changed there, the card may return to your address book." : ""].filter(Boolean);
-  box.innerHTML = `<div class="cxask" role="group" aria-label="Delete ${esc(c.name)}"><b>Delete ${escHtml(c.name)}?</b>
-    ${inBook ? `<p>Should ${c.cards > 1 ? `the ${c.cards} cards` : "the card"} in your address book be removed too? That removes ${c.cards > 1 ? "them" : "it"} from your Mac, your iPhone and everything else on the same iCloud account.</p>` : ""}
+  box.innerHTML = `<div class="cxask" role="group" aria-label="Remove ${esc(c.name)}"><b>Remove ${escHtml(c.name)}?</b>
+    ${inBook ? `<p>"And iPhone" also removes ${c.cards > 1 ? `the ${c.cards} cards` : "the card"} from your address book, on your iPhone, your Mac and everything else on the same iCloud account. Your Mac keeps a copy.</p>` : ""}
     <p class="sub">${more.map(escHtml).join(" ")}</p>
-    <div class="cxaskb">${inBook ? `<button type="button" class="btn" data-go="0">Only from Kadaster</button><button type="button" class="btn" data-go="1">Address book too</button>` : `<button type="button" class="btn" data-go="0">Delete</button>`}<button type="button" class="btn ghost" data-no>Cancel</button></div><p class="sub" data-err role="alert"></p></div>`;
+    <div class="cxaskb">${inBook ? `<button type="button" class="btn" data-go="0">From Kadaster only</button><button type="button" class="btn" data-go="1">From Kadaster and iPhone</button>` : `<button type="button" class="btn" data-go="0">From Kadaster</button>`}<button type="button" class="btn ghost" data-no>Cancel</button></div><p class="sub" data-err role="alert"></p></div>`;
   box.querySelector("[data-no]").onclick = () => { box.hidden = true; };
   const bs = box.querySelectorAll("[data-go]"); bs.forEach(b => b.onclick = async () => { bs.forEach(x => x.disabled = true);
     const r = await rpc("kad_contact_delete", {p_id: id, p_card: b.dataset.go === "1"});
@@ -2608,7 +2632,7 @@ async function openCard(id, write) {
 const PH_LABELS = ["mobile", "work", "home", "main", "work fax", "home fax", "other"], EM_LABELS = ["work", "home", "other"];
 function showRow(c) {
   const m = CONTACTS.find(x => x.id === c.id), row = document.querySelector(`#cx_list .cxrow[data-id="${c.id}"]`); if (!m || !row) return;
-  Object.assign(m, {name: c.name, company: c.company, email: c.email, phone: c.phone, phones: (c.card || {}).phones, notes: c.notes, bucket: c.bucket}); row.querySelector(".cxwho").innerHTML = whoHtml(m); if (row.querySelector("[data-group]")) row.querySelector("[data-group]").value = c.bucket;
+  Object.assign(m, {name: c.name, company: c.company, email: c.email, phone: c.phone, phones: (c.card || {}).phones, notes: c.notes, tags: c.tags}); row.querySelector(".cxwho").innerHTML = whoHtml(m); const b = row.querySelector("[data-tags]"); if (b) { b.textContent = tagNames(c); b.classList.toggle("no", !(c.tags || []).length); }
 }
 function drawDetails(box, c, changed) {
   const k = () => c.card || {}, born = () => k().birthday && !k().birthday.startsWith("1604") ? k().birthday : "";
@@ -2622,9 +2646,10 @@ function drawDetails(box, c, changed) {
         ${f === "addresses" || !e.v ? "" : e.v === main ? `<span class="mn">Main</span>` : l.filter(x => x.v).length > 1 ? `<button type="button" class="lnk mn" data-main>Make main</button>` : ""}
         <button type="button" class="cxx" data-x aria-label="Remove ${esc(e.v || t)}" title="Remove">&times;</button></div>`).join("")}${add[f] ? "" : `<button type="button" class="lnk" data-add>Add ${t === "E-mail" ? "an e-mail address" : t === "Address" ? "an address" : "a telephone number"}</button>`}</div>`; };
   const draw = focus => {
-    box.innerHTML = `<button type="button" class="cxar up" data-shut aria-label="Close ${esc(c.name)}">${CX_ARROW}</button><div class="cxgrid">${one("first", "First name", c.first)}${one("last", "Last name", c.last)}${one("company", "Company", c.company)}${one("title", "Title", c.job_title)}${one("birthday", "Birthday", born())}<label class="cxf"><span class="l">Group</span><select data-f="bucket">${bucketOptions(c.bucket)}</select></label>${rows("phones")}${rows("emails")}${rows("addresses")}
+    box.innerHTML = `<button type="button" class="cxar up" data-shut aria-label="Close ${esc(c.name)}">${CX_ARROW}</button><div class="cxgrid">${one("first", "First name", c.first)}${one("last", "Last name", c.last)}${one("company", "Company", c.company)}${one("title", "Title", c.job_title)}${one("birthday", "Birthday", born())}<div class="cxf cxftag"><span class="l">Groups</span>${tagBtn(c)}</div>${rows("phones")}${rows("emails")}${rows("addresses")}
       ${area("notes", "Your notes, only in Kadaster", c.notes)}${k().note ? area("note", "Note from your address book", k().note) : ""}</div><p class="cxsay" role="status" aria-live="polite"></p>`;
     box.querySelector("[data-shut]").onclick = () => { const m = box.closest(".cxmore"), r = m.previousElementSibling; m.hidden = true; r.scrollIntoView({block: "nearest"}); r.querySelector(".cxar").focus({preventScroll: true}); };
+    const tg = box.querySelector("[data-tags]"); tg.onclick = () => openTags(tg, c, r => { c.tags = r.tags; say("Saved."); changed(r, "tags"); });
     box.querySelectorAll("[data-f]").forEach(e => { const was = e.value; e.onchange = () => save(e.dataset.f, e.value.trim(), e); e.onkeydown = ev => { if (ev.key === "Escape") { ev.stopPropagation(); e.value = was; e.blur(); } else if (ev.key === "Enter" && e.tagName === "INPUT") e.blur(); }; });
     box.querySelectorAll("[data-l]").forEach(w => { const f = w.dataset.l;
       const list = () => [...w.querySelectorAll(".cxr")].map((r, i) => ({v: tidy(f, r.querySelector("input").value), l: r.querySelector("select").value, i}));
@@ -2646,7 +2671,7 @@ function drawDetails(box, c, changed) {
     c = r; if (L[f]) { const at = document.activeElement, keep = at && box.contains(at) && [at.dataset.f, at.closest("[data-l]") && at.closest("[data-l]").dataset.l, at.closest(".cxr") && at.closest(".cxr").dataset.i, at.tagName, at.value];
       draw(); if (keep) { const n = keep[0] ? box.querySelector(`[data-f="${keep[0]}"]`) : keep[1] && box.querySelector(`[data-l="${keep[1]}"] .cxr[data-i="${keep[2]}"] ${keep[3].toLowerCase()}`); if (n) { if (n.tagName !== "BUTTON" && keep[4]) n.value = keep[4]; n.focus(); } } }
     else if (e) e.classList.remove("bad");
-    say(c.book_waiting && f !== "notes" && f !== "bucket" ? "Saved. Your address book follows within a minute, while your Mac is on." : "Saved."); changed(c, f); return true; });
+    say(c.book_waiting && f !== "notes" ? "Saved. Your address book follows within a minute, while your Mac is on." : "Saved."); changed(c, f); return true; });
   draw(); if (c.book_error) { say("Not in your address book yet: " + c.book_error); box.querySelector(".cxsay").classList.add("bad"); } else if (c.book_waiting) say("Your address book follows as soon as your Mac is on.");
 }
 function wireContactForm() {
