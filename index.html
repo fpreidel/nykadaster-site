@@ -2407,13 +2407,26 @@ async function openCard(id) {
       ${one("Birthday", k.birthday && !k.birthday.startsWith("1604") ? k.birthday : "")}${one("Your notes here", c.notes)}${one("Note on the card", k.note)}</div>
     ${c.card_gone ? `<p class="sub">No longer in your address book.</p>` : ""}
     ${c.mine ? `<div class="cxacts"><button type="button" class="lnk" data-edit>Edit</button>${CX_TEAMS.map(t => { const on = ((CONTACTS.find(x => x.id === id) || {}).shared_teams || []).includes(t.id);
-      return `<button type="button" class="lnk cxshare ${on ? "on" : ""}" data-team="${t.id}">${on ? "Shared with " : "Share with "}${escHtml(t.name)}</button>`; }).join("")}<button type="button" class="lnk" data-kill>Delete</button></div>` : ""}<div class="thread"><span class="l">E-mails and texts</span><div>Loading</div></div>`;
-  drawThread(box.querySelector(".thread"), id, {kind: "all", rows: [], open: new Set()});
+      return `<button type="button" class="lnk cxshare ${on ? "on" : ""}" data-team="${t.id}">${on ? "Shared with " : "Share with "}${escHtml(t.name)}</button>`; }).join("")}${c.left_out ? "" : `<button type="button" class="lnk" data-leave>Leave out their messages</button>`}<button type="button" class="lnk" data-kill>Delete</button></div>` : ""}<div class="thread"><span class="l">E-mails and texts</span><div>Loading</div></div>`;
+  // LEAVE SOMEONE OUT (Frans 2026-12-11: "Yes, add it" - family, doctors): his messages are removed here and no new ones collected; the Mac keeps them.
+  const th = box.querySelector(".thread");
+  const leaveOut = async (b, out) => {
+    if (out && !confirm(`Leave ${c.name} out?\n\nTheir e-mails and texts are removed from Kadaster and new ones are no longer collected. An e-mail that also went to another contact stays on that contact's card. Your Mac keeps everything.`)) return;
+    b.disabled = true; const r = await rpc("kad_contact_leave_out", {p_id: id, p_out: out});
+    if (r && r.ok) { box.hidden = true; openCard(id); } else { b.disabled = false; alert("Not changed: " + ((r && r.message) || "no answer")); } };
+  if (c.left_out) {
+    th.innerHTML = `<span class="l">E-mails and texts</span><div>Left out: their messages are not kept here.</div><button type="button" class="lnk" data-letin>Collect their messages again</button>`;
+    th.querySelector("[data-letin]").onclick = e => leaveOut(e.target, false);
+  } else {
+    if (c.coming_back) th.insertAdjacentHTML("beforebegin", `<p class="sub">Their messages are coming back from your Mac. That takes up to 15 minutes, while the Mac is on.</p>`);
+    drawThread(th, id, {kind: "all", rows: [], open: new Set()});
+  }
   if (!c.mine) return;
+  if (box.querySelector("[data-leave]")) box.querySelector("[data-leave]").onclick = e => leaveOut(e.target, true);
   box.querySelector("[data-edit]").onclick = () => editContact(id);
   box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
     if (r && r.ok) { CX_OPEN = id; loadContacts(); } else alert("Not shared: " + ((r && r.message) || "no answer")); });
-  box.querySelector("[data-kill]").onclick = async () => { if (!confirm(k.name ? "Delete this contact here? It stays in your address book, so it comes back at the next sync. To be rid of it, delete it in Contacts." : "Delete this contact?")) return;
+  box.querySelector("[data-kill]").onclick = async () => { if (!confirm((c.left_out ? "You left this person's messages out. If the contact comes back from your address book, that choice is gone and their messages are collected again.\n\n" : "") + (k.name ? "Delete this contact here? It stays in your address book, so it comes back at the next sync. To be rid of it, delete it in Contacts." : "Delete this contact?"))) return;
     await rpc("kad_contact_delete", {p_id: id}); loadContacts(); };
 }
 function editContact(id) {
