@@ -223,7 +223,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxadd { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
   .cxadd input[type=text], .cxadd select { border:0; border-bottom:1px solid var(--k4); padding:8px 2px; font:inherit; background:none; }
   .cxadd input[type=text]:focus, .cxadd select:focus { border-bottom-color:var(--brass); outline:0; }
-  .cxadd #cx_name, .cxadd #cx_email { flex:1 1 160px; }
+  .cxadd #cx_name, .cxadd #cx_last, .cxadd #cx_email { flex:1 1 160px; }
   .cxadd #cx_phone { flex:0 1 140px; }
   .cxadd #cx_notes { flex:1 1 100%; }
   .cxgroup h3 { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:20px 0 8px; font-weight:500; }
@@ -752,6 +752,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
   .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
   .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
+  .cxcard .cxrow .cxclose { display:none; align-items:center; gap:6px; border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--ink); margin-right:auto; } .cxrow:has(+ .cxmore:not([hidden]) .cxed) { border-bottom:0; background:var(--k8); }
+  .cxrow:has(+ .cxmore:not([hidden]) .cxed) .cxclose { display:inline-flex; } .cxrow:has(+ .cxmore:not([hidden]) .cxed) :is(.nm, .ph, .em) { display:none; } #cx_all { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; white-space:nowrap; } #cx_all[hidden] { display:none; }
   .cxgrid { display:grid; grid-template-columns:1fr 1fr; gap:16px 28px; } .cxf, .cxl { display:block; min-width:0; } .cxf.wide, .cxl { grid-column:1 / -1; } .cxed .l { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
   .cxed input, .cxed textarea, .cxed select { width:100%; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--ink); font:400 16px "Helvetica Neue", Arial, sans-serif; padding:6px 2px; outline:0; border-radius:0; box-sizing:border-box; }
   .cxed textarea { resize:vertical; line-height:1.45; border:1px solid var(--k6); padding:8px 10px; } .cxed input:hover, .cxed textarea:hover, .cxed select:hover { border-color:var(--k4); } .cxed input:focus, .cxed textarea:focus, .cxed select:focus { border-color:var(--ink); box-shadow:0 1px 0 var(--ink); }
@@ -2316,7 +2318,7 @@ async function loadContacts(more) {
 function contactFormHtml() {
   return `<form id="cx_add_form" class="cxadd">
     <input type="hidden" id="cx_id">
-    <input type="text" id="cx_name" placeholder="Name" required>
+    <input type="text" id="cx_name" placeholder="First name"><input type="text" id="cx_last" placeholder="Last name">
     <input type="text" id="cx_email" placeholder="Email">
     <input type="text" id="cx_phone" placeholder="Phone">
     <select id="cx_bucket">${bucketOptions()}</select>
@@ -2342,25 +2344,27 @@ function renderContacts(officeMode, focusKey) {
     renderOfficeRoster($("#cx_office_body"), officeMode, focusKey);
     return;
   }
-  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off">
+  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off"><button type="button" class="lnk" id="cx_all" hidden>Show everyone</button>
       <span class="cxn" id="cx_n"></span><button type="button" class="btn" id="cx_new">+ New contact</button></div>
     <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_gone"></div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
   wireContactForm(); let t;
   $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { CX_Q = $("#cx_q").value.trim(); CX_OPEN = null; loadContacts(); }, 200); };
+  $("#cx_all").onclick = () => { $("#cx_q").value = ""; CX_Q = ""; CX_OPEN = null; loadContacts(); };
   $("#cx_new").onclick = () => { $("#cx_add_form").reset(); $("#cx_id").value = ""; $("#cx_submit").textContent = "Add contact"; $("#cx_cancel").hidden = false; $("#cx_formbox").hidden = false; $("#cx_name").focus(); };
   loadContacts();
 }
 function drawContacts() {
   if (!$("#cx_list")) return;
+  $("#cx_all").hidden = !CX_Q;
   $("#cx_n").textContent = CX_TOTAL.toLocaleString("en-US") + (CX_TOTAL === 1 ? " contact" : " contacts");
-  $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow" data-id="${c.id}">
+  $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow" data-id="${c.id}"><button type="button" class="cxclose"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Close</button>
       <span class="nm">${escHtml(c.name)}${c.company && c.company !== c.name ? `<small>${escHtml(c.company)}</small>` : ""}</span>
       <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span><span class="em">${c.email ? escHtml(c.email) : ""}</span>
       ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `<select data-group="${c.id}" aria-label="Group">${bucketOptions(c.bucket)}</select><button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>`}
     </div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
     || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : "No contacts in this group yet."}</p>`;
   if ($("#cx_next")) $("#cx_next").onclick = () => loadContacts(true);
-  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { if (!ev.target.closest("select, button")) openCard(r.dataset.id); });
+  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { if (!ev.target.closest("select, [data-bin]")) openCard(r.dataset.id); });
   document.querySelectorAll("#cx_list [data-bin]").forEach(b => b.onclick = () => askDelete(b.dataset.bin));
   drawDeleted();
   document.querySelectorAll("#cx_list [data-group]").forEach(e => e.onchange = async () => { const c = CONTACTS.find(x => x.id === e.dataset.group);
@@ -2576,7 +2580,7 @@ async function openCard(id) {
   box.querySelector("[data-kill]").onclick = () => askDelete(id);
 }
 // THE DETAILS, ALL OF THEM TO CHANGE (Frans 2026-12-11: "when I click on the contact, I need the detail card to open allowing me the change the details"). A field is saved when he
-// leaves it; Escape puts back what was there. What he changes here stays his: the address book sync leaves that field alone, and nothing is written to the address book.
+// leaves it; Escape puts back what was there. His own Mac writes the change in his address book too (Frans 2026-12-12: "Yes, both"); his notes and the group stay here.
 const PH_LABELS = ["mobile", "work", "home", "main", "work fax", "home fax", "other"], EM_LABELS = ["work", "home", "other"];
 function showRow(c) {
   const m = CONTACTS.find(x => x.id === c.id), row = document.querySelector(`#cx_list .cxrow[data-id="${c.id}"]`); if (!m || !row) return;
@@ -2596,8 +2600,8 @@ function drawDetails(box, c, changed) {
         ${f === "addresses" || !e.v ? "" : e.v === main ? `<span class="mn">Main</span>` : l.filter(x => x.v).length > 1 ? `<button type="button" class="lnk mn" data-main>Make main</button>` : ""}
         <button type="button" class="cxx" data-x aria-label="Remove ${esc(e.v || t)}" title="Remove">&times;</button></div>`).join("")}${add[f] ? "" : `<button type="button" class="lnk" data-add>Add ${t === "E-mail" ? "an e-mail address" : t === "Address" ? "an address" : "a telephone number"}</button>`}</div>`; };
   const draw = focus => {
-    box.innerHTML = `<div class="cxgrid">${one("name", "Name", c.name)}${one("company", "Company", c.company)}${one("title", "Title", c.job_title)}${one("birthday", "Birthday", born())}${rows("phones")}${rows("emails")}${rows("addresses")}
-      ${area("notes", "Your notes", c.notes)}${k().note ? area("note", "Note from your address book", k().note) : ""}</div><p class="cxsay" role="status" aria-live="polite"></p>`;
+    box.innerHTML = `<div class="cxgrid">${one("first", "First name", c.first)}${one("last", "Last name", c.last)}${one("company", "Company", c.company)}${one("title", "Title", c.job_title)}${one("birthday", "Birthday", born())}${rows("phones")}${rows("emails")}${rows("addresses")}
+      ${area("notes", "Your notes, only in Kadaster", c.notes)}${k().note ? area("note", "Note from your address book", k().note) : ""}</div><p class="cxsay" role="status" aria-live="polite"></p>`;
     box.querySelectorAll("[data-f]").forEach(e => { const was = e.value; e.onchange = () => save(e.dataset.f, e.value.trim(), e); e.onkeydown = ev => { if (ev.key === "Escape") { ev.stopPropagation(); e.value = was; e.blur(); } else if (ev.key === "Enter" && e.tagName === "INPUT") e.blur(); }; });
     box.querySelectorAll("[data-l]").forEach(w => { const f = w.dataset.l;
       const list = () => [...w.querySelectorAll(".cxr")].map((r, i) => ({v: tidy(f, r.querySelector("input").value), l: r.querySelector("select").value, i}));
@@ -2619,19 +2623,20 @@ function drawDetails(box, c, changed) {
     c = r; if (L[f]) { const at = document.activeElement, keep = at && box.contains(at) && [at.dataset.f, at.closest("[data-l]") && at.closest("[data-l]").dataset.l, at.closest(".cxr") && at.closest(".cxr").dataset.i, at.tagName, at.value];
       draw(); if (keep) { const n = keep[0] ? box.querySelector(`[data-f="${keep[0]}"]`) : keep[1] && box.querySelector(`[data-l="${keep[1]}"] .cxr[data-i="${keep[2]}"] ${keep[3].toLowerCase()}`); if (n) { if (n.tagName !== "BUTTON" && keep[4]) n.value = keep[4]; n.focus(); } } }
     else if (e) e.classList.remove("bad");
-    say("Saved."); changed(c, f); return true; });
-  draw();
+    say(c.book_waiting && f !== "notes" ? "Saved. Your address book follows within a minute, while your Mac is on." : "Saved."); changed(c, f); return true; });
+  draw(); if (c.book_error) { say("Not in your address book yet: " + c.book_error); box.querySelector(".cxsay").classList.add("bad"); } else if (c.book_waiting) say("Your address book follows as soon as your Mac is on.");
 }
 function wireContactForm() {
   $("#cx_add_form").onsubmit = async ev => {
     ev.preventDefault();
-    const name = $("#cx_name").value.trim();
-    if (!name) return;
+    const first = $("#cx_name").value.trim(), last = $("#cx_last").value.trim(), name = [first, last].filter(Boolean).join(" ");
+    if (!name) { $("#cx_name").focus(); return; }
     const p = {name, email: $("#cx_email").value.trim(), phone: $("#cx_phone").value.trim(),
       bucket: $("#cx_bucket").value, notes: $("#cx_notes").value.trim()};
     if ($("#cx_id").value) p.id = $("#cx_id").value;
     const r = await rpc("kad_contact_save", {p});
     if (!r || !r.id) { alert("Not saved: " + ((r && r.message) || "no answer")); return; }
+    for (const [f, v] of [["first", first], ["last", last]]) await rpc("kad_contact_edit", {p_id: r.id, p_field: f, p_value: v});
     renderContacts();
   };
   $("#cx_cancel").onclick = () => renderContacts();
