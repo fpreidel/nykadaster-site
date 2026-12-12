@@ -237,7 +237,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* Frans, 2026-12-09: "why do you not make the contact tab look like this" (the Settings .stabs6 row) -
      same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
      the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
-  .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); }
+  .choices.stabs-cx { grid-template-columns:repeat(3, 1fr); }
   .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
   .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
@@ -2186,10 +2186,13 @@ async function openSettings() {
 // ---- Contacts (Frans, 2026-12-09: "contacts do fit into various buckets... keeping contacts on the
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
-const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", attorney:"Attorneys",
+const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", broker:"Brokers", attorney:"Attorneys",
   financing:"Financing", reno:"Reno", building_manager:"Bldg.mgmt", other:"Other", unsorted:"Not sorted"};
-const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "reno", "building_manager", "other", "unsorted"];
-const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
+// Frans, 2026-12-11: "let change these with all / clients / brokers / transact / office / other". A tab gathers one or more groups; a person is still put in one group, so
+// that an attorney can be told from a lender. Whoever is not sorted yet is under Other.
+const TAB_BUCKETS = {clients: ["seller", "buyer", "prospect"], broker: ["broker"], transact: ["attorney", "financing", "reno", "building_manager"], other: ["other", "unsorted"]};
+const bucketOptions = v => Object.entries(TAB_BUCKETS).map(([t, l]) => { const o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
+  return l.length > 1 ? `<optgroup label="${t === "clients" ? "Clients" : t === "transact" ? "Transact" : "Other"}">${o}</optgroup>` : o; }).join("");
 // Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
 // repairs" then, asked which other vendor types, "building managers" then "add inspectors, title
 // companies, movers" then "remove inspectors, title, movers, and personal, change repair to reno" - the
@@ -2199,8 +2202,7 @@ const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // last tile; picking it swaps the usual add-form/bucket-groups body for renderOfficeRoster() (below)
 // instead, since the office roster is a different data source entirely (office_person/bhs_agent, not
 // kad_contact), not another bucket value.
-const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
-  ["reno", "Reno"], ["building_manager", "Bldg.mgmt"], ["other", "Other"], ["unsorted", "Not sorted"], ["office", "Office"]];
+const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["broker", "Brokers"], ["transact", "Transact"], ["office", "Office"], ["other", "Other"]];
 let CONTACTS = [], cxFilter = "all";
 // Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows all
 // categories... the dropdown will include clients....other as well as all the office choices" - these three
@@ -2294,7 +2296,7 @@ let CX_Q = "", CX_OPEN = null, CX_TOTAL = 0, cxAsk = 0;
 // a page at a time, found by the database: there are thousands now
 async function loadContacts(more) {
   const ask = ++cxAsk, p = {q: CX_Q, limit: 100, offset: more ? CONTACTS.length : 0};
-  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = cxFilter === "clients" ? CLIENT_BUCKETS : [cxFilter];
+  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = TAB_BUCKETS[cxFilter];
   const [r, t] = await Promise.all([rpc("kad_contact_page", {p}), CX_TEAMS.asked ? CX_TEAMS : rpc("kad_teams", {})]);
   if (ask !== cxAsk) return;
   if (!CX_TEAMS.asked) { CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); CX_TEAMS.asked = true; }
@@ -2307,7 +2309,7 @@ function contactFormHtml() {
     <input type="text" id="cx_name" placeholder="Name" required>
     <input type="text" id="cx_email" placeholder="Email">
     <input type="text" id="cx_phone" placeholder="Phone">
-    <select id="cx_bucket">${BUCKET_ORDER.map(b => `<option value="${b}">${BUCKET_LABEL[b]}</option>`).join("")}</select>
+    <select id="cx_bucket">${bucketOptions()}</select>
     <input type="text" id="cx_notes" placeholder="Notes">
     <button type="submit" class="btn" id="cx_submit">Add contact</button>
     <button type="button" class="btn ghost" id="cx_cancel" hidden>Cancel</button>
@@ -2344,7 +2346,7 @@ function drawContacts() {
   $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow" data-id="${c.id}">
       <span class="nm">${escHtml(c.name)}${c.company && c.company !== c.name ? `<small>${escHtml(c.company)}</small>` : ""}</span>
       <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span><span class="em">${c.email ? escHtml(c.email) : ""}</span>
-      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `<select data-group="${c.id}" aria-label="Group">${BUCKET_ORDER.map(b => `<option value="${b}" ${b === c.bucket ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("")}</select>`}
+      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `<select data-group="${c.id}" aria-label="Group">${bucketOptions(c.bucket)}</select>`}
     </div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
     || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : "No contacts in this group yet."}</p>`;
   if ($("#cx_next")) $("#cx_next").onclick = () => loadContacts(true);
