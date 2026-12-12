@@ -756,6 +756,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .thm { max-width:82%; margin:0 0 12px; padding:10px 14px; background:#fff; border:1px solid var(--line); } .thm.out { margin-left:auto; background:var(--k7); border-color:var(--k7); }
   .thh { font-size:12px; color:var(--muted); margin-bottom:3px; } .ths { font-weight:500; margin-bottom:3px; } .thb { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; }
   .thread .lnk { border:0; background:none; padding:5px 0 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .compose { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:15px; } .compose .l { font-size:12px; color:var(--muted); } .compose .thtop { margin-bottom:0; }
+  .cpf { display:flex; flex-wrap:wrap; gap:8px 24px; margin:10px 0 8px; } .cpf label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); } .cpf select, .cpf .cpv { font:inherit; font-size:15px; color:var(--ink); } .cpf select { border:0; border-bottom:1px solid var(--line); background:none; padding:4px 2px; max-width:100%; }
+  .compose input#cp_subj, .compose textarea { display:block; width:100%; box-sizing:border-box; margin:0 0 8px; padding:10px 12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; line-height:1.45; } .compose textarea { resize:vertical; }
+  .cpsig { white-space:pre-line; font-size:13px; color:var(--muted); margin:0 0 10px 13px; } .cpb { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+  .compose .lnk { border:0; background:none; padding:5px 0 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .outm { max-width:82%; margin:12px 0 0 auto; padding:10px 14px; background:var(--k7); } .outm.failed { background:#fff; border:1px solid var(--ink); } .oute { font-size:14px; margin-top:4px; }
 </style>
 </head>
 <body>
@@ -2395,6 +2401,57 @@ async function drawThread(box, id, st) {
   box.querySelectorAll("[data-long]").forEach(b => b.onclick = () => { const i = +b.dataset.long, m = st.rows[i], t = (m.kind === "email" ? stripSignature(m.body) || m.body : m.body), el = b.previousElementSibling;
     if (st.open.has(i)) { st.open.delete(i); el.textContent = t.slice(0, 300).trim() + "…"; b.textContent = "Read all"; } else { st.open.add(i); el.textContent = t; b.textContent = "Less"; } });
 }
+// WRITING TO ONE PERSON (Frans 2026-12-11: "now let's set up sending emails and texts"). Send puts the message in the outbox; ten seconds later his own Mac sends it, from
+// his own number or address. One person at a time. What he was writing survives closing the card.
+const DRAFTS = {};
+const usPhone = v => { const d = String(v || "").replace(/\D/g, ""); return d.length === 11 && d[0] === "1" ? d.slice(1) : d.length === 10 && !String(v).trim().startsWith("+") ? d : ""; };
+const telShow = d => `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+const licenseWords = t => ({"associate broker": "Licensed Associate Real Estate Broker", "salesperson": "Licensed Real Estate Salesperson", "broker": "Licensed Real Estate Broker"})[(t || "").trim().toLowerCase()] || t || "";
+async function mySignature() {
+  const {data} = await sbc.auth.getSession(), b = (data && data.session && data.session.user.user_metadata && data.session.user.user_metadata.broker) || {}, tel = x => usPhone(x) ? telShow(usPhone(x)) : x;
+  return [[b.first_name, b.last_name].filter(Boolean).join(" "), [licenseWords(b.license_type), b.firm].filter(Boolean).join(", "), [b.mobile && "M " + tel(b.mobile), b.office_phone && "O " + tel(b.office_phone)].filter(Boolean).join("  "), b.office_address].filter(Boolean).join("\n");
+}
+async function drawCompose(box, c, refresh) {
+  const id = c.id, s = await rpc("kad_send_state", {p_contact: id}); if (!box.isConnected || !s || !s.can) return;
+  const k = c.card || {}, uniq = (l, f) => { const seen = new Set(); return l.filter(x => { const y = f(x.v); if (!y || seen.has(y)) return false; seen.add(y); return true; }); };
+  const phones = uniq([{v: c.phone}, ...(k.phones || [])], usPhone).map(x => ({v: x.v, d: usPhone(x.v), l: x.l || ((k.phones || []).find(y => usPhone(y.v) === usPhone(x.v)) || {}).l || ""}));
+  const mails = uniq([{v: c.email}, ...(k.emails || [])], v => /\S+@\S+\.\S+/.test(v || "") ? v.trim().toLowerCase() : "").map(x => x.v.trim());
+  if (!phones.length && !mails.length) { box.innerHTML = `<p class="sub">No telephone or e-mail on this card to write to.</p>`; return; }
+  const lastD = usPhone(s.last_phone), cell = phones.find(p => p.d === lastD) || phones.find(p => /mobile|iphone|cell/i.test(p.l)) || phones[0];
+  const d = DRAFTS[id] = DRAFTS[id] || {kind: "", text: "", subject: "", email: "", to: {}, from: s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || ""};
+  const sig = await mySignature(); let live = s.outbox, told = "", timer;
+  const first = escHtml(firstName(c.name) || "them");
+  const keep = () => { const g = q => box.querySelector(q); if (g("#cp_body")) d[d.kind] = g("#cp_body").value; if (g("#cp_subj")) d.subject = g("#cp_subj").value; if (g("#cp_from")) d.from = g("#cp_from").value; if (g("#cp_to")) d.to[d.kind] = g("#cp_to").value; };
+  const out = () => `${live.map(o => `<div class="outm ${o.state}"><div class="thh">${o.kind === "text" ? "Text" : "E-mail"} to ${escHtml(o.kind === "text" ? telShow(usPhone(o.to)) : o.to)} &middot; ${o.state === "waiting" ? (s.mac_on ? "going out in a few seconds" : "waiting for your Mac") : o.state === "sending" ? "sending now" : o.state === "sent" ? "sent" : "<b>not sent</b>"}</div>
+      ${o.subject ? `<div class="ths">${escHtml(o.subject)}</div>` : ""}<div class="thb">${escHtml(o.body.length > 300 ? o.body.slice(0, 300) + "…" : o.body)}</div>${o.error ? `<div class="oute">${escHtml(o.error)}</div>` : ""}
+      ${o.state === "waiting" || o.state === "failed" ? `<button type="button" class="lnk" data-undo="${o.id}">${o.state === "waiting" ? "Undo" : "Back to writing"}</button>` : ""}</div>`).join("")}${told ? `<p class="sub">${told}</p>` : ""}`;
+  const drawOut = () => { const o = box.querySelector(".outs"); if (!o) return; o.innerHTML = out();
+    o.querySelectorAll("[data-undo]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await rpc("kad_send_undo", {p_id: b.dataset.undo}); if (!r || !r.ok) { told = escHtml((r && r.message) || "No answer"); return look(); }
+      keep(); d.kind = r.kind; d[r.kind] = r.kind === "email" && sig && r.body.endsWith("\n\n" + sig) ? r.body.slice(0, -sig.length - 2) : r.body; if (r.kind === "email") { d.subject = r.subject || ""; d.from = r.from; d.to.email = r.to; } else { const p = phones.find(p => p.d === usPhone(r.to)); if (p) d.to.text = p.d; }
+      told = "Taken back. It was not sent."; live = live.filter(x => x.id !== b.dataset.undo); draw(false); }); };
+  const look = async () => { clearTimeout(timer); if (!box.isConnected || box.closest("[hidden]")) return; const n = await rpc("kad_send_state", {p_contact: id}); if (!n || !n.outbox) { timer = setTimeout(look, 5000); return; }
+    const before = live; live = n.outbox; s.mac_on = n.mac_on; const gone = before.filter(b => !live.some(l => l.id === b.id) && b.state !== "failed"); if (gone.length) { told = "Sent."; refresh(); } drawOut();
+    if (live.some(o => o.state !== "failed")) timer = setTimeout(look, 2500); };
+  const draw = focus => {
+    const kind = d.kind, list = kind === "text" ? phones.map(p => [p.d, telShow(p.d) + (p.l ? ", " + p.l : "")]) : mails.map(m => [m, m]), dflt = kind === "text" ? cell && cell.d : mails.find(m => m.toLowerCase() === s.last_to) || mails[0], to = d.to[kind] && list.some(x => x[0] === d.to[kind]) ? d.to[kind] : dflt;
+    const pick = (i, l, v, o) => o.length > 1 ? `<label>${l}<select id="${i}">${o.map(x => `<option value="${escHtml(x[0])}" ${x[0] === v ? "selected" : ""}>${escHtml(x[1])}</option>`).join("")}</select></label>` : `<label>${l}<span class="cpv">${escHtml(o[0][1])}</span><input type="hidden" id="${i}" value="${escHtml(o[0][0])}"></label>`;
+    box.innerHTML = `<div class="thtop"><span class="l">Write to ${first}</span>${phones.length ? `<button type="button" data-w="text" class="${kind === "text" ? "on" : ""}">Text</button>` : ""}${mails.length && s.from.length ? `<button type="button" data-w="email" class="${kind === "email" ? "on" : ""}">E-mail</button>` : ""}</div>
+      ${kind ? `<div class="cpf">${pick("cp_to", "To", to, list)}${kind === "email" ? pick("cp_from", "From", d.from, s.from.map(x => [x, x])) : ""}</div>
+        ${kind === "email" ? `<input id="cp_subj" placeholder="Subject" aria-label="Subject" maxlength="300" value="${escHtml(d.subject)}">` : ""}
+        <textarea id="cp_body" rows="${kind === "email" ? 7 : 3}" aria-label="Your message" placeholder="Your message" maxlength="${kind === "email" ? 48000 : 2000}">${escHtml(d[kind])}</textarea>
+        ${kind === "email" && sig ? `<div class="cpsig">${escHtml(sig)}</div>` : ""}
+        <div class="cpb"><button type="button" class="btn" id="cp_send">Send ${kind === "text" ? "text" : "e-mail"}</button><button type="button" class="lnk" data-w="">Close</button>${s.mac_on ? "" : `<span class="sub">Your Mac does not answer. It sends as soon as it is back, if that is within the hour.</span>`}</div>` : ""}<div class="outs"></div>`;
+    box.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { keep(); d.kind = b.dataset.w; told = ""; draw(true); });
+    if (focus && kind) box.querySelector(kind === "email" && !d.subject ? "#cp_subj" : "#cp_body").focus();
+    if (box.querySelector("#cp_send")) box.querySelector("#cp_send").onclick = async e => { keep(); const b = e.target; told = "";
+      const body = d[kind].trim(); if (!body) { told = "There is nothing written yet."; return drawOut(); }
+      b.disabled = true; const r = await rpc("kad_send", {p: {contact: id, kind, to: box.querySelector("#cp_to").value, from: d.from, subject: d.subject, body: kind === "email" && sig ? body + "\n\n" + sig : body}});
+      if (!r || !r.ok) { b.disabled = false; told = "Not sent: " + escHtml((r && r.message) || "no answer"); return drawOut(); }
+      d[kind] = ""; if (kind === "email") d.subject = ""; d.kind = ""; draw(false); look(); };
+    drawOut();
+  };
+  draw(false); if (live.some(o => o.state !== "failed")) look();
+}
 // everything on one person's card
 async function openCard(id) {
   const box = document.querySelector(`[data-more="${id}"]`); if (!box) return;
@@ -2422,6 +2479,7 @@ async function openCard(id) {
     drawThread(th, id, {kind: "all", rows: [], open: new Set()});
   }
   if (!c.mine) return;
+  const cw = document.createElement("div"); cw.className = "compose"; th.before(cw); drawCompose(cw, c, () => { if (!c.left_out) drawThread(th, id, {kind: "all", rows: [], open: new Set()}); });
   if (box.querySelector("[data-leave]")) box.querySelector("[data-leave]").onclick = e => leaveOut(e.target, true);
   box.querySelector("[data-edit]").onclick = () => editContact(id);
   box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
