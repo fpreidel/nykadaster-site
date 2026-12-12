@@ -752,6 +752,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
   .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
   .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
+  .cxgrid { display:grid; grid-template-columns:1fr 1fr; gap:16px 28px; } .cxf, .cxl { display:block; min-width:0; } .cxf.wide, .cxl { grid-column:1 / -1; } .cxed .l { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .cxed input, .cxed textarea, .cxed select { width:100%; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--ink); font:400 16px "Helvetica Neue", Arial, sans-serif; padding:6px 2px; outline:0; border-radius:0; box-sizing:border-box; }
+  .cxed textarea { resize:vertical; line-height:1.45; border:1px solid var(--k6); padding:8px 10px; } .cxed input:hover, .cxed textarea:hover, .cxed select:hover { border-color:var(--k4); } .cxed input:focus, .cxed textarea:focus, .cxed select:focus { border-color:var(--ink); box-shadow:0 1px 0 var(--ink); }
+  .cxr { display:flex; align-items:center; gap:8px; } .cxr input { flex:1 1 auto; min-width:0; } .cxed .cxr select { flex:0 0 104px; width:104px; font-size:13px; color:var(--k3); padding:8px 0; } .cxr .mn { flex:0 0 66px; text-align:left; font-size:12px; white-space:nowrap; } .cxr span.mn { color:var(--muted); }
+  .cxed .lnk, .cxsay .lnk { border:0; background:none; padding:6px 0; font:inherit; font-size:13px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .cxx { border:0; background:none; font-size:20px; line-height:1; color:var(--k4); padding:6px; cursor:pointer; } .cxx:hover { color:var(--ink); }
+  .cxsay { min-height:20px; margin:10px 0 0; font-size:13px; color:var(--muted); } .cxsay.bad { color:#a11; font-weight:500; } .cxed .bad input, .cxed input.bad { border-color:#a11; }
+  @media (max-width:760px) { .cxgrid { grid-template-columns:1fr; } .cxr { flex-wrap:wrap; margin-bottom:10px; } .cxr input { flex:1 1 100%; } .cxr .cxx { margin-left:auto; } }
   .cxask b { font-size:17px; font-weight:600; } .cxask p { margin:8px 0 0; max-width:62ch; line-height:1.45; } .cxaskb { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; } .cxcard .cxaskb .btn.ghost { margin-top:0; }
   #cx_gone .lnk { border:0; background:none; padding:6px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; white-space:nowrap; }
   .cxgone, .cxdel { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 4px; } .cxgone { background:var(--k8); border-left:3px solid var(--yel); padding:10px 14px; margin-bottom:8px; } .cxgone small, .cxdel small { color:var(--muted); font-size:13px; } .cxdel { border-bottom:1px solid var(--line); } .cxdel small { display:block; }
@@ -2357,7 +2364,7 @@ function drawContacts() {
   document.querySelectorAll("#cx_list [data-bin]").forEach(b => b.onclick = () => askDelete(b.dataset.bin));
   drawDeleted();
   document.querySelectorAll("#cx_list [data-group]").forEach(e => e.onchange = async () => { const c = CONTACTS.find(x => x.id === e.dataset.group);
-    const r = await rpc("kad_contact_save", {p: {id: c.id, name: c.name, email: c.email, phone: c.phone, notes: c.notes, bucket: e.value}});
+    const r = await rpc("kad_contact_edit", {p_id: c.id, p_field: "bucket", p_value: e.value});
     if (r && r.id) c.bucket = e.value; else { e.value = c.bucket; alert("Not saved: " + ((r && r.message) || "no answer")); } });
   if (CX_OPEN) { const id = CX_OPEN; CX_OPEN = null; openCard(id); }
 }
@@ -2419,7 +2426,7 @@ const DRAFTS = {}, THANKS_DRAFT = {};
 const usPhone = v => { const d = String(v || "").replace(/\D/g, ""); return d.length === 11 && d[0] === "1" ? d.slice(1) : d.length === 10 && !String(v).trim().startsWith("+") ? d : ""; };
 const telShow = d => `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 const licenseWords = t => ({"associate broker": "Licensed Associate Real Estate Broker", "salesperson": "Licensed Real Estate Salesperson", "broker": "Licensed Real Estate Broker"})[(t || "").trim().toLowerCase()] || t || "";
-const textPhones = c => { const k = (c.card || {}).phones || [], seen = new Set(); return [{v: c.phone}, ...k].map(x => ({v: x.v, d: usPhone(x.v), l: x.l || (k.find(y => usPhone(y.v) === usPhone(x.v)) || {}).l || ""})).filter(p => p.d && !seen.has(p.d) && seen.add(p.d)); };
+const textPhones = c => { const k = (c.card || {}).phones || [], seen = new Set(); return [{v: c.phone}, ...k].map(x => ({v: x.v, d: usPhone(x.v), l: x.l || (k.find(y => usPhone(y.v) === usPhone(x.v)) || {}).l || ""})).filter(p => p.d && !/fax|pager/.test(p.l) && !seen.has(p.d) && seen.add(p.d)); };
 const bestPhone = (phones, s) => phones.find(p => p.d === usPhone(s.last_phone)) || phones.find(p => /mobile|iphone|cell/i.test(p.l)) || phones[0];
 async function mySignature() {
   const {data} = await sbc.auth.getSession(), b = (data && data.session && data.session.user.user_metadata && data.session.user.user_metadata.broker) || {}, tel = x => usPhone(x) ? telShow(usPhone(x)) : x;
@@ -2542,10 +2549,9 @@ async function openCard(id) {
   const c = await rpc("kad_contact_get", {p_id: id}); if (!c || !c.id) { box.hidden = true; return; }
   const k = c.card || {}, many = (l, x) => x && x.length ? `<div><span class="l">${l}</span>${x.map(e => `<div>${escHtml(e.v)}${e.l ? ` <i>${escHtml(e.l)}</i>` : ""}</div>`).join("")}</div>` : "";
   const one = (l, x) => x ? `<div><span class="l">${l}</span><div class="pre">${escHtml(x)}</div></div>` : "";
-  box.innerHTML = `<div class="cxcols">${many("Telephone", k.phones) || one("Telephone", c.phone)}${many("E-mail", k.emails) || one("E-mail", c.email)}${one("Company", [c.company, c.job_title].filter(Boolean).join(", "))}${many("Address", k.addresses)}
-      ${one("Birthday", k.birthday && !k.birthday.startsWith("1604") ? k.birthday : "")}${one("Your notes here", c.notes)}${one("Note on the card", k.note)}</div>
+  box.innerHTML = `${c.mine ? `<div class="cxed"></div>` : `<div class="cxcols">${many("Telephone", k.phones) || one("Telephone", c.phone)}${many("E-mail", k.emails) || one("E-mail", c.email)}${one("Company", [c.company, c.job_title].filter(Boolean).join(", "))}</div>`}
     ${c.card_gone ? `<p class="sub">No longer in your address book.</p>` : ""}
-    ${c.mine ? `<div class="cxacts"><button type="button" class="lnk" data-edit>Edit</button>${CX_TEAMS.map(t => { const on = ((CONTACTS.find(x => x.id === id) || {}).shared_teams || []).includes(t.id);
+    ${c.mine ? `<div class="cxacts">${CX_TEAMS.map(t => { const on = ((CONTACTS.find(x => x.id === id) || {}).shared_teams || []).includes(t.id);
       return `<button type="button" class="lnk cxshare ${on ? "on" : ""}" data-team="${t.id}">${on ? "Shared with " : "Share with "}${escHtml(t.name)}</button>`; }).join("")}${c.left_out ? "" : `<button type="button" class="lnk" data-leave>Leave out their messages</button>`}<button type="button" class="lnk" data-kill>Delete</button></div>` : ""}<div class="thread"><span class="l">E-mails and texts</span><div>Loading</div></div>`;
   // LEAVE SOMEONE OUT (Frans 2026-12-11: "Yes, add it" - family, doctors): his messages are removed here and no new ones collected; the Mac keeps them.
   const th = box.querySelector(".thread");
@@ -2561,20 +2567,60 @@ async function openCard(id) {
     drawThread(th, id, {kind: "all", rows: [], open: new Set()});
   }
   if (!c.mine) return;
-  const cw = document.createElement("div"); cw.className = "compose"; th.before(cw); drawCompose(cw, c, () => { if (!c.left_out) drawThread(th, id, {kind: "all", rows: [], open: new Set()}); });
+  const cw = document.createElement("div"); cw.className = "compose"; th.before(cw);
+  const compose = x => drawCompose(cw, x, () => { if (!x.left_out) drawThread(th, id, {kind: "all", rows: [], open: new Set()}); }); compose(c);
+  drawDetails(box.querySelector(".cxed"), c, (x, f) => { showRow(x); if (f === "phones" || f === "emails") { compose(x); if (!x.left_out) drawThread(th, id, {kind: "all", rows: [], open: new Set()}); } });
   if (box.querySelector("[data-leave]")) box.querySelector("[data-leave]").onclick = e => leaveOut(e.target, true);
-  box.querySelector("[data-edit]").onclick = () => editContact(id);
   box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
     if (r && r.ok) { CX_OPEN = id; loadContacts(); } else alert("Not shared: " + ((r && r.message) || "no answer")); });
   box.querySelector("[data-kill]").onclick = () => askDelete(id);
 }
-function editContact(id) {
-  const c = CONTACTS.find(x => x.id === id); if (!c) return;
-  $("#cx_formbox").hidden = false;
-  $("#cx_id").value = c.id; $("#cx_name").value = c.name; $("#cx_email").value = c.email || "";
-  $("#cx_phone").value = c.phone || ""; $("#cx_bucket").value = c.bucket; $("#cx_notes").value = c.notes || "";
-  $("#cx_submit").textContent = "Save"; $("#cx_cancel").hidden = false;
-  $("#cx_name").scrollIntoView({behavior:"smooth", block:"center"});
+// THE DETAILS, ALL OF THEM TO CHANGE (Frans 2026-12-11: "when I click on the contact, I need the detail card to open allowing me the change the details"). A field is saved when he
+// leaves it; Escape puts back what was there. What he changes here stays his: the address book sync leaves that field alone, and nothing is written to the address book.
+const PH_LABELS = ["mobile", "work", "home", "main", "work fax", "home fax", "other"], EM_LABELS = ["work", "home", "other"];
+function showRow(c) {
+  const m = CONTACTS.find(x => x.id === c.id), row = document.querySelector(`#cx_list .cxrow[data-id="${c.id}"]`); if (!m || !row) return;
+  Object.assign(m, {name: c.name, company: c.company, email: c.email, phone: c.phone, notes: c.notes});
+  row.querySelector(".nm").innerHTML = `${escHtml(c.name)}${c.company && c.company !== c.name ? `<small>${escHtml(c.company)}</small>` : ""}`;
+  row.querySelector(".ph").textContent = c.phone || ""; row.querySelector(".em").textContent = c.email || "";
+}
+function drawDetails(box, c, changed) {
+  const k = () => c.card || {}, born = () => k().birthday && !k().birthday.startsWith("1604") ? k().birthday : "";
+  const L = {phones: () => k().phones || (c.phone ? [{v: c.phone, l: ""}] : []), emails: () => k().emails || (c.email ? [{v: c.email, l: ""}] : []), addresses: () => k().addresses || []};
+  const KIND = {phones: ["Telephone", PH_LABELS, "Telephone", "tel"], emails: ["E-mail", EM_LABELS, "E-mail address", "email"], addresses: ["Address", EM_LABELS, "Street, city, ZIP", "text"]}, add = {};
+  const one = (f, l, v, cls = "") => `<label class="cxf ${cls}"><span class="l">${l}</span><input type="${f === "birthday" ? "date" : "text"}" data-f="${f}" value="${esc(v || "")}" autocomplete="off"></label>`;
+  const area = (f, l, v) => `<label class="cxf wide"><span class="l">${l}</span><textarea data-f="${f}" rows="${Math.min(10, Math.max(2, (v || "").split("\n").length))}">${escHtml(v || "")}</textarea></label>`;
+  const rows = f => { const [t, labels, ph, type] = KIND[f], l = [...L[f](), ...(add[f] ? [{v: "", l: labels[0]}] : [])], main = f === "phones" ? c.phone : c.email;
+    return `<div class="cxl" data-l="${f}"><span class="l">${t}</span>${l.map((e, i) => `<div class="cxr" data-i="${i}"><input type="${type}" value="${esc(e.v)}" placeholder="${ph}" aria-label="${t}" autocomplete="off">
+        <select aria-label="Kind">${[...new Set([...(e.l ? [] : [""]), ...labels, ...(e.l ? [e.l] : [])])].map(x => `<option value="${esc(x)}" ${x === (e.l || "") ? "selected" : ""}>${escHtml(x || "no label")}</option>`).join("")}</select>
+        ${f === "addresses" || !e.v ? "" : e.v === main ? `<span class="mn">Main</span>` : l.filter(x => x.v).length > 1 ? `<button type="button" class="lnk mn" data-main>Make main</button>` : ""}
+        <button type="button" class="cxx" data-x aria-label="Remove ${esc(e.v || t)}" title="Remove">&times;</button></div>`).join("")}${add[f] ? "" : `<button type="button" class="lnk" data-add>Add ${t === "E-mail" ? "an e-mail address" : t === "Address" ? "an address" : "a telephone number"}</button>`}</div>`; };
+  const draw = focus => {
+    box.innerHTML = `<div class="cxgrid">${one("name", "Name", c.name)}${one("company", "Company", c.company)}${one("title", "Title", c.job_title)}${one("birthday", "Birthday", born())}${rows("phones")}${rows("emails")}${rows("addresses")}
+      ${area("notes", "Your notes", c.notes)}${k().note ? area("note", "Note from your address book", k().note) : ""}</div><p class="cxsay" role="status" aria-live="polite"></p>`;
+    box.querySelectorAll("[data-f]").forEach(e => { const was = e.value; e.onchange = () => save(e.dataset.f, e.value.trim(), e); e.onkeydown = ev => { if (ev.key === "Escape") { ev.stopPropagation(); e.value = was; e.blur(); } else if (ev.key === "Enter" && e.tagName === "INPUT") e.blur(); }; });
+    box.querySelectorAll("[data-l]").forEach(w => { const f = w.dataset.l;
+      const list = () => [...w.querySelectorAll(".cxr")].map((r, i) => ({v: tidy(f, r.querySelector("input").value), l: r.querySelector("select").value, i}));
+      const put = (l, e) => { const m = f === "phones" ? c.phone : c.email, mi = L[f]().findIndex(x => x.v === m); const p = l.some(x => x.p) ? l : l.map(x => x.i === mi ? {...x, p: true} : x); add[f] = false; return save(f, p.filter(x => x.v).map(({v, l, p}) => ({v, l, p: !!p})), e, f); };
+      w.querySelectorAll(".cxr").forEach((r, i) => { const inp = r.querySelector("input"), sel = r.querySelector("select"), was = inp.value;
+        inp.onchange = () => { if (tidy(f, inp.value) !== was) put(list(), inp); }; sel.onchange = () => { if (inp.value.trim()) put(list(), sel); };
+        inp.onkeydown = ev => { if (ev.key === "Escape") { ev.stopPropagation(); inp.value = was; inp.blur(); if (!was) { add[f] = false; draw(); } } else if (ev.key === "Enter") inp.blur(); };
+        r.querySelector("[data-x]").onclick = () => { if (!was) { add[f] = false; draw(); return; } const before = L[f]().map(x => ({v: x.v, l: x.l, p: x.v === (f === "phones" ? c.phone : c.email)})); put(list().filter(x => x.i !== i), r).then(ok => { if (ok) say(`${was} is removed.`, () => save(f, before, null, f)); }); };
+        if (r.querySelector("[data-main]")) r.querySelector("[data-main]").onclick = () => put(list().map(x => ({...x, p: x.i === i})), r); });
+      if (w.querySelector("[data-add]")) w.querySelector("[data-add]").onclick = () => { add[f] = true; draw(f); }; });
+    if (focus) { const r = box.querySelectorAll(`[data-l="${focus}"] .cxr input`); if (r.length) r[r.length - 1].focus(); }
+  };
+  const tidy = (f, v) => { v = v.trim().replace(/\s+/g, " "); return f === "phones" && usPhone(v) && !/[a-z]/i.test(v) ? telShow(usPhone(v)) : f === "emails" ? v.toLowerCase() : v; };
+  const say = (t, undo) => { const p = box.querySelector(".cxsay"); p.className = "cxsay"; p.textContent = t; if (undo) { const b = document.createElement("button"); b.type = "button"; b.className = "lnk"; b.textContent = "Undo"; b.onclick = undo; p.append(" ", b); } };
+  // one after the other, so that a quick second change never overtakes the first
+  let line = Promise.resolve(); const save = (f, v, e) => line = line.then(async () => {
+    const r = await rpc("kad_contact_edit", {p_id: c.id, p_field: f, p_value: v}); if (!box.isConnected) return !!(r && r.id);
+    if (!r || !r.id) { say("Not saved: " + ((r && r.message) || "no answer")); box.querySelector(".cxsay").classList.add("bad"); if (e && e.classList) e.classList.add("bad"); return false; }
+    c = r; if (L[f]) { const at = document.activeElement, keep = at && box.contains(at) && [at.dataset.f, at.closest("[data-l]") && at.closest("[data-l]").dataset.l, at.closest(".cxr") && at.closest(".cxr").dataset.i, at.tagName, at.value];
+      draw(); if (keep) { const n = keep[0] ? box.querySelector(`[data-f="${keep[0]}"]`) : keep[1] && box.querySelector(`[data-l="${keep[1]}"] .cxr[data-i="${keep[2]}"] ${keep[3].toLowerCase()}`); if (n) { if (n.tagName !== "BUTTON" && keep[4]) n.value = keep[4]; n.focus(); } } }
+    else if (e) e.classList.remove("bad");
+    say("Saved."); changed(c, f); return true; });
+  draw();
 }
 function wireContactForm() {
   $("#cx_add_form").onsubmit = async ev => {
