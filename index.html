@@ -2237,20 +2237,21 @@ function syncCxTiles() {
   document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
 }
 // The bar under the tabs only where there is something to choose that the tabs do not say already (Frans, 2026-12-11: "this is simply repeating the choices already
-// available"): Transact by kind, Office by office. Nowhere else.
+// available"): Transact by kind, Office by office, and Clients by buyers or sellers (2026-12-12: "in the client section put buyers and sellers drop down").
 let cxKind = "all";
+const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact};
 // "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable office_person roster, not a read-only directory view of the same office.
 function renderCxCollapsed() {
-  const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), office = cxFilter === "office"; bar.hidden = !office && cxFilter !== "transact";
+  const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), office = cxFilter === "office"; bar.hidden = !office && !CX_KINDS[cxFilter];
   if (bar.hidden) return;
-  const list = office ? BHS_OFFICES.map(o => ["office:" + (MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id), o.name]) : [["kind:all", "All"], ...TAB_BUCKETS.transact.map(b => ["kind:" + b, BUCKET_LABEL[b]])];
+  const list = office ? BHS_OFFICES.map(o => ["office:" + (MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id), o.name]) : [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, BUCKET_LABEL[b]])];
   pick.innerHTML = list.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); pick.value = office ? "office:" + cxOfficeMode : "kind:" + cxKind; pick.setAttribute("aria-label", office ? "Office" : "Kind");
   const off = office ? (cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode)) : null;
   $("#cx_heading_sub").textContent = off && (off.address || off.phone)
     ? [off.address, off.phone && phoneFmt(off.phone)].filter(Boolean).join(" · ") : "";
 }
 function cxSwitchTo(mode, focusKey) {
-  if (mode.startsWith("kind:")) cxKind = mode.slice(5); else cxFilter = mode.startsWith("office:") ? "office" : mode.slice(7);
+  if (mode.startsWith("kind:")) cxKind = mode.slice(5); else cxKind = "all", cxFilter = mode.startsWith("office:") ? "office" : mode.slice(7);
   syncCxTiles();
   renderContacts(mode.startsWith("office:") ? mode.slice(7) : undefined, focusKey);
   $("#contactsview").scrollTop = 0;
@@ -2308,7 +2309,7 @@ let CX_Q = "", CX_OPEN = null, CX_TOTAL = 0, cxAsk = 0;
 // a page at a time, found by the database: there are thousands now
 async function loadContacts(more) {
   const ask = ++cxAsk, p = {q: CX_Q, limit: 100, offset: more ? CONTACTS.length : 0};
-  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = cxFilter === "transact" && cxKind !== "all" ? [cxKind] : TAB_BUCKETS[cxFilter];
+  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = CX_KINDS[cxFilter] && cxKind !== "all" ? [cxKind] : TAB_BUCKETS[cxFilter];
   const [r, t] = await Promise.all([rpc("kad_contact_page", {p}), CX_TEAMS.asked ? CX_TEAMS : rpc("kad_teams", {})]);
   if (ask !== cxAsk) return;
   if (!CX_TEAMS.asked) { CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); CX_TEAMS.asked = true; }
