@@ -751,6 +751,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxcard .cxrow .ph { flex:0 0 130px; font-size:14px; color:var(--ink); } .cxcard .cxrow .em { flex:2 1 180px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
   .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
+  .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
+  .cxask b { font-size:17px; font-weight:600; } .cxask p { margin:8px 0 0; max-width:62ch; line-height:1.45; } .cxaskb { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; } .cxcard .cxaskb .btn.ghost { margin-top:0; }
+  #cx_gone .lnk { border:0; background:none; padding:6px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; white-space:nowrap; }
+  .cxgone, .cxdel { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 4px; } .cxgone { background:var(--k8); border-left:3px solid var(--yel); padding:10px 14px; margin-bottom:8px; } .cxgone small, .cxdel small { color:var(--muted); font-size:13px; } .cxdel { border-bottom:1px solid var(--line); } .cxdel small { display:block; }
   .cxacts { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:14px; } .cxacts .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .cxacts .cxshare.on { font-weight:600; text-decoration-color:var(--yel); text-decoration-thickness:3px; }
   .thread { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:15px; } .thread .l { font-size:12px; color:var(--muted); }
   .thtop { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:12px; } .thtop .l { flex:1 1 auto; } .thtop button { border:0; border-bottom:2px solid transparent; background:none; padding:4px 2px; font:inherit; font-size:14px; color:var(--k3); cursor:pointer; } .thtop button.on { font-weight:600; border-bottom-color:var(--yel); color:var(--ink); } .thtop button:disabled { color:var(--k5); cursor:default; }
@@ -2333,7 +2337,7 @@ function renderContacts(officeMode, focusKey) {
   }
   $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off">
       <span class="cxn" id="cx_n"></span><button type="button" class="btn" id="cx_new">+ New contact</button></div>
-    <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
+    <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_gone"></div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
   wireContactForm(); let t;
   $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { CX_Q = $("#cx_q").value.trim(); CX_OPEN = null; loadContacts(); }, 200); };
   $("#cx_new").onclick = () => { $("#cx_add_form").reset(); $("#cx_id").value = ""; $("#cx_submit").textContent = "Add contact"; $("#cx_cancel").hidden = false; $("#cx_formbox").hidden = false; $("#cx_name").focus(); };
@@ -2345,11 +2349,13 @@ function drawContacts() {
   $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow" data-id="${c.id}">
       <span class="nm">${escHtml(c.name)}${c.company && c.company !== c.name ? `<small>${escHtml(c.company)}</small>` : ""}</span>
       <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span><span class="em">${c.email ? escHtml(c.email) : ""}</span>
-      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `<select data-group="${c.id}" aria-label="Group">${bucketOptions(c.bucket)}</select>`}
+      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `<select data-group="${c.id}" aria-label="Group">${bucketOptions(c.bucket)}</select><button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>`}
     </div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
     || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : "No contacts in this group yet."}</p>`;
   if ($("#cx_next")) $("#cx_next").onclick = () => loadContacts(true);
-  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { if (!ev.target.closest("select")) openCard(r.dataset.id); });
+  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { if (!ev.target.closest("select, button")) openCard(r.dataset.id); });
+  document.querySelectorAll("#cx_list [data-bin]").forEach(b => b.onclick = () => askDelete(b.dataset.bin));
+  drawDeleted();
   document.querySelectorAll("#cx_list [data-group]").forEach(e => e.onchange = async () => { const c = CONTACTS.find(x => x.id === e.dataset.group);
     const r = await rpc("kad_contact_save", {p: {id: c.id, name: c.name, email: c.email, phone: c.phone, notes: c.notes, bucket: e.value}});
     if (r && r.id) c.bucket = e.value; else { e.value = c.bucket; alert("Not saved: " + ((r && r.message) || "no answer")); } });
@@ -2489,6 +2495,46 @@ async function drawCompose(box, c, refresh) {
   draw(false); if (live.some(o => o.state !== "failed")) look();
 }
 // everything on one person's card
+// DELETING (Frans 2026-12-11: "I also need the abilty to delete a contact, and ask if it should be removed from the address book"). The question stands in the list itself.
+// Deleted stays deleted: the address book sync skips them. With the address book too, his Mac copies the card, then removes it; until it starts he can take it back.
+async function askDelete(id) {
+  const box = document.querySelector(`[data-more="${id}"]`); if (!box) return;
+  document.querySelectorAll(".cxmore").forEach(b => b.hidden = true); box.hidden = false; box.innerHTML = '<div class="loading">Loading</div>';
+  const c = await rpc("kad_contact_get", {p_id: id}); if (!box.isConnected) return;
+  if (!c || !c.id) { box.innerHTML = `<p class="sub">This did not load: ${escHtml((c && c.message) || "no answer")}</p>`; return; }
+  const inBook = c.cards > 0, more = [c.deals ? `${c.deals === 1 ? "The deal" : `The ${c.deals} deals`} with this person ${c.deals === 1 ? "stays" : "stay"}, without the link to this contact.` : "", "Their e-mails and texts are no longer kept in Kadaster. Your Mac keeps them.",
+    inBook && (c.card || {}).tte ? "This person came from The Terrace Experts. If they are changed there, the card may return to your address book." : ""].filter(Boolean);
+  box.innerHTML = `<div class="cxask" role="group" aria-label="Delete ${esc(c.name)}"><b>Delete ${escHtml(c.name)}?</b>
+    ${inBook ? `<p>Should ${c.cards > 1 ? `the ${c.cards} cards` : "the card"} in your address book be removed too? That removes ${c.cards > 1 ? "them" : "it"} from your Mac, your iPhone and everything else on the same iCloud account.</p>` : ""}
+    <p class="sub">${more.map(escHtml).join(" ")}</p>
+    <div class="cxaskb">${inBook ? `<button type="button" class="btn" data-go="0">Only from Kadaster</button><button type="button" class="btn" data-go="1">Address book too</button>` : `<button type="button" class="btn" data-go="0">Delete</button>`}<button type="button" class="btn ghost" data-no>Cancel</button></div><p class="sub" data-err role="alert"></p></div>`;
+  box.querySelector("[data-no]").onclick = () => { box.hidden = true; };
+  const bs = box.querySelectorAll("[data-go]"); bs.forEach(b => b.onclick = async () => { bs.forEach(x => x.disabled = true);
+    const r = await rpc("kad_contact_delete", {p_id: id, p_card: b.dataset.go === "1"});
+    if (!r || !r.ok) { bs.forEach(x => x.disabled = false); box.querySelector("[data-err]").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
+    CX_GONE = {id, name: c.name}; loadContacts(); });
+  box.scrollIntoView({block: "nearest"});
+}
+let CX_GONE = null, cxGoneTimer = 0, cxDelOpen = false;
+async function bringBack(id, b) {
+  b.disabled = true; const r = await rpc("kad_contact_undelete", {p_id: id});
+  if (r && r.ok) { if (CX_GONE && CX_GONE.id === id) CX_GONE = null; CX_OPEN = id; loadContacts(); } else { alert("Not brought back: " + ((r && r.message) || "no answer")); loadContacts(); }
+}
+// what he just deleted, with Undo, and the list of everybody he deleted
+async function drawDeleted() {
+  const box = $("#cx_gone"); if (!box) return;
+  clearTimeout(cxGoneTimer); const l = await rpc("kad_contact_deleted_list", {}); if (!box.isConnected || !Array.isArray(l)) return;
+  const g = CX_GONE, now = g && l.find(x => x.id === g.id), state = x => ({kept: "Only from Kadaster", waiting: "Address book: your Mac removes the card within a minute, when it is on", removing: "Being removed from your address book", removed: "Also removed from your address book",
+    failed: "Still in your address book: " + (x.error || "the Mac could not remove it")})[x.state];
+  const undo = now && ["kept", "waiting", "failed"].includes(now.state);
+  box.innerHTML = (now ? `<div class="cxgone" role="status"><span>${escHtml(g.name)} is deleted. <small>${escHtml(state(now))}.</small></span>${undo ? `<button type="button" class="lnk" data-undo>Undo</button>` : ""}</div>` : "")
+    + (l.length ? `<button type="button" class="lnk" data-dl aria-expanded="${cxDelOpen}">${cxDelOpen ? "Hide deleted contacts" : `Deleted contacts (${l.length}${l.length === 200 ? "+" : ""})`}</button>` : "")
+    + (cxDelOpen ? l.map(x => `<div class="cxdel"><span><b>${escHtml(x.name)}</b>${x.company && x.company !== x.name ? `, ${escHtml(x.company)}` : ""}<small>${escHtml(state(x))}, ${when(x.at)}</small></span>${["kept", "waiting", "failed"].includes(x.state) ? `<button type="button" class="lnk" data-back="${x.id}">Bring back</button>` : ""}</div>`).join("") : "");
+  if (undo) box.querySelector("[data-undo]").onclick = e => bringBack(g.id, e.target);
+  if (box.querySelector("[data-dl]")) box.querySelector("[data-dl]").onclick = () => { cxDelOpen = !cxDelOpen; drawDeleted(); };
+  box.querySelectorAll("[data-back]").forEach(b => b.onclick = () => bringBack(b.dataset.back, b));
+  if (l.some(x => x.state === "removing" || x.state === "waiting" && Date.now() - new Date(x.at) < 180000)) cxGoneTimer = setTimeout(drawDeleted, 5000);
+}
 async function openCard(id) {
   const box = document.querySelector(`[data-more="${id}"]`); if (!box) return;
   if (!box.hidden) { box.hidden = true; return; }
@@ -2520,8 +2566,7 @@ async function openCard(id) {
   box.querySelector("[data-edit]").onclick = () => editContact(id);
   box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
     if (r && r.ok) { CX_OPEN = id; loadContacts(); } else alert("Not shared: " + ((r && r.message) || "no answer")); });
-  box.querySelector("[data-kill]").onclick = async () => { if (!confirm((c.left_out ? "You left this person's messages out. If the contact comes back from your address book, that choice is gone and their messages are collected again.\n\n" : "") + (k.name ? "Delete this contact here? It stays in your address book, so it comes back at the next sync. To be rid of it, delete it in Contacts." : "Delete this contact?"))) return;
-    await rpc("kad_contact_delete", {p_id: id}); loadContacts(); };
+  box.querySelector("[data-kill]").onclick = () => askDelete(id);
 }
 function editContact(id) {
   const c = CONTACTS.find(x => x.id === id); if (!c) return;
