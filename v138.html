@@ -734,11 +734,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .nudge .nb { display:flex; flex-wrap:wrap; gap:12px; align-items:center; } .nudge .btn.ghost { color:var(--k2); border-color:var(--k5); } .nudge .tst { font-size:14px; color:var(--muted); }
   .nudge.done { border-left-color:var(--k5); } .nudge .bubble { max-width:560px; margin:12px 0 8px; padding:11px 15px; border-radius:14px; background:var(--k7); color:var(--ink); font-size:16px; line-height:1.45; white-space:pre-wrap; }
   .prog .ask1 { color:var(--ink); font-weight:500; border-bottom:3px solid var(--yel); }
+  /* firm, teams, sharing (2026-12-11) */
+  .sharebar { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin-top:10px; font-size:14px; color:var(--k3); } .sharebar > span:first-child { font-weight:500; }
+  .sharebar label { display:inline-flex; gap:7px; align-items:center; cursor:pointer; color:var(--ink); } .sharebar .nnote { flex:1 1 100%; color:var(--muted); font-size:13px; }
+  .cxrow .cxshare.on { font-weight:600; border-bottom:2px solid var(--yel); }
+  #setbody .pph { margin:26px 0 8px; font-size:17px; font-weight:500; } #setbody .pph:first-child { margin-top:22px; }
+  #setbody #pp_new { flex:0 1 260px; padding:9px 4px; border:0; border-bottom:1px solid var(--k4); background:none; color:#f1f4f6; font:400 16px "Helvetica Neue", Arial, sans-serif; outline:0; } #setbody #pp_new:focus { border-bottom-color:var(--yel); }
+  #setbody .ppteam { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 0; border-top:1px solid var(--k3); } #setbody .ppm { padding:3px 10px; border:1px solid var(--k4); border-radius:20px; font-size:14px; }
+  #setbody .ppm button { border:0; background:none; color:inherit; font-size:15px; cursor:pointer; } #setbody select { background:var(--k2); color:#f1f4f6; border:1px solid var(--k4); padding:6px 8px; font:inherit; font-size:14px; }
 </style>
 </head>
 <body>
 <div class="band">
-  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V137</span>
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground · V138</span>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
@@ -1299,7 +1307,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     const name = d.contact_name ? escHtml(d.contact_name) : "No contact";
     const addr = escHtml(d.headline);
     const [primary, secondary] = sortKey === "name" ? [name, addr] : [addr, name];
-    const meta = secondary !== primary ? secondary : "";
+    const meta = [secondary !== primary ? secondary : "", d.mine ? "" : "shared by " + escHtml(d.owner || "a teammate")].filter(Boolean).join(" &middot; ");
     return `<div class="drow" data-open="${d.id}">
       <div class="avatar">${initials(d.contact_name || d.headline)}</div>
       <div class="info">
@@ -1457,12 +1465,17 @@ async function renderDealDetail(side, dealId) {
   if (!d || !d.id) { renderPipeline(side); return; }
   const LEAD_SOURCE_LABEL = {past_client:"Past client", personal_connection:"Personal connection", referral:"Referral",
     marketing_campaign:"Marketing campaign", cold_outreach:"Cold outreach", website_lead:"Website lead", other:"Other"};
+  const teams = d.mine ? ((await rpc("kad_teams", {})) || []).filter(t => t.mine) : [], on = new Set(d.shared_teams || []);
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
     <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
     <h2>${escHtml(d.headline)}</h2>
+    ${d.mine ? (teams.length ? `<div class="sharebar"><span>${on.size ? "Shared with your team" : "Only you can see this deal"}</span>${teams.map(t =>
+      `<label><input type="checkbox" data-share="${t.id}" ${on.has(t.id) ? "checked" : ""}>${escHtml(t.name)}</label>`).join("")}
+      <span class="nnote">A team sees the steps, follow-up and notes here, and the client&#8217;s name, telephone and e-mail. Never your e-mails or texts.</span></div>` : "")
+      : `<div class="sharebar"><span>Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</span></div>`}
     <div class="dline">
       ${cell(side === "seller" ? "Owner" : "Buyer", d.contact_name ? escHtml(d.contact_name) : "No contact")}
       ${cell("How you know them", d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
@@ -1496,6 +1509,8 @@ async function renderDealDetail(side, dealId) {
         ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
+  document.querySelectorAll("[data-share]").forEach(c => c.onchange = () => act("kad_share_set", {p_kind: "deal", p_id: d.id, p_team: c.dataset.share, p_on: c.checked}));
+  if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove()); if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`; }       // reading only; the database refuses the rest anyway
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
     renderDealDetail(side, dealId); };
   $("#detail_back").onclick = () => renderPipeline(side);
@@ -1509,6 +1524,7 @@ async function renderDealDetail(side, dealId) {
     if (Date.now() - began > 90000) { $("#nudge_wait").textContent = "Not sent yet: your Mac has not picked it up (is it on?)."; return; }
     setTimeout(tick, 4000); }; setTimeout(tick, 4000); }
   if ($("#nudge_again")) $("#nudge_again").onclick = () => nudge("again");
+  if (!d.mine) { $("#view").scrollIntoView({behavior:"smooth", block:"start"}); return; }
   $("#fu_form").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
@@ -2035,7 +2051,7 @@ if (bioDropzone) {
 // tab with its own panel shade (k3, "when I click on Team... the panel underneath it should be the same
 // color") - looked up by key, not array position, so this doesn't shift again if the order changes.
 const STABS = [["details", "Your details"], ["team", "Team"], ["proposal", "Proposal numbers"],
-  ["directors", "Managing directors"], ["people", "People"]];
+  ["directors", "Managing directors"], ["people", "Firm and teams"]];
 const TAB_BG = {team: "var(--k3)"};
 const TAB_FG = {team: "#fff"};
 const LISTS = {
@@ -2235,7 +2251,9 @@ async function openContacts() {
   await loadContacts();
   $("#contactsview").scrollTop = 0;
 }
-async function loadContacts() { CONTACTS = (await rpc("kad_contacts", {})) || []; renderContacts(); }
+let CX_TEAMS = [];
+async function loadContacts() { const [c, t] = await Promise.all([rpc("kad_contacts", {}), rpc("kad_teams", {})]);
+  CONTACTS = c || []; CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); renderContacts(); }
 function contactFormHtml() {
   return `<form id="cx_add_form" class="cxadd">
     <input type="hidden" id="cx_id">
@@ -2274,7 +2292,8 @@ function renderContacts(officeMode, focusKey) {
       <span class="em">${c.email ? escHtml(c.email) : ""}</span>
       <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span>
       <span class="nt">${c.notes ? escHtml(c.notes) : ""}</span>
-      <button type="button" data-del="${c.id}">Delete</button>
+      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `${CX_TEAMS.map(t => `<button type="button" class="cxshare ${(c.shared_teams || []).includes(t.id) ? "on" : ""}" data-cshare="${c.id}" data-team="${t.id}" title="${escHtml(t.name)}">${(c.shared_teams || []).includes(t.id) ? "Shared" : "Share"}${CX_TEAMS.length > 1 ? ": " + escHtml(t.name) : ""}</button>`).join("")}
+      <button type="button" data-del="${c.id}">Delete</button>`}
     </div>`).join("");
     return `<div class="cxgroup"><h3>${BUCKET_LABEL[b]} <span class="n">${rows.length}</span></h3>${lines}</div>`;
   }).join("");
@@ -2284,9 +2303,13 @@ function renderContacts(officeMode, focusKey) {
     <div class="body" style="padding:20px 32px">${contactFormHtml()}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
   wireContactForm();
   document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
-    if (ev.target.closest("[data-del]")) return;
+    if (ev.target.closest("[data-del], [data-cshare]")) return;
+    if ((CONTACTS.find(x => x.id === row.dataset.id) || {}).mine === false) return;         // a teammate's: to read
     editContact(row.dataset.id);
   });
+  document.querySelectorAll("#contactsbody [data-cshare]").forEach(b => b.onclick = async ev => { ev.stopPropagation();
+    const r = await rpc("kad_share_set", {p_kind: "contact", p_id: b.dataset.cshare, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
+    if (r && r.ok) loadContacts(); else alert("Not shared: " + ((r && r.message) || "no answer")); });
   document.querySelectorAll("#contactsbody [data-del]").forEach(b => b.onclick = async ev => {
     ev.stopPropagation();
     if (!confirm("Delete this contact?")) return;
@@ -2356,10 +2379,21 @@ async function settingsTab(k) {
   }
   if (k === "people") {
     box.innerHTML = '<div class="loading">Loading</div>';
-    const rows = (await rpc("kad_people", {})) || [];
-    box.innerHTML = `<p class="sub" style="margin:0 0 12px">Everyone who can sign in. Sign-ups are switched off; a new account is made with the admin key (ask Claude for now).</p>
-      <table class="ltable"><tr><th>E-MAIL</th><th>NAME</th><th>ROLE</th><th>ACCOUNT SINCE</th><th>LAST SIGNED IN</th></tr>
-      ${rows.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(r.name || "—")}</td><td>${r.role === "owner" ? "Owner" : esc(r.role)}</td><td>${when(r.created_at)}</td><td>${when(r.last_sign_in_at)}</td></tr>`).join("")}</table>`;
+    const [F, T] = await Promise.all([rpc("kad_people", {}), rpc("kad_teams", {})]), people = (F && F.people) || [], teams = Array.isArray(T) ? T : [];
+    const again = r => { if (r && !r.code) settingsTab("people"); else $("#pp_msg").textContent = "Not done: " + ((r && r.message) || "no answer"); };
+    const ROLE = {admin: "Administrator", agent: "Agent"};
+    box.innerHTML = `<h3 class="pph">${esc((F && F.firm) || "Your firm")}</h3>
+      <p class="sub" style="margin:0 0 12px">Administrators can change the firm&#8217;s agent list and roles. Contacts and deals are private to each person unless they share them. E-mails and texts are always private.</p>
+      <table class="ltable"><tr><th>NAME</th><th>E-MAIL</th><th>ROLE</th>${F && F.admin ? "<th>LAST SIGNED IN</th>" : ""}</tr>
+      ${people.map(p => `<tr><td>${esc(p.name)}${p.me ? " (you)" : ""}</td><td>${esc(p.email)}</td><td>${F.admin && !p.me ? `<select data-role="${p.id}">${Object.entries(ROLE).map(([k2, t]) => `<option value="${k2}" ${p.role === k2 ? "selected" : ""}>${t}</option>`).join("")}</select>` : ROLE[p.role]}</td>${F.admin ? `<td>${when(p.last_sign_in_at)}</td>` : ""}</tr>`).join("")}</table>
+      <h3 class="pph">Teams</h3><p class="sub" style="margin:0 0 12px">A team sees only what one of its members shares with it, one deal or contact at a time.</p>
+      ${teams.map(t => `<div class="ppteam"><b>${esc(t.name)}</b> ${t.members.map(m => `<span class="ppm">${esc(m.name)}${m.role === "lead" ? ", lead" : ""}${t.can_edit && m.role !== "lead" ? ` <button type="button" data-out="${t.id}" data-who="${m.id}" aria-label="Take ${esc(m.name)} out">&times;</button>` : ""}</span>`).join("")}
+        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
+      <div class="go" style="margin-top:16px"><input type="text" id="pp_new" placeholder="New team name" style="max-width:260px"><button class="btn" id="pp_add" type="button">Add team</button><span class="sub" id="pp_msg"></span></div>`;
+    box.querySelectorAll("[data-role]").forEach(e => e.onchange = async () => again(await rpc("kad_firm_role_set", {p_user: e.dataset.role, p_role: e.value})));
+    box.querySelectorAll("[data-in]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_team_member_set", {p_team: e.dataset.in, p_user: e.value, p_in: true})); });
+    box.querySelectorAll("[data-out]").forEach(e => e.onclick = async () => again(await rpc("kad_team_member_set", {p_team: e.dataset.out, p_user: e.dataset.who, p_in: false})));
+    $("#pp_add").onclick = async () => { const n = $("#pp_new").value.trim(); if (n) again(await rpc("kad_team_add", {p_name: n})); else $("#pp_new").focus(); };
     return;
   }
   if (k === "proposal") {
