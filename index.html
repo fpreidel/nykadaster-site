@@ -742,6 +742,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   #setbody #pp_new { flex:0 1 260px; padding:9px 4px; border:0; border-bottom:1px solid var(--k4); background:none; color:#f1f4f6; font:400 16px "Helvetica Neue", Arial, sans-serif; outline:0; } #setbody #pp_new:focus { border-bottom-color:var(--yel); }
   #setbody .ppteam { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 0; border-top:1px solid var(--k3); } #setbody .ppm { padding:3px 10px; border:1px solid var(--k4); border-radius:20px; font-size:14px; }
   #setbody .ppm button { border:0; background:none; color:inherit; font-size:15px; cursor:pointer; } #setbody select { background:var(--k2); color:#f1f4f6; border:1px solid var(--k4); padding:6px 8px; font:inherit; font-size:14px; }
+  /* contacts by the thousand (2026-12-11) */
+  .cxcard { padding:20px 24px 26px; } .cxtop { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin-bottom:14px; }
+  .cxtop #cx_q { flex:1 1 300px; height:42px; padding:6px 2px; border:0; border-bottom:2px solid var(--k5); background:none; color:var(--ink); font:400 18px "Helvetica Neue", Arial, sans-serif; outline:0; } .cxtop #cx_q:focus { border-bottom-color:var(--k2); }
+  .cxtop .cxn { color:var(--muted); font-size:14px; } .cxcard .btn.ghost { color:var(--k2); border-color:var(--k5); margin-top:16px; }
+  .cxcard .cxrow { padding:11px 4px; } .cxcard .cxrow:hover { background:var(--k8); } .cxcard .cxrow .nm { flex:2 1 200px; min-width:0; font-size:16px; font-weight:500; } .cxcard .cxrow .nm small { display:block; color:var(--muted); font-weight:400; font-size:13px; }
+  .cxcard .cxrow .ph { flex:0 0 130px; font-size:14px; color:var(--ink); } .cxcard .cxrow .em { flex:2 1 180px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
+  .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
+  .cxacts { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:14px; } .cxacts .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .cxacts .cxshare.on { font-weight:600; text-decoration-color:var(--yel); text-decoration-thickness:3px; }
 </style>
 </head>
 <body>
@@ -1288,17 +1297,30 @@ const thankText = n => { const same = dayOf(n.on) === dayOf(new Date().toISOStri
 const stepBar = d => `<div class="sbar" role="img" aria-label="Step ${d.step_ord} of ${d.step_count}">${Array.from({length: d.step_count}, (_, i) => `<i class="${i < d.step_ord ? "on" : ""}"></i>`).join("")}</div>`;
 const ageDays = iso => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "today" : Math.floor(d) + "d"; };
 const initials = s => { const w = String(s ?? "").trim().split(/\s+/).filter(Boolean); return w.length ? escHtml((w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase()) : "?"; };
-let PIPELINE_CONTACTS = [];
+// WHO, NOT JUST A NAME (2026-12-11: his whole address book is in, and some names are there twice). The list shows enough to tell two people
+// apart; picking one sends his id. A name typed and not picked still works when it is the only one, or new - the database refuses to guess.
+function wirePerson(inp, onPick) {
+  const box = inp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
+  const hide = () => { box.hidden = true; rows = []; hi = -1; };
+  const draw = () => { box.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${escHtml(r.name)}<small>${escHtml([r.company, r.phone, r.email].filter(Boolean).join(" \u00b7 ") || "no details")}</small></div>`).join("");
+    box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; take(); }); };
+  const take = () => { const r = rows[hi]; if (!r) return; inp.value = r.name; onPick(r); hide(); };
+  inp.addEventListener("input", () => { onPick(null); clearTimeout(t); const q = inp.value.trim(); if (q.length < 2) { hide(); return; }
+    t = setTimeout(async () => { const r = await rpc("kad_contact_suggest", {q}); if (inp.value.trim() !== q || document.activeElement !== inp) return;
+      rows = Array.isArray(r) ? r : []; hi = -1; if (!rows.length) { hide(); return; } box.hidden = false; draw(); }, 180); });
+  inp.addEventListener("keydown", e => { if (box.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, rows.length - 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
+    else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); take(); } else if (e.key === "Escape") hide(); });
+  inp.addEventListener("blur", () => setTimeout(hide, 150));
+}
 async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names are plural: sellers/buyers)
   $("#dash").hidden = true;
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
-  const [deals, contacts] = await Promise.all([rpc("kad_deals", {p_side: side}), rpc("kad_contacts", {})]);
+  const deals = await rpc("kad_deals", {p_side: side});
   if (tab !== (side === "seller" ? "sellers" : "buyers")) return;   // tab switched while this was loading
   // keep this tab's own found-set count live - a deal added/moved/deleted below re-renders through here
   const dn = (deals || []).length;
   $(side === "seller" ? "#sub_sellers" : "#sub_buyers").textContent = `${dn} ${side}-side ${dn === 1 ? "deal" : "deals"}`;
-  PIPELINE_CONTACTS = Array.isArray(contacts) ? contacts : [];
-  const dl = PIPELINE_CONTACTS.map(c => `<option value="${escHtml(c.name)}">`).join("");
   const keep = localStorage.getItem("kad_deal_sort") || "address";
   const sortKey = side === "buyer" && keep === "address" ? "name" : keep;                 // a buyer has no address yet
   const byText = (a, b) => sortKey === "name" ? (a.contact_name || "").localeCompare(b.contact_name || "") : a.headline.localeCompare(b.headline);
@@ -1344,8 +1366,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
         </div>` : ""}
         <h3>Initial substantive contact</h3>
         <div class="nrow">
-          <label class="w2">Contact name<input type="text" id="deal_contact_name" list="deal_contact_dl" required></label>
-          <datalist id="deal_contact_dl">${dl}</datalist>
+          <label class="w2">Contact name<span class="nfield"><input type="text" id="deal_contact_name" autocomplete="off" required><span class="sug" hidden></span></span></label>
           <label class="w2">How do you know this person?<select id="deal_lead_source" required>
             <option value=""></option>
             <option value="past_client">Past client</option>
@@ -1356,7 +1377,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
             <option value="website_lead">Website lead</option>
             <option value="other">Other</option>
           </select></label>
-          <label class="w2" id="referral_box" hidden>Who referred them?<input type="text" id="deal_referral_name" list="deal_contact_dl"></label>
+          <label class="w2" id="referral_box" hidden>Who referred them?<span class="nfield"><input type="text" id="deal_referral_name" autocomplete="off"><span class="sug" hidden></span></span></label>
           <label class="w2" id="campaign_box" hidden>Which campaign?<input type="text" id="deal_campaign"></label>
           <label class="w1">Contact by<select id="deal_method" required>
             <option value=""></option>
@@ -1380,7 +1401,8 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     </div></div>`;
   // NEW SELLER / NEW BUYER (Frans 2026-12-11: "clean, one line, and not a big mess"): everything on one screen, a yellow
   // underline on whatever still has to be filled in, one Next button.
-  let INTAKE_BLDG = null;
+  let INTAKE_BLDG = null, WHO = null, REF = null;
+  wirePerson($("#deal_contact_name"), r => WHO = r); wirePerson($("#deal_referral_name"), r => REF = r);
   // THE ADDRESS DECIDES WHETHER THERE IS A UNIT ("if ... it's a townhouse with a single owner ... there is no apartment
   // number. So that ... should not show up until you put in the address"). A one- or two-family house (city class A/B) is
   // sold whole: no unit. Anything else: the unit is required. Co-op and condo: always. A building with one owner can also
@@ -1407,7 +1429,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   const intakeOpen = on => {
     $("#deal_add_form").hidden = !on; $("#intake_start").hidden = on; $("#intake_title").hidden = !on;
     document.querySelector(".dlist").hidden = on; const sb = document.querySelector(".sortbar"); if (sb) sb.hidden = on;
-    $("#deal_add_form").reset(); $("#intake_msg").textContent = ""; INTAKE_BLDG = null;
+    $("#deal_add_form").reset(); $("#intake_msg").textContent = ""; INTAKE_BLDG = WHO = REF = null;
     if (side === "seller") setUnit("none");
     pair(); $("#referral_box").hidden = $("#campaign_box").hidden = true; $("#deal_referral_name").required = false;
     if (on) { $("#deal_occurred_at").value = today(); (side === "seller" ? $("#intake_bldg_q") : $("#deal_contact_name")).focus(); }
@@ -1436,11 +1458,12 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     const day = $("#deal_occurred_at").value, src = $("#deal_lead_source").value;
     const btn = document.querySelector("#deal_add_form .btn"); btn.disabled = true; say("Saving…");
     const r = await rpc("kad_deal_intake", {p: {
-      side, contact_name: $("#deal_contact_name").value.trim(), lead_source: src, method: $("#deal_method").value,
+      side, contact_id: WHO ? WHO.id : null, contact_name: $("#deal_contact_name").value.trim(), lead_source: src, method: $("#deal_method").value,
       occurred_at: (day === today() ? new Date() : new Date(day + "T12:00")).toISOString(), notes: $("#deal_fu_type").value ? null : $("#deal_notes").value.trim(),   // typed beside a follow-up, it is about the follow-up
       bbl: INTAKE_BLDG ? INTAKE_BLDG.bbl : null,
       address: INTAKE_BLDG ? INTAKE_BLDG.label : null,
       unit: side === "seller" ? $("#deal_unit").value.trim().toUpperCase() : null,
+      lead_source_contact_id: src === "referral" && REF ? REF.id : null,
       lead_source_contact_name: src === "referral" ? $("#deal_referral_name").value.trim() : null,
       lead_source_detail: src === "marketing_campaign" ? $("#deal_campaign").value.trim() : null,
       follow_up_type: $("#deal_fu_type").value || null, follow_up_on: $("#deal_fu_on").value || null,
@@ -2149,8 +2172,8 @@ async function openSettings() {
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
 const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", attorney:"Attorneys",
-  financing:"Financing", reno:"Reno", building_manager:"Bldg.mgmt", other:"Other"};
-const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "reno", "building_manager", "other"];
+  financing:"Financing", reno:"Reno", building_manager:"Bldg.mgmt", other:"Other", unsorted:"Not sorted"};
+const BUCKET_ORDER = ["seller", "buyer", "prospect", "attorney", "financing", "reno", "building_manager", "other", "unsorted"];
 const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
 // repairs" then, asked which other vendor types, "building managers" then "add inspectors, title
@@ -2162,7 +2185,7 @@ const CLIENT_BUCKETS = ["seller", "buyer", "prospect"];
 // instead, since the office roster is a different data source entirely (office_person/bhs_agent, not
 // kad_contact), not another bucket value.
 const CX_FILTERS = [["all", "All"], ["clients", "Clients"], ["attorney", "Attorneys"], ["financing", "Financing"],
-  ["reno", "Reno"], ["building_manager", "Bldg.mgmt"], ["other", "Other"], ["office", "Office"]];
+  ["reno", "Reno"], ["building_manager", "Bldg.mgmt"], ["other", "Other"], ["unsorted", "Not sorted"], ["office", "Office"]];
 let CONTACTS = [], cxFilter = "all";
 // Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows all
 // categories... the dropdown will include clients....other as well as all the office choices" - these three
@@ -2208,7 +2231,7 @@ async function cxCollapsedSearch(q) {
   if (!q) { results.hidden = true; results.innerHTML = ""; return; }
   const qWords = q.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = n => qWords.every(w => n.toLowerCase().includes(w));
-  const contactHits = CONTACTS.filter(c => matches(c.name)).slice(0, 6)
+  const contactHits = ((await rpc("kad_contact_suggest", {q})) || []).slice(0, 6)
     .map(c => ({kind: "contact", id: c.id, name: c.name, sub: BUCKET_LABEL[c.bucket] || c.bucket}));
   const mineHits = MY_OFFICE_PEOPLE.filter(r => matches(cxOfficePersonName(r))).slice(0, 6)
     .map(r => ({kind: "office_person", id: r.id, name: cxOfficePersonName(r), sub: "Your office"}));
@@ -2225,7 +2248,7 @@ async function cxCollapsedSearch(q) {
   results.querySelectorAll("[data-hit]").forEach(b => b.onclick = () => {
     const h = all[+b.dataset.hit];
     results.hidden = true; $("#cx_collapsed_search").value = "";
-    if (h.kind === "contact") { cxSwitchTo("filter:all"); editContact(h.id); }
+    if (h.kind === "contact") { CX_Q = h.name; CX_OPEN = h.id; cxSwitchTo("filter:all"); }
     else if (h.kind === "office_person") cxSwitchTo("office:mine", `office_person:${h.id}`);
     else cxSwitchTo(`office:${h.officeMode}`, `bhs_agent:${h.id}`);
   });
@@ -2248,12 +2271,21 @@ async function openContacts() {
   $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
-  await loadContacts();
+  renderContacts();
   $("#contactsview").scrollTop = 0;
 }
 let CX_TEAMS = [];
-async function loadContacts() { const [c, t] = await Promise.all([rpc("kad_contacts", {}), rpc("kad_teams", {})]);
-  CONTACTS = c || []; CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); renderContacts(); }
+let CX_Q = "", CX_OPEN = null, CX_TOTAL = 0, cxAsk = 0;
+// a page at a time, found by the database: there are thousands now
+async function loadContacts(more) {
+  const ask = ++cxAsk, p = {q: CX_Q, limit: 100, offset: more ? CONTACTS.length : 0};
+  if (cxFilter !== "all" && cxFilter !== "office") p.buckets = cxFilter === "clients" ? CLIENT_BUCKETS : [cxFilter];
+  const [r, t] = await Promise.all([rpc("kad_contact_page", {p}), CX_TEAMS.asked ? CX_TEAMS : rpc("kad_teams", {})]);
+  if (ask !== cxAsk) return;
+  if (!CX_TEAMS.asked) { CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); CX_TEAMS.asked = true; }
+  CONTACTS = more ? CONTACTS.concat((r && r.rows) || []) : (r && r.rows) || []; CX_TOTAL = (r && r.total) || 0;
+  drawContacts();
+}
 function contactFormHtml() {
   return `<form id="cx_add_form" class="cxadd">
     <input type="hidden" id="cx_id">
@@ -2283,42 +2315,53 @@ function renderContacts(officeMode, focusKey) {
     renderOfficeRoster($("#cx_office_body"), officeMode, focusKey);
     return;
   }
-  const buckets = cxFilter === "all" ? BUCKET_ORDER : cxFilter === "clients" ? CLIENT_BUCKETS : [cxFilter];
-  const groups = buckets.map(b => {
-    const rows = CONTACTS.filter(c => c.bucket === b);
-    if (!rows.length) return "";
-    const lines = rows.map(c => `<div class="cxrow" data-id="${c.id}">
-      <span class="nm">${escHtml(c.name)}</span>
-      <span class="em">${c.email ? escHtml(c.email) : ""}</span>
-      <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span>
-      <span class="nt">${c.notes ? escHtml(c.notes) : ""}</span>
-      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `${CX_TEAMS.map(t => `<button type="button" class="cxshare ${(c.shared_teams || []).includes(t.id) ? "on" : ""}" data-cshare="${c.id}" data-team="${t.id}" title="${escHtml(t.name)}">${(c.shared_teams || []).includes(t.id) ? "Shared" : "Share"}${CX_TEAMS.length > 1 ? ": " + escHtml(t.name) : ""}</button>`).join("")}
-      <button type="button" data-del="${c.id}">Delete</button>`}
-    </div>`).join("");
-    return `<div class="cxgroup"><h3>${BUCKET_LABEL[b]} <span class="n">${rows.length}</span></h3>${lines}</div>`;
-  }).join("");
-  const empty = CONTACTS.length ? "No contacts in this group yet." : "No contacts yet - add the first one above.";
-  $("#contactsbody").innerHTML = `<div class="card"><div class="head"><span class="lbl">Contacts</span><h2>Everyone you work with</h2>
-      <div class="sub">Clients, attorneys, financing, reno, building managers - independent of any one deal</div></div>
-    <div class="body" style="padding:20px 32px">${contactFormHtml()}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
-  wireContactForm();
-  document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
-    if (ev.target.closest("[data-del], [data-cshare]")) return;
-    if ((CONTACTS.find(x => x.id === row.dataset.id) || {}).mine === false) return;         // a teammate's: to read
-    editContact(row.dataset.id);
-  });
-  document.querySelectorAll("#contactsbody [data-cshare]").forEach(b => b.onclick = async ev => { ev.stopPropagation();
-    const r = await rpc("kad_share_set", {p_kind: "contact", p_id: b.dataset.cshare, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
-    if (r && r.ok) loadContacts(); else alert("Not shared: " + ((r && r.message) || "no answer")); });
-  document.querySelectorAll("#contactsbody [data-del]").forEach(b => b.onclick = async ev => {
-    ev.stopPropagation();
-    if (!confirm("Delete this contact?")) return;
-    await rpc("kad_contact_delete", {p_id: b.dataset.del});
-    loadContacts();
-  });
+  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off">
+      <span class="cxn" id="cx_n"></span><button type="button" class="btn" id="cx_new">+ New contact</button></div>
+    <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
+  wireContactForm(); let t;
+  $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { CX_Q = $("#cx_q").value.trim(); CX_OPEN = null; loadContacts(); }, 200); };
+  $("#cx_new").onclick = () => { $("#cx_add_form").reset(); $("#cx_id").value = ""; $("#cx_submit").textContent = "Add contact"; $("#cx_cancel").hidden = false; $("#cx_formbox").hidden = false; $("#cx_name").focus(); };
+  loadContacts();
+}
+function drawContacts() {
+  if (!$("#cx_list")) return;
+  $("#cx_n").textContent = CX_TOTAL.toLocaleString("en-US") + (CX_TOTAL === 1 ? " contact" : " contacts");
+  $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow" data-id="${c.id}">
+      <span class="nm">${escHtml(c.name)}${c.company && c.company !== c.name ? `<small>${escHtml(c.company)}</small>` : ""}</span>
+      <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span><span class="em">${c.email ? escHtml(c.email) : ""}</span>
+      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `<select data-group="${c.id}" aria-label="Group">${BUCKET_ORDER.map(b => `<option value="${b}" ${b === c.bucket ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("")}</select>`}
+    </div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
+    || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : "No contacts in this group yet."}</p>`;
+  if ($("#cx_next")) $("#cx_next").onclick = () => loadContacts(true);
+  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { if (!ev.target.closest("select")) openCard(r.dataset.id); });
+  document.querySelectorAll("#cx_list [data-group]").forEach(e => e.onchange = async () => { const c = CONTACTS.find(x => x.id === e.dataset.group);
+    const r = await rpc("kad_contact_save", {p: {id: c.id, name: c.name, email: c.email, phone: c.phone, notes: c.notes, bucket: e.value}});
+    if (r && r.id) c.bucket = e.value; else { e.value = c.bucket; alert("Not saved: " + ((r && r.message) || "no answer")); } });
+  if (CX_OPEN) { const id = CX_OPEN; CX_OPEN = null; openCard(id); }
+}
+// everything on one person's card
+async function openCard(id) {
+  const box = document.querySelector(`[data-more="${id}"]`); if (!box) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  document.querySelectorAll(".cxmore").forEach(b => b.hidden = true); box.hidden = false; box.innerHTML = '<div class="loading">Loading</div>';
+  const c = await rpc("kad_contact_get", {p_id: id}); if (!c || !c.id) { box.hidden = true; return; }
+  const k = c.card || {}, many = (l, x) => x && x.length ? `<div><span class="l">${l}</span>${x.map(e => `<div>${escHtml(e.v)}${e.l ? ` <i>${escHtml(e.l)}</i>` : ""}</div>`).join("")}</div>` : "";
+  const one = (l, x) => x ? `<div><span class="l">${l}</span><div class="pre">${escHtml(x)}</div></div>` : "";
+  box.innerHTML = `<div class="cxcols">${many("Telephone", k.phones) || one("Telephone", c.phone)}${many("E-mail", k.emails) || one("E-mail", c.email)}${one("Company", [c.company, c.job_title].filter(Boolean).join(", "))}${many("Address", k.addresses)}
+      ${one("Birthday", k.birthday && !k.birthday.startsWith("1604") ? k.birthday : "")}${one("Your notes here", c.notes)}${one("Note on the card", k.note)}</div>
+    ${c.card_gone ? `<p class="sub">No longer in your address book.</p>` : ""}
+    ${c.mine ? `<div class="cxacts"><button type="button" class="lnk" data-edit>Edit</button>${CX_TEAMS.map(t => { const on = ((CONTACTS.find(x => x.id === id) || {}).shared_teams || []).includes(t.id);
+      return `<button type="button" class="lnk cxshare ${on ? "on" : ""}" data-team="${t.id}">${on ? "Shared with " : "Share with "}${escHtml(t.name)}</button>`; }).join("")}<button type="button" class="lnk" data-kill>Delete</button></div>` : ""}`;
+  if (!c.mine) return;
+  box.querySelector("[data-edit]").onclick = () => editContact(id);
+  box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
+    if (r && r.ok) { CX_OPEN = id; loadContacts(); } else alert("Not shared: " + ((r && r.message) || "no answer")); });
+  box.querySelector("[data-kill]").onclick = async () => { if (!confirm(k.name ? "Delete this contact here? It stays in your address book, so it comes back at the next sync. To be rid of it, delete it in Contacts." : "Delete this contact?")) return;
+    await rpc("kad_contact_delete", {p_id: id}); loadContacts(); };
 }
 function editContact(id) {
   const c = CONTACTS.find(x => x.id === id); if (!c) return;
+  $("#cx_formbox").hidden = false;
   $("#cx_id").value = c.id; $("#cx_name").value = c.name; $("#cx_email").value = c.email || "";
   $("#cx_phone").value = c.phone || ""; $("#cx_bucket").value = c.bucket; $("#cx_notes").value = c.notes || "";
   $("#cx_submit").textContent = "Save"; $("#cx_cancel").hidden = false;
@@ -2332,8 +2375,9 @@ function wireContactForm() {
     const p = {name, email: $("#cx_email").value.trim(), phone: $("#cx_phone").value.trim(),
       bucket: $("#cx_bucket").value, notes: $("#cx_notes").value.trim()};
     if ($("#cx_id").value) p.id = $("#cx_id").value;
-    await rpc("kad_contact_save", {p});
-    await loadContacts();
+    const r = await rpc("kad_contact_save", {p});
+    if (!r || !r.id) { alert("Not saved: " + ((r && r.message) || "no answer")); return; }
+    renderContacts();
   };
   $("#cx_cancel").onclick = () => renderContacts();
 }
