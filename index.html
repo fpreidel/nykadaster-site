@@ -762,6 +762,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cpsig { white-space:pre-line; font-size:13px; color:var(--muted); margin:0 0 10px 13px; } .cpb { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
   .compose .lnk { border:0; background:none; padding:5px 0 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .outm { max-width:82%; margin:12px 0 0 auto; padding:10px 14px; background:var(--k7); } .outm.failed { background:#fff; border:1px solid var(--ink); } .oute { font-size:14px; margin-top:4px; }
+  .cpfl { display:flex; flex-wrap:wrap; gap:6px; } .cpfl:not(:empty) { margin:4px 0 12px; } .cpfl span { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; background:#fff; border:1px solid var(--line); font-size:13px; overflow-wrap:anywhere; } .cpfl .busy { color:var(--muted); } .cpfl button { border:0; background:none; padding:0 2px; font-size:17px; line-height:1; cursor:pointer; color:var(--k3); }
+  .cprep { margin:0 0 8px; font-size:15px; font-weight:500; } .cprep .lnk { font-weight:400; margin-left:8px; } .compose textarea.drop { border-color:var(--ink); background:var(--k9); } .thread .rp { margin-left:14px; } .thread .thb + .rp { margin-left:0; }
 </style>
 </head>
 <body>
@@ -2396,10 +2398,11 @@ async function drawThread(box, id, st) {
       `<button type="button" data-kind="${k}" class="${k === st.kind ? "on" : ""}" ${c ? "" : "disabled"}>${t} ${n(c)}</button>`).join("")}</div>
     ${st.rows.map((m, i) => { const b = (m.kind === "email" ? stripSignature(m.body) || m.body : m.body) || "(no text)", long = b.length > 320;
       return `<div class="thm ${m.direction}"><div class="thh">${m.direction === "out" ? "You" : "Them"}, ${when(m.occurred_at)} &middot; ${m.kind === "email" ? "e-mail" : m.in_group ? "text in a group" : "text"}</div>
-        ${m.kind === "email" ? `<div class="ths">${escHtml(m.subject || "(no subject)")}</div>` : ""}<div class="thb">${escHtml(long && !st.open.has(i) ? b.slice(0, 300).trim() + "…" : b)}</div>${long ? `<button type="button" class="lnk" data-long="${i}">${st.open.has(i) ? "Less" : "Read all"}</button>` : ""}</div>`; }).join("")}
+        ${m.kind === "email" ? `<div class="ths">${escHtml(m.subject || "(no subject)")}</div>` : ""}<div class="thb">${escHtml(long && !st.open.has(i) ? b.slice(0, 300).trim() + "…" : b)}</div>${long ? `<button type="button" class="lnk" data-long="${i}">${st.open.has(i) ? "Less" : "Read all"}</button>` : ""}${m.kind === "email" && m.addr ? `<button type="button" class="lnk rp" data-reply="${i}">Reply</button>` : ""}</div>`; }).join("")}
     ${st.rows.length < total ? `<button type="button" class="lnk" data-older>Show older (${n(total - st.rows.length)} more)</button>` : ""}`;
   box.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => drawThread(box, id, {kind: b.dataset.kind, rows: [], open: new Set()}));
   if (box.querySelector("[data-older]")) box.querySelector("[data-older]").onclick = e => { e.target.disabled = true; drawThread(box, id, st); };
+  box.querySelectorAll("[data-reply]").forEach(b => b.onclick = () => { const w = box.parentElement.querySelector(".compose"); if (w) w.dispatchEvent(new CustomEvent("reply", {detail: st.rows[+b.dataset.reply]})); });
   box.querySelectorAll("[data-long]").forEach(b => b.onclick = () => { const i = +b.dataset.long, m = st.rows[i], t = (m.kind === "email" ? stripSignature(m.body) || m.body : m.body), el = b.previousElementSibling;
     if (st.open.has(i)) { st.open.delete(i); el.textContent = t.slice(0, 300).trim() + "…"; b.textContent = "Read all"; } else { st.open.add(i); el.textContent = t; b.textContent = "Less"; } });
 }
@@ -2415,6 +2418,20 @@ async function mySignature() {
   const {data} = await sbc.auth.getSession(), b = (data && data.session && data.session.user.user_metadata && data.session.user.user_metadata.broker) || {}, tel = x => usPhone(x) ? telShow(usPhone(x)) : x;
   return [[b.first_name, b.last_name].filter(Boolean).join(" "), [licenseWords(b.license_type), b.firm].filter(Boolean).join(", "), [b.mobile && "M " + tel(b.mobile), b.office_phone && "O " + tel(b.office_phone)].filter(Boolean).join("  "), b.office_address].filter(Boolean).join("\n");
 }
+// files that go along wait in his own private folder until the Mac has sent them
+const MB = 1024 * 1024, sizeText = n => n >= MB ? (n / MB).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+async function addFiles(list, into, say, redraw) {
+  for (const f of list) {
+    if (into.length >= 10) { say("At most 10 files."); break; }
+    if (!f.size) { say(`${f.name} is empty, or a folder.`); continue; }
+    if (into.reduce((a, x) => a + x.size, 0) + f.size > 20 * MB) { say(`${f.name} does not fit: at most 20 MB together.`); continue; }
+    const x = {name: f.name.slice(-200), size: f.size, path: USER_ID_OF(await sbc.auth.getSession()) + "/" + crypto.randomUUID(), busy: true}; into.push(x); redraw();
+    const {error} = await sbc.storage.from("outbox-files").upload(x.path, f, {contentType: "application/octet-stream"});
+    if (error) { into.splice(into.indexOf(x), 1); say(`${f.name} was not added: ${error.message}`); } else delete x.busy;
+    redraw();
+  }
+}
+const USER_ID_OF = r => r.data.session.user.id;
 async function drawCompose(box, c, refresh) {
   const id = c.id, s = await rpc("kad_send_state", {p_contact: id}); if (!box.isConnected || !s || !s.can) return;
   const k = c.card || {}, uniq = (l, f) => { const seen = new Set(); return l.filter(x => { const y = f(x.v); if (!y || seen.has(y)) return false; seen.add(y); return true; }); };
@@ -2422,38 +2439,52 @@ async function drawCompose(box, c, refresh) {
   const mails = uniq([{v: c.email}, ...(k.emails || [])], v => /\S+@\S+\.\S+/.test(v || "") ? v.trim().toLowerCase() : "").map(x => x.v.trim());
   if (!phones.length && !mails.length) { box.innerHTML = `<p class="sub">No telephone or e-mail on this card to write to.</p>`; return; }
   const cell = bestPhone(phones, s);
-  const d = DRAFTS[id] = DRAFTS[id] || {kind: "", text: "", subject: "", email: "", to: {}, from: s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || ""};
+  const d = DRAFTS[id] = DRAFTS[id] || {kind: "", text: "", subject: "", email: "", to: {}, files: {text: [], email: []}, reply: null, from: s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || ""};
   const sig = await mySignature(); let live = s.outbox, told = "", timer;
   const first = escHtml(firstName(c.name) || "them");
   const keep = () => { const g = q => box.querySelector(q); if (g("#cp_body")) d[d.kind] = g("#cp_body").value; if (g("#cp_subj")) d.subject = g("#cp_subj").value; if (g("#cp_from")) d.from = g("#cp_from").value; if (g("#cp_to")) d.to[d.kind] = g("#cp_to").value; };
   const out = () => `${live.map(o => `<div class="outm ${o.state}"><div class="thh">${o.kind === "text" ? "Text" : "E-mail"} to ${escHtml(o.kind === "text" ? telShow(usPhone(o.to)) : o.to)} &middot; ${o.state === "waiting" ? (s.mac_on ? "going out in a few seconds" : "waiting for your Mac") : o.state === "sending" ? "sending now" : o.state === "sent" ? "sent" : "<b>not sent</b>"}</div>
-      ${o.subject ? `<div class="ths">${escHtml(o.subject)}</div>` : ""}<div class="thb">${escHtml(o.body.length > 300 ? o.body.slice(0, 300) + "…" : o.body)}</div>${o.error ? `<div class="oute">${escHtml(o.error)}</div>` : ""}
+      ${o.subject ? `<div class="ths">${escHtml(o.subject)}</div>` : ""}<div class="thb">${escHtml(o.body.length > 300 ? o.body.slice(0, 300) + "…" : o.body)}</div>${o.files.length ? `<div class="cpfl">${o.files.map(f => `<span>${escHtml(f)}</span>`).join("")}</div>` : ""}${o.error ? `<div class="oute">${escHtml(o.error)}</div>` : ""}
       ${o.state === "waiting" || o.state === "failed" ? `<button type="button" class="lnk" data-undo="${o.id}">${o.state === "waiting" ? "Undo" : "Back to writing"}</button>` : ""}</div>`).join("")}${told ? `<p class="sub">${told}</p>` : ""}`;
   const drawOut = () => { const o = box.querySelector(".outs"); if (!o) return; o.innerHTML = out();
     o.querySelectorAll("[data-undo]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await rpc("kad_send_undo", {p_id: b.dataset.undo}); if (!r || !r.ok) { told = escHtml((r && r.message) || "No answer"); return look(); }
-      keep(); d.kind = r.kind; d[r.kind] = r.kind === "email" && sig && r.body.endsWith("\n\n" + sig) ? r.body.slice(0, -sig.length - 2) : r.body; if (r.kind === "email") { d.subject = r.subject || ""; d.from = r.from; d.to.email = r.to; } else { const p = phones.find(p => p.d === usPhone(r.to)); if (p) d.to.text = p.d; }
+      keep(); d.kind = r.kind; d[r.kind] = r.kind === "email" && sig && r.body.endsWith("\n\n" + sig) ? r.body.slice(0, -sig.length - 2) : r.body; d.files[r.kind] = r.files || []; if (r.kind === "email") { d.reply = r.reply_to ? {id: r.reply_to, subject: r.subject} : null; d.subject = r.reply_to ? "" : r.subject || ""; d.from = r.from; d.to.email = r.to; } else { const p = phones.find(p => p.d === usPhone(r.to)); if (p) d.to.text = p.d; }
       told = "Taken back. It was not sent."; live = live.filter(x => x.id !== b.dataset.undo); draw(false); }); };
   const look = async () => { clearTimeout(timer); if (!box.isConnected || box.closest("[hidden]")) return; const n = await rpc("kad_send_state", {p_contact: id}); if (!n || !n.outbox) { timer = setTimeout(look, 5000); return; }
     const before = live; live = n.outbox; s.mac_on = n.mac_on; const gone = before.filter(b => !live.some(l => l.id === b.id) && b.state !== "failed"); if (gone.length) { told = "Sent."; refresh(); } drawOut();
     if (live.some(o => o.state !== "failed")) timer = setTimeout(look, 2500); };
+  const say = t => { told = escHtml(t); drawOut(); };
+  const drawFiles = () => { const b = box.querySelector(".cpfl.edit"), l = d.files[d.kind]; if (!b) return;
+    b.innerHTML = l.map((f, i) => `<span class="${f.busy ? "busy" : ""}">${escHtml(f.name)}, ${f.busy ? "adding" : sizeText(f.size)}${f.busy ? "" : `<button type="button" data-unfile="${i}" aria-label="Remove ${escHtml(f.name)}">&times;</button>`}</span>`).join("");
+    b.querySelectorAll("[data-unfile]").forEach(x => x.onclick = () => { const [f] = l.splice(+x.dataset.unfile, 1); sbc.storage.from("outbox-files").remove([f.path]); drawFiles(); });
+    const go = box.querySelector("#cp_send"); if (go) go.disabled = l.some(f => f.busy); };
   const draw = focus => {
     const kind = d.kind, list = kind === "text" ? phones.map(p => [p.d, telShow(p.d) + (p.l ? ", " + p.l : "")]) : mails.map(m => [m, m]), dflt = kind === "text" ? cell && cell.d : mails.find(m => m.toLowerCase() === s.last_to) || mails[0], to = d.to[kind] && list.some(x => x[0] === d.to[kind]) ? d.to[kind] : dflt;
     const pick = (i, l, v, o) => o.length > 1 ? `<label>${l}<select id="${i}">${o.map(x => `<option value="${escHtml(x[0])}" ${x[0] === v ? "selected" : ""}>${escHtml(x[1])}</option>`).join("")}</select></label>` : `<label>${l}<span class="cpv">${escHtml(o[0][1])}</span><input type="hidden" id="${i}" value="${escHtml(o[0][0])}"></label>`;
     box.innerHTML = `<div class="thtop"><span class="l">Write to ${first}</span>${phones.length ? `<button type="button" data-w="text" class="${kind === "text" ? "on" : ""}">Text</button>` : ""}${mails.length && s.from.length ? `<button type="button" data-w="email" class="${kind === "email" ? "on" : ""}">E-mail</button>` : ""}</div>
       ${kind ? `<div class="cpf">${pick("cp_to", "To", to, list)}${kind === "email" ? pick("cp_from", "From", d.from, s.from.map(x => [x, x])) : ""}</div>
-        ${kind === "email" ? `<input id="cp_subj" placeholder="Subject" aria-label="Subject" maxlength="300" value="${escHtml(d.subject)}">` : ""}
+        ${kind === "email" && d.reply ? `<div class="cprep">Answering: ${escHtml(d.reply.subject || "(no subject)")} <button type="button" class="lnk" id="cp_noreply">Write a new e-mail instead</button></div>` : ""}
+        ${kind === "email" && !d.reply ? `<input id="cp_subj" placeholder="Subject" aria-label="Subject" maxlength="300" value="${escHtml(d.subject)}">` : ""}
         <textarea id="cp_body" rows="${kind === "email" ? 7 : 3}" aria-label="Your message" placeholder="Your message" maxlength="${kind === "email" ? 48000 : 2000}">${escHtml(d[kind])}</textarea>
         ${kind === "email" && sig ? `<div class="cpsig">${escHtml(sig)}</div>` : ""}
-        <div class="cpb"><button type="button" class="btn" id="cp_send">Send ${kind === "text" ? "text" : "e-mail"}</button><button type="button" class="lnk" data-w="">Close</button>${s.mac_on ? "" : `<span class="sub">Your Mac does not answer. It sends as soon as it is back, if that is within the hour.</span>`}</div>` : ""}<div class="outs"></div>`;
+        <div class="cpfl edit"></div>
+        <div class="cpb"><button type="button" class="btn" id="cp_send">Send ${kind === "text" ? "text" : d.reply ? "answer" : "e-mail"}</button><button type="button" class="lnk" id="cp_attach">Attach files</button><input type="file" id="cp_file" multiple hidden><button type="button" class="lnk" data-w="">Close</button>${s.mac_on ? "" : `<span class="sub">Your Mac does not answer. It sends as soon as it is back, if that is within the hour.</span>`}</div>` : ""}<div class="outs"></div>`;
     box.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { keep(); d.kind = b.dataset.w; told = ""; draw(true); });
-    if (focus && kind) box.querySelector(kind === "email" && !d.subject ? "#cp_subj" : "#cp_body").focus();
+    if (focus && kind) box.querySelector(kind === "email" && !d.subject && !d.reply ? "#cp_subj" : "#cp_body").focus();
+    if (box.querySelector("#cp_attach")) { const pick = box.querySelector("#cp_file"), into = d.files[kind], add = l => { told = ""; drawOut(); addFiles([...l], into, say, () => { if (d.kind === kind) drawFiles(); }); };
+      box.querySelector("#cp_attach").onclick = () => pick.click(); pick.onchange = () => { add(pick.files); pick.value = ""; };
+      const area = box.querySelector("#cp_body"); area.ondragover = e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); area.classList.add("drop"); } }; area.ondragleave = () => area.classList.remove("drop");
+      area.ondrop = e => { area.classList.remove("drop"); if (e.dataTransfer.files.length) { e.preventDefault(); add(e.dataTransfer.files); } }; drawFiles(); }
+    if (box.querySelector("#cp_noreply")) box.querySelector("#cp_noreply").onclick = () => { keep(); d.reply = null; draw(true); };
     if (box.querySelector("#cp_send")) box.querySelector("#cp_send").onclick = async e => { keep(); const b = e.target; told = "";
-      const body = d[kind].trim(); if (!body) { told = "There is nothing written yet."; return drawOut(); }
-      b.disabled = true; const r = await rpc("kad_send", {p: {contact: id, kind, to: box.querySelector("#cp_to").value, from: d.from, subject: d.subject, body: kind === "email" && sig ? body + "\n\n" + sig : body}});
+      const body = d[kind].trim(), files = d.files[kind]; if (!body && (kind === "email" || !files.length)) { told = "There is nothing written yet."; return drawOut(); }
+      b.disabled = true; const r = await rpc("kad_send", {p: {contact: id, kind, to: box.querySelector("#cp_to").value, from: d.from, subject: d.subject, files: files.map(f => ({path: f.path, name: f.name, size: f.size})), reply_to: kind === "email" && d.reply ? d.reply.id : null, body: kind === "email" && sig ? body + "\n\n" + sig : body}});
       if (!r || !r.ok) { b.disabled = false; told = "Not sent: " + escHtml((r && r.message) || "no answer"); return drawOut(); }
-      d[kind] = ""; if (kind === "email") d.subject = ""; d.kind = ""; draw(false); look(); };
+      d[kind] = ""; d.files[kind] = []; if (kind === "email") { d.subject = ""; d.reply = null; } d.kind = ""; draw(false); look(); };
     drawOut();
   };
+  box.addEventListener("reply", e => { const m = e.detail; keep(); d.kind = "email"; d.reply = {id: m.id, subject: m.subject}; const t = mails.find(x => x.toLowerCase() === m.addr); if (t) d.to.email = t; if (m.me && s.from.includes(m.me.toLowerCase())) d.from = m.me.toLowerCase();
+    told = t ? "" : "The address of that e-mail is not on this card any more."; draw(true); box.scrollIntoView({block: "center", behavior: "smooth"}); });
   draw(false); if (live.some(o => o.state !== "failed")) look();
 }
 // everything on one person's card
