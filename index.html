@@ -2279,7 +2279,7 @@ function syncCxTiles() {
 // by office (Frans 2026-12-12: Brokers "replaces the office, and will get two dropdowns broker, and (where applicable) office"). It opens on his own office. "own" = the brokers among his contacts.
 // EVERY BROKER (Frans, 2026-12-12: "a complete list of all agents at all companies"): the state's list of active licenses, read every day. cxFirm: "firm" = his own company's list with photos and
 // telephones, "own" = the brokers among his contacts, "all" = everybody, or a company of the state's list; cxSpot = one of its offices.
-let cxKind = "all", cxFirm = "firm", MY_FIRM = "", BROKERS = {top: []}, cxSpot = "", cxSpots = null, BR_Q = "", BR_ROWS = [], brAsk = 0;
+let cxReady = false, cxKind = "all", cxFirm = "firm", MY_FIRM = "", BROKERS = {top: []}, cxSpot = "", cxSpots = null, BR_Q = "", BR_ROWS = [], brAsk = 0;
 const licDay = d => d ? new Date(String(d).slice(0, 10) + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
 const onState = () => cxFilter === "broker" && !["firm", "own"].includes(cxFirm);
 const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, vendors: TAB_BUCKETS.vendors, other: ["maybe"]};
@@ -2356,18 +2356,20 @@ async function openContacts() {
   $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
-    cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = BHS_OFFICES.length ? "firm" : "all"; cxSpot = BR_Q = "";
+    cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = BHS_OFFICES.length || !cxReady ? "firm" : "all";   // not loaded yet is not the same as no offices
+    cxSpot = BR_Q = "";
     syncCxTiles();
     renderContacts();
   });
   let people, list; [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE, people, list] = await Promise.all([
-    rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {}), rpc("kad_people", {}), rpc("kad_broker_companies", {})]); MY_FIRM = (people && people.firm) || ""; if (list && list.top) BROKERS = list;
+    rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {}), rpc("kad_people", {}), rpc("kad_broker_companies", {})]); MY_FIRM = (people && people.firm) || ""; if (list && list.top) BROKERS = list; cxReady = true;
   if (BROKERS.firm) rpc("kad_broker_offices", {p_company: BROKERS.firm}).then(r => { if (r && r.id && !cxSpots) { cxSpots = r; if (onRoster()) renderCxCollapsed(); } });
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
   $("#cx_heading_firm").onchange = async () => { const v = $("#cx_heading_firm").value; if (v !== "own" && v !== "firm") return toCompany(v); cxFirm = v; cxSpot = BR_Q = ""; if (v === "firm" && BROKERS.firm && (!cxSpots || cxSpots.id !== BROKERS.firm)) cxSpots = await rpc("kad_broker_offices", {p_company: BROKERS.firm}); renderContacts(); $("#contactsview").scrollTop = 0; };
   $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
+  if (cxFilter === "broker" && cxFirm === "firm" && !BHS_OFFICES.length) cxFirm = "all";
   renderContacts();
   $("#contactsview").scrollTop = 0;
 }
