@@ -2201,10 +2201,10 @@ async function openSettings() {
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
 const BUCKET_LABEL = {seller:"Sellers", buyer:"Buyers", prospect:"Prospects", broker:"Brokers", attorney:"Attorneys",
-  financing:"Financing", reno:"Reno", building_manager:"Building management", other:"Other", unsorted:"Not sorted"};
+  financing:"Financing", reno:"Reno", building_manager:"Building management", photographer:"Photographers", floorplan:"Floor plans", engineer:"Engineers", stager:"Stagers", other:"Other", unsorted:"Not sorted"};
 // Frans, 2026-12-11: "let change these with all / clients / brokers / transact / office / other". A tab gathers one or more groups; a person is still put in one group, so
 // that an attorney can be told from a lender. Whoever is not sorted yet is under Other.
-const TAB_BUCKETS = {clients: ["seller", "buyer", "prospect"], broker: ["broker"], transact: ["attorney", "financing", "building_manager"], other: ["reno", "other", "unsorted"]};
+const TAB_BUCKETS = {clients: ["seller", "buyer", "prospect"], broker: ["broker"], transact: ["attorney", "financing", "building_manager", "photographer", "floorplan", "engineer", "stager"], other: ["reno", "other", "unsorted"]};
 const bucketOptions = v => Object.entries(TAB_BUCKETS).map(([t, l]) => { const o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
   return l.length > 1 ? `<optgroup label="${t === "clients" ? "Clients" : t === "transact" ? "Transact" : "Other"}">${o}</optgroup>` : o; }).join("");
 // Frans, 2026-12-09: "should we create tabs here as well... All, clients, attorneys, financing,
