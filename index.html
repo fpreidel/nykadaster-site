@@ -726,6 +726,22 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .steps2 .ask { display:flex; gap:10px; align-items:center; } .steps2 .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   .steps2 .ask .btn { padding:8px 18px; }
   @media (max-width:760px) { .drow { flex-wrap:wrap; } .drow .prog { flex:1 1 100%; padding-left:56px; box-sizing:border-box; } .steps2 .todo .lnk:not(.nx) { opacity:1; } }
+  /* the system asks (2026-12-11) */
+  .nudge { margin-top:24px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--yel); }
+  .nudge .nq { font-size:17px; font-weight:500; color:var(--ink); }
+  .nudge textarea { display:block; width:100%; box-sizing:border-box; margin:12px 0 14px; padding:10px 12px; border:1px solid var(--k6); border-radius:0; background:var(--k9); color:var(--ink); font:400 16px/1.45 "Helvetica Neue", Arial, sans-serif; resize:vertical; min-height:74px; }
+  .nudge textarea:focus { outline:0; border-color:var(--k2); }
+  .nudge .nb { display:flex; flex-wrap:wrap; gap:12px; align-items:center; } .nudge .btn.ghost { color:var(--k2); border-color:var(--k5); } .nudge .tst { font-size:14px; color:var(--muted); }
+  .nudge.done { border-left-color:var(--k5); } .nudge .bubble { max-width:560px; margin:12px 0 8px; padding:11px 15px; border-radius:14px; background:var(--k7); color:var(--ink); font-size:16px; line-height:1.45; white-space:pre-wrap; }
+  .prog .ask1 { color:var(--ink); font-weight:500; border-bottom:3px solid var(--yel); }
+  /* firm, teams, sharing (2026-12-11) */
+  .sharebar { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin-top:10px; font-size:14px; color:var(--k3); } .sharebar > span:first-child { font-weight:500; }
+  .sharebar label { display:inline-flex; gap:7px; align-items:center; cursor:pointer; color:var(--ink); } .sharebar .nnote { flex:1 1 100%; color:var(--muted); font-size:13px; }
+  .cxrow .cxshare.on { font-weight:600; border-bottom:2px solid var(--yel); }
+  #setbody .pph { margin:26px 0 8px; font-size:17px; font-weight:500; } #setbody .pph:first-child { margin-top:22px; }
+  #setbody #pp_new { flex:0 1 260px; padding:9px 4px; border:0; border-bottom:1px solid var(--k4); background:none; color:#f1f4f6; font:400 16px "Helvetica Neue", Arial, sans-serif; outline:0; } #setbody #pp_new:focus { border-bottom-color:var(--yel); }
+  #setbody .ppteam { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 0; border-top:1px solid var(--k3); } #setbody .ppm { padding:3px 10px; border:1px solid var(--k4); border-radius:20px; font-size:14px; }
+  #setbody .ppm button { border:0; background:none; color:inherit; font-size:15px; cursor:pointer; } #setbody select { background:var(--k2); color:#f1f4f6; border:1px solid var(--k4); padding:6px 8px; font:inherit; font-size:14px; }
 </style>
 </head>
 <body>
@@ -1264,6 +1280,11 @@ const todayIso = () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.g
 const dayOf = x => { if (!x) return ""; const d = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
   return d.toLocaleDateString("en-US", {month:"short", day:"numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : {year:"numeric"})}); };
 const followLine = f => f ? `<span class="fu${f.on < todayIso() ? " late" : ""}">${FOLLOW[f.type]} ${f.on === todayIso() ? "today" : dayOf(f.on)}${f.on < todayIso() ? ", overdue" : ""}</span>` : "";
+// THE SYSTEM ASKS, HE SAYS YES (2026-12-11). Test: yes goes to HIS phone, through his Mac - never to the contact.
+const firstName = n => (n || "").trim().split(/\s+/)[0];
+const thankText = n => { const same = dayOf(n.on) === dayOf(new Date().toISOString()), who = firstName(n.about);
+  const met = {call: same ? `I just got off the phone with ${who}` : `I had a call with ${who}`, in_person: same ? `I just met with ${who}` : `I met with ${who}`}[n.method] || `I have been in touch with ${who}`;
+  return `Hey ${firstName(n.to)}, ${met}. Thank you so much for the introduction. It was a pleasant conversation.`; };
 const stepBar = d => `<div class="sbar" role="img" aria-label="Step ${d.step_ord} of ${d.step_count}">${Array.from({length: d.step_count}, (_, i) => `<i class="${i < d.step_ord ? "on" : ""}"></i>`).join("")}</div>`;
 const ageDays = iso => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "today" : Math.floor(d) + "d"; };
 const initials = s => { const w = String(s ?? "").trim().split(/\s+/).filter(Boolean); return w.length ? escHtml((w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase()) : "?"; };
@@ -1286,14 +1307,14 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     const name = d.contact_name ? escHtml(d.contact_name) : "No contact";
     const addr = escHtml(d.headline);
     const [primary, secondary] = sortKey === "name" ? [name, addr] : [addr, name];
-    const meta = secondary !== primary ? secondary : "";
+    const meta = [secondary !== primary ? secondary : "", d.mine ? "" : "shared by " + escHtml(d.owner || "a teammate")].filter(Boolean).join(" &middot; ");
     return `<div class="drow" data-open="${d.id}">
       <div class="avatar">${initials(d.contact_name || d.headline)}</div>
       <div class="info">
         <div class="h">${primary}</div>
         <div class="meta">${meta}</div>
       </div>
-      <div class="prog"><div class="pl">${escHtml(d.step_label)}</div>${stepBar(d)}<div class="pf">${followLine(d.follow_up) || `<span class="none">No follow-up set</span>`}</div></div>
+      <div class="prog"><div class="pl">${escHtml(d.step_label)}</div>${stepBar(d)}<div class="pf">${d.nudge ? `<span class="ask1">Thank ${escHtml(firstName(d.nudge.to))}?</span>` : followLine(d.follow_up) || `<span class="none">No follow-up set</span>`}</div></div>
     </div>`;
   }).join("") || `<div class="empty">No ${side}-side deals yet.</div>`;
   const sortbar = `<div class="sortbar">Sort by
@@ -1444,12 +1465,17 @@ async function renderDealDetail(side, dealId) {
   if (!d || !d.id) { renderPipeline(side); return; }
   const LEAD_SOURCE_LABEL = {past_client:"Past client", personal_connection:"Personal connection", referral:"Referral",
     marketing_campaign:"Marketing campaign", cold_outreach:"Cold outreach", website_lead:"Website lead", other:"Other"};
+  const teams = d.mine ? ((await rpc("kad_teams", {})) || []).filter(t => t.mine) : [], on = new Set(d.shared_teams || []);
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
     <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
     <h2>${escHtml(d.headline)}</h2>
+    ${d.mine ? (teams.length ? `<div class="sharebar"><span>${on.size ? "Shared with your team" : "Only you can see this deal"}</span>${teams.map(t =>
+      `<label><input type="checkbox" data-share="${t.id}" ${on.has(t.id) ? "checked" : ""}>${escHtml(t.name)}</label>`).join("")}
+      <span class="nnote">A team sees the steps, follow-up and notes here, and the client&#8217;s name, telephone and e-mail. Never your e-mails or texts.</span></div>` : "")
+      : `<div class="sharebar"><span>Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</span></div>`}
     <div class="dline">
       ${cell(side === "seller" ? "Owner" : "Buyer", d.contact_name ? escHtml(d.contact_name) : "No contact")}
       ${cell("How you know them", d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
@@ -1458,6 +1484,12 @@ async function renderDealDetail(side, dealId) {
       ${cell("First contact", fc.on ? METHOD[fc.method] + ", " + dayOf(fc.on) : "")}
       ${cell("Notes", fc.notes ? escHtml(fc.notes) : "")}
     </div>
+    ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
+      <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
+      <div class="nb"><button type="button" class="btn" id="nudge_yes">Yes, thank ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button>
+        <span class="tst">Test mode: goes to your phone only</span></div></div>`
+      : d.nudge_test ? `<div class="nudge done"><div class="nq">${d.nudge_test.state !== "to_me" ? "Test only." : d.nudge_test.sent_at ? "Sent to your phone." : d.nudge_test.error ? "Not sent: your Mac could not send it." : `<span id="nudge_wait">On its way to your phone&hellip;</span>`} ${escHtml(d.nudge_test.to)} received nothing. This is the text:</div>
+      <div class="bubble">${escHtml(d.nudge_test.body)}</div><button type="button" class="lnk" id="nudge_again">Try again</button></div>` : ""}
     <h3>Follow-up</h3>
     <form class="nform fuform" id="fu_form" novalidate>
       ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
@@ -1477,9 +1509,22 @@ async function renderDealDetail(side, dealId) {
         ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
+  document.querySelectorAll("[data-share]").forEach(c => c.onchange = () => act("kad_share_set", {p_kind: "deal", p_id: d.id, p_team: c.dataset.share, p_on: c.checked}));
+  if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove()); if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`; }       // reading only; the database refuses the rest anyway
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
     renderDealDetail(side, dealId); };
   $("#detail_back").onclick = () => renderPipeline(side);
+  const nudge = (state, body) => act("kad_nudge_answer", {p_id: d.id, p_kind: "thank_referrer", p_state: state, p_body: body || null});
+  if ($("#nudge_yes")) { $("#nudge_yes").onclick = () => nudge("to_me", $("#nudge_body").value); $("#nudge_no").onclick = () => nudge("declined"); }
+  if ($("#nudge_wait")) { const began = Date.now(), tick = async () => {                  // his Mac sends it, within half a minute
+    if (!$("#nudge_wait")) return;
+    const n = ((await rpc("kad_deal_get", {p_id: d.id})) || {}).nudge_test;
+    if (!$("#nudge_wait")) return;
+    if (n && (n.sent_at || n.error)) { renderDealDetail(side, dealId); return; }
+    if (Date.now() - began > 90000) { $("#nudge_wait").textContent = "Not sent yet: your Mac has not picked it up (is it on?)."; return; }
+    setTimeout(tick, 4000); }; setTimeout(tick, 4000); }
+  if ($("#nudge_again")) $("#nudge_again").onclick = () => nudge("again");
+  if (!d.mine) { $("#view").scrollIntoView({behavior:"smooth", block:"start"}); return; }
   $("#fu_form").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
@@ -2006,7 +2051,7 @@ if (bioDropzone) {
 // tab with its own panel shade (k3, "when I click on Team... the panel underneath it should be the same
 // color") - looked up by key, not array position, so this doesn't shift again if the order changes.
 const STABS = [["details", "Your details"], ["team", "Team"], ["proposal", "Proposal numbers"],
-  ["directors", "Managing directors"], ["people", "People"]];
+  ["directors", "Managing directors"], ["people", "Firm and teams"]];
 const TAB_BG = {team: "var(--k3)"};
 const TAB_FG = {team: "#fff"};
 const LISTS = {
@@ -2206,7 +2251,9 @@ async function openContacts() {
   await loadContacts();
   $("#contactsview").scrollTop = 0;
 }
-async function loadContacts() { CONTACTS = (await rpc("kad_contacts", {})) || []; renderContacts(); }
+let CX_TEAMS = [];
+async function loadContacts() { const [c, t] = await Promise.all([rpc("kad_contacts", {}), rpc("kad_teams", {})]);
+  CONTACTS = c || []; CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); renderContacts(); }
 function contactFormHtml() {
   return `<form id="cx_add_form" class="cxadd">
     <input type="hidden" id="cx_id">
@@ -2245,7 +2292,8 @@ function renderContacts(officeMode, focusKey) {
       <span class="em">${c.email ? escHtml(c.email) : ""}</span>
       <span class="ph">${c.phone ? escHtml(c.phone) : ""}</span>
       <span class="nt">${c.notes ? escHtml(c.notes) : ""}</span>
-      <button type="button" data-del="${c.id}">Delete</button>
+      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `${CX_TEAMS.map(t => `<button type="button" class="cxshare ${(c.shared_teams || []).includes(t.id) ? "on" : ""}" data-cshare="${c.id}" data-team="${t.id}" title="${escHtml(t.name)}">${(c.shared_teams || []).includes(t.id) ? "Shared" : "Share"}${CX_TEAMS.length > 1 ? ": " + escHtml(t.name) : ""}</button>`).join("")}
+      <button type="button" data-del="${c.id}">Delete</button>`}
     </div>`).join("");
     return `<div class="cxgroup"><h3>${BUCKET_LABEL[b]} <span class="n">${rows.length}</span></h3>${lines}</div>`;
   }).join("");
@@ -2255,9 +2303,13 @@ function renderContacts(officeMode, focusKey) {
     <div class="body" style="padding:20px 32px">${contactFormHtml()}${groups || `<p class="nodata" style="margin-top:0">${empty}</p>`}</div></div>`;
   wireContactForm();
   document.querySelectorAll("#contactsbody .cxrow").forEach(row => row.onclick = ev => {
-    if (ev.target.closest("[data-del]")) return;
+    if (ev.target.closest("[data-del], [data-cshare]")) return;
+    if ((CONTACTS.find(x => x.id === row.dataset.id) || {}).mine === false) return;         // a teammate's: to read
     editContact(row.dataset.id);
   });
+  document.querySelectorAll("#contactsbody [data-cshare]").forEach(b => b.onclick = async ev => { ev.stopPropagation();
+    const r = await rpc("kad_share_set", {p_kind: "contact", p_id: b.dataset.cshare, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
+    if (r && r.ok) loadContacts(); else alert("Not shared: " + ((r && r.message) || "no answer")); });
   document.querySelectorAll("#contactsbody [data-del]").forEach(b => b.onclick = async ev => {
     ev.stopPropagation();
     if (!confirm("Delete this contact?")) return;
@@ -2327,10 +2379,21 @@ async function settingsTab(k) {
   }
   if (k === "people") {
     box.innerHTML = '<div class="loading">Loading</div>';
-    const rows = ((await rpc("kad_people", {})) || {}).people || [];      // the people at one's own firm
-    box.innerHTML = `<p class="sub" style="margin:0 0 12px">Everyone who can sign in. Sign-ups are switched off; a new account is made with the admin key (ask Claude for now).</p>
-      <table class="ltable"><tr><th>E-MAIL</th><th>NAME</th><th>ROLE</th><th>ACCOUNT SINCE</th><th>LAST SIGNED IN</th></tr>
-      ${rows.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(r.name || "—")}</td><td>${r.role === "admin" ? "Administrator" : "Agent"}</td><td>${when(r.created_at)}</td><td>${when(r.last_sign_in_at)}</td></tr>`).join("")}</table>`;
+    const [F, T] = await Promise.all([rpc("kad_people", {}), rpc("kad_teams", {})]), people = (F && F.people) || [], teams = Array.isArray(T) ? T : [];
+    const again = r => { if (r && !r.code) settingsTab("people"); else $("#pp_msg").textContent = "Not done: " + ((r && r.message) || "no answer"); };
+    const ROLE = {admin: "Administrator", agent: "Agent"};
+    box.innerHTML = `<h3 class="pph">${esc((F && F.firm) || "Your firm")}</h3>
+      <p class="sub" style="margin:0 0 12px">Administrators can change the firm&#8217;s agent list and roles. Contacts and deals are private to each person unless they share them. E-mails and texts are always private.</p>
+      <table class="ltable"><tr><th>NAME</th><th>E-MAIL</th><th>ROLE</th>${F && F.admin ? "<th>LAST SIGNED IN</th>" : ""}</tr>
+      ${people.map(p => `<tr><td>${esc(p.name)}${p.me ? " (you)" : ""}</td><td>${esc(p.email)}</td><td>${F.admin && !p.me ? `<select data-role="${p.id}">${Object.entries(ROLE).map(([k2, t]) => `<option value="${k2}" ${p.role === k2 ? "selected" : ""}>${t}</option>`).join("")}</select>` : ROLE[p.role]}</td>${F.admin ? `<td>${when(p.last_sign_in_at)}</td>` : ""}</tr>`).join("")}</table>
+      <h3 class="pph">Teams</h3><p class="sub" style="margin:0 0 12px">A team sees only what one of its members shares with it, one deal or contact at a time.</p>
+      ${teams.map(t => `<div class="ppteam"><b>${esc(t.name)}</b> ${t.members.map(m => `<span class="ppm">${esc(m.name)}${m.role === "lead" ? ", lead" : ""}${t.can_edit && m.role !== "lead" ? ` <button type="button" data-out="${t.id}" data-who="${m.id}" aria-label="Take ${esc(m.name)} out">&times;</button>` : ""}</span>`).join("")}
+        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
+      <div class="go" style="margin-top:16px"><input type="text" id="pp_new" placeholder="New team name" style="max-width:260px"><button class="btn" id="pp_add" type="button">Add team</button><span class="sub" id="pp_msg"></span></div>`;
+    box.querySelectorAll("[data-role]").forEach(e => e.onchange = async () => again(await rpc("kad_firm_role_set", {p_user: e.dataset.role, p_role: e.value})));
+    box.querySelectorAll("[data-in]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_team_member_set", {p_team: e.dataset.in, p_user: e.value, p_in: true})); });
+    box.querySelectorAll("[data-out]").forEach(e => e.onclick = async () => again(await rpc("kad_team_member_set", {p_team: e.dataset.out, p_user: e.dataset.who, p_in: false})));
+    $("#pp_add").onclick = async () => { const n = $("#pp_new").value.trim(); if (n) again(await rpc("kad_team_add", {p_name: n})); else $("#pp_new").focus(); };
     return;
   }
   if (k === "proposal") {
