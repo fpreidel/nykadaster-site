@@ -460,6 +460,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxreach { display:flex; gap:14px; align-items:center; margin:16px 0 0; } .cxreach + .cxlic { margin-top:10px; } .cxreach .br1 a { color:inherit; } .cxreach .br1 a { color:inherit; text-decoration:none; display:inline-block; max-width:100%; } 
   /* ONE CARD FOR EVERY TAB (Frans 2026-12-13: "make the card layout uniform across all buckets ... contact info on the left"; "the company info stays on the right, right justified"). On a phone there is no room beside it, so it stands below. */
   .cxcard .cxrow.pcrow { display:grid; grid-template-columns:44px minmax(0,1fr) minmax(0,312px); gap:0 14px; align-items:start; padding:16px 4px; position:relative; } .cxcard .pcrow.still { cursor:default; } .cxcard .pcrow.still:hover { background:none; }
+  .brph img, #contactsview img[class$="-ph"], #contactsview [class$="-ph"] img { cursor:zoom-in; } .brph:has(img:focus-visible) { outline:2px solid var(--k3); outline-offset:2px; }
+  #bigpic { border:0; outline:none; padding:0; margin:auto; background:transparent; max-width:92vw; max-height:92vh; overflow:visible; cursor:zoom-out; text-align:center; } #bigpic::backdrop { background:rgba(10,11,13,.78); }
+  #bigpic img { display:block; margin:0 auto; max-width:92vw; max-height:80vh; object-fit:contain; } #bigpic p { margin:14px 0 0; color:#fff; font-size:17px; }
   .pcrow .brph { display:flex; align-items:center; justify-content:center; color:var(--k3); font-size:15px; font-weight:500; } .pcrow .brph { position:relative; } .pcrow .brph img { position:absolute; inset:0; }
   .pc { min-width:0; overflow-wrap:anywhere; font-size:15px; line-height:1.45; color:var(--ink); } .cxcard .cxrow .pc .nm { font:500 16px/1.45 "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; } .pcl { margin-top:5px; } .pcl i { font-style:normal; font-size:13px; color:var(--muted); margin-left:6px; } .pcl > .pcp { margin-right:18px; } .pcl > .pcp + .pcp { margin-top:0; } .pcp { position:relative; display:inline-block; }
   .cxcard .pcw, .cxcard .cxrow .pcw { display:inline; border:0; border-bottom:1px solid var(--k5); border-radius:0; background:none; padding:0 0 1px; margin:0; font:inherit; color:inherit; text-align:left; text-decoration:none; cursor:pointer; } .cxcard .pcw:hover, .cxcard .pcw:focus-visible { border-bottom-color:var(--ink); }
@@ -2484,6 +2487,18 @@ function renderBrokers() {
     <div id="br_list"><div class="loading">Loading</div></div><p class="sub">${tteFor(cxFirm) ? "A selection of residential brokers who are licensed today, with an office in the five boroughs. Licenses come" : "Brokers with an office in the five boroughs,"} from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
   loadBrokers();
 }
+// A click on somebody's photo shows it larger (Frans 2026-12-13); a click anywhere, or Escape, puts it away. Small files are shown at most twice their own size, so they stay sharp enough.
+const PIC_SEL = '.brph img, #contactsview img[class$="-ph"], #contactsview [class$="-ph"] img';
+function bigPic(img) {
+  if (!img.naturalWidth || img.naturalWidth < 10) return false;
+  const row = img.closest(".pcrow"), name = row ? row.querySelector(".nm").textContent : "", d = document.createElement("dialog"), k = Math.min(2, 480 / img.naturalWidth, 600 / img.naturalHeight);
+  d.id = "bigpic"; d.setAttribute("aria-label", name ? "Photo of " + name : "Photo"); d.innerHTML = `<img alt="" referrerpolicy="no-referrer">${name ? `<p>${escHtml(name)}</p>` : ""}`;
+  const big = d.firstChild; big.width = Math.round(img.naturalWidth * k); big.style.height = "auto"; big.src = img.currentSrc || img.src;
+  d.onclick = () => d.close(); d.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" || e.key === " ") { e.preventDefault(); d.close(); } }; d.onclose = () => d.remove();
+  document.body.appendChild(d); d.showModal(); return true;
+}
+document.addEventListener("click", e => { const img = e.target.closest && e.target.closest(PIC_SEL); if (img && bigPic(img)) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(PIC_SEL) && bigPic(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
 const brPics = new Map();
 async function brokerPics(root) {
   const els = [...root.querySelectorAll("img[data-bp]")], want = [...new Set(els.map(e => e.dataset.bp))].filter(p => !(brPics.get(p) && brPics.get(p).until > Date.now()));
@@ -2592,7 +2607,7 @@ const phoneAsk = (v, l, name, own) => `<span class="pcp"><button type="button" c
 const licText = l => !l || !l.license ? "" : `Lic# ${escHtml(l.license)}${l.gone ? ", no longer licensed" : l.expires ? `, ${licDay(l.expires)}` : ""}`;
 function cardHtml(x) {
   const ini = String(x.name || "").replace(/[^\p{L}\s]/gu, "").trim().split(/\s+/).filter(Boolean), two = ini.length ? (ini[0][0] + (ini.length > 1 ? ini[ini.length - 1][0] : "")).toUpperCase() : "";
-  return `<span class="brph"><span aria-hidden="true">${escHtml(two)}</span>${x.pic ? `<img ${x.pic} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
+  return `<span class="brph"><span aria-hidden="true">${escHtml(two)}</span>${x.pic ? `<img ${x.pic} alt="Photo of ${esc(x.name)}, show larger" tabindex="0" role="button" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
     <div class="pc"><div class="nm">${escHtml(x.name)}</div>${x.emails.map(e => `<div class="pcl">${x.own ? `<button type="button" class="pcw" data-write="email" data-to="${esc(e)}" aria-label="E-mail ${esc(x.name)}, ${esc(e)}">${escHtml(e)}</button>` : `<a class="pcw" href="mailto:${esc(e)}">${escHtml(e)}</a>`}</div>`).join("")}
       ${x.phones.length ? `<div class="pcl">${x.phones.map(p => phoneAsk(p.v, p.l, x.name, x.own)).join("")}</div>` : ""}
       ${x.extra || ""}</div><div class="pcr"><div class="pcb">${[x.company, x.address ? escHtml(x.address.replace(/,?\s*United States( of America)?\s*$/i, "")) : "", x.type].filter(Boolean).map(t => `<div>${t}</div>`).join("")}</div><div class="pcside ${x.sideText ? "txt cxside" : ""}">${x.side}</div></div>`;
