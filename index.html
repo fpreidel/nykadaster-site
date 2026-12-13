@@ -452,16 +452,20 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      slide-overs only, so the main dashboard's own spacing above its tile row is untouched. */
   .setview.slideover .choices, .contactsview.slideover .choices { margin-top:0; }
   /* brokers from the state's list */
-  .cxcard .brrow { cursor:default; } .cxcard .cxrow.brrow .cxwho { padding-left:0; } .cxcard .brrow:hover { background:none; } .br1, .br2 { font-size:14px; line-height:1.5; color:var(--ink); } .br1 span { display:block; } .br2 { font-size:13px; color:var(--muted); }
-  .cxcard .cxrow .lnk, .cxlic .lnk { border:0; background:none; padding:6px 0; border-radius:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .cxcard .cxrow .br1 .lnk { padding:0; text-align:left; } .brrow .em a, .brrow .ph a { color:inherit; }
+  .br1, .br2 { font-size:14px; line-height:1.5; color:var(--ink); } .br2 { font-size:13px; color:var(--muted); }
+  .cxcard .cxrow .lnk, .cxlic .lnk { border:0; background:none; padding:6px 0; border-radius:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .cxcard .cxrow .br1 .lnk { padding:0; text-align:left; }
   .cxmb { font-size:13px; line-height:1.45; color:var(--k3); padding:4px 0; } .cxmb .lnk { margin-right:14px; font-weight:500; border:0; background:none; text-decoration:underline; text-underline-offset:3px; cursor:pointer; color:var(--ink); } .cxlic { font-size:14px; line-height:1.5; margin:16px 0 0; } .cxlic small { color:var(--muted); font-size:13px; }
-  .cxcard .cxrow.brrow { display:grid; grid-template-columns:44px minmax(0,1fr) minmax(0,250px); gap:0 14px; align-items:start; padding:14px 0; } .brph { width:44px; height:44px; border-radius:50%; overflow:hidden; background:var(--line); } .brph img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; display:block; }
-  .brl, .brr { min-width:0; overflow-wrap:anywhere; } .brrow .nm .brco, .cxcard .cxrow .nm .lnk { font-weight:400; font-size:14px; color:var(--k3); margin:0; padding:0; display:inline-block; } .brrow .nm { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; } .cxreach { display:flex; gap:14px; align-items:center; margin:16px 0 0; } .cxreach + .cxlic { margin-top:10px; } .cxreach .br1 a { color:inherit; } .brrow .br1 a, .cxreach .br1 a { color:inherit; text-decoration:none; display:inline-block; max-width:100%; } .brrow .br1 a:hover { text-decoration:underline; } .brr { text-align:right; } .cxcard .cxrow.brrow .brr .cxside { position:static; margin:0; display:block; }
-  @media (max-width:760px) { .cxcard .cxrow.brrow { grid-template-columns:44px minmax(0,1fr); } .brr { grid-column:2; text-align:left; } .brrow .br1 a { display:inline-block; padding:3px 0; } }
-  /* line by line: name | company, e-mail | address, telephone | license, then Add to my contacts (Frans 2026-12-12) */
-  .brrow .brph { grid-row:1 / span 4; } .cxcard .cxrow.brrow > :is(.brl, .brr) { align-self:start; } .brrow > .bro1 { padding-top:2px; } .brrow > .bro5 { padding-top:1px; } @media (min-width:761px) { .cxcard .cxrow.brrow { grid-template-columns:44px minmax(0,1fr) minmax(0,290px); } .cxcard .cxrow.brrow .bro1 .lnk { text-align:right; } } .cxcard .cxrow.brrow > .nm { display:block; }
-  @media (max-width:760px) { .brrow .brph { grid-row:1 / span 8; } .brrow > :is(.brl, .brr) { grid-column:2; } .brrow > .bro1 { order:1; } .brrow > .bro2 { order:2; } .brrow > .bro3 { order:3; } .brrow > .bro4 { order:4; } .brrow > .bro5 { order:5; } .brrow > .bro6 { order:6; } }
-  .brask .cxaskb { flex-wrap:wrap; } @media (max-width:760px) { .cxcard .cxrow.brrow .cxside { position:static; margin:0; } .cxcard .cxrow.brrow .cxwho .nm { padding-right:0; } .cxmb .lnk { padding:10px 0; } }
+  .brph { width:44px; height:44px; border-radius:50%; overflow:hidden; background:var(--line); } .brph img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; display:block; }
+  .cxreach { display:flex; gap:14px; align-items:center; margin:16px 0 0; } .cxreach + .cxlic { margin-top:10px; } .cxreach .br1 a { color:inherit; } .cxreach .br1 a { color:inherit; text-decoration:none; display:inline-block; max-width:100%; } 
+  /* ONE CARD FOR EVERY TAB (Frans 2026-12-13: "make the card layout uniform across all buckets ... contact info on the left and the company address and type on the bottom") */
+  .cxcard .cxrow.pcrow { display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:0 14px; align-items:start; padding:16px 4px; position:relative; } .cxcard .pcrow.still { cursor:default; } .cxcard .pcrow.still:hover { background:none; }
+  .pcrow .brph { display:flex; align-items:center; justify-content:center; color:var(--k3); font-size:15px; font-weight:500; } .pcrow .brph { position:relative; } .pcrow .brph img { position:absolute; inset:0; }
+  .pc { min-width:0; overflow-wrap:anywhere; font-size:15px; line-height:1.45; color:var(--ink); } .cxcard .cxrow .pc .nm { font:500 16px/1.45 "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; } .pcl { margin-top:5px; } .pcl i { font-style:normal; font-size:13px; color:var(--muted); margin-left:6px; } .pcl > .pcp + .pcp { margin-left:18px; } .pcp { position:relative; display:inline-block; }
+  .cxcard .pcw, .cxcard .cxrow .pcw { display:inline; border:0; border-bottom:1px solid var(--k5); border-radius:0; background:none; padding:0 0 1px; margin:0; font:inherit; color:inherit; text-align:left; text-decoration:none; cursor:pointer; } .cxcard .pcw:hover, .cxcard .pcw:focus-visible { border-bottom-color:var(--ink); }
+  .pcb { margin-top:9px; font-size:14px; color:var(--k3); } .cxcard .cxrow .pcb .lnk { padding:0; text-align:left; color:inherit; } .pcside { display:flex; align-items:center; gap:10px; } .cxcard .cxrow .pcside .cxbin { margin:0; }
+  .pcask { position:absolute; left:0; top:calc(100% + 5px); z-index:30; display:flex; width:max-content; white-space:nowrap; background:#fff; border:1px solid var(--k5); box-shadow:0 10px 28px rgba(0,0,0,.2); } .cxcard .pcask > :is(a, button), .cxcard .cxrow .pcask > :is(a, button) { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 20px; border:0; border-radius:0; background:none; font:500 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:none; cursor:pointer; } .pcask > * + * { border-left:1px solid var(--line) !important; } .pcask svg { width:15px; height:15px; } .cxcard .pcask > :is(a, button):is(:hover, :focus-visible) { background:var(--ink); color:#fff; }
+  @media (max-width:760px) { .pcl > .pcp { display:block; width:max-content; max-width:100%; } .pcl > .pcp + .pcp { margin:8px 0 0; } .pcl { margin-top:8px; } .cxcard .cxrow.pcrow { grid-template-columns:44px minmax(0,1fr); gap:0 12px; } .pcrow .pcside:not(.txt) { position:absolute; right:0; top:15px; } .pcrow:not(.still) .nm { padding-right:68px; } .pcrow .pcside.txt { grid-column:2; margin:4px 0 0; align-items:flex-start; } }
+  .brask .cxaskb { flex-wrap:wrap; } @media (max-width:760px) { .cxmb .lnk { padding:10px 0; } }
   /* the groups of one person */
   .cxside, .cxftag { position:relative; } .cxcard .cxtag { border:0; border-bottom:1px solid var(--k6); border-radius:0; background:none; color:var(--k3); font:400 13px/1.4 "Helvetica Neue", Arial, sans-serif; text-align:left; width:150px; padding:4px 18px 4px 0; cursor:pointer; position:relative; overflow-wrap:anywhere; }
   .cxcard .cxtag::after { content:""; position:absolute; right:4px; top:8px; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); } .cxcard .cxtag.no { color:var(--muted); } .cxcard .cxtag:hover, .cxcard .cxtag:focus-visible { border-bottom-color:var(--ink); color:var(--ink); }
@@ -778,18 +782,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
   .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
   .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
-  .cxcard .cxrow { flex-wrap:nowrap; align-items:flex-start; padding:14px 4px; } .cxwho { flex:1 1 auto; min-width:0; } .cxside { flex:0 0 auto; margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:8px; } .cxcard .cxrow .cxside select { flex:none; width:150px; }
-  .cxcard .cxrow .cxwho .nm small { display:inline; margin-left:10px; } .cxcard .cxrow .cxwho :is(.em, .ph) { display:flex; align-items:center; gap:6px; color:var(--ink); font-size:14px; min-height:34px; overflow:visible; white-space:normal; } .cxwho :is(.em, .ph) > span { min-width:0; overflow-wrap:anywhere; margin-right:4px; } .cxwho .ph i { font-style:normal; font-size:13px; color:var(--muted); margin-left:4px; }
-  .cxcard .cxrow .cxbt { flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:1px solid var(--k6); border-radius:50%; background:none; color:var(--k3); cursor:pointer; } .cxbt svg { width:14px; height:14px; } .cxcard .cxrow .cxbt:hover, .cxcard .cxrow .cxbt:focus-visible { background:var(--ink); border-color:var(--ink); color:#fff; } .cxcard .cxrow .cxside .cxbin { margin:0 -6px 0 0; }
-  .cxwho .ph > span { white-space:nowrap; }
-  @media (max-width:760px) { .cxcard .cxrow { position:relative; } .cxcard .cxrow .cxside { position:absolute; right:4px; top:12px; } .cxcard .cxrow .cxwho .nm { padding-right:132px; } .cxcard .cxrow .cxwho .em { padding-right:34px; } .cxcard .cxrow .cxside select { width:118px; } .cxcard .cxrow .cxwho .nm small { display:block; margin:0; } .cxcard .cxrow .cxbt { width:36px; height:36px; } .cxcard .cxrow .cxwho :is(.em, .ph) { min-height:42px; } }
+  .cxcard .cxrow { flex-wrap:nowrap; align-items:flex-start; padding:14px 4px; } .cxside { flex:0 0 auto; margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:8px; } .cxcard .cxrow .cxside select { flex:none; width:150px; }
   .cxrow:has(+ .cxmore:not([hidden]) .cxed) { display:none; } .cxcard .cxar { border:0; background:none; padding:0; margin:0; color:var(--k3); cursor:pointer; line-height:0; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; } .cxcard .cxar:hover, .cxcard .cxar:focus-visible { color:var(--ink); background:var(--k7); }
-  .cxcard .cxrow .cxwho { padding-left:26px; } .cxcard .cxwho .nm { position:relative; } .cxcard .cxwho .cxar { position:absolute; left:-28px; top:-1px; } .cxrow:has(+ .cxmore:not([hidden])) .cxar svg, .cxar.up svg { transform:rotate(180deg); }
-  .cxed { position:relative; padding-left:26px; } .cxed > .cxar { position:absolute; left:-2px; top:-4px; }
+  .cxrow:has(+ .cxmore:not([hidden])) .cxar svg, .cxar.up svg { transform:rotate(180deg); }
+  .cxed { position:relative; padding-right:34px; } .cxed > .cxar { position:absolute; right:0; top:-4px; }
   #cx_all { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; white-space:nowrap; } #cx_all[hidden] { display:none; }
   .cxgrid { display:grid; grid-template-columns:1fr 1fr; gap:16px 28px; } .cxf, .cxl { display:block; min-width:0; } .cxf.wide, .cxl { grid-column:1 / -1; } .cxed .l { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
   .cxed input, .cxed textarea, .cxed select { width:100%; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--ink); font:400 16px "Helvetica Neue", Arial, sans-serif; padding:6px 2px; outline:0; border-radius:0; box-sizing:border-box; }
-  .cxcard .cxrow .cxwho .nm, .cxed input:is([data-f=first], [data-f=last]) { font:500 16px/1.45 "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; color:var(--ink); } /* the name looks the same closed and open (Frans 2026-12-12) */
+  .cxed input:is([data-f=first], [data-f=last]) { font:500 16px/1.45 "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; color:var(--ink); } /* the name looks the same closed and open (Frans 2026-12-12) */
   .cxed textarea { resize:vertical; line-height:1.45; border:1px solid var(--k6); padding:8px 10px; } .cxed input:hover, .cxed textarea:hover, .cxed select:hover { border-color:var(--k4); } .cxed input:focus, .cxed textarea:focus, .cxed select:focus { border-color:var(--ink); box-shadow:0 1px 0 var(--ink); }
   .cxr { display:flex; align-items:center; gap:8px; } .cxr input { flex:1 1 auto; min-width:0; } .cxed .cxr select { flex:0 0 104px; width:104px; font-size:13px; color:var(--k3); padding:8px 0; } .cxr .mn { flex:0 0 66px; text-align:left; font-size:12px; white-space:nowrap; } .cxr span.mn { color:var(--muted); }
   .cxed .lnk, .cxsay .lnk, .cxtop .lnk { border:0; background:none; padding:6px 0; font:inherit; font-size:13px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .cxx { border:0; background:none; font-size:20px; line-height:1; color:var(--k4); padding:6px; cursor:pointer; } .cxx:hover { color:var(--ink); }
@@ -2432,16 +2432,9 @@ async function loadBrokers(more) {
   if (!r || !r.rows) { $("#br_list").innerHTML = `<p class="nodata">This did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
   BR_ROWS = more ? BR_ROWS.concat(r.rows) : r.rows; $("#br_n").textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " broker" : " brokers");
   $("#br_all").hidden = !BR_Q; $("#br_all").textContent = cxFirm === "all" ? "Clear" : "Search every company";
-  const face = b => { const w = b.reach || {}, u = brokerPic(w); return `<span class="brph">${u ? `<img ${u} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`; };
-  const tel = x => `<a href="tel:${esc(String(x).replace(/[^\d+]/g, ""))}">${escHtml(usPhone(x) ? telShow(usPhone(x)) : x)}</a>`;
-  $("#br_list").innerHTML = BR_ROWS.map((b, i) => { const w = b.reach || {}; b.contact = b.contact || w.contact; return `<div class="cxrow brrow" data-i="${i}">${face(b)}<div class="nm brl">${escHtml(`${b.first} ${b.last}`.trim())}</div>
-      <div class="br1 brr bro1">${cxFirm === "all" ? `<button type="button" class="lnk" data-co="${b.company_id}">${escHtml(b.company)}</button>` : escHtml(b.company)}</div>
-      <div class="br1 brl bro2">${(w.emails || []).map(e => `<div><a href="mailto:${esc(e)}">${escHtml(e)}</a></div>`).join("")}</div>
-      <div class="br1 brr bro4">${escHtml([b.address, b.city].filter(Boolean).join(", "))}</div>
-      <div class="br1 brl bro3">${(w.phones || []).map(tel).join(" · ")}</div>
-      <div class="br2 brr bro5" title="${esc(b.kind)}">Lic# ${escHtml(b.license)}${b.expires ? `, until ${licDay(b.expires)}` : ""}</div>
-      <div class="br2 brl bro3">${w.by_name ? "Matched by name only, check before you use it" : ""}</div>
-      <div class="brr bro6"><div class="cxside">${b.contact ? `<button type="button" class="lnk" data-mine="${b.contact}">In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`}</div></div></div><div class="cxmore brask" hidden></div>`; }).join("")
+  $("#br_list").innerHTML = BR_ROWS.map((b, i) => { const w = b.reach || {}; b.contact = b.contact || w.contact; return `<div class="cxrow pcrow still brrow" data-i="${i}">${cardHtml({name: `${b.first} ${b.last}`.trim(), pic: brokerPic(w), own: false, emails: w.emails || [], phones: (w.phones || []).map(v => ({v})),
+      company: cxFirm === "all" ? `<button type="button" class="lnk" data-co="${b.company_id}">${escHtml(b.company)}</button>` : escHtml(b.company), address: [b.address, b.city].filter(Boolean).join(", "), type: `<span title="${esc(b.kind)}">Broker · ${licText(b)}</span>`,
+      extra: w.by_name ? `<div class="pcb">Matched by name only, check before you use it</div>` : "", sideText: true, side: b.contact ? `<button type="button" class="lnk" data-mine="${b.contact}">In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`})}</div><div class="cxmore brask" hidden></div>`; }).join("")
     + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${brTte ? `Nobody found among the brokers from TTE. <button type="button" class="lnk" id="br_wide">Search every licensed broker</button>` : "Nobody found."}</p>`;
   if ($("#br_wide")) $("#br_wide").onclick = () => setTte(false).then(() => toCompany(cxFirm, BR_Q));
   brokerPics($("#br_list"));
@@ -2465,7 +2458,7 @@ function reachHtml(c) {
   const w = c.reach; if (!w || !c.licensed) return ""; const dig = x => String(x || "").replace(/\D/g, "").slice(-10), k = c.card || {}, has = new Set([c.phone, ...(k.phones || []).map(x => x.v)].map(dig)), mails = new Set([c.email, ...(k.emails || []).map(x => x.v)].map(x => String(x || "").trim().toLowerCase()));
   const em = (w.emails || []).filter(x => !mails.has(x.toLowerCase())), ph = (w.phones || []).filter(x => !has.has(dig(x))), u = brokerPic(w);
   if (!em.length && !ph.length && !u) return "";
-  return `<div class="cxreach">${u ? `<span class="brph"><img ${u} alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>` : ""}${em.length || ph.length ? `<div class="br1">Also from ${escHtml(c.licensed.company)}: ${[...em.map(x => `<a href="mailto:${esc(x)}">${escHtml(x)}</a>`), ...ph.map(x => `<a href="tel:${esc(x.replace(/[^\d+]/g, ""))}">${escHtml(usPhone(x) ? telShow(usPhone(x)) : x)}</a>`)].join(" · ")}</div>` : ""}</div>`;
+  return `<div class="cxreach">${u ? `<span class="brph"><img ${u} alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>` : ""}${em.length || ph.length ? `<div class="br1">Also from ${escHtml(c.licensed.company)}: ${[...em.map(x => `<a href="mailto:${esc(x)}">${escHtml(x)}</a>`), ...ph.map(x => phoneAsk(x, "", c.name, false))].join(" · ")}</div>` : ""}</div>`;
 }
 async function answerBroker(id, yes, lic) { const r = await rpc("kad_broker_link", {p_contact: id, p_license: yes ? lic : null}); if (!r || !r.id) { alert("Not saved: " + ((r && r.message) || "no answer")); return null; } showRow(r); return r; }
 function setCxOfficeContext(mode) {
@@ -2502,27 +2495,45 @@ function rowPhones(c) {
   const l = c.phones || [], key = v => usPhone(v) || String(v || "").replace(/\D/g, ""), seen = new Set();
   return [...(c.phone ? [{v: c.phone, l: (l.find(x => key(x.v) === key(c.phone)) || {}).l || ""}] : []), ...l].filter(x => { const k = key(x.v); return k && !/fax|pager/i.test(x.l || "") && !seen.has(k) && seen.add(k); });
 }
+// ONE CARD FOR EVERY TAB: name, e-mail, telephones; below that company, address and type. A telephone number asks: call or text. The type is changed in the opened card.
+const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", engineer:"Engineer", building_manager:"Building manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
+const typeNames = c => (c.tags || []).map(t => TYPE_LABEL[t] || t).join(", ");
+const phoneText = v => usPhone(v) ? telShow(usPhone(v)) : String(v);
+const phoneAsk = (v, l, name, own) => `<span class="pcp"><button type="button" class="pcw" data-ph="${esc(v)}" ${own && usPhone(v) ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Call or text ${esc(name)}, ${esc(phoneText(v))}">${escHtml(phoneText(v))}</button>${l ? `<i>${escHtml(l)}</i>` : ""}</span>`;
+const licText = l => !l || !l.license ? "" : `Lic# ${escHtml(l.license)}${l.gone ? ", no longer licensed" : l.expires ? `, until ${licDay(l.expires)}` : ""}`;
+function cardHtml(x) {
+  const ini = String(x.name || "").replace(/[^\p{L}\s]/gu, "").trim().split(/\s+/).filter(Boolean), two = ini.length ? (ini[0][0] + (ini.length > 1 ? ini[ini.length - 1][0] : "")).toUpperCase() : "";
+  return `<span class="brph"><span aria-hidden="true">${escHtml(two)}</span>${x.pic ? `<img ${x.pic} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
+    <div class="pc"><div class="nm">${escHtml(x.name)}</div>${x.emails.map(e => `<div class="pcl">${x.own ? `<button type="button" class="pcw" data-write="email" data-to="${esc(e)}" aria-label="E-mail ${esc(x.name)}, ${esc(e)}">${escHtml(e)}</button>` : `<a class="pcw" href="mailto:${esc(e)}">${escHtml(e)}</a>`}</div>`).join("")}
+      ${x.phones.length ? `<div class="pcl">${x.phones.map(p => phoneAsk(p.v, p.l, x.name, x.own)).join("")}</div>` : ""}
+      <div class="pcb">${[x.company, x.address ? escHtml(x.address.replace(/,?\s*United States( of America)?\s*$/i, "")) : "", x.type].filter(Boolean).map(t => `<div>${t}</div>`).join("")}</div>${x.extra || ""}</div><div class="pcside ${x.sideText ? "txt cxside" : ""}">${x.side}</div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-ph]"), open = document.querySelector(".pcask"), same = open && open.parentNode === (b && b.parentNode);
+  if (open) { open.parentNode.querySelector("[data-ph]").setAttribute("aria-expanded", "false"); open.remove(); } if (!b || same) return;
+  const v = b.dataset.ph, n = esc(v.replace(/[^\d+]/g, "")), pop = document.createElement("span"); pop.className = "pcask"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Call or text " + phoneText(v));
+  pop.innerHTML = `<a href="tel:${n}">${CALL_SVG}Call</a>${"own" in b.dataset ? `<button type="button" data-write="text" data-to="${usPhone(v)}">${TEXT_SVG}Text</button>` : `<a href="sms:${n}">${TEXT_SVG}Text</a>`}`;
+  b.parentNode.append(pop); b.setAttribute("aria-expanded", "true"); pop.firstChild.focus({preventScroll: true}); pop.scrollIntoView({block: "nearest"});
+});
+document.addEventListener("keydown", e => { const p = e.key === "Escape" && document.querySelector(".pcask"); if (!p) return; e.stopPropagation(); const b = p.parentNode.querySelector("[data-ph]"); p.remove(); b.setAttribute("aria-expanded", "false"); b.focus(); }, true);
 const CX_ARROW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
-function whoHtml(c) {
-  const nm = escHtml(c.name), tel = v => esc(String(v).replace(/[^\d+]/g, ""));
-  return `<div class="nm"><button type="button" class="cxar" aria-label="Open ${esc(c.name)}">${CX_ARROW}</button>${nm}${c.company && c.company !== c.name ? `<small>${escHtml(c.company)}</small>` : ""}</div>
-    ${c.email ? `<div class="em"><span>${escHtml(c.email)}</span>${c.mine === false ? `<a class="cxbt" href="mailto:${esc(c.email)}" title="E-mail" aria-label="E-mail ${esc(c.name)}">${MAIL_SVG}</a>` : `<button type="button" class="cxbt" data-write="email" data-to="${esc(c.email)}" title="E-mail" aria-label="E-mail ${esc(c.name)}">${MAIL_SVG}</button>`}</div>` : ""}
-    ${rowPhones(c).map(p => `<div class="ph"><span>${escHtml(usPhone(p.v) ? telShow(usPhone(p.v)) : p.v)}${p.l ? ` <i>${escHtml(p.l)}</i>` : ""}</span><a class="cxbt" href="tel:${tel(p.v)}" title="Call" aria-label="Call ${esc(c.name)}, ${esc(p.l || "telephone")}">${CALL_SVG}</a>${c.mine !== false && isCell(p.l) && usPhone(p.v) ? `<button type="button" class="cxbt" data-write="text" data-to="${usPhone(p.v)}" title="Text" aria-label="Text ${esc(c.name)}">${TEXT_SVG}</button>` : ""}</div>`).join("")}${maybeHtml(c)}`;
+const BIN_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>`;
+function contactCard(c) {
+  const l = c.licensed, co = c.company && c.company !== c.name ? c.company : l ? l.company : "", mine = c.mine !== false;
+  return cardHtml({name: c.name, pic: c.reach ? brokerPic(c.reach) : "", own: mine, emails: c.email ? [c.email] : [], phones: rowPhones(c), company: escHtml(co), address: c.address || (l ? [l.address, l.city].filter(Boolean).join(", ") : ""),
+    type: [escHtml(typeNames(c)) || "No type yet", licText(l), mine ? "" : `shared by ${escHtml(c.owner || "a teammate")}`].filter(Boolean).join(" · "), extra: maybeHtml(c),
+    side: `${mine ? `<button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete">${BIN_SVG}</button>` : ""}<button type="button" class="cxar" aria-label="Open ${esc(c.name)}">${CX_ARROW}</button>`});
 }
 function drawContacts() {
   if (!$("#cx_list")) return;
   $("#cx_all").hidden = !CX_Q && cxFilter === "all";
   $("#cx_n").textContent = CX_TOTAL.toLocaleString("en-US") + (CX_TOTAL === 1 ? " contact" : " contacts");
-  $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow" data-id="${c.id}">
-      <div class="cxwho">${whoHtml(c)}</div><div class="cxside">
-      ${c.mine === false ? `<span class="nt">shared by ${escHtml(c.owner || "a teammate")}</span>` : `${tagBtn(c)}<button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>`}
-    </div></div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
+  $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow pcrow" data-id="${c.id}">${contactCard(c)}</div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
     || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : "No contacts in this group yet."}</p>`;
   if ($("#cx_next")) $("#cx_next").onclick = () => loadContacts(true);
-  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { const w = ev.target.closest("[data-write]"), k = ev.target.closest("[data-broker]"); if (k) { const c = CONTACTS.find(x => x.id === r.dataset.id); answerBroker(c.id, k.dataset.broker === "yes", c.maybe.license); } else if (w) openCard(r.dataset.id, {kind: w.dataset.write, to: w.dataset.to}); else if (!ev.target.closest("select, [data-bin], [data-tags], .cxtags, a")) openCard(r.dataset.id); });
-  document.querySelectorAll("#cx_list [data-bin]").forEach(b => b.onclick = () => askDelete(b.dataset.bin));
+  brokerPics($("#cx_list"));
+  document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { const del = ev.target.closest("[data-bin]"); if (del) return askDelete(del.dataset.bin); const w = ev.target.closest("[data-write]"), k = ev.target.closest("[data-broker]"); if (k) { const c = CONTACTS.find(x => x.id === r.dataset.id); answerBroker(c.id, k.dataset.broker === "yes", c.maybe.license); } else if (w) openCard(r.dataset.id, {kind: w.dataset.write, to: w.dataset.to}); else if (!ev.target.closest("[data-ph], .pcask, a")) openCard(r.dataset.id); });
   drawDeleted();
-  document.querySelectorAll("#cx_list .cxrow [data-tags]").forEach(b => b.onclick = () => { const c = CONTACTS.find(x => x.id === b.dataset.tags); openTags(b, c, r => { c.tags = r.tags; }); });
   if (CX_OPEN) { const id = CX_OPEN; CX_OPEN = null; openCard(id); }
 }
 // (moved out of the office roster 2026-12-11: the contact's card trims e-mails the same way)
@@ -2739,7 +2750,7 @@ async function openCard(id, write) {
 const PH_LABELS = ["mobile", "work", "home", "main", "work fax", "home fax", "other"], EM_LABELS = ["work", "home", "other"];
 function showRow(c) {
   const m = CONTACTS.find(x => x.id === c.id), row = document.querySelector(`#cx_list .cxrow[data-id="${c.id}"]`); if (!m || !row) return;
-  Object.assign(m, {name: c.name, company: c.company, email: c.email, phone: c.phone, phones: (c.card || {}).phones, notes: c.notes, tags: c.tags, maybe: c.maybe}); row.querySelector(".cxwho").innerHTML = whoHtml(m); const b = row.querySelector("[data-tags]"); if (b) { b.textContent = tagNames(c); b.classList.toggle("no", !(c.tags || []).length); }
+  Object.assign(m, {name: c.name, company: c.company, email: c.email, phone: c.phone, phones: (c.card || {}).phones, notes: c.notes, tags: c.tags, maybe: c.maybe, licensed: c.licensed, reach: c.reach, address: (((c.card || {}).addresses || []).find(a => /^work$/i.test(a.l || "")) || {}).v || ""}); row.innerHTML = contactCard(m); brokerPics(row);
 }
 function drawDetails(box, c, changed) {
   const k = () => c.card || {}, born = () => k().birthday && !k().birthday.startsWith("1604") ? k().birthday : "";
