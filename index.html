@@ -795,7 +795,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* contacts by the thousand (2026-12-11) */
   .cxcard { padding:20px 24px 26px; } .cxtop { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin-bottom:14px; }
   .cxtop #cx_q { flex:1 1 300px; height:42px; padding:6px 2px; border:0; border-bottom:2px solid var(--k5); background:none; color:var(--ink); font:400 18px "Helvetica Neue", Arial, sans-serif; outline:0; } .cxtop #cx_q:focus { border-bottom-color:var(--k2); }
-  .cxtop .cxn { color:var(--muted); font-size:14px; } .cxcard .btn.ghost { color:var(--k2); border-color:var(--k5); margin-top:16px; }
+  .cxtop .cxn { color:var(--muted); font-size:14px; } .cxcard .btn.ghost { color:var(--k2); border-color:var(--k5); margin-top:16px; } .cxcard .cxtop .btn.ghost { margin-top:0; }
   .cxcard .cxrow { padding:11px 4px; } .cxcard .cxrow:hover { background:var(--k8); } .cxcard .cxrow .nm { flex:2 1 200px; min-width:0; font-size:16px; font-weight:500; } .cxcard .cxrow .nm small { display:block; color:var(--muted); font-weight:400; font-size:13px; }
   .cxcard .cxrow .ph { flex:0 0 130px; font-size:14px; color:var(--ink); } .cxcard .cxrow .em { flex:2 1 180px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
@@ -825,6 +825,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .thh { font-size:12px; color:var(--muted); margin-bottom:3px; } .ths { font-weight:500; margin-bottom:3px; } .thb { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; }
   .thread .lnk { border:0; background:none; padding:5px 0 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .compose { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:15px; } .compose .l { font-size:12px; color:var(--muted); } .compose .thtop { margin-bottom:0; }
+  .refer .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .refer { margin:6px 0 18px; padding:18px 20px; background:#fff; border:1px solid var(--k5); } .refl { display:flex; flex-wrap:wrap; gap:14px 28px; } .refl > label { font-size:13px; color:var(--muted); } .refl select, .refl input { display:block; width:100%; box-sizing:border-box; margin-top:2px; height:38px; border:0; border-bottom:1px solid var(--k4); background:none; font:400 17px "Helvetica Neue", Arial, sans-serif; color:var(--ink); outline:0; } .refl :is(select, input):focus { border-bottom-color:var(--k0); } .refto { flex:1 1 220px; position:relative; }
+  .refn { display:grid; gap:2px; margin:14px 0 4px; } .refn label { display:flex; align-items:baseline; gap:10px; min-height:32px; font-size:16px; color:var(--ink); cursor:pointer; } .refn input { accent-color:var(--ink); width:16px; height:16px; margin:0; flex:none; align-self:center; } .refn i { font-style:normal; font-size:14px; color:var(--muted); margin-left:10px; } .reff { display:flex; gap:20px; margin-top:12px; } .refer #rf_say:empty { display:none; } .refer .compose { border-top-color:var(--k6); } .refto .brmenu { top:100%; }
   .cpf { display:flex; flex-wrap:wrap; gap:8px 24px; margin:10px 0 8px; } .cpf label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); } .cpf select, .cpf .cpv { font:inherit; font-size:15px; color:var(--ink); } .cpf select { border:0; border-bottom:1px solid var(--line); background:none; padding:4px 2px; max-width:100%; }
   .compose input#cp_subj, .compose textarea { display:block; width:100%; box-sizing:border-box; margin:0 0 8px; padding:10px 12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; line-height:1.45; } .compose textarea { resize:vertical; }
   .cpsig { white-space:pre-line; font-size:13px; color:var(--muted); margin:0 0 10px 13px; } .cpb { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
@@ -2258,12 +2260,12 @@ async function openSettings() {
 // ---- Contacts (Frans, 2026-12-09: "contacts do fit into various buckets... keeping contacts on the
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
-const BUCKET_LABEL = {attorney:"Attorneys", financing:"Financing", engineer:"Engineers", building_manager:"Building management", photographer:"Photographers", floorplan:"Floor plans", stager:"Stagers",
-  landscaper:"Landscapers", gardener:"Gardeners", reno:"Reno", broker:"Brokers", seller:"Sellers", buyer:"Buyers", prospect:"Prospects", personal:"Personal", other:"Other", unsorted:"Not sorted", maybe:"Perhaps brokers"};
+const BUCKET_LABEL = {attorney:"Attorneys", financing:"Mortgage brokers", engineer:"Engineers", building_manager:"Building management", photographer:"Photographers", floorplan:"Floor plans", stager:"Stagers",
+  landscaper:"Landscapers", gardener:"Gardeners", reno:"Reno", plumber:"Plumbers", broker:"Brokers", seller:"Sellers", buyer:"Buyers", prospect:"Prospects", personal:"Personal", other:"Other", unsorted:"Not sorted", maybe:"Perhaps brokers"};
 // TWO ROWS (Frans, 2026-12-13: "move the office from setting to contacts: brokers / office / transact / vendors, and clients / personal / favorites / other"). The top row is shared by everybody, the bottom row is the
 // agent's own contacts. A person can be in more than one group, so somebody tagged attorney and buyer is under Personal and under Clients. Nobody's group yet = Other. Favorites = the ones he gave a star, whatever their group.
 const CX_FILTERS = [["broker", "Brokers"], ["office", "Office"], ["transact", "Transact"], ["vendors", "Vendors"], ["clients", "Clients"], ["personal", "Personal"], ["favorites", "Favorites"], ["other", "Other"]];
-const TAB_BUCKETS = {transact: ["attorney", "financing", "engineer", "building_manager"], vendors: ["photographer", "floorplan", "stager", "landscaper", "gardener", "reno"], broker: ["broker"],
+const TAB_BUCKETS = {transact: ["attorney", "financing", "engineer", "building_manager"], vendors: ["photographer", "floorplan", "stager", "landscaper", "gardener", "reno", "plumber"], broker: ["broker"],
   clients: ["seller", "buyer", "prospect"], personal: ["personal"], other: ["other", "unsorted"]};
 const bucketOptions = v => CX_FILTERS.filter(([t]) => TAB_BUCKETS[t]).map(([t, n]) => { const l = TAB_BUCKETS[t], o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
   return l.length > 1 ? `<optgroup label="${n}">${o}</optgroup>` : o; }).join("");
@@ -2312,6 +2314,7 @@ function syncCxTiles() {
 // by office (Frans 2026-12-12: Brokers "replaces the office, and will get two dropdowns broker, and (where applicable) office"). It opens on his own office.
 // EVERY BROKER (Frans, 2026-12-12: "a complete list of all agents at all companies"): the state's list of active licenses, read every day. cxFirm: "firm" = his own company's list with photos and
 // telephones, "all" = everybody, or a company of the state's list; cxSpot = one of its offices.
+let FAV_N = {};   // favorites per type
 let cxReady = false, cxKind = "all", cxFirm = "all", MY_FIRM = "", BROKERS = {top: []}, cxSpot = "", cxSpots = null, BR_Q = "", BR_ROWS = [], brAsk = 0;
 // Frans, 2026-12-12: "by default show all brokers, but limit it to the brokers that came from TTE". Off = every licensed broker in the five boroughs.
 let brTte = true;
@@ -2324,14 +2327,14 @@ const onState = () => cxFilter === "broker" && cxFirm !== "firm";
 // SHARED CARDS (Frans, 2026-12-13: "since brokers, vendors and transact are communal address cards, no individual should have the ability to change or delete them, but you can add it to your personal list
 // and there you can"). The top row reads directory_card and the state's list; the bottom row is his own contacts. His own brokers, attorneys and vendors are under Personal.
 const onShared = () => cxFilter === "transact" || cxFilter === "vendors";
-const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, vendors: TAB_BUCKETS.vendors, personal: ["personal", "broker", ...TAB_BUCKETS.transact, ...TAB_BUCKETS.vendors], other: ["maybe"]};
+const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, vendors: TAB_BUCKETS.vendors, personal: ["personal", "broker", ...TAB_BUCKETS.transact, ...TAB_BUCKETS.vendors], other: ["maybe"], favorites: [...TAB_BUCKETS.transact, ...TAB_BUCKETS.vendors, "broker"]};
 const OWN_BUCKETS = {...TAB_BUCKETS, personal: CX_KINDS.personal};
 const onRoster = () => cxFilter === "broker" && cxFirm === "firm" && BHS_OFFICES.length > 0;
 // "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable office_person roster, not a read-only directory view of the same office.
 function renderCxCollapsed() {
   const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), sub = $("#cx_heading_sub"), n = x => x.toLocaleString("en-US"), opt = ([v, l]) => `<option value="${v}">${escHtml(l)}</option>`;
   bar.hidden = cxFilter !== "broker" && !CX_KINDS[cxFilter]; $("#br_box").hidden = cxFilter !== "broker"; $("#so_heading").hidden = cxFilter !== "office"; sub.textContent = ""; if (bar.hidden) return;
-  if (cxFilter !== "broker") { pick.hidden = false; pick.innerHTML = [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, b === "personal" ? "Personal only" : BUCKET_LABEL[b]])].map(opt).join(""); pick.value = "kind:" + cxKind; pick.setAttribute("aria-label", "Kind"); return; }
+  if (cxFilter !== "broker") { pick.hidden = false; pick.innerHTML = [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, (b === "personal" ? "Personal only" : BUCKET_LABEL[b]) + (cxFilter === "favorites" && FAV_N[b] ? ` (${FAV_N[b]})` : "")])].map(opt).join(""); pick.value = "kind:" + cxKind; pick.setAttribute("aria-label", "Kind"); return; }
   const mine = BHS_OFFICES.length > 0, ours = mine && (cxFirm === "firm" || cxFirm === BROKERS.firm); drawBrBox();
   pick.setAttribute("aria-label", "Office"); pick.hidden = cxFirm === "all" || (ours ? BHS_OFFICES.length < 2 : !(cxSpots && cxSpots.offices.length > 1)); if (pick.hidden) return;
   const spot = o => ["spot:" + o.id, `${o.address}, ${o.city} (${n(o.agents)})`], at = a => (String(a || "").match(/\d{5}/g) || []).pop() + " " + parseInt(a), here = new Set(BHS_OFFICES.map(o => at(o.address))), l = cxSpots ? cxSpots.offices : [];
@@ -2475,11 +2478,12 @@ let CX_Q = "", CX_OPEN = null, CX_TOTAL = 0, cxAsk = 0;
 async function loadContacts(more) {
   const ask = ++cxAsk, p = {q: CX_Q, limit: 100, offset: more ? CONTACTS.length : 0};
   if (cxKind === "maybe") p.maybe = true;
-  if (cxFilter === "favorites") p.favorite = true; else if (cxFilter !== "all") p.buckets = CX_KINDS[cxFilter] && !["all", "maybe"].includes(cxKind) ? [cxKind] : OWN_BUCKETS[cxFilter];
+  if (cxFilter === "favorites") p.favorite = true; if (cxFilter === "favorites" ? cxKind !== "all" : cxFilter !== "all") p.buckets = CX_KINDS[cxFilter] && !["all", "maybe"].includes(cxKind) ? [cxKind] : OWN_BUCKETS[cxFilter];
   const [r, t] = await Promise.all([rpc("kad_contact_page", {p}), CX_TEAMS.asked ? CX_TEAMS : rpc("kad_teams", {})]);
   if (ask !== cxAsk) return;
   if (!CX_TEAMS.asked) { CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); CX_TEAMS.asked = true; }
   CONTACTS = more ? CONTACTS.concat((r && r.rows) || []) : (r && r.rows) || []; CX_TOTAL = (r && r.total) || 0;
+  if (cxFilter === "favorites" && !CX_Q && r && r.counts) { FAV_N = r.counts; renderCxCollapsed(); }
   drawContacts();
 }
 function contactFormHtml() {
@@ -2536,23 +2540,27 @@ async function loadBrokers(more) {
     wireAdd(row, box, b, sure => rpc("kad_broker_add", {p_license: b.license, p_office: b.office_id, p_new: sure}), id => rpc("kad_broker_link", {p_contact: id, p_license: b.license})); });
 }
 // "Add to my contacts" on a shared card: the copy is his own, to change or delete under Personal. Somebody he already has is asked about, never doubled.
-const addLink = x => x.contact ? `<button type="button" class="lnk" data-mine>In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`;
+const starBtn = (on, name, attr) => `<button type="button" class="cxbin cxfav" ${attr} aria-pressed="${!!on}" aria-label="Favorite: ${esc(name)}" title="${on ? "Take off favorites" : "Add to favorites"}">${STAR_SVG}</button>`;
+const addLink = x => (x.kind && TAB_BUCKETS.broker[0] !== x.kind && BUCKET_LABEL[x.kind] ? starBtn(x.favorite, x.name, "data-star") : "") + (x.contact ? `<button type="button" class="lnk" data-mine>In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`);
 function wireAdd(row, box, x, add, link) {
   const side = row.querySelector(".pcside"), draw = () => { side.innerHTML = addLink(x); wire(); };
-  const done = id => { x.contact = id; box.hidden = true; draw(); }, fail = r => { box.hidden = false; box.innerHTML = `<p class="sub">Not added: ${escHtml((r && r.message) || "no answer")}</p>`; };
+  let star = false; const mark = async on => { const r = await rpc("kad_contact_edit", {p_id: x.contact, p_field: "favorite", p_value: on}); star = false; if (r && r.id) { x.favorite = r.favorite; box.hidden = true; } else fail(r, "Not saved"); draw(); };
+  const done = id => { x.contact = id; box.hidden = true; if (star) mark(true); else draw(); }, fail = (r, t = "Not added") => { box.hidden = false; box.innerHTML = `<p class="sub">${t}: ${escHtml((r && r.message) || "no answer")}</p>`; };
   const go = async sure => { const r = await add(sure); if (r && r.id) return done(r.id); if (!r || !r.same) return fail(r);
     box.hidden = false; box.innerHTML = `<div class="cxask"><b>You already have somebody of this name. The same person?</b><div class="cxaskb">${r.same.map(k => `<button type="button" class="btn" data-same="${k.id}">Yes: ${escHtml([k.name, k.company || k.email].filter(Boolean).join(", "))}</button>`).join("")}<button type="button" class="btn ghost" data-new>No, add a new contact</button></div></div>`;
     box.querySelectorAll("[data-same]").forEach(e => e.onclick = async () => { const k = await link(e.dataset.same); if (k && k.id) done(k.id); else fail(k); });
     box.querySelector("[data-new]").onclick = () => go(true); };
-  const wire = () => { const m = side.querySelector("[data-mine]"), a = side.querySelector("[data-add]");
+  const wire = () => { const m = side.querySelector("[data-mine]"), a = side.querySelector("[data-add]"), f = side.querySelector("[data-star]");
+    // a star needs his own copy of the card, so it is added to his contacts first
+    if (f) f.onclick = async () => { f.disabled = true; if (x.contact) await mark(!x.favorite); else { star = true; await go(false); } const n = side.querySelector("[data-star]"); n.disabled = false; n.focus({preventScroll: true}); };
     if (m) m.onclick = async () => { const c = await rpc("kad_contact_get", {p_id: x.contact}); CX_Q = (c && c.name) || x.name; CX_OPEN = x.contact; cxSwitchTo("filter:all"); };
-    if (a) a.onclick = () => { a.disabled = true; go(false).finally(() => { a.disabled = false; }); }; };
+    if (a) a.onclick = () => { star = false; a.disabled = true; go(false).finally(() => { a.disabled = false; }); }; };
   wire();
 }
 let DR_Q = "", DR_ROWS = [], drAsk = 0;
 function renderShared() {
   $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(DR_Q)}" autocomplete="off"><span class="cxn" id="cx_n"></span></div>
-    <div id="dr_list"><div class="loading">Loading</div></div><p class="sub">Shared cards: every user sees them and nobody can change them. Add one to your contacts to change your own copy.</p></div>`;
+    <div id="dr_list"><div class="loading">Loading</div></div><p class="sub">Shared cards: every user sees them and nobody can change them. Add one to your contacts to change your own copy. The star puts somebody in your contacts and your favorites, ready for a referral.</p></div>`;
   let t; $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { DR_Q = $("#cx_q").value.trim(); loadShared(); }, 200); }; loadShared();
 }
 async function loadShared(more) {
@@ -2596,9 +2604,10 @@ function renderContacts(officeMode, focusKey) {
   if (onShared()) { renderShared(); return; }
   if (cxFilter === "office") { openOffice(); return; }
   $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off"><button type="button" class="lnk" id="cx_all" hidden>Show everyone</button>
-      <span class="cxn" id="cx_n"></span><button type="button" class="btn" id="cx_new">+ New contact</button></div>
+      <span class="cxn" id="cx_n"></span>${cxFilter === "favorites" ? `<button type="button" class="btn" id="cx_refer">Send referral</button><button type="button" class="btn ghost" id="cx_new">+ New contact</button>` : `<button type="button" class="btn" id="cx_new">+ New contact</button>`}</div>
+    <div id="cx_ref" hidden></div>
     <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_gone"></div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
-  wireContactForm(); let t;
+  wireContactForm(); let t; if ($("#cx_refer")) $("#cx_refer").onclick = () => openReferral();
   $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { CX_Q = $("#cx_q").value.trim(); CX_OPEN = null; loadContacts(); }, 200); };
   $("#cx_all").onclick = () => { CX_Q = ""; CX_OPEN = null; cxSwitchTo("filter:all"); };
   $("#cx_new").onclick = () => { $("#cx_add_form").reset(); $("#cx_id").value = ""; $("#cx_bucket").value = !["all", "maybe"].includes(cxKind) ? cxKind : ["all", "other", "favorites"].includes(cxFilter) ? "unsorted" : TAB_BUCKETS[cxFilter].length === 1 ? TAB_BUCKETS[cxFilter][0] : "unsorted"; $("#cx_submit").textContent = "Add contact"; $("#cx_cancel").hidden = false; $("#cx_formbox").hidden = false; $("#cx_name").focus(); };
@@ -2612,7 +2621,7 @@ function rowPhones(c) {
   return [...(c.phone ? [{v: c.phone, l: (l.find(x => key(x.v) === key(c.phone)) || {}).l || ""}] : []), ...l].filter(x => { const k = key(x.v); return k && !/fax|pager/i.test(x.l || "") && !seen.has(k) && seen.add(k); });
 }
 // ONE CARD FOR EVERY TAB: left name, e-mail, telephones; right company, address and type. A telephone number asks: call or text. The type is changed in the opened card.
-const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", engineer:"Engineer", building_manager:"Building manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
+const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", financing:"Mortgage broker", plumber:"Plumber", engineer:"Engineer", building_manager:"Building manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
 const typeNames = c => (c.tags || []).map(t => TYPE_LABEL[t] || t).join(", ");
 const phoneExt = v => { const m = String(v).match(/^(.*\d.*?)\s*[;,]\s*(\d{1,6})$/); return m && usPhone(m[1]) ? [usPhone(m[1]), m[2]] : null; };
 const phoneText = v => { const x = phoneExt(v); return x ? `${telShow(x[0])} ext. ${x[1]}` : usPhone(v) ? telShow(usPhone(v)) : String(v); };
@@ -2640,14 +2649,14 @@ function contactCard(c) {
   const l = c.licensed, co = c.company && c.company !== c.name ? c.company : l ? l.company : "", mine = c.mine !== false;
   return cardHtml({name: c.name, pic: c.reach ? brokerPic(c.reach) : "", own: mine, emails: c.email ? [c.email] : [], phones: rowPhones(c), company: escHtml(co), address: c.address || (l ? [l.address, l.city].filter(Boolean).join(", ") : ""),
     type: [escHtml(typeNames(licText(l) ? {...c, tags: (c.tags || []).filter(t => t !== "broker")} : c)) || (licText(l) ? "" : "No type yet"), licText(l), mine ? "" : `shared by ${escHtml(c.owner || "a teammate")}`].filter(Boolean).join(" · "), extra: maybeHtml(c),
-    side: `${mine ? `<button type="button" class="cxbin cxfav" data-fav="${c.id}" aria-pressed="${!!c.favorite}" aria-label="Favorite: ${esc(c.name)}" title="${c.favorite ? "Take off favorites" : "Add to favorites"}">${STAR_SVG}</button><button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete">${BIN_SVG}</button>` : ""}<button type="button" class="cxar" aria-label="Open ${esc(c.name)}">${CX_ARROW}</button>`});
+    side: `${mine ? `${starBtn(c.favorite, c.name, `data-fav="${c.id}"`)}<button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete">${BIN_SVG}</button>` : ""}<button type="button" class="cxar" aria-label="Open ${esc(c.name)}">${CX_ARROW}</button>`});
 }
 function drawContacts() {
   if (!$("#cx_list")) return;
   $("#cx_all").hidden = !CX_Q && cxFilter === "all";
   $("#cx_n").textContent = CX_TOTAL.toLocaleString("en-US") + (CX_TOTAL === 1 ? " contact" : " contacts");
   $("#cx_list").innerHTML = CONTACTS.map(c => `<div class="cxrow pcrow" data-id="${c.id}">${contactCard(c)}</div><div class="cxmore" data-more="${c.id}" hidden></div>`).join("") + (CONTACTS.length < CX_TOTAL ? `<button type="button" class="btn ghost" id="cx_next">Show 100 more</button>` : "")
-    || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : cxFilter === "favorites" ? "No favorites yet. Click the star on one of your contacts to put that person here." : "No contacts in this group yet."}</p>`;
+    || `<p class="nodata" style="margin:18px 0">${CX_Q ? "Nobody found." : cxFilter === "favorites" ? cxKind !== "all" ? "No favorites of this type yet." : "No favorites yet. Click the star on a card under Transact, Vendors or your own contacts to put that person here." : "No contacts in this group yet."}</p>`;
   if ($("#cx_next")) $("#cx_next").onclick = () => loadContacts(true);
   brokerPics($("#cx_list"));
   document.querySelectorAll("#cx_list .cxrow").forEach(r => r.onclick = ev => { const del = ev.target.closest("[data-bin]"); if (del) return askDelete(del.dataset.bin); const fav = ev.target.closest("[data-fav]"); if (fav) return setFavorite(fav.dataset.fav); const w = ev.target.closest("[data-write]"), k = ev.target.closest("[data-broker]"); if (k) { const c = CONTACTS.find(x => x.id === r.dataset.id); answerBroker(c.id, k.dataset.broker === "yes", c.maybe.license); } else if (w) openCard(r.dataset.id, {kind: w.dataset.write, to: w.dataset.to}); else if (!ev.target.closest("[data-ph], .pcask, a")) openCard(r.dataset.id); });
@@ -2739,7 +2748,7 @@ async function addFiles(list, into, say, redraw) {
   }
 }
 const USER_ID_OF = r => r.data.session.user.id;
-async function drawCompose(box, c, refresh, write) {
+async function drawCompose(box, c, refresh, write, own) {
   const id = c.id, s = await rpc("kad_send_state", {p_contact: id}); if (!box.isConnected) return;
   if (!s || !s.can || (write && write.kind === "email" && !s.from.length)) { if (write) location.href = (write.kind === "email" ? "mailto:" : "sms:") + write.to; if (!s || !s.can) return; write = null; }
   const k = c.card || {}, uniq = (l, f) => { const seen = new Set(); return l.filter(x => { const y = f(x.v); if (!y || seen.has(y)) return false; seen.add(y); return true; }); };
@@ -2747,7 +2756,9 @@ async function drawCompose(box, c, refresh, write) {
   const mails = uniq([{v: c.email}, ...(k.emails || [])], v => /\S+@\S+\.\S+/.test(v || "") ? v.trim().toLowerCase() : "").map(x => x.v.trim());
   if (!phones.length && !mails.length) { box.innerHTML = `<p class="sub">No telephone or e-mail on this card to write to.</p>`; return; }
   const cell = bestPhone(phones, s);
-  const d = DRAFTS[id] = DRAFTS[id] || {kind: "", text: "", subject: "", email: "", to: {}, files: {text: [], email: []}, reply: null, from: s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || ""};
+  if (own && !own.from) own.from = s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || "";
+  if (own && own.kind === "email" && (!mails.length || !s.from.length) && phones.length) own.kind = "text";
+  const d = own || (DRAFTS[id] = DRAFTS[id] || {kind: "", text: "", subject: "", email: "", to: {}, files: {text: [], email: []}, reply: null, from: s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || ""});
   const sig = await mySignature(); let live = s.outbox, told = "", timer;
   const first = escHtml(firstName(c.name) || "them");
   const keep = () => { const g = q => box.querySelector(q); if (g("#cp_body")) d[d.kind] = g("#cp_body").value; if (g("#cp_subj")) d.subject = g("#cp_subj").value; if (g("#cp_from")) d.from = g("#cp_from").value; if (g("#cp_to")) d.to[d.kind] = g("#cp_to").value; };
@@ -2795,6 +2806,54 @@ async function drawCompose(box, c, refresh, write) {
     told = t ? "" : "The address of that e-mail is not on this card any more."; draw(true); box.scrollIntoView({block: "center", behavior: "smooth"}); });
   if (write) { d.kind = write.kind; d.to[write.kind] = write.kind === "email" ? mails.find(m => m.toLowerCase() === write.to.trim().toLowerCase()) || write.to : write.to; if (write.kind === "email" && d.reply && !d.email.trim()) { d.reply = null; d.subject = ""; } }
   draw(!!write); if (write) box.scrollIntoView({block: "center"}); if (live.some(o => o.state !== "failed")) look();
+}
+// A REFERRAL (Frans, 2026-12-13: "over time I will select 3 attorney favorites, so when a client asks for a referral for attorneys, I have a form letter and three attorneys ready to send in a second"). The type gives the
+// names, the client's name fills the letter, and the ordinary writer sends it: one client at a time, from his own Mac, with Undo. The letter is his own, kept under "referral" in his settings.
+const REF_WORD = {attorney: ["attorney", "attorneys"], financing: ["mortgage broker", "mortgage brokers"], engineer: ["engineer", "engineers"], building_manager: ["building manager", "building managers"], photographer: ["photographer", "photographers"],
+  floorplan: ["floor plan company", "floor plan companies"], stager: ["stager", "stagers"], landscaper: ["landscaper", "landscapers"], gardener: ["gardener", "gardeners"], reno: ["contractor", "contractors"], plumber: ["plumber", "plumbers"], broker: ["broker", "brokers"]};
+const REF_LETTER = {subject: "Referral: [type]", text: "Hi [client],\n\nYou asked me for a referral. I recommend the following [type]:\n\n[names]\n\nFeel free to contact them directly and mention my name. Please let me know if you need anything else."};
+async function openReferral() {
+  const box = $("#cx_ref"); if (!box.hidden) { box.hidden = true; box.innerHTML = ""; return; } box.hidden = false; box.innerHTML = `<div class="loading">Loading</div>`;
+  const [r, set] = await Promise.all([rpc("kad_contact_page", {p: {favorite: true, limit: 200}}), rpc("kad_settings", {})]); if (!box.isConnected || box.hidden) return;
+  if (!r || !r.rows || !set || set.code) { box.innerHTML = `<p class="nodata">This did not load: ${escHtml(((!r || !r.rows ? r : set) || {}).message || "no answer")}</p>`; return; }
+  const all = r.rows.filter(c => c.mine), of = k => all.filter(c => (c.tags || []).includes(k)), kinds = CX_KINDS.favorites.filter(k => of(k).length); let letter = {...REF_LETTER, ...((set.referral || {}).value || {})};
+  if (!kinds.length) { box.innerHTML = `<div class="refer"><p class="nodata">Nobody to refer yet. Open Transact or Vendors and click the star on the ones you recommend.</p></div>`; return; }
+  let kind = kinds.includes(cxKind) ? cxKind : kinds[0], who = null, d = null, made = null, ask = 0; const off = new Set(), picked = () => of(kind).filter(c => !off.has(c.id));
+  // the office number when the card says which one that is, so a private mobile does not go out by itself
+  const tel = c => { const l = rowPhones(c), w = l.find(x => /work|office|main|direct/i.test(x.l || "")) || l[0]; return w ? phoneText(w.v) : ""; };
+  const about = c => [c.name, c.company && c.company !== c.name ? c.company : "", tel(c), c.email || ""].filter(Boolean).join("\n");
+  const fill = t => t.replaceAll("[client]", (who && firstName(who.first || who.name)) || "").replaceAll("[type]", REF_WORD[kind][picked().length === 1 ? 0 : 1]).replaceAll("[names]", picked().map(about).join("\n\n"));
+  const make = () => ({subject: fill(letter.subject), email: fill(letter.text), text: fill(letter.text)});
+  box.innerHTML = `<div class="refer"><div class="refl"><label>Type<select id="rf_kind"></select></label><label class="refto">To<input type="text" id="rf_to" autocomplete="off" placeholder="Name of your client" role="combobox" aria-expanded="false" aria-controls="rf_hits"><span class="brmenu" id="rf_hits" role="listbox" hidden></span></label></div>
+    <div class="refn" role="group" aria-label="Who to recommend"></div><p class="sub" id="rf_say" role="status"></p><div class="compose" id="rf_write" hidden></div>
+    <div class="reff"><button type="button" class="lnk" id="rf_form">Change my form letter</button><button type="button" class="lnk" id="rf_shut">Close</button></div><div id="rf_edit" hidden></div></div>`;
+  const q = x => box.querySelector(x), say = t => { q("#rf_say").innerHTML = t; };
+  const names = () => { q("#rf_kind").innerHTML = kinds.map(k => `<option value="${k}" ${k === kind ? "selected" : ""}>${BUCKET_LABEL[k]} (${of(k).length})</option>`).join("");
+    q(".refn").innerHTML = of(kind).map(c => `<label><input type="checkbox" value="${c.id}" ${off.has(c.id) ? "" : "checked"}><span>${escHtml(c.name)}${c.company && c.company !== c.name ? `<i>${escHtml(c.company)}</i>` : ""}${c.email || c.phone ? "" : "<i>no e-mail or telephone on this card</i>"}</span></label>`).join("");
+    q(".refn").querySelectorAll("input").forEach(i => i.onchange = () => { if (i.checked) off.delete(i.value); else off.add(i.value); again(); }); };
+  // the letter follows the names until something in it is changed by hand
+  const draw = async () => { const n = ++ask; if (!who) return; if (!picked().length) { q("#rf_write").hidden = true; say("Tick at least one name."); return; } say("");
+    made = make(); d = {kind: "email", ...made, email_to: "", to: {}, files: {text: [], email: []}, reply: null, from: d ? d.from : ""};
+    const w = document.createElement("div"); w.className = "compose"; w.id = "rf_write"; q("#rf_write").replaceWith(w); w.innerHTML = `<div class="loading">Loading</div>`; await drawCompose(w, who, () => {}, null, d); if (n !== ask || !w.isConnected) return;
+    if (w.querySelector(".loading")) w.innerHTML = `<p class="sub">No Mac is set up to send for you yet.</p>`; };
+  const again = () => { const b = q("#rf_write #cp_body"), s = q("#rf_write #cp_subj"); if (!who) return; if (!picked().length) return draw();
+    if (made && b && (b.value !== made[d.kind] || (s && s.value !== made.subject))) { say(`You changed the letter, so it was left alone. <button type="button" class="lnk" id="rf_redo">Fill it again with these names</button>`); q("#rf_redo").onclick = draw; } else draw(); };
+  q("#rf_kind").onchange = e => { kind = e.target.value; names(); again(); }; q("#rf_shut").onclick = () => { box.hidden = true; box.innerHTML = ""; };
+  const to = q("#rf_to"), hits = q("#rf_hits"); let t, rows = [], at = -1; const shut = () => { hits.hidden = true; to.setAttribute("aria-expanded", "false"); at = -1; };
+  const take = async c => { shut(); to.value = c.name; const k = await rpc("kad_contact_get", {p_id: c.id}); if (!k || !k.id) { say("This did not load: " + escHtml((k && k.message) || "no answer")); return; } who = k; draw(); };
+  to.oninput = () => { clearTimeout(t); who = null; ask++; q("#rf_write").hidden = true; const v = to.value.trim(); if (v.length < 2) return shut(); t = setTimeout(async () => { const l = await rpc("kad_contact_suggest", {q: v}); if (to.value.trim() !== v || !to.isConnected) return;
+    rows = Array.isArray(l) ? l : []; at = -1; hits.innerHTML = rows.map(c => `<button type="button" role="option" tabindex="-1"><span>${escHtml(c.name)}</span><i>${escHtml(c.email || "no e-mail")}</i></button>`).join("") || `<b>Nobody of this name in your contacts. Add the client under Clients first.</b>`;
+    hits.hidden = false; to.setAttribute("aria-expanded", "true"); hits.querySelectorAll("button").forEach((b, i) => { b.onpointerdown = e => e.preventDefault(); b.onclick = e => { e.preventDefault(); take(rows[i]); }; }); }, 180); };
+  to.onblur = () => setTimeout(shut, 150);
+  to.onkeydown = e => { if (hits.hidden) return; if (e.key === "Escape") { e.stopPropagation(); shut(); } else if (e.key === "Enter" && rows.length) { e.preventDefault(); take(rows[Math.max(at, 0)]); }
+    else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && rows.length) { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + rows.length) % rows.length; hits.querySelectorAll("button").forEach((b, i) => b.classList.toggle("at", i === at)); } };
+  q("#rf_form").onclick = () => { const f = q("#rf_edit"); if (!f.hidden) { f.hidden = true; return; } f.hidden = false;
+    f.innerHTML = `<div class="compose"><span class="l">My form letter, for every type. [client], [type] and [names] are filled in for you; your signature comes below it.</span><input id="cp_subj" aria-label="Subject of the form letter" maxlength="300" value="${esc(letter.subject)}"><textarea rows="10" maxlength="10000" aria-label="Form letter">${escHtml(letter.text)}</textarea>
+      <div class="cpb"><button type="button" class="btn" data-keep>Save form letter</button><button type="button" class="lnk" data-std>Back to the standard letter</button><span class="sub" role="status"></span></div></div>`;
+    const a = f.querySelector("textarea"), s = f.querySelector("input"), m = f.querySelector("[role=status]"); f.querySelector("[data-std]").onclick = () => { s.value = REF_LETTER.subject; a.value = REF_LETTER.text; };
+    f.querySelector("[data-keep]").onclick = async () => { if (!s.value.trim() || !a.value.includes("[names]")) { m.textContent = s.value.trim() ? "The letter needs [names], the place where the names go." : "The letter needs a subject."; return; }
+      const v = {subject: s.value.trim(), text: a.value.trim()}, k = await rpc("kad_setting_save", {p_key: "referral", p_value: v}); if (!k || !k.key) { m.textContent = "Not saved: " + ((k && k.message) || "no answer"); return; } letter = v; f.hidden = true; say("Form letter saved."); if (who) again(); }; };
+  names(); to.focus({preventScroll: true});
 }
 // everything on one person's card
 // DELETING (Frans 2026-12-11: "I also need the abilty to delete a contact, and ask if it should be removed from the address book"). The question stands in the list itself.
