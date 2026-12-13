@@ -469,6 +469,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   @media (max-width:760px) { .cxcard .cxrow .cxtag { width:118px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .cxtags label { min-height:40px; } }
   .cx-heading select[hidden] { display:none; } .cx-heading #cx_heading_firm { flex:0 1 auto; min-width:0; max-width:300px; text-overflow:ellipsis; }
   @media (max-width:760px) { .contactsview .cx-heading { flex-wrap:wrap; gap:2px 14px; } .contactsview .cx-heading #cx_heading_firm { flex:1 1 100%; max-width:none; } }
+  /* company on top, its office below it (Frans 2026-12-12) */
+  .contactsview .cx-heading { flex-direction:column; align-items:flex-start; flex-wrap:nowrap; gap:6px; } .contactsview .cx-heading #cx_heading_firm { flex:none; max-width:100%; } .contactsview .cx-heading .cxplace { flex:none; width:100%; } .contactsview .cx-heading .cxplace:has(> select[hidden]) { display:none; }
   /* the address right below the office (Frans 2026-12-12) */
   .cxplace { flex:1 1 0; min-width:0; } .contactsview .cx-heading .cxplace #cx_heading_pick { display:block; max-width:100%; } .contactsview .cx-heading .cxplace #cx_heading_pick[hidden] { display:none; } .contactsview .cx-heading .cxplace .sub { padding-left:24px; margin-top:2px; white-space:pre-line; overflow:visible; } .cxplace .sub:empty { display:none; }
   @media (max-width:760px) { .cxplace { flex:1 1 100%; } }
@@ -2233,7 +2235,7 @@ const BUCKET_LABEL = {attorney:"Attorneys", financing:"Financing", engineer:"Eng
   landscaper:"Landscapers", gardener:"Gardeners", reno:"Reno", broker:"Brokers", seller:"Sellers", buyer:"Buyers", prospect:"Prospects", personal:"Personal", other:"Other", unsorted:"Not sorted", maybe:"Perhaps brokers"};
 // TWO ROWS (Frans, 2026-12-12: "top row Transact, vendors, brokers, bottom row clients, personal, other"). The top row will be provided by Kadaster or the company, the bottom row is the
 // agent's own; for now both hold only his own contacts. A person can be in more than one group, so somebody tagged attorney and buyer is under Transact and under Clients. Nobody's group yet = Other.
-const CX_FILTERS = [["transact", "Transact"], ["vendors", "Vendors"], ["broker", "Brokers"], ["clients", "Clients"], ["personal", "Personal"], ["other", "Other"]];
+const CX_FILTERS = [["broker", "Brokers"], ["transact", "Transact"], ["vendors", "Vendors"], ["clients", "Clients"], ["personal", "Personal"], ["other", "Other"]];
 const TAB_BUCKETS = {transact: ["attorney", "financing", "engineer", "building_manager"], vendors: ["photographer", "floorplan", "stager", "landscaper", "gardener", "reno"], broker: ["broker"],
   clients: ["seller", "buyer", "prospect"], personal: ["personal"], other: ["other", "unsorted"]};
 const bucketOptions = v => CX_FILTERS.map(([t, n]) => { const l = TAB_BUCKETS[t], o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
@@ -2259,7 +2261,7 @@ function openTags(btn, c, done) {
       else { const g = await rpc("kad_contact_get", {p_id: c.id}); if (g && g.id) { c.tags = g.tags; pop.querySelectorAll("input").forEach(x => x.checked = g.tags.includes(x.value)); } pop.querySelector("p").textContent = "Not saved: " + ((r && r.message) || "no answer"); } }); });
   pop.querySelector("input").focus({preventScroll: true}); pop.scrollIntoView({block: "nearest"});
 }
-let CONTACTS = [], cxFilter = "all";   // "all": no tile picked, everybody
+let CONTACTS = [], cxFilter = "broker";   // opens on the brokers (Frans 2026-12-12); "all": no tile picked, everybody
 // Frans, 2026-12-10: "once we scroll the header becomes the name of the tab with a dropdown that shows all
 // categories... the dropdown will include clients....other as well as all the office choices" - these three
 // are fetched once per Contacts-open (not per keystroke/per office-switch) so the collapsed bar's dropdown
@@ -2282,7 +2284,13 @@ function syncCxTiles() {
 // by office (Frans 2026-12-12: Brokers "replaces the office, and will get two dropdowns broker, and (where applicable) office"). It opens on his own office. "own" = the brokers among his contacts.
 // EVERY BROKER (Frans, 2026-12-12: "a complete list of all agents at all companies"): the state's list of active licenses, read every day. cxFirm: "firm" = his own company's list with photos and
 // telephones, "own" = the brokers among his contacts, "all" = everybody, or a company of the state's list; cxSpot = one of its offices.
-let cxReady = false, cxKind = "all", cxFirm = "firm", MY_FIRM = "", BROKERS = {top: []}, cxSpot = "", cxSpots = null, BR_Q = "", BR_ROWS = [], brAsk = 0;
+let cxReady = false, cxKind = "all", cxFirm = "all", MY_FIRM = "", BROKERS = {top: []}, cxSpot = "", cxSpots = null, BR_Q = "", BR_ROWS = [], brAsk = 0;
+// Frans, 2026-12-12: "by default show all brokers, but limit it to the brokers that came from TTE". Off = every licensed broker in the five boroughs.
+let brTte = true;
+async function setTte(on) {
+  if (on === brTte) return; brTte = on; cxSpots = null;
+  const list = await rpc("kad_broker_companies", {p_tte: on}); if (list && list.top) BROKERS = list;
+}
 const licDay = d => d ? new Date(String(d).slice(0, 10) + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
 const onState = () => cxFilter === "broker" && !["firm", "own"].includes(cxFirm);
 const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, vendors: TAB_BUCKETS.vendors, other: ["maybe"]};
@@ -2293,10 +2301,10 @@ function renderCxCollapsed() {
   bar.hidden = cxFilter !== "broker" && !CX_KINDS[cxFilter]; firm.hidden = cxFilter !== "broker"; sub.textContent = ""; if (bar.hidden) return;
   if (cxFilter !== "broker") { pick.hidden = false; pick.innerHTML = [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, BUCKET_LABEL[b]])].map(opt).join(""); pick.value = "kind:" + cxKind; pick.setAttribute("aria-label", "Kind"); return; }
   const mine = BHS_OFFICES.length > 0, known = BROKERS.top.some(c => c.id === cxFirm) || ["firm", "own", "all"].includes(cxFirm);
-  firm.innerHTML = [...(mine ? [["firm", MY_FIRM || "My company"]] : []), ["own", "Brokers among my contacts"], ["all", `Every company (${n(BROKERS.total || 0)})`], ...(known || !cxSpots ? [] : [[cxFirm, cxSpots.name]])].map(opt).join("")
+  firm.innerHTML = [...(mine ? [["firm", MY_FIRM || "My company"]] : []), ["own", "Brokers among my contacts"], ["all", "Every company"], ...(known || !cxSpots ? [] : [[cxFirm, cxSpots.name]])].map(opt).join("")
     + `<optgroup label="Largest in New York City">${BROKERS.top.filter(c => !mine || c.id !== BROKERS.firm).map(c => opt([c.id, c.name])).join("")}</optgroup>`;
   const ours = mine && (cxFirm === "firm" || cxFirm === BROKERS.firm); firm.value = ours ? "firm" : cxFirm;
-  pick.setAttribute("aria-label", "Office"); pick.hidden = cxFirm === "own" || cxFirm === "all" || !ours && !(cxSpots && cxSpots.offices.length); if (pick.hidden) return;
+  pick.setAttribute("aria-label", "Office"); pick.hidden = cxFirm === "own" || cxFirm === "all" || (ours ? BHS_OFFICES.length < 2 : !(cxSpots && cxSpots.offices.length > 1)); if (pick.hidden) return;
   const spot = o => ["spot:" + o.id, `${o.address}, ${o.city} (${n(o.agents)})`], at = a => (String(a || "").match(/\d{5}/g) || []).pop() + " " + parseInt(a), here = new Set(BHS_OFFICES.map(o => at(o.address))), l = cxSpots ? cxSpots.offices : [];
   const group = (t, x) => x.length ? `<optgroup label="${t}">${x.map(opt).join("")}</optgroup>` : "";
   if (ours) pick.innerHTML = BHS_OFFICES.map(o => opt(["office:" + (MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id), o.name])).join("")
@@ -2309,12 +2317,12 @@ function renderCxCollapsed() {
 // one company of the state's list, or everybody; q = what is searched in it
 async function toCompany(id, q = "", spot = "") {
   cxFilter = "broker"; cxKind = "all"; cxFirm = id; cxSpot = spot; BR_Q = q; syncCxTiles();
-  if (id === "all") cxSpots = null; else if (!cxSpots || cxSpots.id !== id) cxSpots = await rpc("kad_broker_offices", {p_company: id});
+  if (id === "all") cxSpots = null; else if (!cxSpots || cxSpots.id !== id) cxSpots = await rpc("kad_broker_offices", {p_company: id, p_tte: brTte});
   if (cxFirm !== id) return; renderContacts(); $("#contactsview").scrollTop = 0;
 }
 function cxSwitchTo(mode, focusKey) {
   if (mode.startsWith("spot:")) { toCompany(cxFirm === "firm" ? BROKERS.firm : cxFirm, cxFirm === "firm" ? "" : BR_Q, mode.slice(5)); return; }
-  if (mode.startsWith("kind:")) cxKind = mode.slice(5); else { cxKind = "all"; cxFilter = mode.startsWith("office:") ? "broker" : mode.slice(7); cxFirm = "firm"; }
+  if (mode.startsWith("kind:")) cxKind = mode.slice(5); else { cxKind = "all"; cxFilter = mode.startsWith("office:") ? "broker" : mode.slice(7); cxFirm = mode.startsWith("office:") ? "firm" : "all"; }
   syncCxTiles();
   renderContacts(mode.startsWith("office:") ? mode.slice(7) : undefined, focusKey);
   $("#contactsview").scrollTop = 0;
@@ -2336,7 +2344,7 @@ async function cxCollapsedSearch(q) {
     officeMode: MY_OFFICE && a.office_name === MY_OFFICE.name ? "mine" : a.office_id}));
   const state = q.length < 3 ? [] : ((await rpc("kad_broker_page", {p: {q, limit: 12}})) || {}).rows || [], seen = new Set([...contactHits, ...mineHits, ...companyHits].map(h => h.name.toLowerCase().split(/[ ,.]+/).sort().join(" ")));
   const stateHits = state.filter(b => !(contactHits.some(h => h.id === b.contact)) && !(b.company_id === BROKERS.firm && (seen.has(`${b.first} ${b.last}`.toLowerCase().split(/[ ,.]+/).filter(Boolean).sort().join(" ")) || b.email))).slice(0, 6)
-    .map(b => ({kind: "broker", name: `${b.last}, ${b.first}`, sub: `${b.company}, ${b.kind.toLowerCase()}`, company: b.company_id, q: `${b.first} ${b.last}`}));
+    .map(b => ({kind: "broker", name: `${b.last}, ${b.first}`, sub: `${b.company}, ${b.kind.toLowerCase()}`, company: b.company_id, tte: b.tte, q: `${b.first} ${b.last}`}));
   if ($("#cx_collapsed_search").value.trim() !== q) return;
   const all = [...contactHits, ...mineHits, ...companyHits, ...stateHits];
   results.hidden = false;
@@ -2347,7 +2355,7 @@ async function cxCollapsedSearch(q) {
     const h = all[+b.dataset.hit];
     results.hidden = true; $("#cx_collapsed_search").value = "";
     if (h.kind === "contact") { CX_Q = h.name; CX_OPEN = h.id; cxSwitchTo("filter:all"); }
-    else if (h.kind === "broker") toCompany(h.company, h.q);
+    else if (h.kind === "broker") (h.tte ? Promise.resolve() : setTte(false)).then(() => toCompany(h.company, h.q));
     else if (h.kind === "office_person") cxSwitchTo("office:mine", `office_person:${h.id}`);
     else cxSwitchTo(`office:${h.officeMode}`, `bhs_agent:${h.id}`);
   });
@@ -2359,16 +2367,16 @@ async function openContacts() {
   $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
-    cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = BHS_OFFICES.length || !cxReady ? "firm" : "all";   // not loaded yet is not the same as no offices
+    cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = "all";
     cxSpot = BR_Q = "";
     syncCxTiles();
     renderContacts();
   });
   let people, list; [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE, people, list] = await Promise.all([
-    rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {}), rpc("kad_people", {}), rpc("kad_broker_companies", {})]); MY_FIRM = (people && people.firm) || ""; if (list && list.top) BROKERS = list; cxReady = true;
-  if (BROKERS.firm) rpc("kad_broker_offices", {p_company: BROKERS.firm}).then(r => { if (r && r.id && !cxSpots) { cxSpots = r; if (onRoster()) renderCxCollapsed(); } });
+    rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {}), rpc("kad_people", {}), rpc("kad_broker_companies", {p_tte: brTte})]); MY_FIRM = (people && people.firm) || ""; if (list && list.top) BROKERS = list; cxReady = true;
+  if (BROKERS.firm) rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: brTte}).then(r => { if (r && r.id && !cxSpots) { cxSpots = r; if (onRoster()) renderCxCollapsed(); } });
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
-  $("#cx_heading_firm").onchange = async () => { const v = $("#cx_heading_firm").value; if (v !== "own" && v !== "firm") return toCompany(v); cxFirm = v; cxSpot = BR_Q = ""; if (v === "firm" && BROKERS.firm && (!cxSpots || cxSpots.id !== BROKERS.firm)) cxSpots = await rpc("kad_broker_offices", {p_company: BROKERS.firm}); renderContacts(); $("#contactsview").scrollTop = 0; };
+  $("#cx_heading_firm").onchange = async () => { const v = $("#cx_heading_firm").value; if (v !== "own" && v !== "firm") return toCompany(v); cxFirm = v; cxSpot = BR_Q = ""; if (v === "firm" && BROKERS.firm && (!cxSpots || cxSpots.id !== BROKERS.firm)) cxSpots = await rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: brTte}); renderContacts(); $("#contactsview").scrollTop = 0; };
   $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
@@ -2402,9 +2410,10 @@ function contactFormHtml() {
   </form>`;
 }
 function renderBrokers() {
-  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="br_q" placeholder="Search by name or company" value="${esc(BR_Q)}" autocomplete="off"><button type="button" class="lnk" id="br_all" hidden></button><span class="cxn" id="br_n"></span></div>
-    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">Brokers with an office in the five boroughs, from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
+  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="br_q" placeholder="Search by name or company" value="${esc(BR_Q)}" autocomplete="off"><button type="button" class="lnk" id="br_all" hidden></button><button type="button" class="lnk" id="br_tte">${brTte ? "Show every licensed broker" : "Only brokers from TTE"}</button><span class="cxn" id="br_n"></span></div>
+    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">${brTte ? "Residential brokers from The Terrace Experts who are licensed today, with an office in the five boroughs. Licenses come" : "Brokers with an office in the five boroughs,"} from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
   let t; $("#br_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { BR_Q = $("#br_q").value.trim(); loadBrokers(); }, 250); };
+  $("#br_tte").onclick = () => setTte(!brTte).then(() => toCompany(cxFirm, BR_Q));
   $("#br_all").onclick = () => toCompany(BR_Q && cxFirm !== "all" ? "all" : cxFirm, cxFirm !== "all" ? BR_Q : ""); loadBrokers();
 }
 const brPics = new Map();
@@ -2415,7 +2424,7 @@ async function brokerPics(root) {
 }
 const brokerPic = w => w.photo_id ? `data-bp="bhs/${esc(w.photo_id)}.jpg"` : /^https:/.test(w.photo_url || "") ? `src="${esc(w.photo_url)}"` : w.photo_url ? `data-bp="${esc(w.photo_url)}"` : "";
 async function loadBrokers(more) {
-  const ask = ++brAsk, r = await rpc("kad_broker_page", {p: {q: BR_Q, company: cxFirm === "all" ? "" : cxFirm, office: cxSpot, limit: 100, offset: more ? BR_ROWS.length : 0}});
+  const ask = ++brAsk, r = await rpc("kad_broker_page", {p: {tte: brTte, q: BR_Q, company: cxFirm === "all" ? "" : cxFirm, office: cxSpot, limit: 100, offset: more ? BR_ROWS.length : 0}});
   if (ask !== brAsk || !$("#br_list")) return;
   if (!r || !r.rows) { $("#br_list").innerHTML = `<p class="nodata">This did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
   BR_ROWS = more ? BR_ROWS.concat(r.rows) : r.rows; $("#br_n").textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " broker" : " brokers");
@@ -2426,7 +2435,8 @@ async function loadBrokers(more) {
       ${(w.emails || []).length ? `<div class="br1">${w.emails.map(e => `<a href="mailto:${esc(e)}">${escHtml(e)}</a>`).join(" · ")}</div>` : ""}${(w.phones || []).length ? `<div class="br1">${w.phones.map(tel).join(" · ")}</div>` : ""}${w.by_name ? `<div class="br2">Matched by name only, check before you use it</div>` : ""}</div>
       <div class="brr">${b.address ? `<div class="br1">${escHtml([b.address, b.city].filter(Boolean).join(", "))}</div>` : ""}<div class="br2">${escHtml(b.kind)}<br>Lic# ${escHtml(b.license)}${b.expires ? `, until ${licDay(b.expires)}` : ""}</div>
       <div class="cxside">${b.contact ? `<button type="button" class="lnk" data-mine="${b.contact}">In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`}</div></div></div><div class="cxmore brask" hidden></div>`; }).join("")
-    + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">Nobody found.</p>`;
+    + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${brTte ? `Nobody found among the brokers from TTE. <button type="button" class="lnk" id="br_wide">Search every licensed broker</button>` : "Nobody found."}</p>`;
+  if ($("#br_wide")) $("#br_wide").onclick = () => setTte(false).then(() => toCompany(cxFirm, BR_Q));
   brokerPics($("#br_list"));
   if ($("#br_next")) $("#br_next").onclick = e => { e.target.disabled = true; loadBrokers(true); };
   const go = (id, name) => { CX_Q = name; CX_OPEN = id; cxSwitchTo("filter:all"); };
