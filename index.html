@@ -238,6 +238,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
      the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
   .choices.stabs-cx { grid-template-columns:repeat(3, 1fr); }
+  .stabs-cx.low .choice:nth-child(-n+3) { order:1; } /* the row of the chosen tab stands next to what it shows (Frans 2026-12-13) */
   .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
   .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
@@ -484,7 +485,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .brmenu { position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:40; max-height:min(60vh, 520px); overflow-y:auto; background:#fff; color:var(--ink); box-shadow:0 14px 34px rgba(0,0,0,.35); padding:6px 0; } .brmenu.push { position:static; flex:0 0 100%; box-shadow:none; } .brmenu[hidden] { display:none; } .brmenu b { display:block; padding:12px 18px 4px; font-size:13px; font-weight:400; color:var(--muted); }
   .brmenu button { display:flex; justify-content:space-between; gap:16px; width:100%; min-height:40px; align-items:center; padding:6px 18px; border:0; background:none; font:400 16px/1.35 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .brmenu button i { font-style:normal; font-size:14px; color:var(--muted); } .brmenu button[aria-selected=true] { font-weight:600; } .brmenu button:is(:hover, .at) { background:var(--k7); }
   @media (max-width:760px) { .brmenu button { min-height:46px; } #br_q { font-size:19px; } }
-  .cxtop.inbar #cx_q { display:none; }
   /* company on top, its office below it (Frans 2026-12-12) */
   .contactsview .cx-heading { flex-direction:column; align-items:flex-start; flex-wrap:nowrap; gap:6px; } .contactsview .cx-heading .cxplace { flex:none; width:100%; } .contactsview .cx-heading .cxplace:has(> select[hidden]) { display:none; }
   /* the address right below the office (Frans 2026-12-12) */
@@ -2292,11 +2292,12 @@ function showContacts(on) {
 }
 function syncCxTiles() {
   document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
+  $("#cx_filters").classList.toggle("low", cxFilter === "broker" || onShared());
 }
 // The bar under the tabs only where there is something to choose that the tabs do not say already: Transact and Vendors by kind, Clients by buyers or sellers, and Brokers by company and then
-// by office (Frans 2026-12-12: Brokers "replaces the office, and will get two dropdowns broker, and (where applicable) office"). It opens on his own office. "own" = the brokers among his contacts.
+// by office (Frans 2026-12-12: Brokers "replaces the office, and will get two dropdowns broker, and (where applicable) office"). It opens on his own office.
 // EVERY BROKER (Frans, 2026-12-12: "a complete list of all agents at all companies"): the state's list of active licenses, read every day. cxFirm: "firm" = his own company's list with photos and
-// telephones, "own" = the brokers among his contacts, "all" = everybody, or a company of the state's list; cxSpot = one of its offices.
+// telephones, "all" = everybody, or a company of the state's list; cxSpot = one of its offices.
 let cxReady = false, cxKind = "all", cxFirm = "all", MY_FIRM = "", BROKERS = {top: []}, cxSpot = "", cxSpots = null, BR_Q = "", BR_ROWS = [], brAsk = 0;
 // Frans, 2026-12-12: "by default show all brokers, but limit it to the brokers that came from TTE". Off = every licensed broker in the five boroughs.
 let brTte = true;
@@ -2305,16 +2306,20 @@ async function setTte(on) {
   const list = await rpc("kad_broker_companies", {p_tte: on}); if (list && list.top) BROKERS = list;
 }
 const licDay = d => d ? new Date(String(d).slice(0, 10) + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
-const onState = () => cxFilter === "broker" && !["firm", "own"].includes(cxFirm);
-const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, vendors: TAB_BUCKETS.vendors, other: ["maybe"]};
+const onState = () => cxFilter === "broker" && cxFirm !== "firm";
+// SHARED CARDS (Frans, 2026-12-13: "since brokers, vendors and transact are communal address cards, no individual should have the ability to change or delete them, but you can add it to your personal list
+// and there you can"). The top row reads directory_card and the state's list; the bottom row is his own contacts. His own brokers, attorneys and vendors are under Personal.
+const onShared = () => cxFilter === "transact" || cxFilter === "vendors";
+const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, vendors: TAB_BUCKETS.vendors, personal: ["personal", "broker", ...TAB_BUCKETS.transact, ...TAB_BUCKETS.vendors], other: ["maybe"]};
+const OWN_BUCKETS = {...TAB_BUCKETS, personal: CX_KINDS.personal};
 const onRoster = () => cxFilter === "broker" && cxFirm === "firm" && BHS_OFFICES.length > 0;
 // "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable office_person roster, not a read-only directory view of the same office.
 function renderCxCollapsed() {
   const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), sub = $("#cx_heading_sub"), n = x => x.toLocaleString("en-US"), opt = ([v, l]) => `<option value="${v}">${escHtml(l)}</option>`;
   bar.hidden = cxFilter !== "broker" && !CX_KINDS[cxFilter]; $("#br_box").hidden = cxFilter !== "broker"; sub.textContent = ""; if (bar.hidden) return;
-  if (cxFilter !== "broker") { pick.hidden = false; pick.innerHTML = [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, BUCKET_LABEL[b]])].map(opt).join(""); pick.value = "kind:" + cxKind; pick.setAttribute("aria-label", "Kind"); return; }
+  if (cxFilter !== "broker") { pick.hidden = false; pick.innerHTML = [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, b === "personal" ? "Personal only" : BUCKET_LABEL[b]])].map(opt).join(""); pick.value = "kind:" + cxKind; pick.setAttribute("aria-label", "Kind"); return; }
   const mine = BHS_OFFICES.length > 0, ours = mine && (cxFirm === "firm" || cxFirm === BROKERS.firm); drawBrBox();
-  pick.setAttribute("aria-label", "Office"); pick.hidden = cxFirm === "own" || cxFirm === "all" || (ours ? BHS_OFFICES.length < 2 : !(cxSpots && cxSpots.offices.length > 1)); if (pick.hidden) return;
+  pick.setAttribute("aria-label", "Office"); pick.hidden = cxFirm === "all" || (ours ? BHS_OFFICES.length < 2 : !(cxSpots && cxSpots.offices.length > 1)); if (pick.hidden) return;
   const spot = o => ["spot:" + o.id, `${o.address}, ${o.city} (${n(o.agents)})`], at = a => (String(a || "").match(/\d{5}/g) || []).pop() + " " + parseInt(a), here = new Set(BHS_OFFICES.map(o => at(o.address))), l = cxSpots ? cxSpots.offices : [];
   const group = (t, x) => x.length ? `<optgroup label="${t}">${x.map(opt).join("")}</optgroup>` : "";
   if (ours) pick.innerHTML = BHS_OFFICES.map(o => opt(["office:" + (MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id), o.name])).join("")
@@ -2328,22 +2333,22 @@ function renderCxCollapsed() {
 // Typing narrows the brokers below at once; companies of that name are offered above them.
 const tteFor = id => brTte && !(BHS_OFFICES && BHS_OFFICES.length && id === BROKERS.firm);   // his own company is always shown whole
 let BR_ALL = null, brHits = [], brAt = -1, brFind = 0;
-const brNum = x => x == null ? "" : x.toLocaleString("en-US"), brFirmName = () => cxFirm === "firm" || (cxFirm === BROKERS.firm && BHS_OFFICES.length) ? MY_FIRM || "My company" : cxFirm === "own" ? "Among my contacts" : (cxSpots && cxSpots.id === cxFirm && cxSpots.name) || (BROKERS.top.find(c => c.id === cxFirm) || {}).name || "Company";
+const brNum = x => x == null ? "" : x.toLocaleString("en-US"), brFirmName = () => cxFirm === "firm" || (cxFirm === BROKERS.firm && BHS_OFFICES.length) ? MY_FIRM || "My company" : (cxSpots && cxSpots.id === cxFirm && cxSpots.name) || (BROKERS.top.find(c => c.id === cxFirm) || {}).name || "Company";
 function drawBrBox() {
   const q = $("#br_q"), chip = (k, t) => `<span class="brchip"><span>${escHtml(t)}</span><button type="button" data-off="${k}" aria-label="Take off: ${esc(t)}">&times;</button></span>`;
-  $("#br_chips").innerHTML = (brTte || cxFirm === "own" || cxFirm === "firm" ? "" : chip("tte", "Every licensed broker")) + (cxFirm === "all" ? "" : chip("firm", brFirmName()));
+  $("#br_chips").innerHTML = (brTte || cxFirm === "firm" ? "" : chip("tte", "Every licensed broker")) + (cxFirm === "all" ? "" : chip("firm", brFirmName()));
   $("#br_chips").querySelectorAll("[data-off]").forEach(b => b.onclick = () => b.dataset.off === "tte" ? setTte(true).then(() => toCompany(cxFirm, brTyped())) : toCompany("all", brTyped()));
-  q.placeholder = cxFirm === "all" ? "Company or broker" : "Name"; if (document.activeElement !== q) q.value = cxFirm === "own" ? CX_Q : cxFirm === "firm" ? "" : BR_Q;
+  q.placeholder = cxFirm === "all" ? "Company or broker" : "Name"; if (document.activeElement !== q) q.value = cxFirm === "firm" ? "" : BR_Q;
   if (!onState()) $("#br_n").textContent = "";
 }
 const brTyped = () => $("#br_q").value.trim();
 async function brChoose(v) {
   brShut(); const q = $("#br_q");
-  if (v === "tte" || v === "every") { await setTte(v === "tte"); return toCompany(["own", "firm"].includes(cxFirm) ? "all" : cxFirm, brTyped()); }
+  if (v === "tte" || v === "every") { await setTte(v === "tte"); return toCompany(cxFirm === "firm" ? "all" : cxFirm, brTyped()); }
   if (v === "anywhere") return toCompany("all", brTyped());
-  if (v === "every:q") { await setTte(false); return toCompany(cxFirm === "own" || cxFirm === "firm" ? "all" : cxFirm, brTyped()); }
-  q.value = ""; if (v === BROKERS.firm && BHS_OFFICES.length) v = "firm"; if (v !== "own" && v !== "firm") return toCompany(v);
-  cxFilter = "broker"; cxFirm = v; cxSpot = BR_Q = CX_Q = ""; if (v === "firm" && BROKERS.firm && (!cxSpots || cxSpots.id !== BROKERS.firm)) cxSpots = await rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: tteFor(BROKERS.firm)});
+  if (v === "every:q") { await setTte(false); return toCompany(cxFirm === "firm" ? "all" : cxFirm, brTyped()); }
+  q.value = ""; if (v === BROKERS.firm && BHS_OFFICES.length) v = "firm"; if (v !== "firm") return toCompany(v);
+  cxFilter = "broker"; cxFirm = v; cxSpot = BR_Q = ""; if (BROKERS.firm && (!cxSpots || cxSpots.id !== BROKERS.firm)) cxSpots = await rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: tteFor(BROKERS.firm)});
   renderContacts(); $("#contactsview").scrollTop = 0;
 }
 function brShut() { $("#br_menu").hidden = true; $("#br_q").setAttribute("aria-expanded", "false"); $("#br_q").removeAttribute("aria-activedescendant"); brAt = -1; brFind++; }
@@ -2356,7 +2361,7 @@ function brDrawMenu(parts) {
 async function brOpen() {
   const q = brTyped(), ask = ++brFind;
   if (!q) {
-    const state = !["own", "firm"].includes(cxFirm), draw = () => brDrawMenu([["Who to show", [["tte", "Brokers from TTE", brTte ? BROKERS.total : BR_ALL && BR_ALL.tte, state && brTte], ["every", "Every licensed broker", brTte ? BR_ALL && BR_ALL.every : BROKERS.total, state && !brTte], ["own", "Brokers among my contacts", "", cxFirm === "own"]]],
+    const state = cxFirm !== "firm", draw = () => brDrawMenu([["Who to show", [["tte", "Residential brokers", brTte ? BROKERS.total : BR_ALL && BR_ALL.tte, state && brTte], ["every", "Every licensed broker", brTte ? BR_ALL && BR_ALL.every : BROKERS.total, state && !brTte]]],
       ["Company", [["all", "Every company", "", cxFirm === "all"], ...(BHS_OFFICES.length ? [["firm", MY_FIRM || "My company", "my company", cxFirm === "firm" || cxFirm === BROKERS.firm]] : []), ...BROKERS.top.filter(c => !BHS_OFFICES.length || c.id !== BROKERS.firm).map(c => [c.id, c.name, c.agents, c.id === cxFirm])]]]);
     draw(); if (!BR_ALL) { const r = await rpc("kad_broker_companies", {p_tte: !brTte}); if (r && r.total != null) { BR_ALL = brTte ? {tte: BROKERS.total, every: r.total} : {tte: r.total, every: BROKERS.total}; if (ask === brFind && brAt < 0) { const y = $("#br_menu").scrollTop; draw(); $("#br_menu").scrollTop = y; } } }
     return;
@@ -2369,7 +2374,7 @@ function wireBrBox() {
   q.onfocus = q.onclick = () => { if ($("#br_menu").hidden) brOpen(); }; q.onblur = () => setTimeout(() => { if (document.activeElement !== q) brShut(); }, 120);
   $("#br_car").onpointerdown = e => e.preventDefault(); $("#br_car").onclick = () => { if ($("#br_menu").hidden) { if (document.activeElement === q) brOpen(); else q.focus(); } else brShut(); };
   q.oninput = () => { clearTimeout(t); t = setTimeout(() => { const v = brTyped(); brOpen();
-    if (cxFirm === "own") { CX_Q = v; CX_OPEN = null; loadContacts(); } else if (cxFirm === "firm") { if (v && BROKERS.firm) toCompany(BROKERS.firm, v); } else if (!v && cxFirm === BROKERS.firm && BHS_OFFICES.length && !cxSpot) brChoose("firm"); else { BR_Q = v; loadBrokers(); } }, 250); };
+    if (cxFirm === "firm") { if (v && BROKERS.firm) toCompany(BROKERS.firm, v); } else if (!v && cxFirm === BROKERS.firm && BHS_OFFICES.length && !cxSpot) brChoose("firm"); else { BR_Q = v; loadBrokers(); } }, 250); };
   q.onkeydown = e => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if ($("#br_menu").hidden) return brOpen(); const l = $("#br_menu").querySelectorAll("button"); brAt = (brAt + (e.key === "ArrowDown" ? 1 : brAt < 0 ? 0 : -1) + l.length) % l.length; l.forEach((b, i) => b.classList.toggle("at", i === brAt)); l[brAt].scrollIntoView({block: "nearest"}); q.setAttribute("aria-activedescendant", l[brAt].id); }
     else if (e.key === "Enter") { e.preventDefault(); if (brAt >= 0) brChoose(brHits[brAt]); else brShut(); }
@@ -2407,8 +2412,9 @@ async function cxCollapsedSearch(q) {
   const state = q.length < 3 ? [] : ((await rpc("kad_broker_page", {p: {q, limit: 12}})) || {}).rows || [], seen = new Set([...contactHits, ...mineHits, ...companyHits].map(h => h.name.toLowerCase().split(/[ ,.]+/).sort().join(" ")));
   const stateHits = state.filter(b => !(contactHits.some(h => h.id === b.contact)) && !(b.company_id === BROKERS.firm && (seen.has(`${b.first} ${b.last}`.toLowerCase().split(/[ ,.]+/).filter(Boolean).sort().join(" ")) || b.email))).slice(0, 6)
     .map(b => ({kind: "broker", name: `${b.last}, ${b.first}`, sub: `${b.company}, ${b.kind.toLowerCase()}`, company: b.company_id, tte: b.tte, q: `${b.first} ${b.last}`}));
+  const shared = (((await rpc("kad_directory_page", {p: {q, limit: 12}})) || {}).rows || []).filter(c => !contactHits.some(h => h.id === c.contact)).slice(0, 6).map(c => ({kind: "shared", name: c.name, sub: [TYPE_LABEL[c.kind], c.company].filter(Boolean).join(", "), tab: TAB_BUCKETS.vendors.includes(c.kind) ? "vendors" : "transact"}));
   if ($("#cx_collapsed_search").value.trim() !== q) return;
-  const all = [...contactHits, ...mineHits, ...companyHits, ...stateHits];
+  const all = [...contactHits, ...mineHits, ...companyHits, ...shared, ...stateHits];
   results.hidden = false;
   results.innerHTML = all.length ? all.map((h, i) => `<button type="button" class="offsearch-hit" data-hit="${i}">
       <span class="offrow-txt"><b>${esc(h.name)}</b><span class="sub">${esc(h.sub)}</span></span>
@@ -2417,6 +2423,7 @@ async function cxCollapsedSearch(q) {
     const h = all[+b.dataset.hit];
     results.hidden = true; $("#cx_collapsed_search").value = "";
     if (h.kind === "contact") { CX_Q = h.name; CX_OPEN = h.id; cxSwitchTo("filter:all"); }
+    else if (h.kind === "shared") { DR_Q = h.name; cxSwitchTo("filter:" + h.tab); }
     else if (h.kind === "broker") (h.tte ? Promise.resolve() : setTte(false)).then(() => toCompany(h.company, h.q));
     else if (h.kind === "office_person") cxSwitchTo("office:mine", `office_person:${h.id}`);
     else cxSwitchTo(`office:${h.officeMode}`, `bhs_agent:${h.id}`);
@@ -2428,9 +2435,10 @@ async function openContacts() {
   showContacts(true);
   $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
+  syncCxTiles();
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
     cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = "all";
-    cxSpot = BR_Q = "";
+    cxSpot = BR_Q = DR_Q = "";
     syncCxTiles();
     renderContacts();
   });
@@ -2452,7 +2460,7 @@ let CX_Q = "", CX_OPEN = null, CX_TOTAL = 0, cxAsk = 0;
 async function loadContacts(more) {
   const ask = ++cxAsk, p = {q: CX_Q, limit: 100, offset: more ? CONTACTS.length : 0};
   if (cxKind === "maybe") p.maybe = true;
-  if (cxFilter !== "all") p.buckets = CX_KINDS[cxFilter] && !["all", "maybe"].includes(cxKind) ? [cxKind] : TAB_BUCKETS[cxFilter];
+  if (cxFilter !== "all") p.buckets = CX_KINDS[cxFilter] && !["all", "maybe"].includes(cxKind) ? [cxKind] : OWN_BUCKETS[cxFilter];
   const [r, t] = await Promise.all([rpc("kad_contact_page", {p}), CX_TEAMS.asked ? CX_TEAMS : rpc("kad_teams", {})]);
   if (ask !== cxAsk) return;
   if (!CX_TEAMS.asked) { CX_TEAMS = (Array.isArray(t) ? t : []).filter(x => x.mine); CX_TEAMS.asked = true; }
@@ -2473,7 +2481,7 @@ function contactFormHtml() {
 }
 function renderBrokers() {
   $("#contactsbody").innerHTML = `<div class="card cxcard">
-    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">${tteFor(cxFirm) ? "Residential brokers from The Terrace Experts who are licensed today, with an office in the five boroughs. Licenses come" : "Brokers with an office in the five boroughs,"} from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
+    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">${tteFor(cxFirm) ? "A selection of residential brokers who are licensed today, with an office in the five boroughs. Licenses come" : "Brokers with an office in the five boroughs,"} from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
   loadBrokers();
 }
 const brPics = new Map();
@@ -2490,23 +2498,45 @@ async function loadBrokers(more) {
   BR_ROWS = more ? BR_ROWS.concat(r.rows) : r.rows; const nAll = cxFirm === "all" && !BR_Q && BROKERS.total || r.total; $("#br_n").textContent = nAll.toLocaleString("en-US") + (nAll === 1 ? " broker" : " brokers");
   $("#br_list").innerHTML = BR_ROWS.map((b, i) => { const w = b.reach || {}; b.contact = b.contact || w.contact; return `<div class="cxrow pcrow still brrow" data-i="${i}">${cardHtml({name: `${b.first} ${b.last}`.trim(), pic: brokerPic(w), own: false, emails: w.emails || [], phones: (w.phones || []).map(v => ({v})),
       company: cxFirm === "all" ? `<button type="button" class="lnk" data-co="${b.company_id}">${escHtml(b.company)}</button>` : escHtml(b.company), address: [b.address, b.city].filter(Boolean).join(", "), type: `<span title="${esc(b.kind)}">Broker · ${licText(b)}</span>`,
-      extra: w.by_name ? `<div class="pcb">Matched by name only, check before you use it</div>` : "", sideText: true, side: b.contact ? `<button type="button" class="lnk" data-mine="${b.contact}">In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`})}</div><div class="cxmore brask" hidden></div>`; }).join("")
-    + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${cxFirm !== "all" && BR_Q ? `Nobody of this name at this company. <button type="button" class="lnk" id="br_any">Search every company</button>` : brTte ? `Nobody found among the brokers from TTE. <button type="button" class="lnk" id="br_wide">Search every licensed broker</button>` : "Nobody found."}</p>`;
+      extra: w.by_name ? `<div class="pcb">Matched by name only, check before you use it</div>` : "", sideText: true, side: addLink(b)})}</div><div class="cxmore brask" hidden></div>`; }).join("")
+    + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${cxFirm !== "all" && BR_Q ? `Nobody of this name at this company. <button type="button" class="lnk" id="br_any">Search every company</button>` : brTte ? `Nobody found among the residential brokers. <button type="button" class="lnk" id="br_wide">Search every licensed broker</button>` : "Nobody found."}</p>`;
   if ($("#br_any")) $("#br_any").onclick = () => toCompany("all", BR_Q);
   if ($("#br_wide")) $("#br_wide").onclick = () => setTte(false).then(() => toCompany(cxFirm, BR_Q));
   brokerPics($("#br_list"));
   if ($("#br_next")) $("#br_next").onclick = e => { e.target.disabled = true; loadBrokers(true); };
-  const go = (id, name) => { CX_Q = name; CX_OPEN = id; cxSwitchTo("filter:all"); };
-  document.querySelectorAll("#br_list .brrow").forEach(row => { const b = BR_ROWS[+row.dataset.i], name = `${b.first} ${b.last}`.trim(), box = row.nextElementSibling;
+  document.querySelectorAll("#br_list .brrow").forEach(row => { const b = BR_ROWS[+row.dataset.i], box = row.nextElementSibling; b.name = `${b.first} ${b.last}`.trim();
     if (row.querySelector("[data-co]")) row.querySelector("[data-co]").onclick = () => toCompany(b.company_id, "");
-    if (row.querySelector("[data-mine]")) row.querySelector("[data-mine]").onclick = async () => { const c = await rpc("kad_contact_get", {p_id: b.contact}); go(b.contact, (c && c.name) || name); };
-    const done = id => { b.contact = id; box.hidden = true; row.querySelector(".cxside").innerHTML = `<button type="button" class="lnk">In your contacts</button>`; row.querySelector(".cxside button").onclick = async () => { const c = await rpc("kad_contact_get", {p_id: id}); go(id, (c && c.name) || name); }; };
-    const fail = r => { box.hidden = false; box.innerHTML = `<p class="sub">Not added: ${escHtml((r && r.message) || "no answer")}</p>`; };
-    const add = async sure => { const r = await rpc("kad_broker_add", {p_license: b.license, p_office: b.office_id, p_new: sure}); if (r && r.id) return done(r.id); if (!r || !r.same) return fail(r);
-      box.hidden = false; box.innerHTML = `<div class="cxask"><b>You already have somebody of this name. The same person?</b><div class="cxaskb">${r.same.map(x => `<button type="button" class="btn" data-same="${x.id}">Yes: ${escHtml([x.name, x.company || x.email].filter(Boolean).join(", "))}</button>`).join("")}<button type="button" class="btn ghost" data-new>No, add this broker</button></div></div>`;
-      box.querySelectorAll("[data-same]").forEach(e => e.onclick = async () => { const k = await rpc("kad_broker_link", {p_contact: e.dataset.same, p_license: b.license}); if (k && k.id) done(k.id); else fail(k); });
-      box.querySelector("[data-new]").onclick = () => add(true); };
-    if (row.querySelector("[data-add]")) row.querySelector("[data-add]").onclick = e => { e.target.disabled = true; add(false).finally(() => { e.target.disabled = false; }); }; });
+    wireAdd(row, box, b, sure => rpc("kad_broker_add", {p_license: b.license, p_office: b.office_id, p_new: sure}), id => rpc("kad_broker_link", {p_contact: id, p_license: b.license})); });
+}
+// "Add to my contacts" on a shared card: the copy is his own, to change or delete under Personal. Somebody he already has is asked about, never doubled.
+const addLink = x => x.contact ? `<button type="button" class="lnk" data-mine>In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`;
+function wireAdd(row, box, x, add, link) {
+  const side = row.querySelector(".pcside"), draw = () => { side.innerHTML = addLink(x); wire(); };
+  const done = id => { x.contact = id; box.hidden = true; draw(); }, fail = r => { box.hidden = false; box.innerHTML = `<p class="sub">Not added: ${escHtml((r && r.message) || "no answer")}</p>`; };
+  const go = async sure => { const r = await add(sure); if (r && r.id) return done(r.id); if (!r || !r.same) return fail(r);
+    box.hidden = false; box.innerHTML = `<div class="cxask"><b>You already have somebody of this name. The same person?</b><div class="cxaskb">${r.same.map(k => `<button type="button" class="btn" data-same="${k.id}">Yes: ${escHtml([k.name, k.company || k.email].filter(Boolean).join(", "))}</button>`).join("")}<button type="button" class="btn ghost" data-new>No, add a new contact</button></div></div>`;
+    box.querySelectorAll("[data-same]").forEach(e => e.onclick = async () => { const k = await link(e.dataset.same); if (k && k.id) done(k.id); else fail(k); });
+    box.querySelector("[data-new]").onclick = () => go(true); };
+  const wire = () => { const m = side.querySelector("[data-mine]"), a = side.querySelector("[data-add]");
+    if (m) m.onclick = async () => { const c = await rpc("kad_contact_get", {p_id: x.contact}); CX_Q = (c && c.name) || x.name; CX_OPEN = x.contact; cxSwitchTo("filter:all"); };
+    if (a) a.onclick = () => { a.disabled = true; go(false).finally(() => { a.disabled = false; }); }; };
+  wire();
+}
+let DR_Q = "", DR_ROWS = [], drAsk = 0;
+function renderShared() {
+  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(DR_Q)}" autocomplete="off"><span class="cxn" id="cx_n"></span></div>
+    <div id="dr_list"><div class="loading">Loading</div></div><p class="sub">Shared cards: every user sees them and nobody can change them. Add one to your contacts to change your own copy.</p></div>`;
+  let t; $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { DR_Q = $("#cx_q").value.trim(); loadShared(); }, 200); }; loadShared();
+}
+async function loadShared(more) {
+  const ask = ++drAsk, r = await rpc("kad_directory_page", {p: {kinds: cxKind === "all" ? TAB_BUCKETS[cxFilter] : [cxKind], q: DR_Q, limit: 100, offset: more ? DR_ROWS.length : 0}}); if (ask !== drAsk || !$("#dr_list")) return;
+  if (!r || !r.rows) { $("#dr_list").innerHTML = `<p class="nodata">This did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
+  DR_ROWS = more ? DR_ROWS.concat(r.rows) : r.rows; $("#cx_n").textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " card" : " cards");
+  $("#dr_list").innerHTML = DR_ROWS.map((c, i) => `<div class="cxrow pcrow still" data-i="${i}">${cardHtml({name: c.name, pic: "", own: false, emails: c.email ? [c.email] : [], phones: c.phones || [], company: c.company && c.company !== c.name ? escHtml(c.company) : "", address: c.address,
+      type: [TYPE_LABEL[c.kind], c.title && c.title.toLowerCase() !== TYPE_LABEL[c.kind].toLowerCase() ? c.title : ""].filter(Boolean).map(escHtml).join(" · "), sideText: true, side: addLink(c)})}</div><div class="cxmore brask" hidden></div>`).join("")
+    + (DR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="dr_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${DR_Q ? "Nobody found." : "No cards of this kind yet."}</p>`;
+  if ($("#dr_next")) $("#dr_next").onclick = e => { e.target.disabled = true; loadShared(true); };
+  document.querySelectorAll("#dr_list .pcrow").forEach(row => { const c = DR_ROWS[+row.dataset.i]; wireAdd(row, row.nextElementSibling, c, sure => rpc("kad_directory_add", {p_id: c.id, p_new: sure}), id => rpc("kad_directory_link", {p_contact: id, p_id: c.id})); });
 }
 // Is this contact that broker? Asked when the name is in the state's list exactly once and nothing else says so; the answer is kept.
 const maybeHtml = c => c.maybe ? `<div class="cxmb"><span>Is this ${escHtml(c.maybe.name)}, ${escHtml(c.maybe.kind.toLowerCase())} at ${escHtml(c.maybe.company)}${c.maybe.city ? ", " + escHtml(c.maybe.city) : ""}?</span> <button type="button" class="lnk" data-broker="yes">Yes</button><button type="button" class="lnk" data-broker="no">No</button></div>` : "";
@@ -2536,7 +2566,8 @@ function renderContacts(officeMode, focusKey) {
     return;
   }
   if (onState()) { renderBrokers(); return; }
-  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop${cxFilter === "broker" ? " inbar" : ""}"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off"><button type="button" class="lnk" id="cx_all" hidden>Show everyone</button>
+  if (onShared()) { renderShared(); return; }
+  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off"><button type="button" class="lnk" id="cx_all" hidden>Show everyone</button>
       <span class="cxn" id="cx_n"></span><button type="button" class="btn" id="cx_new">+ New contact</button></div>
     <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_gone"></div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
   wireContactForm(); let t;
@@ -2555,7 +2586,8 @@ function rowPhones(c) {
 // ONE CARD FOR EVERY TAB: left name, e-mail, telephones; right company, address and type. A telephone number asks: call or text. The type is changed in the opened card.
 const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", engineer:"Engineer", building_manager:"Building manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
 const typeNames = c => (c.tags || []).map(t => TYPE_LABEL[t] || t).join(", ");
-const phoneText = v => usPhone(v) ? telShow(usPhone(v)) : String(v);
+const phoneExt = v => { const m = String(v).match(/^(.*\d.*?)\s*[;,]\s*(\d{1,6})$/); return m && usPhone(m[1]) ? [usPhone(m[1]), m[2]] : null; };
+const phoneText = v => { const x = phoneExt(v); return x ? `${telShow(x[0])} ext. ${x[1]}` : usPhone(v) ? telShow(usPhone(v)) : String(v); };
 const phoneAsk = (v, l, name, own) => `<span class="pcp"><button type="button" class="pcw" data-ph="${esc(v)}" ${own && usPhone(v) ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Call or text ${esc(name)}, ${esc(phoneText(v))}">${escHtml(phoneText(v))}</button>${l ? `<i>${escHtml(l)}</i>` : ""}</span>`;
 const licText = l => !l || !l.license ? "" : `Lic# ${escHtml(l.license)}${l.gone ? ", no longer licensed" : l.expires ? `, until ${licDay(l.expires)}` : ""}`;
 function cardHtml(x) {
@@ -2568,8 +2600,8 @@ function cardHtml(x) {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ph]"), open = document.querySelector(".pcask"), same = open && open.parentNode === (b && b.parentNode);
   if (open) { open.parentNode.querySelector("[data-ph]").setAttribute("aria-expanded", "false"); open.remove(); } if (!b || same) return;
-  const v = b.dataset.ph, n = esc(v.replace(/[^\d+]/g, "")), pop = document.createElement("span"); pop.className = "pcask"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Call or text " + phoneText(v));
-  pop.innerHTML = `<a href="tel:${n}">${CALL_SVG}Call</a>${"own" in b.dataset ? `<button type="button" data-write="text" data-to="${usPhone(v)}">${TEXT_SVG}Text</button>` : `<a href="sms:${n}">${TEXT_SVG}Text</a>`}`;
+  const v = b.dataset.ph, x = phoneExt(v), n = x ? x[0] : esc(v.replace(/[^\d+]/g, "")), pop = document.createElement("span"); pop.className = "pcask"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Call or text " + phoneText(v));
+  pop.innerHTML = `<a href="tel:${n}${x ? "," + x[1] : ""}">${CALL_SVG}Call</a>${"own" in b.dataset ? `<button type="button" data-write="text" data-to="${usPhone(v)}">${TEXT_SVG}Text</button>` : `<a href="sms:${n}">${TEXT_SVG}Text</a>`}`;
   b.parentNode.append(pop); b.setAttribute("aria-expanded", "true"); pop.firstChild.focus({preventScroll: true}); pop.scrollIntoView({block: "nearest"});
 });
 document.addEventListener("keydown", e => { const p = e.key === "Escape" && document.querySelector(".pcask"); if (!p) return; e.stopPropagation(); const b = p.parentNode.querySelector("[data-ph]"); p.remove(); b.setAttribute("aria-expanded", "false"); b.focus(); }, true);
