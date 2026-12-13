@@ -173,13 +173,29 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     color:#dde2e7; user-select:none; }
   .opts input { display:none; }
   .opts label:has(input:checked) { background:var(--brass); border-color:var(--brass); color:#15171a; }
-  .go { display:flex; gap:12px; align-items:center; margin-top:18px; }
+  .go { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:18px; }
   .btn { background:var(--brass); color:#15171a; border:0; padding:11px 30px; font:600 13px "Helvetica Neue", Arial, sans-serif;
     letter-spacing:.18em; text-transform:uppercase; cursor:pointer; }
   .btn.ghost { background:transparent; color:#dde2e7; border:1px solid #6d737a; font-weight:500; }
   .go .sub { color:#b4bac0; }
   .more { display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--k3); }
   .more.open { display:block; }
+  .panel .crit .wide { grid-column:span 2; } .panel .crit .full { grid-column:1 / -1; }
+  .bcrit { margin-top:16px; } .panel .more[data-for=sales], .panel .more[data-for=rentals] { margin-bottom:0; }
+  .more h3 { font:500 15px "Helvetica Neue", Arial, sans-serif; letter-spacing:.02em; margin:26px 0 14px; color:inherit; } .more h3:first-child { margin-top:2px; }
+  .more h3 span { font-size:13px; font-weight:400; margin-left:10px; opacity:.8; }
+  .waits .grp { opacity:.5; } .opts label.wait { cursor:default; border-style:dashed; }
+  .plainbtn { background:none; border:0; padding:6px 0; font:400 13px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .addbar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:4px; }
+  #q_chips { display:flex; flex-wrap:wrap; gap:6px; } #q_chips button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  #q_chips button.out { border-style:dashed; }
+  .areas { display:grid; grid-template-columns:repeat(5, 1fr); gap:2px 24px; } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
+  .areas summary { cursor:pointer; padding:9px 0; font-size:14px; list-style:none; display:flex; justify-content:space-between; } .areas summary::-webkit-details-marker { display:none; }
+  .areas summary b { font-weight:500; color:var(--brass); } .panel.t-rentals .areas summary b { color:#fff; } .areas .opts { padding:4px 0 14px; }
+  .gridrow { display:grid; grid-template-columns:1fr 1fr 2fr 2fr; gap:10px 24px; margin-bottom:6px; } .gridrow[hidden] { display:none; }
+  #area_map { height:380px; margin-top:8px; } #area_map .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
+  .areabar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; font-size:13px; padding-top:6px; }
+  @media (max-width:760px) { .areas { grid-template-columns:1fr 1fr; } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:300px; } .more h3 span { display:block; margin:4px 0 0; } }
   .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
 
   .dealadd { display:flex; gap:10px; padding:4px 24px 20px; flex-wrap:wrap; align-items:flex-end; }
@@ -940,7 +956,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="row">
-      <div class="grp"><span class="lbl">Address or building name</span><div style="position:relative"><input type="text" id="f_q" placeholder="45 West 10 Street, The Dakota, 104-01 34 Avenue" autocomplete="off" role="combobox" aria-autocomplete="list"><div id="sug" class="sug" hidden></div></div></div>
+      <div class="grp"><span class="lbl">Address or building name</span><div style="position:relative"><input type="text" id="f_q" placeholder="45 West 10 Street, The Dakota, 104-01 34 Avenue" autocomplete="off" role="combobox" aria-autocomplete="list"><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
       <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" inputmode="numeric" maxlength="5" placeholder="10023"></div>
     </div>
     <div class="grp" style="margin-bottom:16px"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
@@ -950,16 +966,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
       <div class="grp"><span class="lbl">Bedrooms</span><div class="opts"><label><input type="checkbox" name="s_beds" value="0">Studio</label><label><input type="checkbox" name="s_beds" value="1">1</label><label><input type="checkbox" name="s_beds" value="2">2</label><label><input type="checkbox" name="s_beds" value="3">3</label><label><input type="checkbox" name="s_beds" value="4">4+</label></div></div>
       <div class="grp"><span class="lbl">Bathrooms</span><div class="opts"><label><input type="radio" name="s_baths" value="1">1+</label><label><input type="radio" name="s_baths" value="1.5">1½+</label><label><input type="radio" name="s_baths" value="2">2+</label><label><input type="radio" name="s_baths" value="3">3+</label></div></div>
       <div class="grp"><span class="lbl">Monthly costs, at most</span><input type="text" placeholder="Maintenance or common charges + taxes"></div>
-      <div class="grp"><span class="lbl">Ownership</span><div class="opts"><label><input type="checkbox" name="s_own" value="coop">Co-op</label><label><input type="checkbox" name="s_own" value="condo">Condo</label><label><input type="checkbox" name="s_own" value="condop">Condop</label><label><input type="checkbox" name="s_own" value="townhouse">Townhouse</label></div></div>
       <div class="grp"><span class="lbl">Square feet</span><div class="pair"><input type="text" placeholder="Min"><input type="text" placeholder="Max"></div></div>
-      <div class="grp"><span class="lbl">Building period</span><div class="opts"><label><input type="checkbox" name="s_per" value="prewar">Pre-war</label><label><input type="checkbox" name="s_per" value="postwar">Post-war</label><label><input type="checkbox" name="s_per" value="newdev">New development</label></div></div>
       <div class="grp"><span class="lbl">Outdoor space</span><div class="opts"><label><input type="checkbox" name="s_out" value="terrace">Terrace</label><label><input type="checkbox" name="s_out" value="balcony">Balcony</label><label><input type="checkbox" name="s_out" value="garden">Garden</label><label><input type="checkbox" name="s_out" value="roof">Roof deck</label></div></div>
     </div>
     <div class="more" data-for="sales">
       <div class="crit">
-        <div class="grp"><span class="lbl">Building allows</span><div class="opts"><label><input type="checkbox" name="s_allow" value="pets">Pets</label><label><input type="checkbox" name="s_allow" value="pied">Pied-à-terre</label><label><input type="checkbox" name="s_allow" value="sublet">Subletting</label><label><input type="checkbox" name="s_allow" value="wd">Washer/dryer</label></div></div>
-        <div class="grp"><span class="lbl">Financing allowed, at least</span><select><option>Any</option><option>50%</option><option>70%</option><option>75%</option><option>80%</option><option>90%</option></select></div>
-        <div class="grp"><span class="lbl">Lobby</span><div class="opts"><label><input type="checkbox" name="s_lobby" value="doorman">Doorman</label><label><input type="checkbox" name="s_lobby" value="elevator">Elevator</label></div></div>
         <div class="grp"><span class="lbl">Listing activity</span><select><option>Any time</option><option>New in the last 7 days</option><option>Price reduced</option><option>Open house this weekend</option></select></div>
         <div class="grp"><span class="lbl">Views</span><div class="opts"><label><input type="checkbox" name="s_view" value="park">Park</label><label><input type="checkbox" name="s_view" value="river">River</label><label><input type="checkbox" name="s_view" value="city">City</label><label><input type="checkbox" name="s_view" value="skyline">Skyline</label></div></div>
         <div class="grp"><span class="lbl">Exposure</span><div class="opts"><label><input type="checkbox" name="s_exp" value="n">North</label><label><input type="checkbox" name="s_exp" value="s">South</label><label><input type="checkbox" name="s_exp" value="e">East</label><label><input type="checkbox" name="s_exp" value="w">West</label></div></div>
@@ -976,25 +987,52 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
       <div class="grp"><span class="lbl">Fees and concessions</span><div class="opts"><label><input type="checkbox" name="r_fee" value="op">Owner pays</label><label><input type="checkbox" name="r_fee" value="free">Free rent</label></div></div>
       <div class="grp"><span class="lbl">Furnished</span><div class="opts"><label><input type="radio" name="r_furn" value="yes">Furnished</label><label><input type="radio" name="r_furn" value="no">Unfurnished</label></div></div>
       <div class="grp"><span class="lbl">Lease</span><div class="opts"><label><input type="checkbox" name="r_lease" value="short">Short term</label><label><input type="checkbox" name="r_lease" value="12">12 months</label><label><input type="checkbox" name="r_lease" value="long">Long term</label></div></div>
-      <div class="grp"><span class="lbl">Building allows</span><div class="opts"><label><input type="checkbox" name="r_allow" value="pets">Pets</label><label><input type="checkbox" name="r_allow" value="guar">Guarantors</label><label><input type="checkbox" name="r_allow" value="wd">Washer/dryer</label></div></div>
+      <div class="grp"><span class="lbl">Guarantors</span><div class="opts"><label><input type="checkbox" name="r_guar" value="yes">Accepted</label></div></div>
     </div>
     <div class="more" data-for="rentals">
       <div class="crit">
-        <div class="grp"><span class="lbl">Building type</span><div class="opts"><label><input type="checkbox" name="r_type" value="rental">Rental building</label><label><input type="checkbox" name="r_type" value="condo">Condo</label><label><input type="checkbox" name="r_type" value="coop">Co-op sublet</label><label><input type="checkbox" name="r_type" value="townhouse">Townhouse</label></div></div>
-        <div class="grp"><span class="lbl">Lobby</span><div class="opts"><label><input type="checkbox" name="r_lobby" value="doorman">Doorman</label><label><input type="checkbox" name="r_lobby" value="elevator">Elevator</label></div></div>
         <div class="grp"><span class="lbl">Outdoor space</span><div class="opts"><label><input type="checkbox" name="r_out" value="terrace">Terrace</label><label><input type="checkbox" name="r_out" value="balcony">Balcony</label><label><input type="checkbox" name="r_out" value="garden">Garden</label><label><input type="checkbox" name="r_out" value="roof">Roof deck</label></div></div>
         <div class="grp"><span class="lbl">Lease type</span><div class="opts"><label><input type="checkbox" name="r_ltype" value="free">Free market</label><label><input type="checkbox" name="r_ltype" value="stab">Rent stabilized</label></div></div>
       </div>
     </div>
 
-    <div class="crit" data-for="buildings" hidden>
-      <div class="grp" style="grid-column:span 2"><span class="lbl">Kind of building</span><div class="opts"><label><input type="checkbox" name="own" value="coop">Co-op</label><label><input type="checkbox" name="own" value="condo">Condo</label><label><input type="checkbox" name="own" value="rental">Rental</label><label><input type="checkbox" name="own" value="house">1–2 family house</label><label><input type="checkbox" name="own" value="mixed">Homes over shops</label></div></div>
+    <div class="crit bcrit" data-for="all">
+      <div class="grp wide"><span class="lbl">Kind of building</span><div class="opts"><label><input type="checkbox" name="own" value="coop">Co-op</label><label><input type="checkbox" name="own" value="condo">Condo</label><label><input type="checkbox" name="own" value="condop">Condop</label><label><input type="checkbox" name="own" value="rental">Rental</label><label><input type="checkbox" name="own" value="house">1–2 family house</label><label><input type="checkbox" name="own" value="mixed">Homes over shops</label></div></div>
       <div class="grp"><span class="lbl">Building period</span><div class="opts"><label><input type="radio" name="period" value="prewar">Pre-war</label><label><input type="radio" name="period" value="postwar">Post-war</label></div></div>
       <div class="grp"><span class="lbl">Year built</span><div class="pair"><input type="number" id="f_ymin" placeholder="From"><input type="number" id="f_ymax" placeholder="To"></div></div>
       <div class="grp"><span class="lbl">Floors</span><div class="pair"><input type="number" id="f_fmin" placeholder="Min"><input type="number" id="f_fmax" placeholder="Max"></div></div>
-      <div class="grp"><span class="lbl">Apartments</span><div class="pair"><input type="number" id="f_umin" placeholder="Min"><input type="number" id="f_umax" placeholder="Max"></div></div>
-      <div class="grp"><span class="lbl">Also</span><div class="opts"><label><input type="checkbox" id="f_elev">Elevator</label><label><input type="checkbox" id="f_lm">Landmark or historic district</label></div></div>
-      <div class="grp"><span class="lbl">Sort by</span><select id="f_sort"><option value="address">Address</option><option value="units">Most apartments</option><option value="floors">Tallest</option><option value="year">Oldest</option></select></div>
+      <div class="grp"><span class="lbl">Apartments in the building</span><div class="pair"><input type="number" id="f_umin" placeholder="Min"><input type="number" id="f_umax" placeholder="Max"></div></div>
+      <div class="grp" data-for="buildings"><span class="lbl">Sort by</span><select id="f_sort"><option value="address">Address</option><option value="units">Most apartments</option><option value="floors">Tallest</option><option value="year">Oldest</option></select></div>
+    </div>
+    <div class="more" data-for="all" id="bmore">
+      <h3>Location</h3>
+      <div class="crit">
+        <div class="grp full"><span class="lbl">Neighborhood</span><div id="f_areas" class="areas"></div></div>
+        <div class="grp wide"><span class="lbl">Subway within a quarter mile</span><div class="opts"><label><input type="checkbox" name="lines" value="1">1</label><label><input type="checkbox" name="lines" value="2">2</label><label><input type="checkbox" name="lines" value="3">3</label><label><input type="checkbox" name="lines" value="4">4</label><label><input type="checkbox" name="lines" value="5">5</label><label><input type="checkbox" name="lines" value="6">6</label><label><input type="checkbox" name="lines" value="7">7</label><label><input type="checkbox" name="lines" value="A">A</label><label><input type="checkbox" name="lines" value="C">C</label><label><input type="checkbox" name="lines" value="E">E</label><label><input type="checkbox" name="lines" value="B">B</label><label><input type="checkbox" name="lines" value="D">D</label><label><input type="checkbox" name="lines" value="F">F</label><label><input type="checkbox" name="lines" value="M">M</label><label><input type="checkbox" name="lines" value="G">G</label><label><input type="checkbox" name="lines" value="J">J</label><label><input type="checkbox" name="lines" value="Z">Z</label><label><input type="checkbox" name="lines" value="L">L</label><label><input type="checkbox" name="lines" value="N">N</label><label><input type="checkbox" name="lines" value="Q">Q</label><label><input type="checkbox" name="lines" value="R">R</label><label><input type="checkbox" name="lines" value="W">W</label><label><input type="checkbox" name="lines" value="S">S</label><label><input type="checkbox" name="lines" value="SIR">SIR</label></div></div>
+        <div class="grp"><span class="lbl">Elementary school zone</span><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist></div>
+        <div class="grp"><span class="lbl">Lot zoning</span><input type="text" id="f_zoning" placeholder="R8B, C6" autocomplete="off"></div>
+        <div class="grp full"><span class="lbl">Manhattan grid, 14th Street and up</span><div class="gridrow" id="grid1"><input type="number" class="g_s" min="14" placeholder="From street" aria-label="From street"><input type="number" class="g_n" min="14" placeholder="To street" aria-label="To street"><select class="g_w" aria-label="West side"><option value="">West: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select><select class="g_e" aria-label="East side"><option value="">East: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select></div><div class="gridrow" id="grid2" hidden><input type="number" class="g_s" min="14" placeholder="From street" aria-label="From street"><input type="number" class="g_n" min="14" placeholder="To street" aria-label="To street"><select class="g_w" aria-label="West side"><option value="">West: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select><select class="g_e" aria-label="East side"><option value="">East: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select></div><button type="button" class="plainbtn" id="grid_add">Add a second area</button></div>
+        <div class="grp full"><span class="lbl">Your own area on the map</span><button type="button" class="plainbtn" id="area_open">Draw an area</button><div id="area_box" hidden><div id="area_map"></div><div class="areabar"><span id="area_n">Click the corners of the area, three or more.</span><button type="button" class="plainbtn" id="area_undo">Undo last corner</button><button type="button" class="plainbtn" id="area_clear">Remove the area</button></div></div></div>
+      </div>
+      <h3>Building</h3>
+      <div class="crit">
+        <div class="grp wide"><span class="lbl">Style</span><div class="opts"><label><input type="checkbox" name="style" value="highrise">High-rise</label><label><input type="checkbox" name="style" value="lowrise">Low-rise (16 floors or less)</label><label><input type="checkbox" name="style" value="loft">Loft</label><label><input type="checkbox" name="style" value="townhouse">Townhouse</label><label><input type="checkbox" name="style" value="brownstone">Brownstone</label><label><input type="checkbox" name="style" value="walkup">Walk-up</label><label><input type="checkbox" name="style" value="offices">Office</label><label><input type="checkbox" name="style" value="retail">Retail</label><label><input type="checkbox" name="style" value="hotel">Hotel</label></div></div>
+        <div class="grp wide"><span class="lbl">Features</span><div class="opts"><label><input type="checkbox" id="f_elev">Elevator</label><label><input type="checkbox" id="f_laundry">Laundry room</label><label><input type="checkbox" id="f_parking">Parking</label><label><input type="checkbox" id="f_gym">Fitness center</label><label><input type="checkbox" id="f_pool">Pool</label><label><input type="checkbox" id="f_lm">Landmark or historic district</label></div></div>
+        <div class="grp wide"><span class="lbl">Resale or new development</span><div class="opts"><label><input type="checkbox" name="dev" value="resale">Resale</label><label><input type="checkbox" name="dev" value="new">New construction</label><label><input type="checkbox" name="dev" value="conversion">Conversion</label></div></div>
+        <div class="grp"><span class="lbl">Land lease</span><div class="opts"><label><input type="radio" name="land" value="only">Only</label><label><input type="radio" name="land" value="exclude">Leave out</label></div></div>
+        <div class="grp"><span class="lbl">Keyword</span><input type="text" id="f_kw" placeholder="Name, district, owner" autocomplete="off"></div>
+        <div class="grp wide"><span class="lbl">Management company, owner or landlord</span><input type="text" id="f_mgmt" placeholder="For example AKAM" autocomplete="off"></div>
+      </div>
+      <h3>House rules and services <span>No source yet, so these cannot be searched</span></h3>
+      <div class="crit waits">
+        <div class="grp wide"><span class="lbl">Building allows</span><div class="opts"><label class="wait"><input type="checkbox" disabled>Advertising</label><label class="wait"><input type="checkbox" disabled>Corporate ownership</label><label class="wait"><input type="checkbox" disabled>Diplomats</label><label class="wait"><input type="checkbox" disabled>Financing</label><label class="wait"><input type="checkbox" disabled>Live/work</label><label class="wait"><input type="checkbox" disabled>Open house</label><label class="wait"><input type="checkbox" disabled>Pets</label><label class="wait"><input type="checkbox" disabled>Pied-à-terre</label><label class="wait"><input type="checkbox" disabled>Apartment sharing</label><label class="wait"><input type="checkbox" disabled>Subletting</label><label class="wait"><input type="checkbox" disabled>Washer/dryer</label></div></div>
+        <div class="grp wide"><span class="lbl">Building does not allow</span><div class="opts"><label class="wait"><input type="checkbox" disabled>Advertising</label><label class="wait"><input type="checkbox" disabled>Corporate ownership</label><label class="wait"><input type="checkbox" disabled>Diplomats</label><label class="wait"><input type="checkbox" disabled>Financing</label><label class="wait"><input type="checkbox" disabled>Live/work</label><label class="wait"><input type="checkbox" disabled>Open house</label><label class="wait"><input type="checkbox" disabled>Pets</label><label class="wait"><input type="checkbox" disabled>Pied-à-terre</label><label class="wait"><input type="checkbox" disabled>Apartment sharing</label><label class="wait"><input type="checkbox" disabled>Subletting</label><label class="wait"><input type="checkbox" disabled>Washer/dryer</label></div></div>
+        <div class="grp"><span class="lbl">Attended lobby</span><div class="opts"><label class="wait"><input type="checkbox" disabled>Doorman</label><label class="wait"><input type="checkbox" disabled>Concierge</label><label class="wait"><input type="checkbox" disabled>Elevator operator</label><label class="wait"><input type="checkbox" disabled>Unattended</label></div></div>
+        <div class="grp"><span class="lbl">Financing allowed</span><div class="pair"><input type="text" placeholder="Min %" disabled><input type="text" placeholder="Max %" disabled></div></div>
+        <div class="grp"><span class="lbl">Common outdoor space</span><div class="opts"><label class="wait"><input type="checkbox" disabled>Courtyard</label><label class="wait"><input type="checkbox" disabled>Roof deck</label></div></div>
+        <div class="grp"><span class="lbl">More features</span><div class="opts"><label class="wait"><input type="checkbox" disabled>Cooling</label><label class="wait"><input type="checkbox" disabled>Security</label><label class="wait"><input type="checkbox" disabled>Storage</label><label class="wait"><input type="checkbox" disabled>Wheelchair accessible</label></div></div>
+        <div class="grp"><span class="lbl">Exclusively marketed by</span><input type="text" placeholder="Brokerage" disabled></div>
+      </div>
     </div>
 
     <div class="go"><button class="btn" id="go">Search</button><button class="btn ghost" type="reset" id="clear">Clear</button>
@@ -1175,9 +1213,10 @@ async function showBuilding(bbl, asked) {
 // (coomercial/residential)").
 function ownershipOf(bc) {
   if (!bc) return null;
-  if (["C6","C8","D0","D4"].includes(bc)) return "coop";
-  if (["R0","R1","R2","R3","R4","R6","R9","RR"].includes(bc)) return "condo";
-  if (/^(C[0-57-9]|D[1-35-9])$/.test(bc)) return "rental";
+  if (["C6","C8","D0","D4","CC","DC"].includes(bc)) return "coop";
+  if (bc === "R9") return "condop";
+  if (["R0","R1","R2","R3","R4","R6","RR","RM","RD","RX","RZ"].includes(bc)) return "condo";
+  if (/^(C[0-57-9B]|D[1-35-9B])$/.test(bc)) return "rental";
   if (/^[AB]/.test(bc)) return "house";
   if (/^S/.test(bc)) return "mixed";
   return null;
@@ -1227,7 +1266,7 @@ async function showStretch(id, hl) {
 
 // ---- V8: search tabs ----
 let tab = "sales", page = 0, lastP = null;
-const KIND = {coop:"Co-op", condo:"Condo", rental:"Rental", house:"1–2 family house", mixed:"Homes over shops"};
+const KIND = {coop:"Co-op", condo:"Condo", condop:"Condop", rental:"Rental", house:"1–2 family house", mixed:"Homes over shops"};
 const NODATA = {
   sales: "No sales listings are loaded yet. New York Kadaster holds the city's record of every building, but not yet the listings — asking prices, apartments, open houses. The search form is here so you can judge the layout; it returns nothing until listings are in.",
   rentals: "No rental listings are loaded yet. The form is laid out so you can judge it; it returns nothing until rental listings are in."
@@ -1254,14 +1293,71 @@ function setTab(t, keepOpen) {
   panel.className = "panel" + (tab ? " t-" + tab : "");
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   $("#tabs").classList.toggle("picked", !!tab);
-  document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab; el.classList.remove("open"); });
-  $("#moreBtn").style.display = tab === "buildings" ? "none" : "";
+  document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab && el.dataset.for !== "all"; });
+  showMore(moreOpen);
   $("#gonote").textContent = tab && tab !== "buildings" ? "No listings are loaded yet - this search returns nothing for now." : "";
   $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
 $("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; };
-$("#moreBtn").onclick = () => { const m = document.querySelector(`.more[data-for="${tab}"]`); if (m) m.classList.toggle("open"); };
+// EVERY BUILDING CRITERION EXISTS ONCE (Frans 2026-12-13: "we need these criteria in the sales and rental tabs as well"):
+// data-for="all" shows in the three tabs, so a choice made in one is still there in the next.
+let moreOpen = false;
+function showMore(on) {
+  moreOpen = on; document.querySelectorAll(".more").forEach(m => m.classList.toggle("open", on));
+  $("#moreBtn").textContent = on ? "Fewer criteria" : "More criteria";
+  if (on) loadChoices();
+}
+$("#moreBtn").onclick = () => showMore(!moreOpen);
+let choices = null;
+async function loadChoices() {
+  if (choices) return;
+  const d = await rpc("kad_search_choices", {}); if (!d || d.code || choices) return;
+  choices = d;
+  const order = ["Downtown", "Midtown", "Upper West Side", "Upper East Side", "Roosevelt Island", "Upper Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
+  $("#f_areas").innerHTML = order.map(r => `<details data-r="${r}"><summary>${r}<b></b></summary><div class="opts"><label><input type="checkbox" class="all">All of ${r}</label>${
+    d.areas.filter(a => a[2] === r).map(a => `<label><input type="checkbox" name="area" value="${a[0]}">${esc(a[1])}</label>`).join("")}</div></details>`).join("");
+  $("#f_areas").onchange = e => {
+    const box = e.target.closest("details"), all = box.querySelector(".all"), own = [...box.querySelectorAll("[name=area]")];
+    if (e.target === all) own.forEach(x => x.checked = all.checked); else all.checked = own.every(x => x.checked);
+    box.querySelector("b").textContent = own.filter(x => x.checked).length || "";
+  };
+  d.schools.forEach(x => x[2] = x[1].replace(/\b0+(?=\d)/g, "") + " · District " + +x[0].slice(0, 2));
+  $("#f_schools").innerHTML = d.schools.map(x => `<option value="${esc(x[2])}"></option>`).join("");
+}
+const schoolPick = t => { t = t.trim().toLowerCase(); if (!t) return "";
+  const l = (choices ? choices.schools : []), hit = l.filter(x => x[2].toLowerCase() === t);
+  if (hit.length) return hit[0][0];
+  const flat = x => x.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\b0+(?=\d)/g, ""), w = flat(t), some = l.filter(x => (flat(x[2]) + " ").includes(/\d$/.test(w) ? w + " " : w));
+  return some.length === 1 ? some[0][0] : null; };
+// several addresses or names in one search, and some left out
+let qlist = [];
+function drawQ() { $("#q_chips").innerHTML = qlist.map((x, i) => `<button type="button" class="${x.out ? "out" : ""}" data-qi="${i}" title="Remove">${x.out ? "without " : ""}${esc(x.t)} ×</button>`).join("");
+  $("#q_chips").querySelectorAll("button").forEach(b => b.onclick = () => { qlist.splice(+b.dataset.qi, 1); drawQ(); }); }
+const addQ = out => { const t = $("#f_q").value.trim(); if (t.length < 3) { $("#f_q").focus(); return; } qlist.push({t, out}); $("#f_q").value = ""; hideSug(); drawQ(); $("#f_q").focus(); };
+$("#q_inc").onclick = () => addQ(false); $("#q_exc").onclick = () => addQ(true);
+$("#grid_add").onclick = () => { $("#grid2").hidden = false; $("#grid_add").hidden = true; };
+// his own area: the corners he clicks
+let amap = null, alayer = null, corners = [];
+function drawArea() {
+  if (alayer) alayer.remove(); alayer = null;
+  if (amap && corners.length) alayer = L.featureGroup([corners.length > 2 ? L.polygon(corners, {color:"#c4a052", weight:2, fillOpacity:.15}) : L.polyline(corners, {color:"#c4a052", weight:2}),
+    ...corners.map(c => L.circleMarker(c, {radius:4, color:"#c4a052", weight:2, fillOpacity:1}))]).addTo(amap);
+  $("#area_n").textContent = !corners.length ? "Click the corners of the area, three or more." : corners.length < 3 ? `${corners.length} of at least 3 corners.` : `Area with ${corners.length} corners.`;
+}
+$("#area_open").onclick = () => {
+  const show = $("#area_box").hidden; $("#area_box").hidden = !show; $("#area_open").textContent = show ? "Close the map" : corners.length > 2 ? "Show the area" : "Draw an area";
+  if (show && !amap) { amap = L.map("area_map", {doubleClickZoom:false}).setView([40.765, -73.975], 13);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:"© OpenStreetMap contributors", maxZoom:19}).addTo(amap);
+    amap.on("click", e => { corners.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); drawArea(); }); }
+  if (show) setTimeout(() => amap.invalidateSize(), 0);
+};
+$("#area_undo").onclick = () => { corners.pop(); drawArea(); }; $("#area_clear").onclick = () => { corners = []; drawArea(); };
+$("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; drawArea(); $("#area_box").hidden = true; $("#area_open").textContent = "Draw an area"; $("#grid2").hidden = true; $("#grid_add").hidden = false;
+  $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); });
+// a chosen one-of-two can be taken off again with a second click
+$("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
+$("#panel").addEventListener("click", e => { if (e.target.type === "radio" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } });
 $("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
 $("#go").onclick = () => { page = 0; search(); };
 $("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
@@ -1270,7 +1366,19 @@ $("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target
 function params() {
   const p = {}, val = id => $(id).value.trim();
   if (val("#f_q")) p.q = norm(val("#f_q"));
+  const inc = qlist.filter(x => !x.out).map(x => norm(x.t)), exc = qlist.filter(x => x.out).map(x => norm(x.t));
+  if (inc.length) p.inc = inc; if (exc.length) p.exc = exc;
   if (val("#f_zip")) p.zip = val("#f_zip");
+  for (const k of ["area", "lines", "style", "dev"]) { const x = [...document.querySelectorAll(`input[name=${k}]:checked`)].map(i => i.value); if (x.length) p[k] = x; }
+  const land = document.querySelector("input[name=land]:checked"); if (land) p.land = land.value;
+  for (const k of ["zoning", "kw", "mgmt"]) if (val("#f_" + k)) p[k] = val("#f_" + k);
+  for (const k of ["laundry", "parking", "gym", "pool"]) if ($("#f_" + k).checked) p[k] = true;
+  if (val("#f_school")) p.school = schoolPick(val("#f_school"));
+  if (corners.length > 2) p.poly = corners;
+  const grid = [1, 2].map(i => { const n = c => { const x = document.querySelector(`#grid${i} .${c}`).value; return x === "" ? null : +x; };
+    let [a, b, w, e] = [n("g_s"), n("g_n"), n("g_w"), n("g_e")]; if (a !== null && b !== null && a > b) [a, b] = [b, a]; if (w !== null && e !== null && w > e) [w, e] = [e, w];
+    return {s: a, n: b, w, e}; }).filter(x => Object.values(x).some(y => y !== null)).map(x => Object.fromEntries(Object.entries(x).filter(y => y[1] !== null)));
+  if (grid.length) p.grid = grid;
   const boro = [...document.querySelectorAll('input[name=boro]:checked')].map(x => x.value); if (boro.length) p.boro = boro;
   const own = [...document.querySelectorAll('input[name=own]:checked')].map(x => x.value); if (own.length) p.own = own;
   const per = document.querySelector('input[name=period]:checked'); if (per) p.period = per.value;
@@ -1280,10 +1388,18 @@ function params() {
   p.sort = $("#f_sort").value;
   return p;
 }
+const val0 = id => $(id).value.trim();
 async function search(p) {
   $("#dash").hidden = false;   // a search replaces a single building's page - the dashboard (trimmed per its own state) is back
+  if (!p && val0("#f_school") && !choices) await loadChoices();
+  if (!p && schoolPick(val0("#f_school")) === null) { $("#gonote").textContent = "Choose the school from the list."; return; }
+  $("#gonote").textContent = "";
   if (tab !== "buildings") {
-    $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">${tab === "sales" ? "Sales" : "Rentals"}</span><h2>No listings yet</h2></div><div class="nodata">${NODATA[tab]}</div></div>`;
+    const q = params(); delete q.sort; const asked = Object.keys(q).length, was = tab;
+    if (asked) rpc("kad_find", {p: {...q, page: 0}}).then(d => { const el = $("#match_b"); if (!el || !d || d.code || tab !== was) return;
+      el.innerHTML = `${d.count.toLocaleString("en-US")} ${d.count === 1 ? "building matches" : "buildings match"} the building criteria.${d.count ? ' <button type="button" class="plainbtn">Show them</button>' : ""}`;
+      if (d.count) el.querySelector("button").onclick = () => { setTab("buildings", true); page = 0; search(); }; });
+    $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">${tab === "sales" ? "Sales" : "Rentals"}</span><h2>No listings yet</h2></div><div class="nodata">${NODATA[tab]}${asked ? '<p id="match_b">Counting the buildings…</p>' : ""}</div></div>`;
     return;
   }
   lastP = p || lastP && p === undefined && page ? lastP : params();
@@ -1302,15 +1418,15 @@ async function search(p) {
   $("#sub_buildings").textContent = d.count.toLocaleString("en-US") + " residential building" + (d.count === 1 ? "" : "s");
   if (d.count === 1 && d.rows.length === 1) { showBuilding(d.rows[0].bbl, lastP.q); return; }
   const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
-  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.city_range ? `<div class="sub">also ${esc(r.city_range)}</div>` : ""}${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}</td>
+  const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.city_range ? `<div class="sub">also ${esc(r.city_range)}</div>` : ""}${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}${r.area && r.area !== BORO[r.boro] ? `<div class="sub">${esc(r.area)}</div>` : ""}</td>
     <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
     <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td></tr>`).join("");
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings</span>
       <h2 class="num">${n.toLocaleString("en-US")} ${n === 1 ? "building" : "buildings"}</h2>
       <div class="sub">${n ? `Showing ${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} · ` : ""}answered in ${secs} s</div></div>
-    ${n ? `<div class="body" style="padding-top:4px"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th></tr>${rows}</table></div>
+    ${n ? `<div class="body" style="padding-top:4px; overflow-x:auto"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th></tr>${rows}</table></div>
     <div class="pager">${page ? '<button id="prev">‹ Previous 50</button>' : ""}${to < n ? '<button id="next">Next 50 ›</button>' : ""}</div>` : '<div class="nodata">No building matches all of these.</div>'}
-    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). Condops have no class of their own and are not told apart.</p></div>`;
+    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). A condop shows only where the city lists a co-op inside a condominium. Laundry, parking, fitness center and pool come from the owners' own energy filings, mostly buildings over 25,000 sq ft; loft and brownstone from the Landmarks Commission, historic districts only. A building without the information is not shown.</p></div>`;
   document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b, lastP.q));
   if ($("#prev")) $("#prev").onclick = () => { page--; search(lastP); };
   if ($("#next")) $("#next").onclick = () => { page++; search(lastP); };
