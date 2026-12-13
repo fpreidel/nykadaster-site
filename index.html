@@ -2497,7 +2497,7 @@ async function loadBrokers(more) {
   if (!r || !r.rows) { $("#br_list").innerHTML = `<p class="nodata">This did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
   BR_ROWS = more ? BR_ROWS.concat(r.rows) : r.rows; const nAll = cxFirm === "all" && !BR_Q && BROKERS.total || r.total; $("#br_n").textContent = nAll.toLocaleString("en-US") + (nAll === 1 ? " broker" : " brokers");
   $("#br_list").innerHTML = BR_ROWS.map((b, i) => { const w = b.reach || {}; b.contact = b.contact || w.contact; return `<div class="cxrow pcrow still brrow" data-i="${i}">${cardHtml({name: `${b.first} ${b.last}`.trim(), pic: brokerPic(w), own: false, emails: w.emails || [], phones: (w.phones || []).map(v => ({v})),
-      company: cxFirm === "all" ? `<button type="button" class="lnk" data-co="${b.company_id}">${escHtml(b.company)}</button>` : escHtml(b.company), address: [b.address, b.city].filter(Boolean).join(", "), type: `<span title="${esc(b.kind)}">Broker · ${licText(b)}</span>`,
+      company: cxFirm === "all" ? `<button type="button" class="lnk" data-co="${b.company_id}">${escHtml(b.company)}</button>` : escHtml(b.company), address: [b.address, b.city].filter(Boolean).join(", "), type: `<span title="${esc(b.kind)}">${licText(b)}</span>`,
       extra: w.by_name ? `<div class="pcb">Matched by name only, check before you use it</div>` : "", sideText: true, side: addLink(b)})}</div><div class="cxmore brask" hidden></div>`; }).join("")
     + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${cxFirm !== "all" && BR_Q ? `Nobody of this name at this company. <button type="button" class="lnk" id="br_any">Search every company</button>` : brTte ? `Nobody found among the residential brokers. <button type="button" class="lnk" id="br_wide">Search every licensed broker</button>` : "Nobody found."}</p>`;
   if ($("#br_any")) $("#br_any").onclick = () => toCompany("all", BR_Q);
@@ -2589,7 +2589,7 @@ const typeNames = c => (c.tags || []).map(t => TYPE_LABEL[t] || t).join(", ");
 const phoneExt = v => { const m = String(v).match(/^(.*\d.*?)\s*[;,]\s*(\d{1,6})$/); return m && usPhone(m[1]) ? [usPhone(m[1]), m[2]] : null; };
 const phoneText = v => { const x = phoneExt(v); return x ? `${telShow(x[0])} ext. ${x[1]}` : usPhone(v) ? telShow(usPhone(v)) : String(v); };
 const phoneAsk = (v, l, name, own) => `<span class="pcp"><button type="button" class="pcw" data-ph="${esc(v)}" ${own && usPhone(v) ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Call or text ${esc(name)}, ${esc(phoneText(v))}">${escHtml(phoneText(v))}</button>${l ? `<i>${escHtml(l)}</i>` : ""}</span>`;
-const licText = l => !l || !l.license ? "" : `Lic# ${escHtml(l.license)}${l.gone ? ", no longer licensed" : l.expires ? `, until ${licDay(l.expires)}` : ""}`;
+const licText = l => !l || !l.license ? "" : `Lic# ${escHtml(l.license)}${l.gone ? ", no longer licensed" : l.expires ? `, ${licDay(l.expires)}` : ""}`;
 function cardHtml(x) {
   const ini = String(x.name || "").replace(/[^\p{L}\s]/gu, "").trim().split(/\s+/).filter(Boolean), two = ini.length ? (ini[0][0] + (ini.length > 1 ? ini[ini.length - 1][0] : "")).toUpperCase() : "";
   return `<span class="brph"><span aria-hidden="true">${escHtml(two)}</span>${x.pic ? `<img ${x.pic} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
@@ -2610,7 +2610,7 @@ const BIN_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" str
 function contactCard(c) {
   const l = c.licensed, co = c.company && c.company !== c.name ? c.company : l ? l.company : "", mine = c.mine !== false;
   return cardHtml({name: c.name, pic: c.reach ? brokerPic(c.reach) : "", own: mine, emails: c.email ? [c.email] : [], phones: rowPhones(c), company: escHtml(co), address: c.address || (l ? [l.address, l.city].filter(Boolean).join(", ") : ""),
-    type: [escHtml(typeNames(c)) || "No type yet", licText(l), mine ? "" : `shared by ${escHtml(c.owner || "a teammate")}`].filter(Boolean).join(" · "), extra: maybeHtml(c),
+    type: [escHtml(typeNames(licText(l) ? {...c, tags: (c.tags || []).filter(t => t !== "broker")} : c)) || (licText(l) ? "" : "No type yet"), licText(l), mine ? "" : `shared by ${escHtml(c.owner || "a teammate")}`].filter(Boolean).join(" · "), extra: maybeHtml(c),
     side: `${mine ? `<button type="button" class="cxbin" data-bin="${c.id}" aria-label="Delete ${esc(c.name)}" title="Delete">${BIN_SVG}</button>` : ""}<button type="button" class="cxar" aria-label="Open ${esc(c.name)}">${CX_ARROW}</button>`});
 }
 function drawContacts() {
