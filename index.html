@@ -463,6 +463,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .brph img, #contactsview img[class$="-ph"], #contactsview [class$="-ph"] img { cursor:zoom-in; } .brph:has(img:focus-visible) { outline:2px solid var(--k3); outline-offset:2px; }
   #bigpic { border:0; outline:none; padding:0; margin:auto; background:transparent; max-width:92vw; max-height:92vh; overflow:visible; cursor:zoom-out; text-align:center; } #bigpic::backdrop { background:rgba(10,11,13,.78); }
   #bigpic img { display:block; margin:0 auto; max-width:92vw; max-height:80vh; object-fit:contain; } #bigpic p { margin:14px 0 0; color:#fff; font-size:17px; }
+  .offadr { color:var(--k3); opacity:1; font-size:15px; margin:14px 0 0; } .offh { color:var(--k0); margin:30px 0 4px; font-size:19px; font-weight:500; } .offh span { font-size:15px; font-weight:400; color:var(--k4); margin-left:6px; }
   .pcrow .brph { display:flex; align-items:center; justify-content:center; color:var(--k3); font-size:15px; font-weight:500; } .pcrow .brph { position:relative; } .pcrow .brph img { position:absolute; inset:0; }
   .pc { min-width:0; overflow-wrap:anywhere; font-size:15px; line-height:1.45; color:var(--ink); } .cxcard .cxrow .pc .nm { font:500 16px/1.45 "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; } .pcl { margin-top:5px; } .pcl i { font-style:normal; font-size:13px; color:var(--muted); margin-left:6px; } .pcl > .pcp { margin-right:18px; } .pcl > .pcp + .pcp { margin-top:0; } .pcp { position:relative; display:inline-block; }
   .cxcard .pcw, .cxcard .cxrow .pcw { display:inline; border:0; border-bottom:1px solid var(--k5); border-radius:0; background:none; padding:0 0 1px; margin:0; font:inherit; color:inherit; text-align:left; text-decoration:none; cursor:pointer; } .cxcard .pcw:hover, .cxcard .pcw:focus-visible { border-bottom-color:var(--ink); }
@@ -493,7 +494,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   /* the address right below the office (Frans 2026-12-12) */
   .cxplace { flex:1 1 0; min-width:0; } .contactsview .cx-heading .cxplace #cx_heading_pick { display:block; max-width:100%; } .contactsview .cx-heading .cxplace #cx_heading_pick[hidden] { display:none; } .contactsview .cx-heading .cxplace .sub { padding-left:24px; margin-top:2px; white-space:pre-line; overflow:visible; } .cxplace .sub:empty { display:none; }
   @media (max-width:760px) { .cxplace { flex:1 1 100%; } }
-  @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } }
+  @media (max-width:760px) { .setview.slideover, .contactsview.slideover { width:100vw; } .setview .slideover-topbar { margin:0 -18px; padding:0 18px; } }
   /* Frans, 2026-12-10, second pass: "the current scroll header looks poor; the old header is better start
      - instead of only seeing the offices when you click, you should also see the other tabs... also the
      sticky needs to be full width." The unified filter+office switcher (every CX_FILTERS entry plus every
@@ -713,11 +714,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
      fewer shade. Both .stabs6 and .stabs-cx (below) are also narrower now that each sits inside its own
      slide-over panel (720px) instead of spanning the full page - a fixed, smaller column count that fits
      that width reads better than the old wide columns squeezed down, or than wrapping unevenly. */
-  .choices.stabs6 { grid-template-columns:repeat(5, 1fr); }
+  .choices.stabs6 { grid-template-columns:repeat(3, 1fr); } /* six tabs again: Office is back, with the managers and staff only (Frans 2026-12-13) */
   .stabs6 .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs6 .choice:nth-child(1) { background:var(--k1); color:#eef1f4; } .stabs6 .choice:nth-child(2) { background:var(--k2); color:#eef1f4; }
   .stabs6 .choice:nth-child(3) { background:var(--k3); color:#fff; }   .stabs6 .choice:nth-child(4) { background:var(--k4); color:#fff; }
-  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); }
+  .stabs6 .choice:nth-child(5) { background:var(--k5); color:var(--k0); } .stabs6 .choice:nth-child(6) { background:var(--k6); color:var(--k0); }
   .stabs6.picked .choice:not(.on) { opacity:1; }
   .navb.icon.on { border-color:var(--brass); box-shadow:0 0 0 1px var(--brass); color:#fff; }
   .navb.icon:focus-visible { outline:2px solid var(--brass); outline-offset:3px; }
@@ -2149,7 +2150,7 @@ if (bioDropzone) {
 // entirely; see renderOfficeRoster() below, now called from Contacts instead. Team is the only remaining
 // tab with its own panel shade (k3, "when I click on Team... the panel underneath it should be the same
 // color") - looked up by key, not array position, so this doesn't shift again if the order changes.
-const STABS = [["details", "Your details"], ["team", "Team"], ["proposal", "Proposal numbers"],
+const STABS = [["details", "Your details"], ["team", "Team"], ["office", "Office"], ["proposal", "Proposal numbers"],
   ["directors", "Managing directors"], ["people", "Firm and teams"]];
 const TAB_BG = {team: "var(--k3)"};
 const TAB_FG = {team: "#fff"};
@@ -2913,6 +2914,25 @@ function wireContactForm() {
   $("#cx_cancel").onclick = () => renderContacts();
 }
 
+// OFFICE (Frans, 2026-12-13: "reintroduce the office and only put the managers and staff, the agents are already in the brokers"). Opens on his own office; of the other BHS offices only the managers are known.
+// The cards are the same as in Contacts and cannot be changed here.
+async function settingsOffice(box, pick) {
+  const [own, offices] = await Promise.all([rpc("kad_office", {}), rpc("kad_bhs_offices", {})]), mine = (offices || []).find(o => own && o.name === own.name);
+  const at = (offices || []).find(o => o.id === pick) || mine || own || {}, isOwn = !mine || at.id === mine.id;
+  const list = (await rpc(isOwn ? "kad_office_people" : "kad_bhs_office_managers", isOwn ? {} : {p_office_id: at.id})); if (stab !== "office") return;
+  if (!Array.isArray(list)) { box.innerHTML = `<div class="card cxcard"><p class="nodata">This did not load: ${escHtml((list && list.message) || "no answer")}</p></div>`; return; }
+  const row = p => { const id = isOwn ? p.bhs_agent_id : p.agent_id, u = p.photo_url || "", first = p.name_first || p.first_name, last = p.name_last || p.last_name;
+    return `<div class="cxrow pcrow still">${cardHtml({name: [first, last].filter(Boolean).join(" "), pic: u && !/^https:/.test(u) ? `data-op="${esc(u)}"` : id ? `data-bp="bhs/${esc(id)}.jpg"${u ? ` data-orig="${esc(u)}"` : ""}` : u ? `src="${esc(u)}"` : "", own: false,
+      emails: p.email ? [p.email] : [], phones: [[p.phone || p.mobile, "office"], [p.cell_phone, "mobile"]].filter(([v], i, l) => v && !(i && v === l[0][0])).map(([v, l]) => ({v, l})), company: escHtml(p.title || ""), address: "", type: "", sideText: true, side: ""})}</div>`; };
+  const part = (t, l) => `<h3 class="offh">${t} <span>${l.length}</span></h3>${l.map(row).join("") || `<p class="nodata">Nobody on record yet.</p>`}`;
+  box.innerHTML = `<div class="card cxcard"><div class="cxtop"><select id="so_pick" aria-label="Office">${(offices || []).map(o => `<option value="${o.id}" ${o.id === at.id ? "selected" : ""}>${escHtml(o.name)}</option>`).join("")}</select></div>
+    <p class="offadr">${[at.address && escHtml(at.address), at.phone && phoneAsk(at.phone, "", at.name, false)].filter(Boolean).join(" · ")}</p>${isOwn ? part("Managers", list.filter(p => p.group === "sales_manager")) + part("Staff", list.filter(p => p.group === "staff")) : part("Managers", list)}</div>`;
+  $("#so_pick").onchange = e => settingsOffice(box, e.target.value);
+  brokerPics(box);
+  const own_ = [...box.querySelectorAll("img[data-op]")]; if (!own_.length) return;
+  const {data} = await sbc.storage.from("office-photos").createSignedUrls(own_.map(i => i.dataset.op), 3600);
+  own_.forEach(i => { const f = (data || []).find(x => x.path === i.dataset.op && x.signedUrl); if (f) i.src = f.signedUrl; else i.remove(); });
+}
 function savedLine(key) { return SET[key] ? "Last saved " + when(SET[key].updated_at) : "Not saved yet"; }
 async function settingsTab(k) {
   stab = k;
@@ -2922,6 +2942,7 @@ async function settingsTab(k) {
   $("#setview").style.color = TAB_FG[k] || "";
   const box = $("#setbody");
   if ($("#settings").parentElement === box) { $("#settings").hidden = true; document.querySelector(".band").appendChild($("#settings")); }
+  if (k === "office") { box.innerHTML = `<div class="loading">Loading</div>`; settingsOffice(box); return; }
   if (k === "details") {
     box.innerHTML = ""; box.appendChild($("#settings")); $("#settings").hidden = false; $("#set_close").hidden = true;
     const {data: {user}} = await sbc.auth.getUser();
