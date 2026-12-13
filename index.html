@@ -474,10 +474,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .cxtags .col > div { padding:6px 0; border-bottom:1px solid var(--line); } .cxtags .col > div:last-child { border-bottom:0; } .cxtags b { display:block; font-size:12px; font-weight:400; color:var(--muted); padding:2px 0; }
   .cxtags label { display:flex; align-items:center; gap:9px; font-size:14px; color:var(--ink); min-height:30px; cursor:pointer; } .cxcard .cxtags input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--ink); } .cxtags p { grid-column:1 / -1; margin:0; font-size:13px; color:#a11; }
   @media (max-width:760px) { .cxcard .cxrow .cxtag { width:118px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .cxtags label { min-height:40px; } }
-  .cx-heading select[hidden] { display:none; } .cx-heading #cx_heading_firm { flex:0 1 auto; min-width:0; max-width:300px; text-overflow:ellipsis; }
-  @media (max-width:760px) { .contactsview .cx-heading { flex-wrap:wrap; gap:2px 14px; } .contactsview .cx-heading #cx_heading_firm { flex:1 1 100%; max-width:none; } }
+  .cx-heading select[hidden] { display:none; }
+  @media (max-width:760px) { .contactsview .cx-heading { flex-wrap:wrap; gap:2px 14px; } }
+  /* ONE BOX FOR COMPANY, NAME AND WHO TO SHOW (Frans 2026-12-13: "the drop down and the search by company name can be one and show every licensed broker") */
+  .brbox { position:relative; width:100%; display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; min-height:40px; } .brbox[hidden] { display:none; } .brcar { flex:none; width:24px; height:36px; margin:0 -10px 0 0; padding:0; border:0; background:none; cursor:pointer; } .brcar::before { content:""; display:block; width:0; border:5px solid transparent; border-top-color:var(--brass); border-bottom:0; }
+  #br_q { flex:1 1 170px; min-width:0; height:38px; padding:0 2px; border:0; background:none; color:#f1f4f6; font:400 21px "Helvetica Neue", Arial, sans-serif; outline:0; } #br_q::placeholder { color:#b7bec5; opacity:1; } .brbox:focus-within { box-shadow:0 1px 0 var(--brass); }
+  #br_chips { display:contents; } .brchip { display:inline-flex; align-items:center; gap:4px; max-width:100%; min-height:34px; padding:0 4px 0 12px; background:#31363b; color:#f1f4f6; font-size:16px; } .brchip > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .brchip button { flex:none; width:30px; height:34px; padding:0; border:0; background:none; color:#b7bec5; font-size:20px; line-height:1; cursor:pointer; } .brchip button:is(:hover, :focus-visible) { color:var(--brass); }
+  .brn { flex:none; margin-left:auto; font-size:14px; color:#b7bec5; } .brn:empty { display:none; }
+  .brmenu { position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:40; max-height:min(60vh, 520px); overflow-y:auto; background:#fff; color:var(--ink); box-shadow:0 14px 34px rgba(0,0,0,.35); padding:6px 0; } .brmenu.push { position:static; flex:0 0 100%; box-shadow:none; } .brmenu[hidden] { display:none; } .brmenu b { display:block; padding:12px 18px 4px; font-size:13px; font-weight:400; color:var(--muted); }
+  .brmenu button { display:flex; justify-content:space-between; gap:16px; width:100%; min-height:40px; align-items:center; padding:6px 18px; border:0; background:none; font:400 16px/1.35 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .brmenu button i { font-style:normal; font-size:14px; color:var(--muted); } .brmenu button[aria-selected=true] { font-weight:600; } .brmenu button:is(:hover, .at) { background:var(--k7); }
+  @media (max-width:760px) { .brmenu button { min-height:46px; } #br_q { font-size:19px; } }
+  .cxtop.inbar #cx_q { display:none; }
   /* company on top, its office below it (Frans 2026-12-12) */
-  .contactsview .cx-heading { flex-direction:column; align-items:flex-start; flex-wrap:nowrap; gap:6px; } .contactsview .cx-heading #cx_heading_firm { flex:none; max-width:100%; } .contactsview .cx-heading .cxplace { flex:none; width:100%; } .contactsview .cx-heading .cxplace:has(> select[hidden]) { display:none; }
+  .contactsview .cx-heading { flex-direction:column; align-items:flex-start; flex-wrap:nowrap; gap:6px; } .contactsview .cx-heading .cxplace { flex:none; width:100%; } .contactsview .cx-heading .cxplace:has(> select[hidden]) { display:none; }
   /* the address right below the office (Frans 2026-12-12) */
   .cxplace { flex:1 1 0; min-width:0; } .contactsview .cx-heading .cxplace #cx_heading_pick { display:block; max-width:100%; } .contactsview .cx-heading .cxplace #cx_heading_pick[hidden] { display:none; } .contactsview .cx-heading .cxplace .sub { padding-left:24px; margin-top:2px; white-space:pre-line; overflow:visible; } .cxplace .sub:empty { display:none; }
   @media (max-width:760px) { .cxplace { flex:1 1 100%; } }
@@ -775,7 +784,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   #setbody .ppm button { border:0; background:none; color:inherit; font-size:15px; cursor:pointer; } #setbody select { background:var(--k2); color:#f1f4f6; border:1px solid var(--k4); padding:6px 8px; font:inherit; font-size:14px; }
   /* contacts by the thousand (2026-12-11) */
   .cxcard { padding:20px 24px 26px; } .cxtop { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin-bottom:14px; }
-  .cxtop :is(#cx_q, #br_q) { flex:1 1 300px; height:42px; padding:6px 2px; border:0; border-bottom:2px solid var(--k5); background:none; color:var(--ink); font:400 18px "Helvetica Neue", Arial, sans-serif; outline:0; } .cxtop :is(#cx_q, #br_q):focus { border-bottom-color:var(--k2); }
+  .cxtop #cx_q { flex:1 1 300px; height:42px; padding:6px 2px; border:0; border-bottom:2px solid var(--k5); background:none; color:var(--ink); font:400 18px "Helvetica Neue", Arial, sans-serif; outline:0; } .cxtop #cx_q:focus { border-bottom-color:var(--k2); }
   .cxtop .cxn { color:var(--muted); font-size:14px; } .cxcard .btn.ghost { color:var(--k2); border-color:var(--k5); margin-top:16px; }
   .cxcard .cxrow { padding:11px 4px; } .cxcard .cxrow:hover { background:var(--k8); } .cxcard .cxrow .nm { flex:2 1 200px; min-width:0; font-size:16px; font-weight:500; } .cxcard .cxrow .nm small { display:block; color:var(--muted); font-weight:400; font-size:13px; }
   .cxcard .cxrow .ph { flex:0 0 130px; font-size:14px; color:var(--ink); } .cxcard .cxrow .em { flex:2 1 180px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
@@ -1001,7 +1010,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   </div>
   <div class="choices stabs-cx" id="cx_filters"></div>
   <div class="cx-heading" id="cx_heading" hidden>
-    <select id="cx_heading_firm" class="off_pick_hero" aria-label="Company" hidden></select><div class="cxplace"><select id="cx_heading_pick" class="off_pick_hero"></select>
+    <div class="brbox" id="br_box" hidden><button type="button" class="brcar" id="br_car" tabindex="-1" aria-label="Show the choices"></button><span id="br_chips"></span>
+      <input type="text" id="br_q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="br_menu" aria-label="Company or broker"><span class="brn" id="br_n" role="status"></span><div class="brmenu" id="br_menu" role="listbox" aria-label="Companies and choices" hidden></div></div><div class="cxplace"><select id="cx_heading_pick" class="off_pick_hero"></select>
     <p class="sub" id="cx_heading_sub"></p></div>
   </div>
   <div id="contactsbody"></div>
@@ -2300,13 +2310,10 @@ const CX_KINDS = {clients: ["buyer", "seller"], transact: TAB_BUCKETS.transact, 
 const onRoster = () => cxFilter === "broker" && cxFirm === "firm" && BHS_OFFICES.length > 0;
 // "mine" gets its own value distinct from its bhs_office row's id, since picking it must open the editable office_person roster, not a read-only directory view of the same office.
 function renderCxCollapsed() {
-  const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), firm = $("#cx_heading_firm"), sub = $("#cx_heading_sub"), n = x => x.toLocaleString("en-US"), opt = ([v, l]) => `<option value="${v}">${escHtml(l)}</option>`;
-  bar.hidden = cxFilter !== "broker" && !CX_KINDS[cxFilter]; firm.hidden = cxFilter !== "broker"; sub.textContent = ""; if (bar.hidden) return;
+  const bar = $("#cx_heading"), pick = $("#cx_heading_pick"), sub = $("#cx_heading_sub"), n = x => x.toLocaleString("en-US"), opt = ([v, l]) => `<option value="${v}">${escHtml(l)}</option>`;
+  bar.hidden = cxFilter !== "broker" && !CX_KINDS[cxFilter]; $("#br_box").hidden = cxFilter !== "broker"; sub.textContent = ""; if (bar.hidden) return;
   if (cxFilter !== "broker") { pick.hidden = false; pick.innerHTML = [["kind:all", "All"], ...CX_KINDS[cxFilter].map(b => ["kind:" + b, BUCKET_LABEL[b]])].map(opt).join(""); pick.value = "kind:" + cxKind; pick.setAttribute("aria-label", "Kind"); return; }
-  const mine = BHS_OFFICES.length > 0, known = BROKERS.top.some(c => c.id === cxFirm) || ["firm", "own", "all"].includes(cxFirm);
-  firm.innerHTML = [...(mine ? [["firm", MY_FIRM || "My company"]] : []), ["own", "Brokers among my contacts"], ["all", "Every company"], ...(known || !cxSpots ? [] : [[cxFirm, cxSpots.name]])].map(opt).join("")
-    + `<optgroup label="Largest in New York City">${BROKERS.top.filter(c => !mine || c.id !== BROKERS.firm).map(c => opt([c.id, c.name])).join("")}</optgroup>`;
-  const ours = mine && (cxFirm === "firm" || cxFirm === BROKERS.firm); firm.value = ours ? "firm" : cxFirm;
+  const mine = BHS_OFFICES.length > 0, ours = mine && (cxFirm === "firm" || cxFirm === BROKERS.firm); drawBrBox();
   pick.setAttribute("aria-label", "Office"); pick.hidden = cxFirm === "own" || cxFirm === "all" || (ours ? BHS_OFFICES.length < 2 : !(cxSpots && cxSpots.offices.length > 1)); if (pick.hidden) return;
   const spot = o => ["spot:" + o.id, `${o.address}, ${o.city} (${n(o.agents)})`], at = a => (String(a || "").match(/\d{5}/g) || []).pop() + " " + parseInt(a), here = new Set(BHS_OFFICES.map(o => at(o.address))), l = cxSpots ? cxSpots.offices : [];
   const group = (t, x) => x.length ? `<optgroup label="${t}">${x.map(opt).join("")}</optgroup>` : "";
@@ -2317,10 +2324,62 @@ function renderCxCollapsed() {
   const off = cxFirm !== "firm" ? null : cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode);
   sub.textContent = off && (off.address || off.phone) ? [(off.address || "").replace(/ (\d{5})$/, "\u00a0$1"), off.phone && phoneFmt(off.phone)].filter(Boolean).join("\n") : "";
 }
+// ONE BOX (Frans 2026-12-13): a company or a name is typed in the same place, and the list that opens also holds who to show. What is picked stands in the box as a tag, with a cross to take it off.
+// Typing narrows the brokers below at once; companies of that name are offered above them.
+const tteFor = id => brTte && !(BHS_OFFICES && BHS_OFFICES.length && id === BROKERS.firm);   // his own company is always shown whole
+let BR_ALL = null, brHits = [], brAt = -1, brFind = 0;
+const brNum = x => x == null ? "" : x.toLocaleString("en-US"), brFirmName = () => cxFirm === "firm" || (cxFirm === BROKERS.firm && BHS_OFFICES.length) ? MY_FIRM || "My company" : cxFirm === "own" ? "Among my contacts" : (cxSpots && cxSpots.id === cxFirm && cxSpots.name) || (BROKERS.top.find(c => c.id === cxFirm) || {}).name || "Company";
+function drawBrBox() {
+  const q = $("#br_q"), chip = (k, t) => `<span class="brchip"><span>${escHtml(t)}</span><button type="button" data-off="${k}" aria-label="Take off: ${esc(t)}">&times;</button></span>`;
+  $("#br_chips").innerHTML = (brTte || cxFirm === "own" || cxFirm === "firm" ? "" : chip("tte", "Every licensed broker")) + (cxFirm === "all" ? "" : chip("firm", brFirmName()));
+  $("#br_chips").querySelectorAll("[data-off]").forEach(b => b.onclick = () => b.dataset.off === "tte" ? setTte(true).then(() => toCompany(cxFirm, brTyped())) : toCompany("all", brTyped()));
+  q.placeholder = cxFirm === "all" ? "Company or broker" : "Name"; if (document.activeElement !== q) q.value = cxFirm === "own" ? CX_Q : cxFirm === "firm" ? "" : BR_Q;
+  if (!onState()) $("#br_n").textContent = "";
+}
+const brTyped = () => $("#br_q").value.trim();
+async function brChoose(v) {
+  brShut(); const q = $("#br_q");
+  if (v === "tte" || v === "every") { await setTte(v === "tte"); return toCompany(["own", "firm"].includes(cxFirm) ? "all" : cxFirm, brTyped()); }
+  if (v === "anywhere") return toCompany("all", brTyped());
+  if (v === "every:q") { await setTte(false); return toCompany(cxFirm === "own" || cxFirm === "firm" ? "all" : cxFirm, brTyped()); }
+  q.value = ""; if (v === BROKERS.firm && BHS_OFFICES.length) v = "firm"; if (v !== "own" && v !== "firm") return toCompany(v);
+  cxFilter = "broker"; cxFirm = v; cxSpot = BR_Q = CX_Q = ""; if (v === "firm" && BROKERS.firm && (!cxSpots || cxSpots.id !== BROKERS.firm)) cxSpots = await rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: tteFor(BROKERS.firm)});
+  renderContacts(); $("#contactsview").scrollTop = 0;
+}
+function brShut() { $("#br_menu").hidden = true; $("#br_q").setAttribute("aria-expanded", "false"); $("#br_q").removeAttribute("aria-activedescendant"); brAt = -1; brFind++; }
+function brDrawMenu(parts) {
+  const m = $("#br_menu"); brHits = []; brAt = -1;
+  m.innerHTML = parts.filter(p => p[1].length).map(([t, l]) => (t ? `<b>${t}</b>` : "") + l.map(([v, name, n, on]) => `<button type="button" role="option" tabindex="-1" id="br_o${brHits.push(v) - 1}" aria-selected="${!!on}"><span>${escHtml(name)}</span>${n === "" || n == null ? "" : `<i>${typeof n === "number" ? brNum(n) : n}</i>`}</button>`).join("")).join("");
+  m.hidden = !brHits.length; m.classList.toggle("push", !!brTyped()); $("#br_q").setAttribute("aria-expanded", String(!m.hidden)); m.scrollTop = 0;
+  m.querySelectorAll("button").forEach((b, i) => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => brChoose(brHits[i]); });
+}
+async function brOpen() {
+  const q = brTyped(), ask = ++brFind;
+  if (!q) {
+    const state = !["own", "firm"].includes(cxFirm), draw = () => brDrawMenu([["Who to show", [["tte", "Brokers from TTE", brTte ? BROKERS.total : BR_ALL && BR_ALL.tte, state && brTte], ["every", "Every licensed broker", brTte ? BR_ALL && BR_ALL.every : BROKERS.total, state && !brTte], ["own", "Brokers among my contacts", "", cxFirm === "own"]]],
+      ["Company", [["all", "Every company", "", cxFirm === "all"], ...(BHS_OFFICES.length ? [["firm", MY_FIRM || "My company", "my company", cxFirm === "firm" || cxFirm === BROKERS.firm]] : []), ...BROKERS.top.filter(c => !BHS_OFFICES.length || c.id !== BROKERS.firm).map(c => [c.id, c.name, c.agents, c.id === cxFirm])]]]);
+    draw(); if (!BR_ALL) { const r = await rpc("kad_broker_companies", {p_tte: !brTte}); if (r && r.total != null) { BR_ALL = brTte ? {tte: BROKERS.total, every: r.total} : {tte: r.total, every: BROKERS.total}; if (ask === brFind && brAt < 0) { const y = $("#br_menu").scrollTop; draw(); $("#br_menu").scrollTop = y; } } }
+    return;
+  }
+  const l = cxFirm === "all" && q.length > 1 ? (await rpc("kad_broker_company_find", {p_q: q, p_tte: brTte})) || [] : []; if (ask !== brFind) return;
+  brDrawMenu([["Company", (Array.isArray(l) ? l : []).slice(0, 5).map(c => [c.id, c.name, c.agents])], ["", [...(cxFirm !== "all" ? [["anywhere", `Search every company for \u201c${q}\u201d`]] : []), ...(brTte && cxFirm === "all" ? [["every:q", `Search every licensed broker for \u201c${q}\u201d`]] : [])]]]);
+}
+function wireBrBox() {
+  const q = $("#br_q"); let t;
+  q.onfocus = q.onclick = () => { if ($("#br_menu").hidden) brOpen(); }; q.onblur = () => setTimeout(() => { if (document.activeElement !== q) brShut(); }, 120);
+  $("#br_car").onpointerdown = e => e.preventDefault(); $("#br_car").onclick = () => { if ($("#br_menu").hidden) { if (document.activeElement === q) brOpen(); else q.focus(); } else brShut(); };
+  q.oninput = () => { clearTimeout(t); t = setTimeout(() => { const v = brTyped(); brOpen();
+    if (cxFirm === "own") { CX_Q = v; CX_OPEN = null; loadContacts(); } else if (cxFirm === "firm") { if (v && BROKERS.firm) toCompany(BROKERS.firm, v); } else if (!v && cxFirm === BROKERS.firm && BHS_OFFICES.length && !cxSpot) brChoose("firm"); else { BR_Q = v; loadBrokers(); } }, 250); };
+  q.onkeydown = e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if ($("#br_menu").hidden) return brOpen(); const l = $("#br_menu").querySelectorAll("button"); brAt = (brAt + (e.key === "ArrowDown" ? 1 : brAt < 0 ? 0 : -1) + l.length) % l.length; l.forEach((b, i) => b.classList.toggle("at", i === brAt)); l[brAt].scrollIntoView({block: "nearest"}); q.setAttribute("aria-activedescendant", l[brAt].id); }
+    else if (e.key === "Enter") { e.preventDefault(); if (brAt >= 0) brChoose(brHits[brAt]); else brShut(); }
+    else if (e.key === "Escape") { if (!$("#br_menu").hidden) { e.stopPropagation(); brShut(); } }
+    else if (e.key === "Backspace" && !q.value) { const x = [...$("#br_chips").querySelectorAll("[data-off]")].pop(); if (x) x.click(); } };
+}
 // one company of the state's list, or everybody; q = what is searched in it
 async function toCompany(id, q = "", spot = "") {
   cxFilter = "broker"; cxKind = "all"; cxFirm = id; cxSpot = spot; BR_Q = q; syncCxTiles();
-  if (id === "all") cxSpots = null; else if (!cxSpots || cxSpots.id !== id) cxSpots = await rpc("kad_broker_offices", {p_company: id, p_tte: brTte});
+  if (id === "all") cxSpots = null; else if (!cxSpots || cxSpots.id !== id) cxSpots = await rpc("kad_broker_offices", {p_company: id, p_tte: tteFor(id)});
   if (cxFirm !== id) return; renderContacts(); $("#contactsview").scrollTop = 0;
 }
 function cxSwitchTo(mode, focusKey) {
@@ -2377,9 +2436,9 @@ async function openContacts() {
   });
   let people, list; [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE, people, list] = await Promise.all([
     rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {}), rpc("kad_people", {}), rpc("kad_broker_companies", {p_tte: brTte})]); MY_FIRM = (people && people.firm) || ""; if (list && list.top) BROKERS = list; cxReady = true;
-  if (BROKERS.firm) rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: brTte}).then(r => { if (r && r.id && !cxSpots) { cxSpots = r; if (onRoster()) renderCxCollapsed(); } });
+  if (BROKERS.firm) rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: tteFor(BROKERS.firm)}).then(r => { if (r && r.id && !cxSpots) { cxSpots = r; if (onRoster()) renderCxCollapsed(); } });
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
-  $("#cx_heading_firm").onchange = async () => { const v = $("#cx_heading_firm").value; if (v !== "own" && v !== "firm") return toCompany(v); cxFirm = v; cxSpot = BR_Q = ""; if (v === "firm" && BROKERS.firm && (!cxSpots || cxSpots.id !== BROKERS.firm)) cxSpots = await rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: brTte}); renderContacts(); $("#contactsview").scrollTop = 0; };
+  wireBrBox();
   $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
@@ -2413,11 +2472,9 @@ function contactFormHtml() {
   </form>`;
 }
 function renderBrokers() {
-  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="br_q" placeholder="Search by name or company" value="${esc(BR_Q)}" autocomplete="off"><button type="button" class="lnk" id="br_all" hidden></button><button type="button" class="lnk" id="br_tte">${brTte ? "Show every licensed broker" : "Only brokers from TTE"}</button><span class="cxn" id="br_n"></span></div>
-    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">${brTte ? "Residential brokers from The Terrace Experts who are licensed today, with an office in the five boroughs. Licenses come" : "Brokers with an office in the five boroughs,"} from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
-  let t; $("#br_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { BR_Q = $("#br_q").value.trim(); loadBrokers(); }, 250); };
-  $("#br_tte").onclick = () => setTte(!brTte).then(() => toCompany(cxFirm, BR_Q));
-  $("#br_all").onclick = () => toCompany(BR_Q && cxFirm !== "all" ? "all" : cxFirm, cxFirm !== "all" ? BR_Q : ""); loadBrokers();
+  $("#contactsbody").innerHTML = `<div class="card cxcard">
+    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">${tteFor(cxFirm) ? "Residential brokers from The Terrace Experts who are licensed today, with an office in the five boroughs. Licenses come" : "Brokers with an office in the five boroughs,"} from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
+  loadBrokers();
 }
 const brPics = new Map();
 async function brokerPics(root) {
@@ -2427,15 +2484,15 @@ async function brokerPics(root) {
 }
 const brokerPic = w => w.photo_id ? `data-bp="bhs/${esc(w.photo_id)}.jpg"` : /^https:/.test(w.photo_url || "") ? `src="${esc(w.photo_url)}"` : w.photo_url ? `data-bp="${esc(w.photo_url)}"` : "";
 async function loadBrokers(more) {
-  const ask = ++brAsk, r = await rpc("kad_broker_page", {p: {tte: brTte, q: BR_Q, company: cxFirm === "all" ? "" : cxFirm, office: cxSpot, limit: 100, offset: more ? BR_ROWS.length : 0}});
+  const ask = ++brAsk, r = await rpc("kad_broker_page", {p: {tte: tteFor(cxFirm), q: BR_Q, company: cxFirm === "all" ? "" : cxFirm, office: cxSpot, limit: 100, offset: more ? BR_ROWS.length : 0}});
   if (ask !== brAsk || !$("#br_list")) return;
   if (!r || !r.rows) { $("#br_list").innerHTML = `<p class="nodata">This did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
-  BR_ROWS = more ? BR_ROWS.concat(r.rows) : r.rows; $("#br_n").textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " broker" : " brokers");
-  $("#br_all").hidden = !BR_Q; $("#br_all").textContent = cxFirm === "all" ? "Clear" : "Search every company";
+  BR_ROWS = more ? BR_ROWS.concat(r.rows) : r.rows; const nAll = cxFirm === "all" && !BR_Q && BROKERS.total || r.total; $("#br_n").textContent = nAll.toLocaleString("en-US") + (nAll === 1 ? " broker" : " brokers");
   $("#br_list").innerHTML = BR_ROWS.map((b, i) => { const w = b.reach || {}; b.contact = b.contact || w.contact; return `<div class="cxrow pcrow still brrow" data-i="${i}">${cardHtml({name: `${b.first} ${b.last}`.trim(), pic: brokerPic(w), own: false, emails: w.emails || [], phones: (w.phones || []).map(v => ({v})),
       company: cxFirm === "all" ? `<button type="button" class="lnk" data-co="${b.company_id}">${escHtml(b.company)}</button>` : escHtml(b.company), address: [b.address, b.city].filter(Boolean).join(", "), type: `<span title="${esc(b.kind)}">Broker · ${licText(b)}</span>`,
       extra: w.by_name ? `<div class="pcb">Matched by name only, check before you use it</div>` : "", sideText: true, side: b.contact ? `<button type="button" class="lnk" data-mine="${b.contact}">In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`})}</div><div class="cxmore brask" hidden></div>`; }).join("")
-    + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${brTte ? `Nobody found among the brokers from TTE. <button type="button" class="lnk" id="br_wide">Search every licensed broker</button>` : "Nobody found."}</p>`;
+    + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${cxFirm !== "all" && BR_Q ? `Nobody of this name at this company. <button type="button" class="lnk" id="br_any">Search every company</button>` : brTte ? `Nobody found among the brokers from TTE. <button type="button" class="lnk" id="br_wide">Search every licensed broker</button>` : "Nobody found."}</p>`;
+  if ($("#br_any")) $("#br_any").onclick = () => toCompany("all", BR_Q);
   if ($("#br_wide")) $("#br_wide").onclick = () => setTte(false).then(() => toCompany(cxFirm, BR_Q));
   brokerPics($("#br_list"));
   if ($("#br_next")) $("#br_next").onclick = e => { e.target.disabled = true; loadBrokers(true); };
@@ -2479,7 +2536,7 @@ function renderContacts(officeMode, focusKey) {
     return;
   }
   if (onState()) { renderBrokers(); return; }
-  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off"><button type="button" class="lnk" id="cx_all" hidden>Show everyone</button>
+  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop${cxFilter === "broker" ? " inbar" : ""}"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(CX_Q)}" autocomplete="off"><button type="button" class="lnk" id="cx_all" hidden>Show everyone</button>
       <span class="cxn" id="cx_n"></span><button type="button" class="btn" id="cx_new">+ New contact</button></div>
     <div id="cx_formbox" hidden>${contactFormHtml()}</div><div id="cx_gone"></div><div id="cx_list"><div class="loading">Loading</div></div></div>`;
   wireContactForm(); let t;
