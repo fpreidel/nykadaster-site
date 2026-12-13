@@ -189,13 +189,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .addbar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:4px; }
   #q_chips { display:flex; flex-wrap:wrap; gap:6px; } #q_chips button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
   #q_chips button.out { border-style:dashed; }
-  .areas { display:grid; grid-template-columns:repeat(5, 1fr); gap:2px 24px; } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
+  .loc { display:grid; grid-template-columns:1fr 1.2fr; gap:20px 32px; margin-bottom:20px; } .locl { display:grid; gap:16px; align-content:start; }
+  .modes { display:flex; flex-wrap:wrap; gap:2px 20px; margin-bottom:8px; } .modes button { background:none; border:0; border-bottom:2px solid transparent; padding:2px 0 6px; font:400 14px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; opacity:.8; }
+  .modes button.on { border-bottom-color:var(--brass); opacity:1; font-weight:500; }
+  #picks { display:contents; } #picks button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .areas { display:grid; grid-template-columns:repeat(2, 1fr); gap:0 24px; } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
   .areas summary { cursor:pointer; padding:9px 0; font-size:14px; list-style:none; display:flex; justify-content:space-between; } .areas summary::-webkit-details-marker { display:none; }
   .areas summary b { font-weight:500; color:var(--brass); } .panel.t-rentals .areas summary b { color:#fff; } .areas .opts { padding:4px 0 14px; }
   .gridrow { display:grid; grid-template-columns:1fr 1fr 2fr 2fr; gap:10px 24px; margin-bottom:6px; } .gridrow[hidden] { display:none; }
-  #area_map { height:380px; margin-top:8px; } #area_map .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
-  .areabar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; font-size:13px; padding-top:6px; }
-  @media (max-width:760px) { .areas { grid-template-columns:1fr 1fr; } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:300px; } .more h3 span { display:block; margin:4px 0 0; } }
+  #area_map { height:430px; background:#e9ebee; z-index:0; } #area_map .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
+  .areabar { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; font-size:13px; padding-top:8px; } #area_n { flex-basis:100%; }
+  @media (max-width:760px) { .loc { grid-template-columns:minmax(0, 1fr); } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:300px; } .more h3 span { display:block; margin:4px 0 0; } }
   .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
 
   .dealadd { display:flex; gap:10px; padding:4px 24px 20px; flex-wrap:wrap; align-items:flex-end; }
@@ -357,7 +361,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .panel.t-buildings .more { border-top-color:#6d737a; }
   .panel.t-buildings .opts label:has(input:checked) { border-color:var(--k0); color:var(--k0); }
   .panel.t-buildings .btn:not(.ghost) { box-shadow:inset 0 0 0 1px var(--k0); }
-  .panel.t-rentals .opts label:has(input:checked) { color:#15171a; }
+  .panel.t-rentals .opts label:has(input:checked), .panel.t-sales .opts label:has(input:checked) { color:#15171a; border-color:var(--brass); }
   @media (max-width:760px) { .panel { margin:0 -18px; padding:18px 18px 22px; } }
   /* V33: a single building reached from the Buildings panel collapses the panel to one line (Frans 2026-12-07:
      "the search bar should be reduced to a single line... with an expand icon"), in the same style the
@@ -955,11 +959,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <button class="choice" data-t="buyers" type="button"><span class="t">Buyers</span><span class="d" id="sub_buyers">Your buyer-side deals, evaluate to closing</span></button>
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
-    <div class="row">
+    <div class="loc"><div class="locl">
       <div class="grp"><span class="lbl">Address or building name</span><div style="position:relative"><input type="text" id="f_q" placeholder="45 West 10 Street, The Dakota, 104-01 34 Avenue" autocomplete="off" role="combobox" aria-autocomplete="list"><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
-      <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" inputmode="numeric" maxlength="5" placeholder="10023"></div>
-    </div>
-    <div class="grp" style="margin-bottom:16px"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
+      <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div>
+      <div class="grp"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
+      <div class="grp"><span class="lbl">Neighborhood</span><div id="f_areas" class="areas"></div></div>
+    </div><div class="locr">
+      <div class="modes" id="modes"><button type="button" data-m="boro">Borough</button><button type="button" data-m="area">Neighborhood</button><button type="button" data-m="zip">ZIP code</button><button type="button" data-m="school">School zone</button><button type="button" data-m="stop">Subway</button><button type="button" data-m="draw">Draw</button></div>
+      <div id="area_map"></div>
+      <div class="areabar"><span id="area_n"></span><span id="picks"></span></div>
+    </div></div>
 
     <div class="crit" data-for="sales">
       <div class="grp"><span class="lbl">Price</span><div class="pair"><input type="text" placeholder="Min $"><input type="text" placeholder="Max $"></div></div>
@@ -1007,12 +1016,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <div class="more" data-for="all" id="bmore">
       <h3>Location</h3>
       <div class="crit">
-        <div class="grp full"><span class="lbl">Neighborhood</span><div id="f_areas" class="areas"></div></div>
         <div class="grp wide"><span class="lbl">Subway within a quarter mile</span><div class="opts"><label><input type="checkbox" name="lines" value="1">1</label><label><input type="checkbox" name="lines" value="2">2</label><label><input type="checkbox" name="lines" value="3">3</label><label><input type="checkbox" name="lines" value="4">4</label><label><input type="checkbox" name="lines" value="5">5</label><label><input type="checkbox" name="lines" value="6">6</label><label><input type="checkbox" name="lines" value="7">7</label><label><input type="checkbox" name="lines" value="A">A</label><label><input type="checkbox" name="lines" value="C">C</label><label><input type="checkbox" name="lines" value="E">E</label><label><input type="checkbox" name="lines" value="B">B</label><label><input type="checkbox" name="lines" value="D">D</label><label><input type="checkbox" name="lines" value="F">F</label><label><input type="checkbox" name="lines" value="M">M</label><label><input type="checkbox" name="lines" value="G">G</label><label><input type="checkbox" name="lines" value="J">J</label><label><input type="checkbox" name="lines" value="Z">Z</label><label><input type="checkbox" name="lines" value="L">L</label><label><input type="checkbox" name="lines" value="N">N</label><label><input type="checkbox" name="lines" value="Q">Q</label><label><input type="checkbox" name="lines" value="R">R</label><label><input type="checkbox" name="lines" value="W">W</label><label><input type="checkbox" name="lines" value="S">S</label><label><input type="checkbox" name="lines" value="SIR">SIR</label></div></div>
         <div class="grp"><span class="lbl">Elementary school zone</span><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist></div>
         <div class="grp"><span class="lbl">Lot zoning</span><input type="text" id="f_zoning" placeholder="R8B, C6" autocomplete="off"></div>
         <div class="grp full"><span class="lbl">Manhattan grid, 14th Street and up</span><div class="gridrow" id="grid1"><input type="number" class="g_s" min="14" placeholder="From street" aria-label="From street"><input type="number" class="g_n" min="14" placeholder="To street" aria-label="To street"><select class="g_w" aria-label="West side"><option value="">West: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select><select class="g_e" aria-label="East side"><option value="">East: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select></div><div class="gridrow" id="grid2" hidden><input type="number" class="g_s" min="14" placeholder="From street" aria-label="From street"><input type="number" class="g_n" min="14" placeholder="To street" aria-label="To street"><select class="g_w" aria-label="West side"><option value="">West: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select><select class="g_e" aria-label="East side"><option value="">East: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select></div><button type="button" class="plainbtn" id="grid_add">Add a second area</button></div>
-        <div class="grp full"><span class="lbl">Your own area on the map</span><button type="button" class="plainbtn" id="area_open">Draw an area</button><div id="area_box" hidden><div id="area_map"></div><div class="areabar"><span id="area_n">Click the corners of the area, three or more.</span><button type="button" class="plainbtn" id="area_undo">Undo last corner</button><button type="button" class="plainbtn" id="area_clear">Remove the area</button></div></div></div>
       </div>
       <h3>Building</h3>
       <div class="crit">
@@ -1295,18 +1302,18 @@ function setTab(t, keepOpen) {
   $("#tabs").classList.toggle("picked", !!tab);
   document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab && el.dataset.for !== "all"; });
   showMore(moreOpen);
+  if (tab) { loadChoices(); showMap(); }
   $("#gonote").textContent = tab && tab !== "buildings" ? "No listings are loaded yet - this search returns nothing for now." : "";
   $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
-$("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; };
+$("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; showMap(); };
 // EVERY BUILDING CRITERION EXISTS ONCE (Frans 2026-12-13: "we need these criteria in the sales and rental tabs as well"):
 // data-for="all" shows in the three tabs, so a choice made in one is still there in the next.
 let moreOpen = false;
 function showMore(on) {
   moreOpen = on; document.querySelectorAll(".more").forEach(m => m.classList.toggle("open", on));
   $("#moreBtn").textContent = on ? "Fewer criteria" : "More criteria";
-  if (on) loadChoices();
 }
 $("#moreBtn").onclick = () => showMore(!moreOpen);
 let choices = null;
@@ -1318,7 +1325,7 @@ async function loadChoices() {
   $("#f_areas").innerHTML = order.map(r => `<details data-r="${r}"><summary>${r}<b></b></summary><div class="opts"><label><input type="checkbox" class="all">All of ${r}</label>${
     d.areas.filter(a => a[2] === r).map(a => `<label><input type="checkbox" name="area" value="${a[0]}">${esc(a[1])}</label>`).join("")}</div></details>`).join("");
   $("#f_areas").onchange = e => {
-    const box = e.target.closest("details"), all = box.querySelector(".all"), own = [...box.querySelectorAll("[name=area]")];
+    const box = e.target.closest("details"); if (!box) return; const all = box.querySelector(".all"), own = [...box.querySelectorAll("[name=area]")];
     if (e.target === all) own.forEach(x => x.checked = all.checked); else all.checked = own.every(x => x.checked);
     box.querySelector("b").textContent = own.filter(x => x.checked).length || "";
   };
@@ -1337,24 +1344,80 @@ function drawQ() { $("#q_chips").innerHTML = qlist.map((x, i) => `<button type="
 const addQ = out => { const t = $("#f_q").value.trim(); if (t.length < 3) { $("#f_q").focus(); return; } qlist.push({t, out}); $("#f_q").value = ""; hideSug(); drawQ(); $("#f_q").focus(); };
 $("#q_inc").onclick = () => addQ(false); $("#q_exc").onclick = () => addQ(true);
 $("#grid_add").onclick = () => { $("#grid2").hidden = false; $("#grid_add").hidden = true; };
-// his own area: the corners he clicks
-let amap = null, alayer = null, corners = [];
-function drawArea() {
-  if (alayer) alayer.remove(); alayer = null;
-  if (amap && corners.length) alayer = L.featureGroup([corners.length > 2 ? L.polygon(corners, {color:"#c4a052", weight:2, fillOpacity:.15}) : L.polyline(corners, {color:"#c4a052", weight:2}),
-    ...corners.map(c => L.circleMarker(c, {radius:4, color:"#c4a052", weight:2, fillOpacity:1}))]).addTo(amap);
-  $("#area_n").textContent = !corners.length ? "Click the corners of the area, three or more." : corners.length < 3 ? `${corners.length} of at least 3 corners.` : `Area with ${corners.length} corners.`;
+// WHERE, ON A MAP (Frans 2026-12-13: "the zip and borough are both location driven, so maybe we should have a map in the
+// right with additional options"). The map and the fields are one choice: a click on either shows on both. Places add up;
+// a borough steps back for a smaller place chosen inside it (the database does that, kad_find).
+let amap = null, alayer = null, corners = [], mode = "boro", schoolSel = [], stopSel = [];
+const SHAPES = {}, GOLD = "#c4a052";
+const shapes = async m => SHAPES[m] || (SHAPES[m] = await fetch("/geo/" + m + ".json").then(r => r.json()));
+const zipList = () => $("#f_zip").value.split(/[^0-9]+/).filter(z => z.length === 5);
+const boxOf = (m, id) => document.querySelector(`input[name=${m}][value="${id}"]`);
+const picked = (m, x) => m === "zip" ? x[0].split(",").some(z => zipList().includes(z)) : m === "school" ? schoolSel.includes(x[0]) : m === "stop" ? stopSel.some(y => y[0] === x[0])
+  : !!(boxOf(m, x[0]) || {}).checked;
+const nameOf = (m, x) => m === "school" ? ((choices ? choices.schools : []).find(y => y[0] === x[0]) || ["", "", x[0]])[2] : m === "zip" ? "ZIP " + x[1] : x[1];
+function toggle(m, x) {
+  if (m === "zip") { const z = x[0].split(","), l = zipList(); $("#f_zip").value = (picked(m, x) ? l.filter(y => !z.includes(y)) : [...new Set([...l, ...z])]).join(", "); }
+  else if (m === "school") schoolSel = schoolSel.includes(x[0]) ? schoolSel.filter(y => y !== x[0]) : [...schoolSel, x[0]];
+  else if (m === "stop") stopSel = picked(m, x) ? stopSel.filter(y => y[0] !== x[0]) : [...stopSel, x];
+  else { const b = boxOf(m, x[0]); if (!b) return; b.checked = !b.checked; b.dispatchEvent(new Event("change", {bubbles: true})); return; }
+  drawPlaces();
 }
-$("#area_open").onclick = () => {
-  const show = $("#area_box").hidden; $("#area_box").hidden = !show; $("#area_open").textContent = show ? "Close the map" : corners.length > 2 ? "Show the area" : "Draw an area";
-  if (show && !amap) { amap = L.map("area_map", {doubleClickZoom:false}).setView([40.765, -73.975], 13);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:"© OpenStreetMap contributors", maxZoom:19}).addTo(amap);
-    amap.on("click", e => { corners.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); drawArea(); }); }
-  if (show) setTimeout(() => amap.invalidateSize(), 0);
-};
-$("#area_undo").onclick = () => { corners.pop(); drawArea(); }; $("#area_clear").onclick = () => { corners = []; drawArea(); };
-$("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; drawArea(); $("#area_box").hidden = true; $("#area_open").textContent = "Draw an area"; $("#grid2").hidden = true; $("#grid_add").hidden = false;
-  $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); });
+const HINT = {boro: "Click a borough.", area: "Click one or more neighborhoods.", zip: "Click one or more ZIP codes.", school: "Click one or more elementary school zones.",
+  stop: "Click a station: buildings within a quarter mile.", draw: "Click the corners of your area, three or more."};
+let drawing = 0;
+async function drawPlaces() {
+  if (!amap) return;
+  const small = narrowed();
+  const run = ++drawing, ms = ["boro", "area", "zip", "school", "stop"], items = [];
+  // the layer being worked in, and whatever is chosen in the others
+  const any = {boro: document.querySelector("[name=boro]:checked"), area: document.querySelector("[name=area]:checked"), zip: zipList().length, school: schoolSel.length, stop: stopSel.length};
+  for (const m of [...ms.filter(m => m !== mode), mode]) if (m !== "draw" && (m === mode || any[m])) {
+    let all; try { all = await shapes(m); } catch (e) { $("#area_n").textContent = "The map shapes did not load."; return; }
+    if (run !== drawing) return;
+    for (const x of all) { const on = picked(m, x) && !(m === "boro" && small.has(x[0])); if (!on && m !== mode) continue;
+      const live = m === mode, st = {color: on ? GOLD : "#5d646c", weight: on ? 2 : 1, fillColor: on ? GOLD : "#8a929a", fillOpacity: on ? .38 : .12, interactive: live};
+      const l = m === "stop" ? L.featureGroup(x[2].map(p => L.circleMarker(p, {...st, radius: on ? 7 : 4, fillOpacity: on ? .9 : .5}))) : L.polygon(x[2], st);
+      if (live) l.bindTooltip(esc(nameOf(m, x)), {sticky: true}).on("click", e => { L.DomEvent.stop(e); toggle(m, x); });
+      items.push(l); }
+  }
+  if (corners.length) items.push(corners.length > 2 ? L.polygon(corners, {color: GOLD, weight: 2, fillOpacity: .2, interactive: false}) : L.polyline(corners, {color: GOLD, weight: 2, interactive: false}),
+    ...corners.map(c => L.circleMarker(c, {radius: 4, color: GOLD, weight: 2, fillOpacity: 1, interactive: false})));
+  if (alayer) alayer.remove(); alayer = L.layerGroup(items).addTo(amap);
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
+  amap.getContainer().style.cursor = mode === "draw" ? "crosshair" : "";
+  $("#area_n").textContent = mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode] + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "");
+  // what is chosen, each with its own way off; boroughs are already lit on the left
+  const list = [];
+  for (const m of ["area", "zip", "school", "stop"]) if (any[m]) for (const x of await shapes(m)) if (picked(m, x)) list.push([nameOf(m, x), () => toggle(m, x)]);
+  if (run !== drawing) return;
+  if (corners.length) { if (mode === "draw") list.push(["Undo last corner", () => { corners.pop(); drawPlaces(); }]); list.push([corners.length > 2 ? "Your area" : "Your corners", () => { corners = []; drawPlaces(); }]); }
+  $("#picks").innerHTML = list.map((x, i) => `<button type="button" data-i="${i}">${esc(x[0])}${x[0] === "Undo last corner" ? "" : " ×"}</button>`).join("");
+  $("#picks").querySelectorAll("button").forEach(b => b.onclick = () => list[+b.dataset.i][1]());
+}
+async function fitPlaces() { await shapes("boro"); const on = SHAPES.boro.filter(x => picked("boro", x)), see = on.length ? on : SHAPES.boro;
+  if (amap) amap.fitBounds(L.latLngBounds(see.flatMap(x => x[2].flatMap(p => p[0]))), {animate: false, padding: [6, 6]}); }
+// the boroughs in which a smaller place is chosen too: the search takes the smaller place
+const ZIPBORO = z => ({100: 1, 101: 1, 102: 1, 103: 5, 104: 2, 112: 3}[z.slice(0, 3)] || 4);
+const narrowed = () => new Set([...[...document.querySelectorAll("[name=area]:checked")].map(x => ({MN: 1, BX: 2, BK: 3, QN: 4, SI: 5})[x.value.slice(0, 2)]), ...zipList().map(ZIPBORO)].map(String)
+  .filter(b => (boxOf("boro", b) || {}).checked));
+function showMap() {
+  if (!amap) {
+    // one finger scrolls the page on a telephone, two move the map; the wheel scrolls the page too
+    amap = L.map("area_map", {doubleClickZoom: false, scrollWheelZoom: false, dragging: !L.Browser.mobile, zoomSnap: .25}).setView([40.72, -73.95], 10);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap contributors", maxZoom: 19}).addTo(amap);
+    amap.on("click", e => { if (mode !== "draw") return; corners.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); drawPlaces(); });
+    fitPlaces();
+  }
+  setTimeout(() => { amap.invalidateSize(); drawPlaces(); }, 0);
+}
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.m; drawPlaces(); });
+$("#panel").addEventListener("change", e => {
+  if (e.target.name === "boro") { drawPlaces(); fitPlaces(); }
+  else if (e.target.name === "area" || e.target.classList.contains("all") || e.target.id === "f_zip") drawPlaces();
+  else if (e.target.id === "f_school") { const c = schoolPick(e.target.value); if (c) { if (!schoolSel.includes(c)) schoolSel.push(c); e.target.value = ""; drawPlaces(); } }
+});
+$("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; schoolSel = []; stopSel = []; $("#grid2").hidden = true; $("#grid_add").hidden = false;
+  $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); setTimeout(() => { drawPlaces(); fitPlaces(); }, 0); });   // the boxes empty after this event
 // a chosen one-of-two can be taken off again with a second click
 $("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
 $("#panel").addEventListener("click", e => { if (e.target.type === "radio" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } });
@@ -1368,12 +1431,13 @@ function params() {
   if (val("#f_q")) p.q = norm(val("#f_q"));
   const inc = qlist.filter(x => !x.out).map(x => norm(x.t)), exc = qlist.filter(x => x.out).map(x => norm(x.t));
   if (inc.length) p.inc = inc; if (exc.length) p.exc = exc;
-  if (val("#f_zip")) p.zip = val("#f_zip");
+  if (zipList().length) p.zip = zipList().join(",");
+  if (stopSel.length) p.stops = stopSel.flatMap(x => x[2]);
   for (const k of ["area", "lines", "style", "dev"]) { const x = [...document.querySelectorAll(`input[name=${k}]:checked`)].map(i => i.value); if (x.length) p[k] = x; }
   const land = document.querySelector("input[name=land]:checked"); if (land) p.land = land.value;
   for (const k of ["zoning", "kw", "mgmt"]) if (val("#f_" + k)) p[k] = val("#f_" + k);
   for (const k of ["laundry", "parking", "gym", "pool"]) if ($("#f_" + k).checked) p[k] = true;
-  if (val("#f_school")) p.school = schoolPick(val("#f_school"));
+  const typed = schoolPick(val("#f_school")), zones = [...new Set([...schoolSel, ...(typed ? [typed] : [])])]; if (zones.length) p.school = zones;
   if (corners.length > 2) p.poly = corners;
   const grid = [1, 2].map(i => { const n = c => { const x = document.querySelector(`#grid${i} .${c}`).value; return x === "" ? null : +x; };
     let [a, b, w, e] = [n("g_s"), n("g_n"), n("g_w"), n("g_e")]; if (a !== null && b !== null && a > b) [a, b] = [b, a]; if (w !== null && e !== null && w > e) [w, e] = [e, w];
@@ -1393,7 +1457,8 @@ async function search(p) {
   $("#dash").hidden = false;   // a search replaces a single building's page - the dashboard (trimmed per its own state) is back
   if (!p && val0("#f_school") && !choices) await loadChoices();
   if (!p && schoolPick(val0("#f_school")) === null) { $("#gonote").textContent = "Choose the school from the list."; return; }
-  $("#gonote").textContent = "";
+  if (!p && val0("#f_zip") && !zipList().length) { $("#gonote").textContent = "A ZIP code has five numbers."; return; }
+  $("#gonote").textContent = ""; drawPlaces();
   if (tab !== "buildings") {
     const q = params(); delete q.sort; const asked = Object.keys(q).length, was = tab;
     if (asked) rpc("kad_find", {p: {...q, page: 0}}).then(d => { const el = $("#match_b"); if (!el || !d || d.code || tab !== was) return;
