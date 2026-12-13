@@ -2301,7 +2301,7 @@ function renderCxCollapsed() {
   const group = (t, x) => x.length ? `<optgroup label="${t}">${x.map(opt).join("")}</optgroup>` : "";
   if (ours) pick.innerHTML = BHS_OFFICES.map(o => opt(["office:" + (MY_OFFICE && o.name === MY_OFFICE.name ? "mine" : o.id), o.name])).join("")
       + group("From the state's list", [["spot:", `Everybody licensed here (${n(cxSpots ? cxSpots.agents : 0)})`], ...l.filter(o => !here.has(at(o.address + " " + o.zip))).map(spot)]);
-  else pick.innerHTML = opt(["spot:", `All offices (${n(cxSpots.agents)})`]) + group("New York City", l.filter(o => o.nyc).map(spot)) + group("Outside the city", l.filter(o => !o.nyc).map(spot));
+  else pick.innerHTML = opt(["spot:", `All offices (${n(cxSpots.agents)})`]) + l.map(spot).map(opt).join("");
   pick.value = cxFirm === "firm" ? "office:" + cxOfficeMode : "spot:" + cxSpot;
   const off = cxFirm !== "firm" ? null : cxOfficeMode === "mine" ? MY_OFFICE : BHS_OFFICES.find(o => o.id === cxOfficeMode);
   sub.textContent = off && (off.address || off.phone) ? [(off.address || "").replace(/ (\d{5})$/, "\u00a0$1"), off.phone && phoneFmt(off.phone)].filter(Boolean).join("\n") : "";
@@ -2403,7 +2403,7 @@ function contactFormHtml() {
 }
 function renderBrokers() {
   $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="br_q" placeholder="Search by name or company" value="${esc(BR_Q)}" autocomplete="off"><button type="button" class="lnk" id="br_all" hidden></button><span class="cxn" id="br_n"></span></div>
-    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">From the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
+    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">Brokers with an office in the five boroughs, from the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
   let t; $("#br_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { BR_Q = $("#br_q").value.trim(); loadBrokers(); }, 250); };
   $("#br_all").onclick = () => toCompany(BR_Q && cxFirm !== "all" ? "all" : cxFirm, cxFirm !== "all" ? BR_Q : ""); loadBrokers();
 }
