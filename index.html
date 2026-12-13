@@ -2403,23 +2403,31 @@ function contactFormHtml() {
 }
 function renderBrokers() {
   $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="br_q" placeholder="Search by name or company" value="${esc(BR_Q)}" autocomplete="off"><button type="button" class="lnk" id="br_all" hidden></button><span class="cxn" id="br_n"></span></div>
-    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">From the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
+    <div id="br_list"><div class="loading">Loading</div></div><p class="sub">From the New York Department of State's list of active real estate licenses${BROKERS.as_of ? ", " + new Date(BROKERS.as_of).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : ""}. Telephone numbers, e-mail addresses and photos come from the company, its website, The Terrace Experts, lists you supplied or your own contacts, where there are any. The office can differ from where somebody really works.</p></div>`;
   let t; $("#br_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { BR_Q = $("#br_q").value.trim(); loadBrokers(); }, 250); };
   $("#br_all").onclick = () => toCompany(BR_Q && cxFirm !== "all" ? "all" : cxFirm, cxFirm !== "all" ? BR_Q : ""); loadBrokers();
 }
+const brPics = new Map();
+async function brokerPics(root) {
+  const els = [...root.querySelectorAll("img[data-bp]")], want = [...new Set(els.map(e => e.dataset.bp))].filter(p => !(brPics.get(p) && brPics.get(p).until > Date.now()));
+  for (let i = 0; i < want.length; i += 200) { const {data} = await sbc.storage.from("broker-photos").createSignedUrls(want.slice(i, i + 200), 3600); (data || []).forEach(x => { if (x.signedUrl) brPics.set(x.path, {url: x.signedUrl, until: Date.now() + 3000000}); }); }
+  els.forEach(e => { const p = brPics.get(e.dataset.bp); e.removeAttribute("data-bp"); if (p) e.src = p.url; else if (e.dataset.orig) e.src = e.dataset.orig; else e.remove(); });
+}
+const brokerPic = w => w.photo_id ? `data-bp="bhs/${esc(w.photo_id)}.jpg"` : /^https:/.test(w.photo_url || "") ? `src="${esc(w.photo_url)}"` : w.photo_url ? `data-bp="${esc(w.photo_url)}"` : "";
 async function loadBrokers(more) {
   const ask = ++brAsk, r = await rpc("kad_broker_page", {p: {q: BR_Q, company: cxFirm === "all" ? "" : cxFirm, office: cxSpot, limit: 100, offset: more ? BR_ROWS.length : 0}});
   if (ask !== brAsk || !$("#br_list")) return;
   if (!r || !r.rows) { $("#br_list").innerHTML = `<p class="nodata">This did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
   BR_ROWS = more ? BR_ROWS.concat(r.rows) : r.rows; $("#br_n").textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " broker" : " brokers");
   $("#br_all").hidden = !BR_Q; $("#br_all").textContent = cxFirm === "all" ? "Clear" : "Search every company";
-  const face = b => { const w = b.reach || {}, u = w.photo_id ? `photos/${esc(w.photo_id)}.jpg` : /^https:/.test(w.photo_url || "") ? esc(w.photo_url) : ""; return `<span class="brph">${u ? `<img src="${u}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`; };
+  const face = b => { const w = b.reach || {}, u = brokerPic(w); return `<span class="brph">${u ? `<img ${u} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`; };
   const tel = x => `<a href="tel:${esc(String(x).replace(/[^\d+]/g, ""))}">${escHtml(usPhone(x) ? telShow(usPhone(x)) : x)}</a>`;
   $("#br_list").innerHTML = BR_ROWS.map((b, i) => { const w = b.reach || {}; b.contact = b.contact || w.contact; return `<div class="cxrow brrow" data-i="${i}">${face(b)}<div class="brl"><div class="nm">${escHtml(`${b.first} ${b.last}`.trim())} ${cxFirm === "all" ? `<button type="button" class="lnk" data-co="${b.company_id}">${escHtml(b.company)}</button>` : `<span class="brco">${escHtml(b.company)}</span>`}</div>
       ${(w.emails || []).length ? `<div class="br1">${w.emails.map(e => `<a href="mailto:${esc(e)}">${escHtml(e)}</a>`).join(" · ")}</div>` : ""}${(w.phones || []).length ? `<div class="br1">${w.phones.map(tel).join(" · ")}</div>` : ""}${w.by_name ? `<div class="br2">Matched by name only, check before you use it</div>` : ""}</div>
       <div class="brr">${b.address ? `<div class="br1">${escHtml([b.address, b.city].filter(Boolean).join(", "))}</div>` : ""}<div class="br2">${escHtml(b.kind)}<br>Lic# ${escHtml(b.license)}${b.expires ? `, until ${licDay(b.expires)}` : ""}</div>
       <div class="cxside">${b.contact ? `<button type="button" class="lnk" data-mine="${b.contact}">In your contacts</button>` : `<button type="button" class="lnk" data-add>Add to my contacts</button>`}</div></div></div><div class="cxmore brask" hidden></div>`; }).join("")
     + (BR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="br_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">Nobody found.</p>`;
+  brokerPics($("#br_list"));
   if ($("#br_next")) $("#br_next").onclick = e => { e.target.disabled = true; loadBrokers(true); };
   const go = (id, name) => { CX_Q = name; CX_OPEN = id; cxSwitchTo("filter:all"); };
   document.querySelectorAll("#br_list .brrow").forEach(row => { const b = BR_ROWS[+row.dataset.i], name = `${b.first} ${b.last}`.trim(), box = row.nextElementSibling;
@@ -2438,9 +2446,9 @@ const maybeHtml = c => c.maybe ? `<div class="cxmb"><span>Is this ${escHtml(c.ma
 // What the company and its website give that this contact does not have yet, and the photo.
 function reachHtml(c) {
   const w = c.reach; if (!w || !c.licensed) return ""; const dig = x => String(x || "").replace(/\D/g, "").slice(-10), k = c.card || {}, has = new Set([c.phone, ...(k.phones || []).map(x => x.v)].map(dig)), mails = new Set([c.email, ...(k.emails || []).map(x => x.v)].map(x => String(x || "").trim().toLowerCase()));
-  const em = (w.emails || []).filter(x => !mails.has(x.toLowerCase())), ph = (w.phones || []).filter(x => !has.has(dig(x))), u = w.photo_id ? `photos/${esc(w.photo_id)}.jpg` : /^https:/.test(w.photo_url || "") ? esc(w.photo_url) : "";
+  const em = (w.emails || []).filter(x => !mails.has(x.toLowerCase())), ph = (w.phones || []).filter(x => !has.has(dig(x))), u = brokerPic(w);
   if (!em.length && !ph.length && !u) return "";
-  return `<div class="cxreach">${u ? `<span class="brph"><img src="${u}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>` : ""}${em.length || ph.length ? `<div class="br1">Also from ${escHtml(c.licensed.company)}: ${[...em.map(x => `<a href="mailto:${esc(x)}">${escHtml(x)}</a>`), ...ph.map(x => `<a href="tel:${esc(x.replace(/[^\d+]/g, ""))}">${escHtml(usPhone(x) ? telShow(usPhone(x)) : x)}</a>`)].join(" · ")}</div>` : ""}</div>`;
+  return `<div class="cxreach">${u ? `<span class="brph"><img ${u} alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>` : ""}${em.length || ph.length ? `<div class="br1">Also from ${escHtml(c.licensed.company)}: ${[...em.map(x => `<a href="mailto:${esc(x)}">${escHtml(x)}</a>`), ...ph.map(x => `<a href="tel:${esc(x.replace(/[^\d+]/g, ""))}">${escHtml(usPhone(x) ? telShow(usPhone(x)) : x)}</a>`)].join(" · ")}</div>` : ""}</div>`;
 }
 async function answerBroker(id, yes, lic) { const r = await rpc("kad_broker_link", {p_contact: id, p_license: yes ? lic : null}); if (!r || !r.id) { alert("Not saved: " + ((r && r.message) || "no answer")); return null; } showRow(r); return r; }
 function setCxOfficeContext(mode) {
@@ -2910,7 +2918,7 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
     // recognition... let's make these images as small as they can be so that they can load as quick as
     // possible. The quickness of the load is more important than the resolution"): fixes the file size
     // itself. tools/kad_photo_thumbs.py bakes a small (200x200, ~5-9KB) face-centered JPEG per bhs_agent
-    // into this repo's own site/photos/<id>.jpg, committed alongside index.html - no new service, no new
+    // into the private bucket broker-photos, bhs/<id>.jpg (until V161 public files beside this page) - no new
     // credentials. `thumbId` is the bhs_agent.id (null for an office_person row never linked to one, which
     // has no thumbnail to try). Fallback chain, worst first: local thumbnail -> BHS's own original URL ->
     // initials. wirePhotoFallback (below) walks that chain on each <img>'s onerror.
@@ -2928,7 +2936,7 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
       if (!url) return blankSpan(cls);
       if (isStorePath(url)) return `<img class="${cls}-ph" data-store-path="${esc(url)}" data-blank="${esc(blankSpan(cls))}" data-target="self"
         src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
-      const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
+      const src = thumbId ? `${BLANK_GIF}" data-bp="bhs/${esc(thumbId)}.jpg` : esc(url);
       return `<img class="${cls}-ph" data-orig="${esc(url)}" data-blank="${esc(blankSpan(cls))}" data-target="self"
         src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
     };
@@ -3066,7 +3074,7 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
       if (isStorePath(url)) return `<span class="offdetail-ph"><img data-store-path="${esc(url)}"
         data-blank="${esc(blankSpan("offdetail"))}" data-target="parent"
         src="${BLANK_GIF}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
-      const src = thumbId ? `photos/${esc(thumbId)}.jpg` : esc(url);
+      const src = thumbId ? `${BLANK_GIF}" data-bp="bhs/${esc(thumbId)}.jpg` : esc(url);
       return `<span class="offdetail-ph"><img data-orig="${esc(url)}"
         data-blank="${esc(blankSpan("offdetail"))}" data-target="parent"
         src="${src}" alt="" loading="lazy" decoding="async" fetchpriority="low"></span>`;
@@ -3195,7 +3203,7 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
       });
     });
     const wireDetailControls = body => {
-      wirePhotoFallback(body); wireStorePhotos(body);
+      wirePhotoFallback(body); wireStorePhotos(body); brokerPics(body);
       body.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { openKey = `${b.dataset.src}:${b.dataset.id}`; renderBody(); });
       // Frans, 2026-12-08, on v54: "the X should be blocked out. As an agent, you do not have the right
       // to remove a card from anywhere. That's an admin's responsibility." Close used to also delete the
