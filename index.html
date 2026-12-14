@@ -189,8 +189,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .addbar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:4px; }
   #q_chips { display:flex; flex-wrap:wrap; gap:6px; } #q_chips button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
   #q_chips button.out { border-style:dashed; }
-  .where { display:grid; gap:18px; margin-bottom:22px; } .wbar { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #6d737a; padding-top:16px; } .wbar .lbl { color:inherit; }
+  .where { display:grid; gap:18px; margin-bottom:22px; } .wbar { display:flex; gap:20px; align-items:center; border-top:1px solid #6d737a; padding-top:16px; } .wbar .lbl { color:inherit; margin:0; }
   .wswitch { display:flex; border:1px solid #7a8087; border-radius:20px; overflow:hidden; } .wswitch button { background:none; border:0; color:inherit; padding:6px 22px; font:400 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.03em; cursor:pointer; }
+  .wswitch button:focus { outline:none; } .wswitch button:focus-visible { text-decoration:underline; text-underline-offset:4px; }
   .wswitch button.on { background:var(--brass); color:#15171a; font-weight:500; }
   .modes { display:flex; flex-wrap:wrap; gap:2px 22px; margin-bottom:10px; align-items:baseline; } .modes button { background:none; border:0; border-bottom:2px solid transparent; padding:2px 0 6px; font:400 14px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; opacity:.8; }
   .modes button.on { border-bottom-color:var(--brass); opacity:1; font-weight:500; } #area_n { margin-top:8px; font-size:13px; opacity:.85; min-height:1.3em; }
