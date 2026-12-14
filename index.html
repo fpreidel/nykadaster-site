@@ -206,7 +206,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .lines { display:grid; grid-template-columns:repeat(auto-fill, 38px); gap:8px; } .panel .lines label { position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; box-sizing:border-box; margin:0; padding:0; border:2px solid transparent; border-radius:50%; background:var(--c); background-clip:padding-box; color:#fff; font:600 15px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
   .panel .lines label.dark { color:#15171a; } .lines input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; } .panel .lines label:last-child { font-size:12px; }
   .lines:has(input:checked) label { opacity:.45; } .panel .lines label:has(input:checked) { opacity:1; border-color:#fff; } .lines label:has(input:focus-visible) { text-decoration:underline; }
-  #school_hits { margin-top:10px; } #school_hits:empty { display:none; } #school_hits button { border:1px solid #7a8087; border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; text-align:left; }
+  #school_hits { margin-top:10px; } #school_hits:empty { display:none; } #school_hits .say { flex-basis:100%; margin:4px 0 0; } #school_hits [data-o] { display:block; width:100%; border:0; border-bottom:1px solid #6b7178; border-radius:0; padding:8px 0; font-size:14px; } #school_hits small { display:block; opacity:.75; font-size:12px; margin-top:2px; } #school_hits button { border:1px solid #7a8087; border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; text-align:left; }
   #area_n { margin-top:8px; font-size:13px; opacity:.85; min-height:1.3em; }
   #picks { display:flex; flex-wrap:wrap; gap:6px; } #picks:empty { display:none; } #picks button { border:1px solid var(--brass); border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
   .mapwrap { position:relative; } #area_map { height:600px; background:#0a0b0d; } #area_map .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } #area_map .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
@@ -985,9 +985,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
           <div class="topic" data-m="boro"><button type="button" class="thead" data-m="boro">Borough<b></b></button><div class="tbody"><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div></div>
           <div class="topic" data-m="area"><button type="button" class="thead" data-m="area">Neighborhood<b></b></button><div class="tbody"><div id="f_areas" class="areas"></div></div></div>
           <div class="topic" data-m="zip"><button type="button" class="thead" data-m="zip">ZIP code<b></b></button><div class="tbody"><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div></div>
-          <div class="topic" data-m="school"><button type="button" class="thead" data-m="school">School zone<b></b></button><div class="tbody"><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist><div id="school_hits" class="opts"></div></div></div>
+          <div class="topic" data-m="school"><button type="button" class="thead" data-m="school">School<b></b></button><div class="tbody"><input type="text" id="f_school" placeholder="P.S. 87 or Dalton" aria-label="School" autocomplete="off"><div id="school_hits" class="opts"></div></div></div>
           <div class="topic" data-m="stop"><button type="button" class="thead" data-m="stop">Subway<b></b></button><div class="tbody"><p class="say">Choose a line to see its stations: the search takes every building within a quarter mile of one. Click a station for only that one.</p><div class="lines"><label style="--c:#e0332c"><input type="checkbox" name="lines" value="1">1</label><label style="--c:#e0332c"><input type="checkbox" name="lines" value="2">2</label><label style="--c:#e0332c"><input type="checkbox" name="lines" value="3">3</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="4">4</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="5">5</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="6">6</label><label style="--c:#a23bb0"><input type="checkbox" name="lines" value="7">7</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="A">A</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="C">C</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="E">E</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="B">B</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="D">D</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="F">F</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="M">M</label><label style="--c:#74b643"><input type="checkbox" name="lines" value="G">G</label><label style="--c:#a06a3a"><input type="checkbox" name="lines" value="J">J</label><label style="--c:#a06a3a"><input type="checkbox" name="lines" value="Z">Z</label><label style="--c:#9aa0a8"><input type="checkbox" name="lines" value="L">L</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="N">N</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="Q">Q</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="R">R</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="W">W</label><label style="--c:#7d858e"><input type="checkbox" name="lines" value="S">S</label><label style="--c:#2c5cc5"><input type="checkbox" name="lines" value="SIR">SIR</label></div></div></div>
-          <div class="topic" data-m="ride"><button type="button" class="thead" data-m="ride">Commute<b></b></button><div class="tbody"><div style="position:relative"><input type="text" id="c_q" placeholder="To or from: address or building" aria-label="Commute to or from this address or building" autocomplete="off" role="combobox" aria-autocomplete="list"><div class="sug" hidden></div></div>
+          <div class="topic" data-m="ride"><button type="button" class="thead" data-m="ride">Commute<b></b></button><div class="tbody"><div style="position:relative"><input type="text" id="c_q" placeholder="To or from: address, building or school" aria-label="Commute to or from this address, building or school" autocomplete="off" role="combobox" aria-autocomplete="list"><div class="sug" hidden></div></div>
             <div class="lbl" style="margin:16px 0 8px; color:inherit">Minutes, at most</div><div class="opts" id="c_min"><label><input type="radio" name="cmin" value="10">10</label><label><input type="radio" name="cmin" value="15">15</label><label><input type="radio" name="cmin" value="20" checked>20</label><label><input type="radio" name="cmin" value="25">25</label><label><input type="radio" name="cmin" value="30">30</label><label><input type="radio" name="cmin" value="40">40</label><label><input type="radio" name="cmin" value="50">50</label><label><input type="radio" name="cmin" value="60">60</label></div>
             <p class="say" style="margin:14px 0 0">Door to door: the walk to the station, the wait, the ride, changes, and the walk at the other end. Weekday mornings, subway and walking only.</p></div></div>
           <div class="topic" data-m="draw"><button type="button" class="thead" data-m="draw">Draw your own<b></b></button><div class="tbody"><p class="say">Click the corners of your area on the map, three or more.</p></div></div>
@@ -1355,19 +1355,34 @@ async function loadChoices() {
     box.querySelector("b").textContent = own.filter(x => x.checked).length || "";
   };
   d.schools.forEach(x => x[2] = x[1].replace(/\b0+(?=\d)/g, "") + " · District " + +x[0].slice(0, 2));
-  $("#f_schools").innerHTML = d.schools.map(x => `<option value="${esc(x[2])}"></option>`).join("");
 }
+// SCHOOLS (Frans 2026-12-13: "the commute should also work from a school, and on the school list private schools should also
+// show"). Only public elementary schools have a zone. Every other school - private, charter, public middle and high - comes from
+// site/geo/places.json (tools/build_schools.py): choosing one sets the commute to its door.
+const SKIND = {P: "private", C: "charter", G: "public"};
+const skey = x => " " + x.toLowerCase().normalize("NFD").replace(/[̀-ͯ.'’]/g, "").replace(/(\d+)(?:st|nd|rd|th)\b/g, "$1").replace(/([a-z])(\d)/g, "$1 $2").replace(/[^a-z0-9]+/g, " ").trim().replace(/\bsaint\b/g, "st").replace(/\b0+(?=\d)/g, "");
+const fits = (w, x) => w.split(" ").filter(Boolean).every(p => (x + " ").includes(" " + p + (/\d$/.test(p) ? " " : "")));
+let PLACES = null;
+const places = async () => PLACES ??= (await shapes("places")).map(([name, kind, address, boro, lat, lon, land, also]) => ({name, kind, address, boro, lat, lon, land, key: skey(name + " " + also)}));
+const schoolsLike = (t, l) => { const w = skey(t); if (w.trim().length < 2 || !l) return [];      // a name that begins with it comes first, private ones before the rest
+  const rank = x => (x.key.startsWith(w) ? 0 : 2) + (x.kind === "P" ? 0 : 1); return l.filter(x => fits(w, x.key)).sort((a, b) => rank(a) - rank(b)); };
+const zoneKey = x => skey(x[2].split(" · ")[0]);
+const zonesLike = t => { const w = skey(t); return w.trim().length < 2 || !choices ? [] : choices.schools.filter(x => fits(w, zoneKey(x))); };
+const unzoned = t => { const z = new Set(zonesLike(t).map(zoneKey)); return schoolsLike(t, PLACES).filter(x => x.kind !== "G" || !z.has(x.key.trimEnd())); };
+const schoolPlace = x => ({label: `${x.name}, ${x.address}`.replace(/, $/, ""), lat: x.lat, lon: x.lon, land: x.land});
 const schoolPick = t => { t = t.trim().toLowerCase(); if (!t) return "";
-  const l = (choices ? choices.schools : []), hit = l.filter(x => x[2].toLowerCase() === t);
-  if (hit.length) return hit[0][0];
-  const flat = x => x.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\b0+(?=\d)/g, ""), w = flat(t), some = l.filter(x => (flat(x[2]) + " ").includes(/\d$/.test(w) ? w + " " : w));
-  return some.length === 1 ? some[0][0] : null; };
-// a number that several schools carry (P.S. 87 is in more than one borough): show them, one click chooses
-function schoolHits() {
-  const t = $("#f_school").value.trim(), flat = x => x.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\b0+(?=\d)/g, ""), w = flat(t), box = $("#school_hits");
-  const hit = w.length < 2 || !choices || schoolPick(t) ? [] : choices.schools.filter(x => (flat(x[2]) + " ").includes(/\d$/.test(w) ? w + " " : w)).slice(0, 12);
-  box.innerHTML = hit.map(x => `<button type="button" data-c="${esc(x[0])}">${esc(x[2])}</button>`).join("");
-  box.querySelectorAll("button").forEach(b => b.onclick = async () => { if (!schoolSel.includes(b.dataset.c)) schoolSel.push(b.dataset.c); $("#f_school").value = ""; box.innerHTML = ""; await drawPlaces(); fitPlaces(); });
+  const hit = (choices ? choices.schools : []).filter(x => x[2].toLowerCase() === t); if (hit.length) return hit[0][0];
+  const some = zonesLike(t); return some.length === 1 && !unzoned(t).length ? some[0][0] : null; };
+async function schoolHits() {
+  const inp = $("#f_school"), t = inp.value.trim(), box = $("#school_hits"); if (t.length < 2) { box.innerHTML = ""; return; }
+  try { await places(); } catch (e) {}
+  if (inp.value.trim() !== t) return;
+  const z = zonesLike(t), o = unzoned(t), zs = z.slice(0, 8), os = o.slice(0, 10), more = z.length - zs.length + o.length - os.length;
+  box.innerHTML = (zs.length ? `<p class="say">The zone of a public elementary school</p>` + zs.map((x, i) => `<button type="button" data-z="${i}">${esc(x[2])}</button>`).join("") : "") +
+    (os.length ? `<p class="say">Schools without a zone: choose one to set a commute to it</p>` + os.map((x, i) => `<button type="button" data-o="${i}">${esc(x.name)} <small>${SKIND[x.kind]} · ${esc([x.address, BORO[x.boro]].filter(Boolean).join(", "))}</small></button>`).join("") : "") +
+    (more > 0 ? `<p class="say">${more.toLocaleString("en-US")} more: type more of the name.</p>` : zs.length + os.length ? "" : `<p class="say">No school by that name.</p>`);
+  box.querySelectorAll("[data-z]").forEach(b => b.onclick = async () => { const c = zs[+b.dataset.z][0]; if (!schoolSel.includes(c)) schoolSel.push(c); inp.value = ""; box.innerHTML = ""; await drawPlaces(); fitPlaces(); });
+  box.querySelectorAll("[data-o]").forEach(b => b.onclick = async () => { const p = schoolPlace(os[+b.dataset.o]); inp.value = ""; box.innerHTML = ""; $("#gonote").textContent = ""; $("#c_q").value = p.label; mode = "ride"; $("#area_n").textContent = "Counting the minutes…"; await setCommute(p); });
 }
 $("#f_school").addEventListener("input", schoolHits);
 // several addresses or names in one search, and some left out
@@ -1410,7 +1425,7 @@ function toggle(m, x) {
   else { const b = boxOf(m, x[0]); if (!b) return; b.checked = !b.checked; b.dispatchEvent(new Event("change", {bubbles: true})); return; }
   drawPlaces();
 }
-const HINT = {boro: "Click a borough.", area: "Click one or more neighborhoods.", zip: "Click one or more ZIP codes.", school: "Click one or more elementary school zones.",
+const HINT = {boro: "Click a borough.", area: "Click one or more neighborhoods.", zip: "Click one or more ZIP codes.", school: "Click one or more elementary school zones, or type the name of any school, private ones too.",
   stop: "Click a station, or choose a line: buildings within a quarter mile.", ride: "The yellow area is within the time, door to door. Estimates from the MTA timetable.", draw: "Click the corners of your area, three or more."};
 const gj = (x, p) => ({type: "Feature", id: p.n, properties: p, geometry: {type: "MultiPolygon", coordinates: x[2].map(q => q.map(r => r.map(c => [c[1], c[0]])))}});
 const fc = features => ({type: "FeatureCollection", features});
@@ -1605,16 +1620,17 @@ function clearTopic(m) {
 document.querySelectorAll("#modes .thead").forEach(b => b.onclick = async () => {
   const same = mode === b.dataset.m; if (same) clearTopic(mode);
   mode = same ? "" : b.dataset.m; await drawPlaces(); if (same || (mode === "ride" && commute)) fitPlaces(); });
-{ // the place of the commute: the same suggestions as the address box, any building
+{ // the place of the commute: the same suggestions as the address box, any building, and every school
   const inp = $("#c_q"), box = inp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
   const hide = () => { box.hidden = true; rows = []; hi = -1; };
-  const draw = () => { box.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><span class="kind">${BORO[r.bbl[0]]}</span>${esc(r.label)}${r.kind === "name" && r.address ? `<small>${esc(r.address)}</small>` : ""}</div>`).join("");
+  const draw = () => { box.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><span class="kind">${r.school ? SKIND[r.school.kind] + " school" : BORO[r.bbl[0]]}</span>${esc(r.school ? r.school.name : r.label)}${r.school ? `<small>${esc([r.school.address, BORO[r.school.boro]].filter(Boolean).join(", "))}</small>` : r.kind === "name" && r.address ? `<small>${esc(r.address)}</small>` : ""}</div>`).join("");
     box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); take(+d.dataset.i); }); };
-  const take = async i => { const r = rows[i]; if (!r) return; inp.value = r.label; hide(); $("#gonote").textContent = ""; const s = await rpc("kad_spot", {p_bbl: r.bbl});
+  const take = async i => { const r = rows[i]; if (!r) return; inp.value = r.label; hide(); $("#gonote").textContent = "";
+    if (r.school) { $("#area_n").textContent = "Counting the minutes…"; setCommute(schoolPlace(r.school)); return; } const s = await rpc("kad_spot", {p_bbl: r.bbl});
     if (!s || s.lat == null) { $("#area_n").textContent = "The city's data does not say where this building stands."; setCommute(null); return; } $("#area_n").textContent = "Counting the minutes…"; setCommute({label: r.label, lat: s.lat, lon: s.lon, land: s.land}); };
   inp.addEventListener("input", () => { clearTimeout(t); if (commute) setCommute(null); const q = inp.value.trim(); if (q.length < 2) { hide(); return; }
-    t = setTimeout(async () => { const r = await rpc("kad_suggest", {q: /^\d/.test(q) ? norm(q) : q}); if (inp.value.trim() !== q || document.activeElement !== inp) return;
-      rows = Array.isArray(r) ? r : []; hi = -1; if (!rows.length) { hide(); return; } box.hidden = false; draw(); }, 200); });
+    t = setTimeout(async () => { const [r, l] = await Promise.all([rpc("kad_suggest", {q: /^\d/.test(q) ? norm(q) : q}), places().catch(() => null)]); if (inp.value.trim() !== q || document.activeElement !== inp) return;
+      const b = Array.isArray(r) ? r : [], sch = schoolsLike(q, l).map(x => ({school: x, label: schoolPlace(x).label})); const top = sch.filter(x => x.school.kind === "P" && x.school.key.startsWith(skey(q))).slice(0, 3); rows = [...b.slice(0, 2), ...top, ...b.slice(2, sch.length ? 6 : 99), ...sch.filter(x => !top.includes(x)).slice(0, 8)]; hi = -1; if (!rows.length) { hide(); return; } box.hidden = false; draw(); }, 200); });
   inp.addEventListener("keydown", e => { if (box.hidden) return;
     if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, rows.length - 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
     else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); take(Math.max(hi, 0)); } else if (e.key === "Escape") hide(); });
@@ -1670,7 +1686,7 @@ async function search(p) {
   $("#dash").hidden = false;   // a search replaces a single building's page - the dashboard (trimmed per its own state) is back
   if (!p && val0("#f_school") && !choices) await loadChoices();
   if (!p && schoolPick(val0("#f_school")) === null) { $("#gonote").textContent = "Choose the school from the list."; return; }
-  if (!p && val0("#c_q") && !commute) { $("#gonote").textContent = "Commute: choose the address or building from its list."; return; }
+  if (!p && val0("#c_q") && !commute) { $("#gonote").textContent = "Commute: choose the address, building or school from its list."; return; }
   if (!p && val0("#f_zip") && !zipList().length) { $("#gonote").textContent = "A ZIP code has five numbers."; return; }
   $("#gonote").textContent = ""; drawPlaces();
   if (tab !== "buildings") {
