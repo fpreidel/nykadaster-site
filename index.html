@@ -95,10 +95,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .body { padding:18px 24px; }
   .addr { padding:10px 0; border-bottom:1px solid var(--k7); font-size:15px; letter-spacing:.02em; }
   #map { height:340px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--k7); }
-  .media { grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); } .media .photo, .media .bmap { height:440px; } .media .bmap, #map { background:#0a0b0d; position:relative; }
+  .media { grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); } .media .photo, .media .bmap { height:440px; } .media .bmap, #map { background:#4b535c; position:relative; }
   .ovs { display:flex; flex-wrap:wrap; gap:6px; padding:12px 24px 0; } .ovs button { background:none; border:1px solid var(--k5); border-radius:20px; padding:5px 12px; font:inherit; font-size:12.5px; color:var(--muted); cursor:pointer; display:flex; align-items:center; gap:7px; }
   .ovs button i { width:9px; height:9px; border-radius:50%; background:var(--c); box-shadow:0 0 0 1px rgba(10,11,13,.35); } .ovs button.on { background:var(--ink); border-color:var(--ink); color:#fff; } .ovs button.busy { opacity:.55; }
   .ovnote { min-height:19px; margin:8px 24px 0; font-size:12.5px; line-height:1.5; color:var(--muted); }
+  .pickst { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; padding:14px 24px 0; } .pickst label { display:flex; align-items:center; gap:9px; min-width:0; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); } .pickst select { font:400 15px "Helvetica Neue", Arial, sans-serif; letter-spacing:0; color:var(--ink); background:#fff; border:1px solid var(--k5); border-radius:0; padding:7px 10px; min-width:0; max-width:100%; }
+  .stable tr.ap { cursor:pointer; } .stable tr.ap:hover td, .stable tr.ap.open td { background:#fff; } .stable .w { display:block; color:var(--muted); font-size:12.5px; } .scroll .stable td.own { white-space:normal; min-width:180px; overflow-wrap:anywhere; } .scroll .stable tr.hist > td { background:#fff; padding:4px 14px 16px; white-space:normal; } .stable tr.hist table { font-size:13.5px; } .stable .dn { color:#a5301f; }
+  .trend { position:relative; background:#fff; border:1px solid var(--line); padding:14px 16px 8px; margin-bottom:14px; } .trend h3 { margin:0 0 2px; font-size:15px; font-weight:500; } .trend p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); max-width:820px; } .trend svg { display:block; width:100%; margin-top:8px; overflow:visible; } .trend text { font:12px "Helvetica Neue", Arial, sans-serif; fill:#5d646c; } .trend text.v { fill:var(--ink); font-weight:500; }
   .maptip { position:absolute; z-index:3; pointer-events:none; background:#f3f5f8; color:#15171a; font-size:13px; padding:5px 10px; max-width:min(340px, 92%); width:max-content; transform:translate(-50%, -100%); } .maptip[hidden] { display:none; }
   .maperr { color:#c3c9cf; display:block; padding:24px; font-size:14px; } .camera img { width:270px; display:block; } .camera span { display:block; font-size:12.5px; color:#15171a; margin-top:6px; }
   .glance { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); margin:18px 24px 0; border:1px solid var(--line); background:#fff; } .glance button { background:none; border:0; border-right:1px solid var(--line); text-align:left; font:inherit; color:var(--ink); padding:13px 16px; cursor:pointer; min-width:0; display:flex; flex-direction:column; justify-content:flex-start; align-items:flex-start; } .glance button:last-child { border-right:0; } .glance button:hover { background:var(--k8); }
@@ -221,7 +224,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   #school_hits { margin-top:10px; } #school_hits:empty { display:none; } #school_hits .say { flex-basis:100%; margin:4px 0 0; } #school_hits [data-o] { display:block; width:100%; border:0; border-bottom:1px solid #6b7178; border-radius:0; padding:8px 0; font-size:14px; } #school_hits small { display:block; opacity:.75; font-size:12px; margin-top:2px; } #school_hits button { border:1px solid #7a8087; border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; text-align:left; }
   #area_n { margin-top:8px; font-size:13px; opacity:.85; min-height:1.3em; }
   #picks { display:flex; flex-wrap:wrap; gap:6px; } #picks:empty { display:none; } #picks button { border:1px solid var(--brass); border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
-  .mapwrap { position:relative; } #area_map { height:600px; background:#0a0b0d; } .dmap.dmap .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } .dmap.dmap .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
+  .mapwrap { position:relative; } #area_map { height:600px; background:#2c343c; } .dmap.dmap .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } .dmap.dmap .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
   .dmap.dmap .maplibregl-ctrl-icon { filter:invert(1); } .dmap.dmap .maplibregl-ctrl-attrib { background:rgba(10,11,13,.6); color:#9399a0; font-size:10px; } .dmap.dmap .maplibregl-ctrl-attrib a { color:#9399a0; border:0; }
   #map_tip { position:absolute; z-index:3; pointer-events:none; background:#f3f5f8; color:#15171a; font-size:13px; padding:5px 10px; white-space:nowrap; transform:translate(-50%, -140%); }
   .areas { display:grid; grid-template-columns:minmax(0, 1fr); } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
@@ -1230,12 +1233,13 @@ async function showBuilding(bbl, asked) {
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(addrLine)}</h2>
     ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
     ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "frans" ? "Frans" : n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
+    <div class="pickst" id="pickst" hidden></div>
     <div class="media">${photo}${bmap}</div>
     ${lat && lon ? `<div class="ovs" id="ovs" role="group" aria-label="Show on the map">${OVS.map(([k, n, c]) => `<button type="button" data-ov="${k}" class="${ovOn.includes(k) ? "on" : ""}" aria-pressed="${ovOn.includes(k)}" style="--c:${c}"><i></i>${n}</button>`).join("")}</div><p class="ovnote" id="ov_note"></p>` : ""}
     <div class="glance">${[["energy", "Energy grade"], ["facade", "Facade, LL11"], ["viol", "Open violations"], ["work", "Sidewalk shed"], ["sales", "Sales, 12 months"]].map(([k, n]) => `<button type="button" data-go="${k}"><span class="lbl">${n}</span><b data-g="${k}">…</b><span class="sub" data-gs="${k}"></span></button>`).join("")}</div>
     <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}">${n}</button>`).join("")}</div>
-    <div data-btp="general"><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><div id="b_people"></div></div>
-    ${BTABS.slice(1, -1).map(([k]) => `<div data-btp="${k}" hidden><div class="pane" id="b_${k}"><p class="lead">Loading…</p></div></div>`).join("")}
+    <div data-btp="general" hidden><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><div id="b_people"></div></div>
+    ${BTABS.slice(0, -1).filter(([k]) => k !== "general").map(([k], i) => `<div data-btp="${k}"${i ? " hidden" : ""}><div class="pane" id="b_${k}"><p class="lead">Loading…</p></div></div>`).join("")}
     <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
     <p class="note">Facts come from the city's own records: hover a fact to see its source and date. Not in any city record, so not here: doorman, financing, pet, sublet and washer rules.</p></div>
     <div id="stretchview"></div>`;
@@ -1246,14 +1250,34 @@ async function showBuilding(bbl, asked) {
   document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => openTab(btn.dataset.bt));
   document.querySelectorAll("#view [data-go]").forEach(btn => btn.onclick = () => { openTab(btn.dataset.go); $("#view .btabs").scrollIntoView({behavior: "smooth", block: "nearest"}); });
   const at = lat && lon ? {lat, lon, label: addrLine} : null;
-  if (at) buildingMap(at);
+  // THE STRETCH IS THE DEFAULT VIEW (Frans 2026-12-14: "the default view should be the stretch with a dropdown to show the stretch
+  // buildings"). One map on the page: it opens on the stretch of the address asked for; a corner building can be turned to its other ones.
+  const sts = [...new Map(b.addresses.filter(a => a.stretch_id).map(a => [a.stretch_id, a])).values()];
+  const own = (hit && b.addresses.find(a => a.address === hit.line && a.stretch_id)) || sts[0];
+  const mapped = at ? buildingMap(at, !!own) : null;
+  const turn = async id => { const d = await showStretch(id, bbl, true); if (!d || !$("#pickst")) return; stretchPick(d, id, sts, bbl, turn); if (mapped) { const m = await mapped; if (m) m.stretch(d, bbl); } };
   fillBuilding(b, at);
   document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
-  if (main && main.stretch_id) showStretch(main.stretch_id, bbl);
+  if (own) turn(own.stretch_id); else if (mapped) mapped.then(m => m && m.stretch(null));
+}
+// the dropdowns above the map: the buildings of the stretch, and the stretch itself when the building stands on more than one
+const lowTo = x => nice(x).replace(/ To /g, " to ");
+const stName = s => `${s.street}, ${s.ends.join(" to ")}`;
+function stretchPick(d, id, sts, bbl, turn) {
+  const box = $("#pickst"), seen = new Map(); d.rows.forEach(r => { if (!seen.has(r.bbl)) seen.set(r.bbl, r); });
+  const hn = r => { const m = /^(\d+)(?:-(\d+))?/.exec(r.address); return m ? +m[1] * 1e4 + +(m[2] || 0) : 0; }, l = [...seen.values()].sort((a, b) => hn(a) - hn(b));
+  const K = {coop: "co-op", condo: "condo", condop: "condop", rental: "rental", house: "house", mixed: "homes over shops"};
+  const opt = r => { const f = +v(r.facts, "floors"), k = K[ownershipOf(v(r.facts, "building_class"))]; return `<option value="${r.bbl}"${r.bbl === bbl ? " selected" : ""}>${esc(nice(r.address))}${k ? " · " + k : ""}${f ? " · " + Math.round(f) + (Math.round(f) === 1 ? " floor" : " floors") : ""}</option>`; };
+  const part = (n, t) => { const x = l.filter(r => r.side === n); return x.length ? `<optgroup label="${t} side">${x.map(opt).join("")}</optgroup>` : ""; };
+  box.innerHTML = (sts.length > 1 ? `<label>Stretch <select id="pk_st">${sts.map(a => `<option value="${a.stretch_id}"${a.stretch_id === id ? " selected" : ""}>${esc(a.stretch_id === id ? lowTo(stName(d.stretch)) : lowTo(a.code.split(" | ").slice(1).join(", ").replace(" / ", " to ")))}</option>`).join("")}</select></label>` : `<label>Stretch <span style="font-size:15px;letter-spacing:0;text-transform:none;color:var(--ink)">${esc(lowTo(stName(d.stretch)))}</span></label>`)
+    + `<label>${some(l.length, "building")} <select id="pk_b">${l.some(r => r.bbl === bbl) ? "" : '<option value="">Choose a building</option>'}${part("odd", "Odd")}${part("even", "Even")}${l.filter(r => r.side !== "odd" && r.side !== "even").map(opt).join("")}</select></label>`;
+  box.hidden = false;
+  if ($("#pk_st")) $("#pk_st").onchange = e => turn(e.target.value);
+  $("#pk_b").onchange = e => { if (e.target.value) showBuilding(e.target.value, (seen.get(e.target.value) || {}).address); };
 }
 
 
-const BTABS = [["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["sales", "Sales"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
+const BTABS = [["sales", "Sales"], ["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
 // WHAT THE CITY KNOWS, ON THE BUILDING PAGE (Frans 2026-12-13: "info is missing, we need the building energy grade, and an explanation
 // of what a bad grade could mean. we also need the LL11 cycles for the buildings included ... and anything else that can be of use").
 // Energy and facade come from our own tables (kad_building_more), which the database refreshes itself (kad_city_refresh). Violations, permits, sales and the
@@ -1370,10 +1394,6 @@ function liveCity(b, x, f, put, alive) {
       cityData("wz6d-d3jb", {$where: both, $order: "filing_date desc", $limit: 1})]); return {h, list, dn, db: +(db[0] || {}).n || 0, ecb: ecb[0] || {}, comp, bug: bug[0]}; });
   part("work", async () => { const sel = "work_type,permit_status,issued_date,expired_date,work_on_floor,job_description,estimated_job_costs,job_filing_number";
     const [shed, l] = await Promise.all([cityData("rbx6-tga4", {$select: sel, $where: both + " and work_type='Sidewalk Shed'", $order: "expired_date desc", $limit: 5}), cityData("rbx6-tga4", {$select: sel, $where: both, $order: "issued_date desc", $limit: 60})]); return {shed: shed.filter(p => (p.expired_date || "").slice(0, 10) >= today && !/signed/i.test(p.permit_status || "")), old: shed[0], l, today}; });
-  part("sales", async () => { const condo = lot >= 7500, r = await cityData("usep-8jbt", {$where: `borough='${boro}' and block='${blk}'` + (condo ? "" : ` and lot='${lot}'`), $order: "sale_date desc", $limit: 2000});
-    const key = a => String(a || "").toUpperCase().split(",")[0].replace(/(\d)(ST|ND|RD|TH)\b/g, "$1").replace(/\bE\b/, "EAST").replace(/\bW\b/, "WEST").replace(/\bAVE\b/, "AVENUE").replace(/\bST$/, "STREET").replace(/\s+/g, " ").trim(), ours = new Set(b.addresses.map(a => key(a.address)));
-    const in_ = a => { const k = key(a); return ours.has(k) || !!askedAddress(k, b); };
-    return r.filter(s => !condo || +s.lot === lot || (+s.lot > 1000 && in_(s.address))); });
 }
 const CAT = {A: "not hazardous", B: "hazardous", C: "immediately hazardous", I: "orders and information"};
 function peopleHtml(l, place) {
@@ -1402,19 +1422,86 @@ function workHtml(d) {
     ${rows.length ? `<h3 class="sech">Latest permits</h3><div class="scroll"><table><tr><th>Issued</th><th>Kind</th><th>Where</th><th>Work</th><th class="n">Cost, as filed</th><th>Status</th></tr>${rows.map(p => `<tr><td>${cityDay(p.issued_date)}</td><td>${esc(p.work_type)}</td><td>${esc((p.work_on_floor || "—").replace(/Floor Number\(s\) (\S+) through \1$/, "Floor $1").replace(/Floor Number\(s\)/, "Floors"))}</td><td class="txt">${esc((p.job_description || "").toLowerCase().replace(/^./, c => c.toUpperCase()).slice(0, 200))}</td><td class="n">${+p.estimated_job_costs ? money(p.estimated_job_costs) : "—"}</td><td>${esc(p.permit_status || "—")}</td></tr>`).join("")}</table></div>` : ""}
     <p class="say">From the Buildings Department’s current system (DOB NOW), read live. Older permits are not in it.</p>`;
 }
-// apartments sold on one day at one price are one sale with the price repeated (4F and 4G at 205 East 69th), so they count once
-function salesOf(l) { const priced = l.filter(s => +s.sale_price > 1000), deals = [...new Map(priced.map(s => [(s.sale_date || "") + s.sale_price, s])).values()], p = deals.map(s => +s.sale_price).sort((a, b) => a - b); return {priced, deals, avg: p.length ? p.reduce((a, b) => a + b, 0) / p.length : null, med: p.length ? (p[(p.length - 1) >> 1] + p[p.length >> 1]) / 2 : null}; }
-function salesHtml(l) {
-  if (!l) return '<p class="lead">The city’s sales records did not answer. Open the building again in a minute.</p>';
-  if (!l.length) return '<p class="lead">No sales in the city’s list of the last 12 months.</p>';
-  const s = salesOf(l), joint = p => s.priced.filter(y => y.sale_date === p.sale_date && y.sale_price === p.sale_price).length > 1;
-  return `<div class="duo"><div><span class="lbl">Sales with a price</span><b>${num(s.deals.length)}</b><p>In the city’s list of the last 12 months.</p></div><div><span class="lbl">Average price</span><b>${money(s.avg)}</b><p>${s.med ? `Half sold for ${money(s.med)} or more.` : ""}</p></div></div>
-    <div class="scroll" style="margin-top:18px"><table><tr><th>Date</th><th>Apartment</th><th class="n">Price</th></tr>${l.slice(0, 60).map(p => `<tr><td>${cityDay(p.sale_date)}</td><td>${esc(p.apartment_number || (p.address || "").split(",").slice(1).join(",").trim() || nice(p.address))}</td><td class="n">${+p.sale_price > 1000 ? money(p.sale_price) + (joint(p) ? " *" : "") : "No price"}</td></tr>`).join("")}</table></div>
-    <p class="say">${s.deals.length < s.priced.length ? "* Same day, same price: most likely one sale of several apartments, counted once. " : ""}“No price” is a transfer without one, such as within a family. Finance Department, recorded sales; the newest weeks are still missing.</p>`;
+// EVERY RECORDED SALE, BY APARTMENT (Frans 2026-12-14: "collect all recorded sales for each building, and sort by unit number ... then date
+// of last sale, owner on acris, and price, and another column with the previous sale (date/price), last column is % change ... make sales
+// the default, and generate a price /sf history graph for the last 10 years"). Our own copy of ACRIS (kad_building_sales), refreshed monthly.
+const COMPANY = /\b(LLC|L\.L\.C|INC|CORP|CORPORATION|CO|COMPANY|LP|LLP|LTD|TRUST|TRUSTS|TRUSTEES?|CO-TRUSTEE|ESTATE|BANK|ASSOCIATES|ASSOCIATION|PARTNERS|PARTNERSHIP|HOLDINGS|REALTY|PROPERTIES|FUND|FOUNDATION|CITY|N\.A|REVOCABLE|IRREVOCABLE|EXECUTOR|ADMINISTRATOR|OWNERS|TENANTS|HDFC|CHURCH|UNIVERSITY|HOUSING|MANAGEMENT|DATED|UA|UAD|DTD|SERVICES)\b/i;
+// LLC names keep their initials: OBC 38BC LLC
+const caps = t => t.replace(/[A-Za-z0-9]+/g, w => /\d/.test(w) && /[a-z]/i.test(w) && !/^\d+(st|nd|rd|th)$/i.test(w) || (/^[b-df-hj-np-tv-xz]{2,4}$/i.test(w) && !/^(mr|mrs|ms|jr|sr|st|dr|ltd|dtd)$/i.test(w)) ? w.toUpperCase() : w);
+const person = n => { const p = n.split(","); return caps(nice(p.length === 2 && !COMPANY.test(n) ? p[1].trim().replace(/\s+(JR|SR|II|III|IV)\.?$/i, "") + " " + p[0].trim() + ((/\s+(JR|SR|II|III|IV)\.?$/i.exec(p[1].trim()) || [""])[0]) : n.trim())); };
+const people = t => { const l = (t || "").split("; ").filter(Boolean).map(n => /^and \d+ more$/.test(n) ? n : person(n)); const more = l.length && /^and (\d+) more$/.exec(l[l.length - 1]), n = more ? l.length - 1 + +more[1] : l.length; return n > 3 ? l.slice(0, 2).join("; ") + `; and ${n - 2} more` : l.join("; "); };
+// 2A before 10A, then PH, then the rest; storage, parking and shops after the apartments
+const aptKey = a => { const m = /^(\d+)(.*)$/.exec(a); return m ? "0" + m[1].padStart(6, "0") + m[2].replace(/\d+/g, d => d.padStart(5, "0")) : (/^PH/.test(a) ? "1" : /^[A-Z]{1,2}\d/.test(a) ? "0" : "2") + a.replace(/\d+/g, d => d.padStart(6, "0")); };
+const hsOf = h => nice(h).replace(/ (\d+)$/, (m, n) => " " + n + (/1\d$/.test(n) ? "th" : {1: "st", 2: "nd", 3: "rd"}[n % 10] || "th"));
+const XCLASS = {RG: "parking", RP: "parking", RS: "storage", RT: "storage", RK: "shop", RB: "office", RA: "shared space", RH: "hotel", RW: "workspace", R5: "commercial", R7: "commercial", R8: "commercial", RI: "commercial", RC: "commercial"};
+const DOCT = {DEED: "Deed", DEEDO: "Deed, other", "DEED, LE": "Deed, life estate", "DEED, RC": "Deed with covenant", "RPTT&RET": "Transfer, tax filing", RPTT: "Transfer, tax filing", RETT: "Transfer, tax filing", CONDEED: "Confirming deed"};
+const pctOf = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(Math.abs(x) < 10 ? 1 : 0) + "%";
+async function salesTab(b, glance, alive) {
+  const box = $("#b_sales"), failed = () => { box.innerHTML = '<p class="lead">The sales did not load. Open the building again.</p>'; glance("sales", "—", "Did not load"); };
+  let d = null; try { d = await rpc("kad_building_sales", {p_bbl: b.bbl}); } catch (e) {}
+  if (!alive()) return; if (!d || d.code || !d.rows) return failed();
+  glance("sales", num(d.year.n), d.year.n ? `Average ${money(d.year.avg)}` : "None recorded");
+  const R = d.rows.map(r => ({lot: r[0], apt: r[1], kind: r[2], since: r[3], buyer: r[4], c: r[5], d1: r[6], p1: r[7], n1: r[8], s1: r[9], w1: r[10], d2: r[11], p2: r[12], n2: r[13], s2: r[14], w2: r[15], sf: r[16], cls: r[17], hs: r[18]}));
+  if (!R.length) { box.innerHTML = '<p class="lead">No sale is recorded for this building.</p><p class="say">The city’s register (ACRIS) holds deeds from 1966 on, and co-op sales from about 2004.</p>'; return; }
+  const twice = {}; R.forEach(r => { twice[r.apt] = (twice[r.apt] || 0) + 1; });
+  const extra = r => r.kind === "extra" || !!XCLASS[r.cls], named = R.filter(r => r.apt), none = R.filter(r => !r.apt), list = [...named.sort((x, y) => (extra(x) - extra(y)) || (aptKey(x.apt) < aptKey(y.apt) ? -1 : aptKey(x.apt) > aptKey(y.apt) ? 1 : (x.lot < y.lot ? -1 : x.lot > y.lot ? 1 : 0) || ((x.hs || "") < (y.hs || "") ? -1 : 1))), ...none];
+  // same apartments in both deals, whole shares: only then is the change the price's own
+  const change = r => (d.whole || r.apt) && r.p1 && r.p2 && !r.s1 && !r.s2 && r.n1 === r.n2 && (r.w1 || "") === (r.w2 || "") && r.n1 < 13 ? (r.p1 / r.p2 - 1) * 100 : null;
+  const price = (p, n, w, share, me) => money(p) + (n > 1 ? `<span class="w">${n > 12 || !w ? `for ${num(n)} apartments` : "with " + esc(w.split(", ").filter(x => x !== me).join(", "))}</span>` : "") + (share ? '<span class="w">part of the ownership</span>' : "");
+  const row = (r, i) => { const ch = change(r), many = !d.whole && !r.apt, later = r.p1 && r.since > r.d1; return `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${r.apt ? esc(/^LOT /.test(r.apt) && r.hs ? hsOf(r.hs) : r.apt.replace(/^LOT (\d+)$/, "Lot $1")) : d.whole ? "Building" : "Not stated"}${r.cls && XCLASS[r.cls] || extra(r) ? `<span class="w">${XCLASS[r.cls] || "not an apartment"}</span>` : r.sf ? `<span class="w">${num(r.sf)} sq ft</span>` : ""}${r.hs && r.apt && !/^LOT /.test(r.apt) && (d.several || twice[r.apt] > 1) ? `<span class="w">${esc(hsOf(r.hs))}</span>` : ""}</td>
+    <td>${cityDay(many ? r.since : r.d1 || r.since)}</td><td class="own" title="${esc(r.buyer)}">${many ? `${some(r.c, "document")} without an apartment number` : esc(people(r.buyer)) + (later ? `<span class="w">since ${cityDay(r.since)}, no price</span>` : "")}</td>
+    <td class="n">${many ? "—" : r.p1 ? price(r.p1, r.n1, r.w1, r.s1, r.apt) : "No price"}</td><td class="n">${!many && r.p2 ? price(r.p2, r.n2, r.w2, r.s2, r.apt) + `<span class="w">${cityDay(r.d2)}</span>` : "—"}</td><td class="n${ch < 0 ? " dn" : ""}">${ch == null ? "—" : pctOf(ch)}</td></tr>`; };
+  box.innerHTML = `<div id="s_graphs"></div><h3 class="sech" id="s_head"></h3><div class="scroll"><table class="stable"><thead><tr><th>Unit</th><th>Last sale</th><th>Owner on ACRIS</th><th class="n">Price</th><th class="n">Previous sale</th><th class="n">Change</th></tr></thead><tbody></tbody></table></div><p id="s_more" class="say"></p>
+    <p class="say">Every deed and transfer in the city’s register (ACRIS)${d.through ? " through " + cityDay(d.through) : ""}. Click a line for everything recorded for it. “No price” is a transfer recorded without one, or for less than $10,000, such as into a family trust; most deeds before 2003 carry no price, and co-op sales are recorded from about 2004. Change is left out when the two sales were not for the same apartments.</p>`;
+  $("#s_head").textContent = d.whole ? "Sales of this building" : some(list.filter(r => r.apt && !extra(r)).length, "apartment") + " with a recorded sale";
+  const body = box.querySelector("tbody"); let shown = 0;
+  const more = n => { body.insertAdjacentHTML("beforeend", list.slice(shown, n).map((r, i) => row(r, shown + i)).join("")); shown = Math.min(n, list.length); const m = $("#s_more"); m.innerHTML = shown < list.length ? `${num(shown)} of ${num(list.length)} shown. <a id="s_all">Show all</a>` : ""; if ($("#s_all")) $("#s_all").onclick = () => more(list.length); };
+  const open = async tr => { const on = tr.classList.toggle("open"); tr.setAttribute("aria-expanded", on); if (!on) { if (tr.nextElementSibling && tr.nextElementSibling.classList.contains("hist")) tr.nextElementSibling.remove(); return; }
+    const r = list[+tr.dataset.i], h = document.createElement("tr"); h.className = "hist"; h.innerHTML = '<td colspan="6">Loading…</td>'; tr.after(h);
+    let l = null; try { l = await rpc("kad_apartment_sales", {p_bbl: b.bbl, p_lot: r.lot, p_apt: r.apt, p_house: d.several ? r.hs : null}); } catch (e) {}
+    h.firstChild.innerHTML = Array.isArray(l) ? `<table><tr><th>Date</th><th>From</th><th>To</th><th class="n">Price</th><th>Document</th></tr>${l.map(y => `<tr><td>${cityDay(y[0])}</td><td class="txt">${esc(people(y[5])) || "—"}</td><td class="txt">${esc(people(y[4])) || "—"}</td><td class="n">${y[1] ? money(y[1]) : "No price"}${y[3] > 1 ? `<span class="w">for ${y[3]} apartments</span>` : ""}${y[2] > 0 && y[2] < 99 ? `<span class="w">${num(y[2])}% share</span>` : ""}</td><td><a href="https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentDetail?doc_id=${encodeURIComponent(y[7])}" target="_blank" rel="noopener noreferrer">${DOCT[y[6]] || nice(y[6])} ↗</a></td></tr>`).join("")}</table>` : "This did not load. Click the line again."; };
+  body.onclick = e => { const tr = e.target.closest("tr.ap"); if (tr && !e.target.closest("a")) open(tr); }; body.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.ap")) { e.preventDefault(); open(e.target); } };
+  more(100); if (d.whole && list.length === 1) open(body.firstElementChild);
+  salesGraphs($("#s_graphs"), d);
+}
+// PRICE PER SQUARE FOOT, AND COCA UNDER IT. COCA, his Constant Carry: the price at the overnight Fed Funds rate on the day of the sale, over
+// twelve months, plus the monthly carrying cost. First version, he will discuss it further: no city record holds common charges or
+// maintenance, so the carrying cost is the Finance Department's estimate of running costs plus the property tax, of the nearest year on file.
+function salesGraphs(box, d) {
+  const all = d.sales.map(s => ({day: s[0], p: s[1], psf: s[2], apt: s[3], n: s[4], rate: s[5]})).filter(s => s.psf > 0), sorted = all.map(s => s.psf).sort((a, b) => a - b), mid = sorted[sorted.length >> 1];
+  const l = all.filter(s => s.psf >= mid / 4 && s.psf <= mid * 4), odd = all.length - l.length;
+  if (l.length < 2) { box.innerHTML = d.whole ? "" : '<p class="lead">Too few sales with a price and a size in the last ten years for a graph.</p>'; return; }
+  const near = (y, i) => { const c = (d.cost || []).filter(x => x[i] != null).sort((a, b) => Math.abs(a[0] - y) - Math.abs(b[0] - y))[0]; return c ? c[i] : null; };
+  const est = d.avg && !d.whole, Y = +new Date().getFullYear(), years = [...Array(10)].map((_, i) => Y - 9 + i), carry = y => near(y, 1) != null && near(y, 2) != null ? near(y, 1) + near(y, 2) : null;
+  l.forEach(s => { s.y = +s.day.slice(0, 4); s.sf = s.p / s.psf; const c = carry(s.y); s.interest = s.psf * s.rate / 1200; s.coca = c == null || s.rate == null ? null : s.interest + c / 12; });
+  const line = k => years.map(y => { const q = l.filter(s => s.y === y && s[k] != null), sf = q.reduce((a, s) => a + s.sf, 0); return q.length ? {y, n: q.length, v: q.reduce((a, s) => a + s[k] * s.sf, 0) / sf} : null; }).filter(Boolean);
+  const cents = x => "$" + x.toFixed(2), dollars = x => "$" + Math.round(x).toLocaleString("en-US"), c = !d.whole && l.some(s => s.coca != null);
+  box.innerHTML = `<div class="trend" id="g_psf"><h3>Price per square foot${est ? ", estimated" : ""}</h3><p>${d.whole ? "Each dot is a sale of the building." : "Each dot is a sale; the line is the average of the year."}${est ? ` No public record holds the size of a co-op apartment, so each is counted at this building’s average of ${num(Math.round(d.avg))} sq ft, hallways included: good for the direction, not for one apartment.` : ""}${odd ? ` ${some(odd, "sale")} far outside the rest left out.` : ""}</p><svg role="img" aria-label="Price per square foot by year"></svg></div>
+    ${c ? `<div class="trend" id="g_coca"><h3>COCA per square foot, a month</h3><p>Constant Carry: the price at the overnight Fed Funds rate on the day of the sale, plus the monthly carrying cost. First version: common charges and maintenance are in no public record, so the carrying cost is the Finance Department’s estimate of running costs plus the property tax${(() => { const m = near(Y, 1), t = near(Y, 2); return `, now ${cents((m + t) / 12)} a square foot`; })()}.</p><svg role="img" aria-label="COCA per square foot by year"></svg></div>` : d.whole ? "" : '<p class="say" style="margin:0 0 14px">No COCA graph: the city has no running costs on file for this building.</p>'}`;
+  const sale = s => `${s.apt ? s.apt + " · " : ""}${cityDay(s.day)} · ${money(s.p)}${s.n > 1 ? ` for ${s.n} apartments` : ""}`;
+  const draw = () => { trend($("#g_psf"), l.map(s => [s.day, s.psf, `${sale(s)} · ${dollars(s.psf)} a sq ft`]), d.whole ? [] : line("psf"), years, dollars);
+    if (c) trend($("#g_coca"), l.filter(s => s.coca != null).map(s => [s.day, s.coca, `${sale(s)} · COCA ${cents(s.coca)}: ${cents(s.interest)} interest at ${s.rate}%, ${cents(s.coca - s.interest)} carrying`]), line("coca"), years, cents); };
+  let w = 0; new ResizeObserver(() => { const n = box.clientWidth; if (n && Math.abs(n - w) > 4) { w = n; requestAnimationFrame(draw); } }).observe(box);
+}
+function trend(card, dots, line, years, fmt) {
+  const svg = card.querySelector("svg"), W = svg.clientWidth || 600, H = W < 500 ? 190 : 230, L = 52, Rt = W < 500 ? 12 : 60, T = 14, B = 26, top0 = Math.max(...dots.map(p => p[1]), ...line.map(p => p.v)) * 1.06;
+  const raw = top0 / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw), top = Math.ceil(top0 / step) * step;
+  const x0 = Date.UTC(years[0], 0, 1), x1 = Date.UTC(years[9] + 1, 0, 1), X = t => L + (t - x0) / (x1 - x0) * (W - L - Rt), Yv = v => T + (1 - v / top) * (H - T - B), X_ = y => X(Date.UTC(y, 6, 1));
+  let g = ""; for (let v = 0; v <= top + step / 9; v += step) g += `<line x1="${L}" x2="${W - Rt}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="${v ? "#e3e7eb" : "#aab1b8"}"/><text x="${L - 8}" y="${Yv(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  g += years.map((y, i) => `<text x="${X_(y)}" y="${H - 7}" text-anchor="middle">${W < 500 ? (i % 3 ? "" : y) : y}</text>`).join("");
+  g += dots.map(p => `<circle cx="${X(Date.parse(p[0])).toFixed(1)}" cy="${Yv(p[1]).toFixed(1)}" r="${dots.length > 400 ? 2.5 : line.length ? 4 : 5}" fill="#8d969f" fill-opacity="${dots.length > 400 ? .35 : .55}"/>`).join("");
+  if (line.length) { g += `<path d="${line.map((p, i) => (i ? "L" : "M") + X_(p.y).toFixed(1) + " " + Yv(p.v).toFixed(1)).join("")}" fill="none" stroke="#9a7420" stroke-width="2.5" stroke-linejoin="round"/>` + line.map(p => `<circle cx="${X_(p.y)}" cy="${Yv(p.v)}" r="4.5" fill="#9a7420" stroke="#fff" stroke-width="2"/>`).join(""); const e = line[line.length - 1]; if (Rt > 20) g += `<text class="v" x="${X_(e.y) + 10}" y="${Yv(e.v) + 4}">${fmt(e.v)}</text>`; }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px"; svg.innerHTML = g;
+  let tip = card.querySelector(".maptip"); if (!tip) { tip = document.createElement("div"); tip.className = "maptip"; tip.style.background = "#15171a"; tip.style.color = "#fff"; card.append(tip); } tip.hidden = true;
+  const marks = [...line.map(p => [X_(p.y), Yv(p.v), `${p.y}: average ${fmt(p.v)}, ${some(p.n, "sale")}`, 4]), ...dots.map(p => [X(Date.parse(p[0])), Yv(p[1]), p[2], 0])];
+  svg.onpointermove = svg.onpointerdown = e => { const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 24; for (const m of marks) { const q = Math.hypot(m[0] - x, m[1] - y) - m[3]; if (q < bd) { bd = q; best = m; } }
+    tip.hidden = !best; if (!best) return; tip.textContent = best[2]; const half = tip.offsetWidth / 2, cw = card.clientWidth; tip.style.left = Math.max(half + 4, Math.min(cw - half - 4, best[0] + r.left - card.getBoundingClientRect().left)) + "px"; tip.style.top = Math.max(tip.offsetHeight + 2, best[1] + svg.getBoundingClientRect().top - card.getBoundingClientRect().top - 9) + "px"; };
+  svg.onpointerleave = () => { tip.hidden = true; };
 }
 async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
   const glance = (k, t, s, c) => { const g = card.querySelector(`[data-g=${k}]`); g.textContent = t; g.className = c || ""; card.querySelector(`[data-gs=${k}]`).textContent = s; };
+  salesTab(b, glance, alive);
   let x = null; try { x = await rpc("kad_building_more", {p_bbl: b.bbl}); } catch (e) {}
   if (!alive()) return;
   if (x && !x.code) {
@@ -1428,8 +1515,7 @@ async function fillBuilding(b, at) {
   } else { for (const k of ["energy", "facade", "near"]) $("#b_" + k).innerHTML = '<p class="lead">This part did not load. Open the building again.</p>'; glance("energy", "—", "Did not load"); glance("facade", "—", "Did not load"); }
   const put = {people: d => { const h = peopleHtml(d, x && x.place); $("#b_people").innerHTML = h ? `<h3 class="sech" style="margin:24px 24px 10px">Who runs it</h3><div class="grid" style="border-top:1px solid var(--line)">${h}</div><p class="note">As the owner registered it with the city’s housing department (HPD)${d && d[0] && d[0].until ? `, valid to ${cityDay(d[0].until)}` : ""}.</p>` : ""; },
     viol: d => { $("#b_viol").innerHTML = violHtml(d); if (!d) return glance("viol", "—", "The city did not answer"); const n = d.h.reduce((s, r) => s + +r.n, 0), m = d.dn.reduce((s, r) => s + +r.n, 0), c = +(d.h.find(r => r.class === "C") || {}).n || 0; glance("viol", num(n + m), `${num(n)} housing, ${num(m)} Buildings Dept.`, c ? "bad" : ""); },
-    work: d => { $("#b_work").innerHTML = workHtml(d); if (!d) return glance("work", "—", "The city did not answer"); glance("work", d.shed.length ? "Yes" : "No permit", d.shed.length ? `Permit to ${cityDay(d.shed[0].expired_date)}` : d.old ? `Last one ended ${cityDay(d.old.expired_date)}` : "None on file", d.shed.length ? "bad" : ""); },
-    sales: d => { $("#b_sales").innerHTML = salesHtml(d); if (!d) return glance("sales", "—", "The city did not answer"); const s = salesOf(d); glance("sales", num(s.deals.length), s.deals.length ? `Average ${money(s.avg)}` : "None on file"); }};
+    work: d => { $("#b_work").innerHTML = workHtml(d); if (!d) return glance("work", "—", "The city did not answer"); glance("work", d.shed.length ? "Yes" : "No permit", d.shed.length ? `Permit to ${cityDay(d.shed[0].expired_date)}` : d.old ? `Last one ended ${cityDay(d.old.expired_date)}` : "None on file", d.shed.length ? "bad" : ""); }};
   liveCity(b, x, f, (id, d) => put[id](d), alive);
 }
 
@@ -1449,11 +1535,12 @@ function ownershipOf(bc) {
   if (/^S/.test(bc)) return "mixed";
   return null;
 }
-async function showStretch(id, hl) {
+async function showStretch(id, hl, inside) {
   $("#dash").hidden = true;   // reached standalone (a map marker, no enclosing building page) as well as nested inside one
   const box = $("#stretchview") || $("#view");
   box.innerHTML = '<div class="card"><div class="loading">Loading stretch</div></div>';
   const d = await rpc("kad_stretch", {p_id: id});
+  if (!box.isConnected || !d || !d.stretch) return null;
   const s = d.stretch, rows = d.rows;
   const byB = {}; rows.forEach(r => { (byB[r.bbl] = byB[r.bbl] || {...r, addrs:[]}).addrs.push(r.address); });
   const bl = Object.values(byB);
@@ -1476,13 +1563,14 @@ async function showStretch(id, hl) {
     <div class="stats"><div><b>${bl.length}</b><span>buildings</span></div><div><b>${num(units)}</b><span>residential units</span></div>
       <div><b>${med || "—"}</b><span>median year built</span></div><div><b>${money(mv)}</b><span>DOF market value, total</span></div>
       <div><b>${area ? money(mv / area) : "—"}</b><span>DOF market value per sq ft</span></div></div>
-    <div id="map" class="dmap"></div>
-    <p class="note" style="margin-top:6px"><span style="color:#c4a052">●</span>&nbsp;residential (coop, condo, rental, house, mixed)
+    ${inside ? "" : `<div id="map" class="dmap"></div>`}
+    <p class="note" style="margin-top:6px"${inside ? " hidden" : ""}><span style="color:#c4a052">●</span>&nbsp;residential (coop, condo, rental, house, mixed)
       &nbsp;<span style="color:#3d4146">●</span>&nbsp;commercial or other - from the city's building class</p>
     <div class="sides">${side("odd")}${side("even")}</div>
     <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
       DOF market value is the city's assessment figure, not a sale price.</p></div>`;
   document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  if (inside) return d;
   try { await mapLib(); } catch (e) { $("#map").innerHTML = '<span class="maperr">The map did not load.</span>'; return; }
   if (!box.isConnected || !$("#map")) return;
   const spots = bl.map(r => ({r, la: +v(r.facts, "latitude"), lo: +v(r.facts, "longitude")})).filter(p => p.la && p.lo);
@@ -1757,16 +1845,16 @@ async function mapPartsOf() {
   const road = (id, cls, color, width, min) => ({id, type: "line", source: "tiles", "source-layer": "transportation", minzoom: min, filter: ["match", ["get", "class"], cls, true, false], layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": color, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], ...width]}});
   const font = ["Noto Sans Regular"];
   return {glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {tiles: {type: "vector", url: "https://tiles.openfreemap.org/planet"}, city: {type: "geojson", data: fc(city)}, outside: {type: "geojson", data: outside}},
-    under: [{id: "bg", type: "background", paint: {"background-color": "#22262b"}},
-        {id: "park", type: "fill", source: "tiles", "source-layer": "park", paint: {"fill-color": "#1b2422"}},
-        {id: "green", type: "fill", source: "tiles", "source-layer": "landcover", filter: ["match", ["get", "class"], ["grass", "wood"], true, false], paint: {"fill-color": "#1b2422"}},
-        {id: "water", type: "fill", source: "tiles", "source-layer": "water", paint: {"fill-color": "#0a0b0d"}},
-        {id: "bld", type: "fill", source: "tiles", "source-layer": "building", minzoom: 13, paint: {"fill-color": "#353b42", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1]}},
-        road("minor", ["minor", "service"], "#3b424a", [11, .35, 14, 1, 17, 5], 11), road("mid", ["tertiary", "secondary"], "#48505a", [9, .3, 13, 1.1, 17, 7], 9),
-        road("major", ["primary", "trunk"], "#5a636d", [8, .4, 13, 1.6, 17, 9], 8), road("way", ["motorway"], "#6a747f", [8, .6, 13, 1.8, 17, 9], 8),
-        {id: "outside", type: "fill", source: "outside", paint: {"fill-color": "#0a0b0d", "fill-opacity": .82}},
+    under: [{id: "bg", type: "background", paint: {"background-color": "#4b535c"}},
+        {id: "park", type: "fill", source: "tiles", "source-layer": "park", paint: {"fill-color": "#465850"}},
+        {id: "green", type: "fill", source: "tiles", "source-layer": "landcover", filter: ["match", ["get", "class"], ["grass", "wood"], true, false], paint: {"fill-color": "#465850"}},
+        {id: "water", type: "fill", source: "tiles", "source-layer": "water", paint: {"fill-color": "#2c343c"}},
+        {id: "bld", type: "fill", source: "tiles", "source-layer": "building", minzoom: 13, paint: {"fill-color": "#626c76", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1]}},
+        road("minor", ["minor", "service"], "#75808b", [11, .35, 14, 1, 17, 5], 11), road("mid", ["tertiary", "secondary"], "#848f9a", [9, .3, 13, 1.1, 17, 7], 9),
+        road("major", ["primary", "trunk"], "#98a3ae", [8, .4, 13, 1.6, 17, 9], 8), road("way", ["motorway"], "#a8b2bc", [8, .6, 13, 1.8, 17, 9], 8),
+        {id: "outside", type: "fill", source: "outside", paint: {"fill-color": "#2c343c", "fill-opacity": .72}},
         {id: "shore", type: "line", source: "city", paint: {"line-color": "#9399a0", "line-width": .9, "line-opacity": .75}}],
-    street: {id: "street", type: "symbol", source: "tiles", "source-layer": "transportation_name", minzoom: 14, filter: ["match", ["get", "class"], ["motorway", "path", "track", "rail"], false, true], layout: {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": font, "text-size": 11}, paint: {"text-color": "#9399a0", "text-halo-color": "#15171a", "text-halo-width": 1.4}}};
+    street: {id: "street", type: "symbol", source: "tiles", "source-layer": "transportation_name", minzoom: 14, filter: ["match", ["get", "class"], ["motorway", "path", "track", "rail"], false, true], layout: {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": font, "text-size": 11}, paint: {"text-color": "#e9edf1", "text-halo-color": "#3a4149", "text-halo-width": 1.5}}};
 }
 async function buildMap() {
   const base = await mapParts(), blank = {type: "geojson", data: fc([])}, font = ["Noto Sans Regular"];
@@ -1848,29 +1936,43 @@ const OVL = {       // each gives its data and its layers; "hit" layers answer t
   cam: async () => [(await shapes("cam")).map(x => pt(x[2], x[3], {t: x[0], cam: x[1]})), [{type: "circle", paint: {"circle-radius": 5, "circle-color": "#0a0b0d", "circle-stroke-color": "#f3f5f8", "circle-stroke-width": 2}}]],
   culture: async () => [null, [{type: "circle", source: "tiles", "source-layer": "poi", minzoom: 13, filter: CULT, paint: {"circle-radius": 5, "circle-color": ["match", ["get", "class"], "place_of_worship", "#c0882b", ["museum", "art_gallery"], "#b98cff", "#ff6aa8"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
     {type: "symbol", source: "tiles", "source-layer": "poi", minzoom: 15.3, filter: CULT, layout: {"text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": FONT, "text-size": 11, "text-max-width": 9, "text-offset": [0, .9], "text-anchor": "top"}, paint: HALO}]],
-  heights: async () => [null, [{type: "fill", under: 1, source: "tiles", "source-layer": "building", minzoom: 13, paint: {"fill-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 0], 0, "#2a3036", 20, "#34506b", 60, "#4f88b8", 120, "#8cc4ff", 250, "#e6f3ff"], "fill-outline-color": "#15171a"}}]]
+  heights: async () => [null, [{type: "fill", under: 1, source: "tiles", "source-layer": "building", minzoom: 13, paint: {"fill-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 0], 0, "#59646f", 20, "#47688a", 60, "#4f88b8", 120, "#8cc4ff", 250, "#e6f3ff"], "fill-outline-color": "#15171a"}}]]
 };
 const CULT = ["any", ["match", ["get", "class"], ["place_of_worship", "museum", "art_gallery", "theatre"], true, false], ["match", ["get", "subclass"], ["museum", "gallery", "theatre", "arts_centre", "place_of_worship", "concert_hall"], true, false]];
 const badge = (k, r) => [{type: "circle", minzoom: 10, paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 14.5, r], "circle-color": ["get", "c"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
   {type: "symbol", minzoom: 14, layout: {"text-field": ["get", k], "text-font": FONT, "text-size": 10, "text-allow-overlap": true}, paint: {"text-color": "#0a0b0d"}}];
-async function buildingMap(at) {
+async function buildingMap(at, wait) {
   const box = $("#bmap"); if (!box) return;
-  let m; try { m = await darkMap(box, {center: [at.lon, at.lat], zoom: 15.4}); } catch (e) { m = null; }
+  let m; try { m = await darkMap(box, {center: [at.lon, at.lat], zoom: wait ? 16.6 : 15.4}); } catch (e) { m = null; }
   if (!m) { if (box.isConnected) box.innerHTML = '<span class="maperr">The map did not load.</span>'; return; }
   const tip = document.createElement("div"); tip.className = "maptip"; tip.hidden = true; box.append(tip);
+  m.addSource("st", {type: "geojson", data: fc([])});
+  m.addLayer({id: "st-fill", type: "fill", source: "st", filter: ["!=", ["geometry-type"], "Point"], paint: {"fill-color": ["case", ["get", "home"], "#c4a052", "#aab3bc"], "fill-opacity": .55, "fill-outline-color": "#f3f5f8"}});
+  m.addLayer({id: "st-dot", type: "circle", source: "st", filter: ["==", ["geometry-type"], "Point"], paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 2, 17, 5], "circle-color": ["case", ["get", "home"], "#e0bd6c", "#c3c9cf"], "circle-stroke-color": "#24292e", "circle-stroke-width": 1}});
   m.addSource("here", {type: "geojson", data: fc([pt(at.lat, at.lon, {t: at.label})])});
   m.addLayer({id: "here-fill", type: "fill", source: "here", filter: ["!=", ["geometry-type"], "Point"], paint: {"fill-color": GOLD, "fill-opacity": .85}});
   m.addLayer({id: "here-dot", type: "circle", source: "here", filter: ["==", ["geometry-type"], "Point"], paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7, 16, 7], "circle-color": GOLD, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5}});
   // the building itself in yellow, from the outline in the tiles; the dot stays when the tiles have none at this spot
-  m.once("idle", () => { const f = m.querySourceFeatures("tiles", {sourceLayer: "building"}).find(x => (x.geometry.type === "Polygon" ? [x.geometry.coordinates] : x.geometry.coordinates).some(p => ringHas(p[0], at.lon, at.lat)));
-    if (f) m.getSource("here").setData(fc([{type: "Feature", properties: {t: at.label}, geometry: f.geometry}, pt(at.lat, at.lon, {t: at.label})])); });
+  // one drawn shape can hold several buildings of one height: only the part under the point is this building
+  const outline = (la, lo) => { for (const x of m.querySourceFeatures("tiles", {sourceLayer: "building"})) for (const p of x.geometry.type === "Polygon" ? [x.geometry.coordinates] : x.geometry.coordinates) if (ringHas(p[0], lo, la)) return {type: "Polygon", coordinates: p}; return null; };
+  const mine = () => { const g = outline(at.lat, at.lon); if (g) m.getSource("here").setData(fc([{type: "Feature", properties: {t: at.label}, geometry: g}, pt(at.lat, at.lon, {t: at.label})])); };
+  m.once("idle", mine);
+  m.stretch = (d, bbl) => {
+    if (!d) return;
+    const seen = new Map(); d.rows.forEach(r => { if (!seen.has(r.bbl)) seen.set(r.bbl, r); });
+    const l = [...seen.values()].map(r => ({t: nice(r.address), bbl: r.bbl, home: !!ownershipOf(v(r.facts, "building_class")), la: +v(r.facts, "latitude"), lo: +v(r.facts, "longitude")})).filter(p => p.la && p.lo && p.bbl !== bbl);
+    const dots = l.map(p => pt(p.la, p.lo, {t: p.t, home: p.home, bbl: p.bbl})); m.getSource("st").setData(fc(dots));
+    const bounds = new maplibregl.LngLatBounds([at.lon, at.lat], [at.lon, at.lat]); l.forEach(p => bounds.extend([p.lo, p.la]));
+    m.resize(); m.fitBounds(bounds, {padding: {top: 46, bottom: 46, left: 46, right: 60}, maxZoom: 17.2, bearing: GRID, duration: 0});
+    m.once("idle", () => { mine(); m.getSource("st").setData(fc([...l.map(p => { const g = outline(p.la, p.lo); return g && {type: "Feature", properties: {t: p.t, home: p.home, bbl: p.bbl}, geometry: g}; }).filter(Boolean), ...dots])); });
+  };
   const drawn = {}, note = $("#ov_note"), chips = $("#ovs");
   const say = () => { note.textContent = ovOn.map(k => OVNOTE[k]).filter(Boolean).join(" "); };
   const show = async (k, on) => {
     if (on && !drawn[k]) { drawn[k] = []; chips.querySelector(`[data-ov=${k}]`).classList.add("busy");
       try { const [f, layers] = await OVL[k](at); if (f) m.addSource(k, {type: "geojson", data: fc(f)});
         layers.forEach((l, i) => { const {under, ...y} = l; y.id = k + "-" + i; if (!y.source) y.source = k; m.addLayer(y, under ? (m.getLayer("street") ? "street" : undefined) : undefined); drawn[k].push(y.id); });
-        for (const id of ["here-fill", "here-dot"]) m.moveLayer(id); }
+        for (const id of ["st-dot", "here-fill", "here-dot"]) m.moveLayer(id); }
       catch (e) { delete drawn[k]; ovOn = ovOn.filter(x => x !== k); const b = chips.querySelector(`[data-ov=${k}]`); if (b) { b.classList.remove("busy", "on"); b.setAttribute("aria-pressed", false); } note.textContent = "That overlay did not load. Try it again."; return false; }
       const b = chips.querySelector(`[data-ov=${k}]`); if (b) b.classList.remove("busy"); }
     (drawn[k] || []).forEach(id => m.setLayoutProperty(id, "visibility", ovOn.includes(k) ? "visible" : "none")); return true;
@@ -1878,14 +1980,16 @@ async function buildingMap(at) {
   chips.querySelectorAll("button").forEach(b => b.onclick = async () => { const k = b.dataset.ov, on = !ovOn.includes(k); ovOn = on ? [...ovOn, k] : ovOn.filter(x => x !== k); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
     if (await show(k, on)) say(); try { localStorage.setItem("kad_overlays", JSON.stringify(ovOn)); } catch (e) {} });
   for (const k of ovOn) show(k, true); say();
-  const ids = () => ["here-dot", "here-fill", ...Object.values(drawn).flat()].filter(id => m.getLayer(id) && m.getLayoutProperty(id, "visibility") !== "none");
+  const ids = () => ["here-dot", "here-fill", "st-dot", "st-fill", ...Object.values(drawn).flat()].filter(id => m.getLayer(id) && m.getLayoutProperty(id, "visibility") !== "none");
   const hit = e => { const r = 4, l = m.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: ids()}), name = f => f.properties.t || (f.sourceLayer === "poi" ? f.properties["name:en"] || f.properties.name : f.sourceLayer === "building" && f.properties.render_height ? `About ${Math.round(f.properties.render_height * 3.281)} ft tall` : "");
     const p = l.find(f => f.geometry.type === "Point" && name(f)); return p ? [name(p), p] : [[...new Set(l.map(name).filter(Boolean))].slice(0, 3).join(" · "), l[0]]; };
   const put = (e, t) => { tip.hidden = !t; if (!t) return; tip.textContent = t; const w = box.clientWidth, half = Math.min(tip.offsetWidth / 2, w / 2); tip.style.left = Math.max(half + 4, Math.min(w - half - 4, e.point.x)) + "px"; tip.style.top = (e.point.y < 46 ? e.point.y + 34 : e.point.y - 14) + "px"; };
-  m.on("mousemove", e => { const [t, f] = hit(e); put(e, t); m.getCanvas().style.cursor = f && f.properties.cam ? "pointer" : ""; }); m.on("mouseout", () => tip.hidden = true); m.on("movestart", () => tip.hidden = true);
+  m.on("mousemove", e => { const [t, f] = hit(e); put(e, t); m.getCanvas().style.cursor = f && (f.properties.cam || f.properties.bbl) ? "pointer" : ""; }); m.on("mouseout", () => tip.hidden = true); m.on("movestart", () => tip.hidden = true);
   m.on("click", e => { const [t, f] = hit(e); put(e, t);
+    if (f && f.properties.bbl) { showBuilding(f.properties.bbl, f.properties.t); return; }
     if (f && f.properties.cam) { const d = document.createElement("div"); d.className = "camera"; const i = document.createElement("img"), s = document.createElement("span"); i.alt = t; i.src = `https://webcams.nyctmc.org/api/cameras/${f.properties.cam}/image?t=${Date.now()}`; i.onerror = () => { s.textContent = t + ": no picture right now"; i.remove(); }; s.textContent = t; d.append(i, s);
       tip.hidden = true; new maplibregl.Popup({maxWidth: "300px"}).setLngLat(f.geometry.coordinates).setDOMContent(d).addTo(m); } });
+  return m;
 }
 // the boroughs in which a smaller place is chosen too: the search takes the smaller place
 const ZIPBORO = z => ({100: 1, 101: 1, 102: 1, 103: 5, 104: 2, 112: 3}[z.slice(0, 3)] || 4);
