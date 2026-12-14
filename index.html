@@ -202,6 +202,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .waits .grp { opacity:.5; } .opts label.wait { cursor:default; border-style:dashed; }
   .plainbtn { background:none; border:0; padding:6px 0; font:400 13px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
   .addbar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:4px; }
+  /* Buildings: one building at a time, not a collection (Frans 2026-12-14: "we're just looking for a building") */
+  .panel.t-buildings .addbar { display:none; }
   #q_chips { display:flex; flex-wrap:wrap; gap:6px; } #q_chips button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
   /* most building searches begin and end here (Frans 2026-12-13): larger than the other fields, in the form's own tone */
   .qmain .lbl { color:inherit; } .qbox { position:relative; display:flex; background:rgba(255,255,255,.08); border-bottom:1px solid #c3c9cf; } .qbox:focus-within { border-bottom-color:var(--brass); }
@@ -994,12 +996,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="where">
-      <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label><div class="qbox"><input type="text" id="f_q" placeholder="45 West 10 Street or The Dakota" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
+      <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label><div class="qbox"><input type="text" id="f_q" placeholder="45 West 10 Street or The Dakota" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div>
+        <div class="opts" data-for="buildings" style="margin-top:8px"><label><input type="radio" name="allbldg" value="0" checked>Residential only</label><label><input type="radio" name="allbldg" value="1">All buildings</label></div>
+      </div>
       <div class="wbar"><span class="lbl">Location</span></div>
       <div class="place">
         <div><div class="mapwrap"><div id="area_map" class="dmap"></div><div id="map_tip" hidden></div></div><div id="area_n"></div></div>
         <div class="topics" id="modes">
-          <div class="topic" data-m="boro"><button type="button" class="thead" data-m="boro">Borough<b></b></button><div class="tbody"><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div></div>
+          <div class="topic" data-m="boro"><button type="button" class="thead" data-m="boro">Borough<b></b></button><div class="tbody"><div class="opts"><label><input type="checkbox" name="boro" value="1" checked>Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div></div>
           <div class="topic" data-m="area"><button type="button" class="thead" data-m="area">Neighborhood<b></b></button><div class="tbody"><div id="f_areas" class="areas"></div></div></div>
           <div class="topic" data-m="zip"><button type="button" class="thead" data-m="zip">ZIP code<b></b></button><div class="tbody"><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div></div>
           <div class="topic" data-m="school"><button type="button" class="thead" data-m="school">School<b></b></button><div class="tbody"><input type="text" id="f_school" placeholder="P.S. 87 or Dalton" aria-label="School" autocomplete="off"><div id="school_hits" class="opts"></div></div></div>
@@ -2074,6 +2078,7 @@ function params() {
   if (grid.length) p.grid = grid;
   const boro = [...document.querySelectorAll('input[name=boro]:checked')].map(x => x.value); if (boro.length) p.boro = boro;
   const own = [...document.querySelectorAll('input[name=own]:checked')].map(x => x.value); if (own.length) p.own = own;
+  if ((document.querySelector('input[name=allbldg]:checked') || {}).value === "1") p.allbldg = true;
   const per = document.querySelector('input[name=period]:checked'); if (per) p.period = per.value;
   for (const k of ["ymin","ymax","fmin","fmax","umin","umax"]) if (val("#f_" + k)) p[k] = +val("#f_" + k);
   if ($("#f_elev").checked) p.elevator = true;
