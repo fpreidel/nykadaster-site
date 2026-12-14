@@ -987,6 +987,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
           <div class="topic" data-m="zip"><button type="button" class="thead" data-m="zip">ZIP code<b></b></button><div class="tbody"><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div></div>
           <div class="topic" data-m="school"><button type="button" class="thead" data-m="school">School zone<b></b></button><div class="tbody"><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist><div id="school_hits" class="opts"></div></div></div>
           <div class="topic" data-m="stop"><button type="button" class="thead" data-m="stop">Subway<b></b></button><div class="tbody"><p class="say">Choose a line to see its stations: the search takes every building within a quarter mile of one. Click a station for only that one.</p><div class="lines"><label style="--c:#e0332c"><input type="checkbox" name="lines" value="1">1</label><label style="--c:#e0332c"><input type="checkbox" name="lines" value="2">2</label><label style="--c:#e0332c"><input type="checkbox" name="lines" value="3">3</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="4">4</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="5">5</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="6">6</label><label style="--c:#a23bb0"><input type="checkbox" name="lines" value="7">7</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="A">A</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="C">C</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="E">E</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="B">B</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="D">D</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="F">F</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="M">M</label><label style="--c:#74b643"><input type="checkbox" name="lines" value="G">G</label><label style="--c:#a06a3a"><input type="checkbox" name="lines" value="J">J</label><label style="--c:#a06a3a"><input type="checkbox" name="lines" value="Z">Z</label><label style="--c:#9aa0a8"><input type="checkbox" name="lines" value="L">L</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="N">N</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="Q">Q</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="R">R</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="W">W</label><label style="--c:#7d858e"><input type="checkbox" name="lines" value="S">S</label><label style="--c:#2c5cc5"><input type="checkbox" name="lines" value="SIR">SIR</label></div></div></div>
+          <div class="topic" data-m="ride"><button type="button" class="thead" data-m="ride">Commute<b></b></button><div class="tbody"><div style="position:relative"><input type="text" id="c_q" placeholder="To or from: address or building" aria-label="Commute to or from this address or building" autocomplete="off" role="combobox" aria-autocomplete="list"><div class="sug" hidden></div></div>
+            <div class="lbl" style="margin:16px 0 8px; color:inherit">Minutes, at most</div><div class="opts" id="c_min"><label><input type="radio" name="cmin" value="10">10</label><label><input type="radio" name="cmin" value="15">15</label><label><input type="radio" name="cmin" value="20" checked>20</label><label><input type="radio" name="cmin" value="25">25</label><label><input type="radio" name="cmin" value="30">30</label><label><input type="radio" name="cmin" value="40">40</label><label><input type="radio" name="cmin" value="50">50</label><label><input type="radio" name="cmin" value="60">60</label></div>
+            <p class="say" style="margin:14px 0 0">Door to door: the walk to the station, the wait, the ride, changes, and the walk at the other end. Weekday mornings, subway and walking only.</p></div></div>
           <div class="topic" data-m="draw"><button type="button" class="thead" data-m="draw">Draw your own<b></b></button><div class="tbody"><p class="say">Click the corners of your area on the map, three or more.</p></div></div>
         </div>
       </div>
@@ -1400,6 +1403,7 @@ function platforms(x) {
 }
 const linesOn = () => [...document.querySelectorAll("[name=lines]:checked")].map(i => i.value);
 function toggle(m, x) {
+  if (m === "ride") return;                 // a station in a commute is there to read
   if (m === "zip") { const z = x[0].split(","), l = zipList(); $("#f_zip").value = (picked(m, x) ? l.filter(y => !z.includes(y)) : [...new Set([...l, ...z])]).join(", "); }
   else if (m === "school") schoolSel = schoolSel.includes(x[0]) ? schoolSel.filter(y => y !== x[0]) : [...schoolSel, x[0]];
   else if (m === "stop") stopSel = picked(m, x) ? stopSel.filter(y => y[0] !== x[0]) : [...stopSel, x];
@@ -1407,7 +1411,7 @@ function toggle(m, x) {
   drawPlaces();
 }
 const HINT = {boro: "Click a borough.", area: "Click one or more neighborhoods.", zip: "Click one or more ZIP codes.", school: "Click one or more elementary school zones.",
-  stop: "Click a station, or choose a line: buildings within a quarter mile.", draw: "Click the corners of your area, three or more."};
+  stop: "Click a station, or choose a line: buildings within a quarter mile.", ride: "The yellow area is within the time, door to door. Estimates from the MTA timetable.", draw: "Click the corners of your area, three or more."};
 const gj = (x, p) => ({type: "Feature", id: p.n, properties: p, geometry: {type: "MultiPolygon", coordinates: x[2].map(q => q.map(r => r.map(c => [c[1], c[0]])))}});
 const fc = features => ({type: "FeatureCollection", features});
 // a name stands in the middle of the largest piece of its area
@@ -1419,6 +1423,57 @@ function middle(x) {
   return at;
 }
 const labelOf = (m, x) => m === "school" ? nameOf(m, x).split(" · ")[0].replace(/^((?:P\.S\.|I\.S\.|M\.S\.|P\.S\.\/I\.S\.)[^A-Za-z]*\d+).*/, "$1") : m === "zip" ? x[1].split(",")[0] : m === "stop" ? x[1].split(" · ")[0] : x[1].replace(/-/g, " · ");
+// COMMUTE (Frans 2026-12-13: "set a 20 minute commute from XX address, or a building. the commute would include the walk to the
+// station, the subway ride ... so you would end up with a few circles in various locations"). Counted backward from the place, on
+// the MTA's weekday-morning timetable (tools/build_commute.py): walk, change, ride, wait, walk. What is left of the minutes at each
+// station is the circle around it. Nobody walks over the East River: a circle counts, and is drawn, only on its own land.
+let commute = null;                         // {label, lat, lon, land, min, circles, shape, stations}
+const WALK = 1.05;                          // meters a second as the crow flies: 3 miles an hour over a street grid
+const meters = (a, b, c, d) => Math.hypot((a - c) * 111045, (b - d) * 84146);
+let RIDE = null;
+async function rideData() {
+  if (RIDE) return RIDE;
+  const d = await shapes("ride"), into = d.st.map(() => []), change = d.st.map(() => []);
+  d.go.forEach((l, u) => { for (let i = 0; i < l.length; i += 2) into[l[i]].push([u, l[i + 1] * 5]); });      // wait and ride together
+  d.x.forEach(([v, u, s]) => change[u].push([v, s]));
+  return RIDE = {st: d.st, into, change};
+}
+async function stationTimes(o, min) {       // seconds from stepping into each station to the door of the place
+  const {st, into, change} = await rideData(), max = min * 60, queue = Array.from({length: max + 1}, () => []), enter = new Map(), out = new Set();
+  const put = (t, kind, i) => { t = Math.round(t); if (t <= max) queue[t].push([kind, i]); };
+  st.forEach((x, i) => { if (x[4] === o.land) put(meters(o.lat, o.lon, x[1], x[2]) / WALK, "out", i); });
+  for (let t = 0; t <= max; t++) for (let n = 0; n < queue[t].length; n++) {
+    const [kind, i] = queue[t][n];
+    if (kind === "out") { if (!out.has(i)) { out.add(i); into[i].forEach(([u, s]) => put(t + s, "in", u)); } }
+    else if (!enter.has(i)) { enter.set(i, t); change[i].forEach(([v, s]) => put(t + s, "out", v)); }
+  }
+  return enter;
+}
+async function landShape(l) {
+  const b = await shapes("boro"), lonlat = x => x[2].map(q => q.map(r => r.map(c => [c[1], c[0]]))), isle = lonlat((await shapes("area")).find(x => x[0] === "MN0899RI")), of = n => lonlat(b.find(x => x[0] === n));
+  if (l === "R") return isle;
+  if (l === "M") return polygonClipping.difference(polygonClipping.union(of("1"), of("2")), isle);
+  return l === "B" ? polygonClipping.union(of("3"), of("4")) : of("5");
+}
+const LAND = {};
+let commuting = 0;
+async function setCommute(o) {
+  const run = ++commuting;
+  if (!o) { commute = null; drawPlaces(); return; }
+  const min = +(document.querySelector("[name=cmin]:checked") || {value: 20}).value, times = await stationTimes(o, min), {st} = await rideData();
+  const all = [[o.lat, o.lon, min * 60 * WALK, o.land], ...[...times].map(([i, t]) => [st[i][1], st[i][2], (min * 60 - t) * WALK, st[i][4]])].filter(c => c[2] > 40).sort((a, b) => b[2] - a[2]), circles = [];
+  for (const c of all) if (!circles.some(b => b[3] === c[3] && meters(b[0], b[1], c[0], c[1]) + c[2] <= b[2])) circles.push([+c[0].toFixed(5), +c[1].toFixed(5), Math.round(c[2]), c[3]]);
+  const ring = ([la, lo, m]) => { const r = Array.from({length: 48}, (_, i) => [lo + Math.cos(i * Math.PI / 24) * m / 84146, la + Math.sin(i * Math.PI / 24) * m / 111045]); return [[...r, r[0]]]; };
+  let shape = [];
+  try {
+    if (!window.polygonClipping) await script("https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js");
+    for (const l of new Set(circles.map(c => c[3]))) { LAND[l] ??= await landShape(l); const own = circles.filter(c => c[3] === l).map(ring); shape.push(...polygonClipping.intersection(polygonClipping.union(...own), LAND[l])); }
+  } catch (e) { shape = circles.map(ring); }        // without the shape library: plain circles; the search is the same
+  if (run !== commuting) return;
+  commute = {...o, min, circles, shape, stations: [...times].filter(([, t]) => min * 60 - t > 40 / WALK).map(([i, t]) => [st[i], Math.round(Math.min(t, st[i][4] === o.land ? meters(o.lat, o.lon, st[i][1], st[i][2]) / WALK : t) / 60)])};   // next door to the place it is quicker to walk
+
+  await drawPlaces(); fitPlaces();
+}
 let drawing = 0, features = [], mapReady = null;
 async function drawPlaces() {
   const run = ++drawing, small = narrowed(), any = {boro: document.querySelector("[name=boro]:checked"), area: document.querySelector("[name=area]:checked"), zip: zipList().length, school: schoolSel.length, stop: stopSel.length || linesOn().length}, rails = linesOn();
@@ -1430,13 +1485,14 @@ async function drawPlaces() {
   const list = [];
   for (const m of ["boro", "area", "zip", "school", "stop"]) if (any[m]) for (const x of lists[m]) if (picked(m, x)) list.push([nameOf(m, x), () => toggle(m, x)]);
   for (const l of rails) list.push([l + (l === "SIR" ? "" : " line"), () => { boxOf("lines", l).checked = false; linesChanged(); }]);
+  if (commute) list.push([`${commute.min} minutes to ${commute.label}`, () => { $("#c_q").value = ""; setCommute(null); }]);
   if (corners.length) { if (mode === "draw") list.push(["Undo last corner", () => { corners.pop(); drawPlaces(); }]); list.push([corners.length > 2 ? "Your area" : "Your corners", () => { corners = []; drawPlaces(); }]); }
   $("#picks").innerHTML = list.map((x, i) => `<button type="button" data-i="${i}">${esc(x[0])}${x[0] === "Undo last corner" ? "" : " ×"}</button>`).join("");
   $("#picks").querySelectorAll("button").forEach(b => b.onclick = () => list[+b.dataset.i][1]());
-  const count = {boro: document.querySelectorAll("[name=boro]:checked").length, area: document.querySelectorAll("[name=area]:checked").length, zip: zipList().length, school: schoolSel.length, stop: rails.length + stopSel.length, draw: corners.length > 2 ? 1 : 0};
+  const count = {boro: document.querySelectorAll("[name=boro]:checked").length, area: document.querySelectorAll("[name=area]:checked").length, zip: zipList().length, school: schoolSel.length, stop: rails.length + stopSel.length, ride: commute ? 1 : 0, draw: corners.length > 2 ? 1 : 0};
   document.querySelectorAll("#modes .topic").forEach(b => { const on = b.dataset.m === mode; b.classList.toggle("on", on); b.firstElementChild.setAttribute("aria-expanded", on); b.querySelector(".thead b").textContent = count[b.dataset.m] || ""; });
   if (!onMap) return;
-  $("#area_n").textContent = (mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode]) + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "");
+  $("#area_n").textContent = (mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode]) + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "") + (commute && (any.boro || any.area || any.zip || any.school || any.stop || corners.length > 2) ? " With another place chosen too, the search takes where the two overlap." : "");
   const act = [], chosen = [], dots = [], names = [];
   features = [];
   for (const m of kinds) if (lists[m]) for (const x of lists[m]) {
@@ -1447,9 +1503,15 @@ async function drawPlaces() {
       (here.length ? here : [on ? GOLD : "#f3f5f8"]).forEach((color, k) => dots.push({type: "Feature", properties: {...p, t: k ? "" : labelOf(m, x), c: color, k, rail: !!here.length, edge: k === here.length - 1 || !here.length}, geometry: {type: "Point", coordinates: [c[1], c[0]]}})); });
     else { if (live) act.push(gj(x, p)); if (on) chosen.push(gj(x, p)); if (live && m !== "boro" && middle(x)) names.push({type: "Feature", properties: {t: labelOf(m, x), on}, geometry: {type: "Point", coordinates: middle(x)}}); }
   }
+  if (commute) {
+    chosen.push({type: "Feature", properties: {}, geometry: {type: "MultiPolygon", coordinates: commute.shape}});
+    const dot = (t, tip, la, lo, p) => dots.push({type: "Feature", properties: {n: features.push(["ride", [0, tip]]) - 1, t, k: 0, rail: false, edge: true, on: false, c: "#f3f5f8", ...p}, geometry: {type: "Point", coordinates: [lo, la]}});
+    if (mode === "ride") commute.stations.forEach(([s, t]) => dot(s[0], `${s[0]} · ${s[3]} · ${t} min from here, ${Math.max(commute.min - t, 0)} left to walk`, s[1], s[2], {}));
+    dot(commute.label, commute.label, commute.lat, commute.lon, {on: true, rail: true, c: "#e0332c"});
+  }
   const own = corners.map(c => [c[1], c[0]]);
   amap.getSource("act").setData(fc(act)); amap.getSource("chosen").setData(fc([...chosen, ...(own.length > 2 ? [{type: "Feature", properties: {}, geometry: {type: "Polygon", coordinates: [[...own, own[0]]]}}] : [])]));
-  amap.getSource("dots").setData(fc(dots)); amap.getSource("names").setData(fc(mode === "boro" || mode === "draw" ? BNAMES : names));
+  amap.getSource("dots").setData(fc(dots)); amap.getSource("names").setData(fc(mode === "boro" || mode === "draw" || mode === "ride" ? BNAMES : names));
   amap.getSource("own").setData(fc([...own.map(c => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: c}})), ...(own.length === 2 ? [{type: "Feature", properties: {}, geometry: {type: "LineString", coordinates: own}}] : [])]));
   amap.getCanvas().style.cursor = mode === "draw" ? "crosshair" : "";
 }
@@ -1458,7 +1520,7 @@ async function fitPlaces() {
   if (!amap) return;
   await shapes("boro"); await mapReady;
   const pick = m => (SHAPES[m] || []).filter(x => picked(m, x)), small = [...pick("area"), ...pick("zip"), ...pick("school"), ...(linesOn().length && !stopSel.length ? (await shapes("stop")).map(x => [0, 0, x[2].filter((c, i) => railsAt(x, i).some(l => linesOn().includes(l)))]).filter(x => x[2].length) : pick("stop"))], boros = pick("boro");
-  const pts = [...(small.length ? small.flatMap(x => Array.isArray(x[2][0][0]) ? x[2].flatMap(p => p[0]) : x[2]) : (boros.length ? boros : SHAPES.boro).flatMap(x => x[2].flatMap(p => p[0]))), ...corners];
+  const pts = [...(commute && (mode === "ride" || !small.length) ? commute.shape.flatMap(q => q[0].map(c => [c[1], c[0]])) : small.length ? small.flatMap(x => Array.isArray(x[2][0][0]) ? x[2].flatMap(p => p[0]) : x[2]) : (boros.length ? boros : SHAPES.boro).flatMap(x => x[2].flatMap(p => p[0]))), ...corners];
   // the frame is measured on the turned map, so a tall Manhattan fills a tall frame
   const t = GRID * Math.PI / 180, k = Math.cos(40.73 * Math.PI / 180), rot = pts.map(([la, lo]) => { const x = lo * k, y = la; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)]; });
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of rot) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -1477,7 +1539,7 @@ async function buildMap() {
   const blank = {type: "geojson", data: fc([])}, font = ["Noto Sans Regular"];
   const m = new maplibregl.Map({container: "area_map", center: [-73.94, 40.72], zoom: 9.6, minZoom: 8.5, maxZoom: 17, bearing: GRID, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: false, doubleClickZoom: false,
     style: {version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-      sources: {tiles: {type: "vector", url: "https://tiles.openfreemap.org/planet"}, city: {type: "geojson", data: fc(city)}, outside: {type: "geojson", data: outside}, act: blank, chosen: blank, dots: blank, names: blank, own: blank},
+      sources: {tiles: {type: "vector", url: "https://tiles.openfreemap.org/planet"}, city: {type: "geojson", data: fc(city)}, outside: {type: "geojson", data: outside}, act: blank, chosen: {...blank, tolerance: .05}, dots: blank, names: blank, own: blank},
       layers: [{id: "bg", type: "background", paint: {"background-color": "#22262b"}},
         {id: "park", type: "fill", source: "tiles", "source-layer": "park", paint: {"fill-color": "#1b2422"}},
         {id: "green", type: "fill", source: "tiles", "source-layer": "landcover", filter: ["match", ["get", "class"], ["grass", "wood"], true, false], paint: {"fill-color": "#1b2422"}},
@@ -1503,11 +1565,11 @@ async function buildMap() {
   m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation();
   m.addControl(new maplibregl.NavigationControl({showCompass: false}), "top-right"); m.addControl(new maplibregl.AttributionControl({compact: false}), "bottom-right");
   let hover = null;
-  const at = e => { const r = 5, q = mode === "stop" ? m.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: ["dots"]}) : mode === "draw" ? [] : m.queryRenderedFeatures(e.point, {layers: ["act"]}); return q[0]; };
+  const at = e => { const r = 5, q = mode === "stop" || mode === "ride" ? m.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: ["dots"]}) : mode === "draw" ? [] : m.queryRenderedFeatures(e.point, {layers: ["act"]}); return q[0]; };
   const tip = $("#map_tip"), off = () => { if (hover !== null) m.setFeatureState({source: "act", id: hover}, {hover: false}); hover = null; tip.hidden = true; };
   m.on("mousemove", e => { const f = at(e); off(); if (!f || !features[f.properties.n]) { if (mode !== "draw") m.getCanvas().style.cursor = ""; return; }
-    if (mode !== "stop") { hover = f.properties.n; m.setFeatureState({source: "act", id: hover}, {hover: true}); }
-    m.getCanvas().style.cursor = "pointer"; tip.textContent = nameOf(...features[f.properties.n]); tip.style.left = e.point.x + "px"; tip.style.top = e.point.y + "px"; tip.hidden = false; });
+    if (mode !== "stop" && mode !== "ride") { hover = f.properties.n; m.setFeatureState({source: "act", id: hover}, {hover: true}); }
+    m.getCanvas().style.cursor = mode === "ride" ? "" : "pointer"; tip.textContent = nameOf(...features[f.properties.n]); tip.style.left = e.point.x + "px"; tip.style.top = e.point.y + "px"; tip.hidden = false; });
   m.on("mouseout", off); m.on("movestart", off);
   m.on("click", e => { if (mode === "draw") { corners.push([+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)]); drawPlaces(); return; } const f = at(e); if (f && features[f.properties.n]) toggle(...features[f.properties.n]); });
   amap = m;
@@ -1528,14 +1590,31 @@ async function linesChanged() {
   const on = linesOn(); if (on.length) stopSel = stopSel.filter(x => x[2].some((c, i) => railsAt(x, i).some(l => on.includes(l))));
   await drawPlaces(); fitPlaces();
 }
-document.querySelectorAll("#modes .thead").forEach(b => b.onclick = () => { mode = b.dataset.m; drawPlaces(); });
+document.querySelectorAll("#modes .thead").forEach(b => b.onclick = async () => { mode = b.dataset.m; await drawPlaces(); if (mode === "ride" && commute) fitPlaces(); });
+{ // the place of the commute: the same suggestions as the address box, any building
+  const inp = $("#c_q"), box = inp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
+  const hide = () => { box.hidden = true; rows = []; hi = -1; };
+  const draw = () => { box.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><span class="kind">${BORO[r.bbl[0]]}</span>${esc(r.label)}${r.kind === "name" && r.address ? `<small>${esc(r.address)}</small>` : ""}</div>`).join("");
+    box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); take(+d.dataset.i); }); };
+  const take = async i => { const r = rows[i]; if (!r) return; inp.value = r.label; hide(); $("#gonote").textContent = ""; const s = await rpc("kad_spot", {p_bbl: r.bbl});
+    if (!s || s.lat == null) { $("#area_n").textContent = "The city's data does not say where this building stands."; setCommute(null); return; } $("#area_n").textContent = "Counting the minutes…"; setCommute({label: r.label, lat: s.lat, lon: s.lon, land: s.land}); };
+  inp.addEventListener("input", () => { clearTimeout(t); if (commute) setCommute(null); const q = inp.value.trim(); if (q.length < 2) { hide(); return; }
+    t = setTimeout(async () => { const r = await rpc("kad_suggest", {q: /^\d/.test(q) ? norm(q) : q}); if (inp.value.trim() !== q || document.activeElement !== inp) return;
+      rows = Array.isArray(r) ? r : []; hi = -1; if (!rows.length) { hide(); return; } box.hidden = false; draw(); }, 200); });
+  inp.addEventListener("keydown", e => { if (box.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, rows.length - 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); take(Math.max(hi, 0)); } else if (e.key === "Escape") hide(); });
+  inp.addEventListener("blur", () => setTimeout(hide, 150));
+  $("#c_min").addEventListener("change", () => { if (commute) setCommute(commute); });
+}
+
 $("#panel").addEventListener("change", e => {
   if (e.target.name === "boro") { drawPlaces(); fitPlaces(); }
   else if (e.target.name === "lines") linesChanged();
   else if (e.target.name === "area" || e.target.classList.contains("all") || e.target.id === "f_zip") { drawPlaces(); if (e.isTrusted) fitPlaces(); }   // written: the map goes there; clicked on the map: it stays put
   else if (e.target.id === "f_school") { const c = schoolPick(e.target.value); if (c) { if (!schoolSel.includes(c)) schoolSel.push(c); e.target.value = ""; $("#school_hits").innerHTML = ""; drawPlaces(); fitPlaces(); } }
 });
-$("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; schoolSel = []; stopSel = []; $("#grid2").hidden = true; $("#grid_add").hidden = false; $("#school_hits").innerHTML = "";
+$("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; schoolSel = []; stopSel = []; commute = null; commuting++; $("#grid2").hidden = true; $("#grid_add").hidden = false; $("#school_hits").innerHTML = "";
   $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); setTimeout(() => { drawPlaces(); fitPlaces(); }, 0); });   // the boxes empty after this event
 // a chosen one-of-two can be taken off again with a second click
 $("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
@@ -1557,6 +1636,7 @@ function params() {
   for (const k of ["zoning", "kw", "mgmt"]) if (val("#f_" + k)) p[k] = val("#f_" + k);
   for (const k of ["laundry", "parking", "gym", "pool"]) if ($("#f_" + k).checked) p[k] = true;
   const typed = schoolPick(val("#f_school")), zones = [...new Set([...schoolSel, ...(typed ? [typed] : [])])]; if (zones.length) p.school = zones;
+  if (commute) p.reach = commute.circles;
   if (corners.length > 2) p.poly = corners;
   const grid = [1, 2].map(i => { const n = c => { const x = document.querySelector(`#grid${i} .${c}`).value; return x === "" ? null : +x; };
     let [a, b, w, e] = [n("g_s"), n("g_n"), n("g_w"), n("g_e")]; if (a !== null && b !== null && a > b) [a, b] = [b, a]; if (w !== null && e !== null && w > e) [w, e] = [e, w];
@@ -1576,6 +1656,7 @@ async function search(p) {
   $("#dash").hidden = false;   // a search replaces a single building's page - the dashboard (trimmed per its own state) is back
   if (!p && val0("#f_school") && !choices) await loadChoices();
   if (!p && schoolPick(val0("#f_school")) === null) { $("#gonote").textContent = "Choose the school from the list."; return; }
+  if (!p && val0("#c_q") && !commute) { $("#gonote").textContent = "Commute: choose the address or building from its list."; return; }
   if (!p && val0("#f_zip") && !zipList().length) { $("#gonote").textContent = "A ZIP code has five numbers."; return; }
   $("#gonote").textContent = ""; drawPlaces();
   if (tab !== "buildings") {
