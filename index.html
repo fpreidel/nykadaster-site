@@ -11,12 +11,10 @@
 <meta name="theme-color" content="#0a0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kadaster">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <!-- Continuing-education certificate reading (Frans, 2026-12-09: "drop a certificate and have that be
 read"). Text extraction only, client-side - no server to run OCR on. 3.11.174 is the last pdf.js release
-with a plain global/UMD build (later releases are ESM-only), matching how Leaflet/Supabase are loaded above. -->
+with a plain global/UMD build (later releases are ESM-only), matching how Supabase is loaded above. -->
 <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <style>
   :root {
@@ -94,11 +92,25 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .btabs button { background:none; border:1px solid var(--k5); border-radius:20px; padding:6px 16px; font-size:13px;
     letter-spacing:.03em; color:var(--muted); cursor:pointer; font-family:inherit; }
   .btabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
-  @media (max-width:760px) { .media { grid-template-columns:1fr; } }
   .body { padding:18px 24px; }
   .addr { padding:10px 0; border-bottom:1px solid var(--k7); font-size:15px; letter-spacing:.02em; }
   #map { height:340px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--k7); }
-  #map .leaflet-tile-pane, #bmap .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
+  .media { grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); } .media .photo, .media .bmap { height:440px; } .media .bmap, #map { background:#0a0b0d; position:relative; }
+  .ovs { display:flex; flex-wrap:wrap; gap:6px; padding:12px 24px 0; } .ovs button { background:none; border:1px solid var(--k5); border-radius:20px; padding:5px 12px; font:inherit; font-size:12.5px; color:var(--muted); cursor:pointer; display:flex; align-items:center; gap:7px; }
+  .ovs button i { width:9px; height:9px; border-radius:50%; background:var(--c); box-shadow:0 0 0 1px rgba(10,11,13,.35); } .ovs button.on { background:var(--ink); border-color:var(--ink); color:#fff; } .ovs button.busy { opacity:.55; }
+  .ovnote { min-height:19px; margin:8px 24px 0; font-size:12.5px; line-height:1.5; color:var(--muted); }
+  .maptip { position:absolute; z-index:3; pointer-events:none; background:#f3f5f8; color:#15171a; font-size:13px; padding:5px 10px; max-width:min(340px, 92%); width:max-content; transform:translate(-50%, -100%); } .maptip[hidden] { display:none; }
+  .maperr { color:#c3c9cf; display:block; padding:24px; font-size:14px; } .camera img { width:270px; display:block; } .camera span { display:block; font-size:12.5px; color:#15171a; margin-top:6px; }
+  .glance { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); margin:18px 24px 0; border:1px solid var(--line); background:#fff; } .glance button { background:none; border:0; border-right:1px solid var(--line); text-align:left; font:inherit; color:var(--ink); padding:13px 16px; cursor:pointer; min-width:0; display:flex; flex-direction:column; justify-content:flex-start; align-items:flex-start; } .glance button:last-child { border-right:0; } .glance button:hover { background:var(--k8); }
+  .glance b { display:block; font-weight:400; font-size:20px; margin:3px 0 1px; } .glance .sub { font-size:12.5px; line-height:1.4; }
+  .btabs { flex-wrap:wrap; } .pane { padding:22px 24px 26px; } .pane .say, .pane .lead { max-width:820px; } .pane .say { color:var(--muted); opacity:1; margin:14px 0 0; } .pane .lead { font-size:16px; line-height:1.5; margin:0 0 10px; } .sech { font-size:13px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; margin:28px 0 10px; }
+  .gradebox { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:22px; align-items:start; } .gradebox h3 { margin:0 0 6px; font-size:20px; font-weight:400; } .gradebox p { margin:0 0 8px; max-width:720px; line-height:1.5; }
+  .letter { width:92px; height:92px; display:flex; align-items:center; justify-content:center; background:#666b71; color:#fff; font-size:54px; font-weight:400; } .letter.word { width:150px; font-size:19px; line-height:1.25; text-align:center; padding:8px; box-sizing:border-box; } .letter.ok { background:#2f7d47; } .letter.mid { background:#9a6407; } .letter.bad { background:#b23a2a; }
+  .duo { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .duo.four { grid-template-columns:repeat(4, minmax(0, 1fr)); margin-bottom:16px; } .duo > div { border:1px solid var(--line); background:#fff; padding:14px 18px; } .duo b { display:block; font-weight:400; font-size:22px; margin:4px 0; } .duo p { margin:0; font-size:14px; line-height:1.45; color:var(--muted); }
+  .pane b.bad, .glance b.bad { color:#a5301f; } .pane b.ok, .glance b.ok { color:#23703c; } .glance b.mid { color:#865500; }
+  .mean, .flags { margin:0; padding:0 0 0 18px; max-width:820px; line-height:1.5; } .mean li, .flags li { margin:0 0 7px; } .flags { margin-top:16px; } .mean b, .gradebox p b { font-weight:500; }
+  .st { white-space:nowrap; } .st::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:7px; background:#666b71; } .st.ok::before { background:#2f7d47; } .st.mid::before { background:#d08a12; } .st.bad::before { background:#b23a2a; }
+  .scroll { overflow-x:auto; } .scroll.tall { max-height:520px; overflow-y:auto; border:1px solid var(--line); background:#fff; padding:0 12px; } .scroll td { vertical-align:top; font-size:14px; } .scroll td:not(.txt), .scroll th { white-space:nowrap; } .scroll td + td, .scroll th + th { padding-left:14px; } .scroll td.txt { min-width:260px; } .rl { display:inline-flex; width:21px; height:21px; border-radius:50%; align-items:center; justify-content:center; color:#fff; font-style:normal; font-size:12px; font-weight:500; margin-right:4px; }
   a { color:#0f3a66; text-decoration:none; cursor:pointer; border-bottom:1px solid #7f9bb8; font-weight:400; }
   a:hover { border-bottom-color:var(--brass); }
   .chip { display:inline-block; padding:2px 10px; border:1px solid var(--k5); border-radius:20px; font-size:11px;
@@ -209,14 +221,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   #school_hits { margin-top:10px; } #school_hits:empty { display:none; } #school_hits .say { flex-basis:100%; margin:4px 0 0; } #school_hits [data-o] { display:block; width:100%; border:0; border-bottom:1px solid #6b7178; border-radius:0; padding:8px 0; font-size:14px; } #school_hits small { display:block; opacity:.75; font-size:12px; margin-top:2px; } #school_hits button { border:1px solid #7a8087; border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; text-align:left; }
   #area_n { margin-top:8px; font-size:13px; opacity:.85; min-height:1.3em; }
   #picks { display:flex; flex-wrap:wrap; gap:6px; } #picks:empty { display:none; } #picks button { border:1px solid var(--brass); border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
-  .mapwrap { position:relative; } #area_map { height:600px; background:#0a0b0d; } #area_map .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } #area_map .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
-  #area_map .maplibregl-ctrl-icon { filter:invert(1); } #area_map .maplibregl-ctrl-attrib { background:rgba(10,11,13,.6); color:#9399a0; font-size:10px; } #area_map .maplibregl-ctrl-attrib a { color:#9399a0; border:0; }
+  .mapwrap { position:relative; } #area_map { height:600px; background:#0a0b0d; } .dmap.dmap .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } .dmap.dmap .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
+  .dmap.dmap .maplibregl-ctrl-icon { filter:invert(1); } .dmap.dmap .maplibregl-ctrl-attrib { background:rgba(10,11,13,.6); color:#9399a0; font-size:10px; } .dmap.dmap .maplibregl-ctrl-attrib a { color:#9399a0; border:0; }
   #map_tip { position:absolute; z-index:3; pointer-events:none; background:#f3f5f8; color:#15171a; font-size:13px; padding:5px 10px; white-space:nowrap; transform:translate(-50%, -140%); }
   .areas { display:grid; grid-template-columns:minmax(0, 1fr); } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
   .areas summary { cursor:pointer; padding:9px 0; font-size:14px; list-style:none; display:flex; justify-content:space-between; } .areas summary::-webkit-details-marker { display:none; }
   .areas summary b { font-weight:500; color:var(--brass); } .panel.t-rentals .areas summary b { color:#fff; } .areas .opts { padding:4px 0 14px; }
   .gridrow { display:grid; grid-template-columns:1fr 1fr 2fr 2fr; gap:10px 24px; margin-bottom:6px; } .gridrow[hidden] { display:none; }
   @media (max-width:760px) { .where { grid-template-columns:minmax(0, 1fr); } .place { grid-template-columns:minmax(0, 1fr); gap:14px; } .topics { height:auto; } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:400px; } .more h3 span { display:block; margin:4px 0 0; } }
+  @media (max-width:760px) { .media { grid-template-columns:minmax(0, 1fr); } .media .photo { height:240px; } .media .bmap { height:340px; } .glance { grid-template-columns:1fr 1fr; } .glance button { border-bottom:1px solid var(--line); } .glance button:last-child { grid-column:1 / -1; border-bottom:0; }
+    .duo, .duo.four { grid-template-columns:minmax(0, 1fr); } .gradebox { grid-template-columns:minmax(0, 1fr); gap:14px; } .fact.wide { grid-column:auto; } .sides { grid-template-columns:minmax(0, 1fr); } .sides > div { overflow-x:auto; } .sides > div + div { border-left:0; border-top:1px solid var(--line); } }
   .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
 
   .dealadd { display:flex; gap:10px; padding:4px 24px 20px; flex-wrap:wrap; align-items:flex-end; }
@@ -980,7 +994,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
       <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label><div class="qbox"><input type="text" id="f_q" placeholder="45 West 10 Street or The Dakota" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
       <div class="wbar"><span class="lbl">Location</span></div>
       <div class="place">
-        <div><div class="mapwrap"><div id="area_map"></div><div id="map_tip" hidden></div></div><div id="area_n"></div></div>
+        <div><div class="mapwrap"><div id="area_map" class="dmap"></div><div id="map_tip" hidden></div></div><div id="area_n"></div></div>
         <div class="topics" id="modes">
           <div class="topic" data-m="boro"><button type="button" class="thead" data-m="boro">Borough<b></b></button><div class="tbody"><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div></div>
           <div class="topic" data-m="area"><button type="button" class="thead" data-m="area">Neighborhood<b></b></button><div class="tbody"><div id="f_areas" class="areas"></div></div></div>
@@ -1114,7 +1128,7 @@ const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleStrin
 const num = v => v == null || v === "" ? "—" : Number(v).toLocaleString("en-US", {maximumFractionDigits:1});
 const plain = v => v == null || v === "" ? "—" : String(v).replace(/^\+0*/, "");   // DOF writes "+100513"
 const LABEL = { year_built:["Year built",plain], floors:["Floors",num], units_res:["Residential units",num], units_total:["Total units",num],
-  building_class:["Building class",plain], land_use:["Land use",plain], bldg_area_sqft:["Building area (sq ft)",num],
+  building_class:["Building class",x => esc((BCLASS[x] || BCLASS[String(x)[0]] || "Class") + " (" + x + ")")], land_use:["Land use",x => esc(LANDUSE[+x] || plain(x))], bldg_area_sqft:["Building area (sq ft)",num],
   lot_area_sqft:["Lot area (sq ft)",num], lot_frontage_ft:["Lot frontage (ft)",num], lot_depth_ft:["Lot depth (ft)",num],
   zoning_district:["Zoning",plain], historic_district:["Historic district",plain], landmark_status:["Landmark",plain],
   owner_name:["Owner of record",plain], tax_class:["Tax class",plain], market_assessed_value:["DOF market value",money],
@@ -1180,7 +1194,7 @@ async function showBuilding(bbl, asked) {
   // a company owner name) and were wrapping into a cramped three-line mess at the same fixed tile width as
   // "Floors" (Frans 2026-12-07: "do not make all fields the same size as some fields need to be longer so
   // that data does not get truncated") - these span two tile-widths instead of one.
-  const WIDE = new Set(["historic_district", "owner_name", "landmark_status"]);
+  const WIDE = new Set(["building_class", "land_use", "historic_district", "owner_name", "landmark_status"]);
   const facts = Object.keys(LABEL).filter(k => f[k] && !blank(f[k].v)).map(k =>
     // SOURCE/DATE MOVED TO A HOVER, NOT GONE (Frans 2026-12-07: "remove the source data from all the fields").
     // The value is still held with its source underneath, per CLAUDE.md ("every fact carries where it came from
@@ -1212,29 +1226,209 @@ async function showBuilding(bbl, asked) {
     : `<a class="photo empty" href="https://www.google.com/search?tbm=isch&q=${searchQ}" target="_blank" rel="noopener noreferrer">
          <span>No photo on file yet</span><span class="sub">Photos on Google ↗</span></a>`;
   const lat = +v(f, "latitude"), lon = +v(f, "longitude");
-  const bmap = (lat && lon) ? `<div class="bmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
+  const bmap = (lat && lon) ? `<div class="bmap dmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(addrLine)}</h2>
     ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
     ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "frans" ? "Frans" : n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
     <div class="media">${photo}${bmap}</div>
-    <div class="btabs"><button class="on" data-bt="general">General</button><button data-bt="addrs">Addresses and stretches</button></div>
-    <div data-btp="general"><div class="grid">${facts}</div></div>
+    ${lat && lon ? `<div class="ovs" id="ovs" role="group" aria-label="Show on the map">${OVS.map(([k, n, c]) => `<button type="button" data-ov="${k}" class="${ovOn.includes(k) ? "on" : ""}" aria-pressed="${ovOn.includes(k)}" style="--c:${c}"><i></i>${n}</button>`).join("")}</div><p class="ovnote" id="ov_note"></p>` : ""}
+    <div class="glance">${[["energy", "Energy grade"], ["facade", "Facade, LL11"], ["viol", "Open violations"], ["work", "Sidewalk shed"], ["sales", "Sales, 12 months"]].map(([k, n]) => `<button type="button" data-go="${k}"><span class="lbl">${n}</span><b data-g="${k}">…</b><span class="sub" data-gs="${k}"></span></button>`).join("")}</div>
+    <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}">${n}</button>`).join("")}</div>
+    <div data-btp="general"><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><div id="b_people"></div></div>
+    ${BTABS.slice(1, -1).map(([k]) => `<div data-btp="${k}" hidden><div class="pane" id="b_${k}"><p class="lead">Loading…</p></div></div>`).join("")}
     <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
-    <p class="note">Facts come from the city's own records (PLUTO, DOF) - hover a fact to see its exact source and date.</p></div>
+    <p class="note">Facts come from the city's own records: hover a fact to see its source and date. Not in any city record, so not here: doorman, financing, pet, sublet and washer rules.</p></div>
     <div id="stretchview"></div>`;
-  document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => {
-    document.querySelectorAll("#view [data-bt]").forEach(b2 => b2.classList.toggle("on", b2 === btn));
-    document.querySelectorAll("#view [data-btp]").forEach(p => p.hidden = p.dataset.btp !== btn.dataset.bt);
-  });
-  if (lat && lon) {
-    const bm = L.map("bmap", {zoomControl: false, attributionControl: false}).setView([lat, lon], 16);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19}).addTo(bm);
-    L.circleMarker([lat, lon], {radius: 8, color: "#c4a052", weight: 2, fillOpacity: .6}).addTo(bm);
-  }
+  const openTab = k => {
+    document.querySelectorAll("#view [data-bt]").forEach(b2 => b2.classList.toggle("on", b2.dataset.bt === k));
+    document.querySelectorAll("#view [data-btp]").forEach(p => p.hidden = p.dataset.btp !== k);
+  };
+  document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => openTab(btn.dataset.bt));
+  document.querySelectorAll("#view [data-go]").forEach(btn => btn.onclick = () => { openTab(btn.dataset.go); $("#view .btabs").scrollIntoView({behavior: "smooth", block: "nearest"}); });
+  const at = lat && lon ? {lat, lon, label: addrLine} : null;
+  if (at) buildingMap(at);
+  fillBuilding(b, at);
   document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
   if (main && main.stretch_id) showStretch(main.stretch_id, bbl);
 }
 
+
+const BTABS = [["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["sales", "Sales"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
+// WHAT THE CITY KNOWS, ON THE BUILDING PAGE (Frans 2026-12-13: "info is missing, we need the building energy grade, and an explanation
+// of what a bad grade could mean. we also need the LL11 cycles for the buildings included ... and anything else that can be of use").
+// Energy and facade come from our own tables (kad_building_more, tools/load_building_records.py). Violations, permits, sales and the
+// people registered for the building are read from NYC Open Data at the moment the page opens, so they are as fresh as the city's.
+async function cityData(id, q) { const r = await fetch(`https://data.cityofnewyork.us/resource/${id}.json?` + new URLSearchParams(q)); if (!r.ok) throw new Error(r.status); return r.json(); }
+const cityDay = x => { const m = /^(\d{4})-?(\d\d)-?(\d\d)/.exec(x || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "—"; };
+const nice = x => String(x || "").replace(/&amp;/gi, "&").replace(/`/g, "").toLowerCase().replace(/(^|[\s\-\/(.&])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Llc|Inc|Lp|Nyc|Ii|Iii|Hdfc|Llp)\b/g, w => w === "Inc" ? "Inc" : w.toUpperCase()).replace(/(\d)(St|Nd|Rd|Th)\b/g, (m, a, b) => a + b.toLowerCase());
+const some = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many || one + "s"}`;
+const LANDUSE = {1: "One and two family houses", 2: "Walk-up apartments", 3: "Elevator apartments", 4: "Homes and commercial", 5: "Commercial and offices", 6: "Industrial", 7: "Transport and utility", 8: "Public and institutional", 9: "Open space", 10: "Parking", 11: "Vacant land"};
+const BCLASS = {A: "One family house", B: "Two family house", C: "Walk-up apartments", D: "Elevator apartments", R: "Condominium", S: "Homes over shops", H: "Hotel", O: "Offices", K: "Stores", L: "Loft building", M: "House of worship", W: "School", E: "Warehouse", F: "Factory", G: "Garage", I: "Hospital or health", P: "Assembly or culture", V: "Vacant land", Y: "Government", Z: "Other",
+  C0: "Three families", C1: "Walk-up, over six families", C2: "Walk-up, five to six families", C3: "Walk-up, four families", C4: "Old law tenement", C5: "Converted dwelling", C6: "Walk-up co-op", C7: "Walk-up over stores", C8: "Walk-up co-op, converted loft",
+  D0: "Elevator co-op, converted loft", D1: "Elevator, semi-fireproof", D2: "Elevator, artists in residence", DB: "Elevator, under 11 apartments", DC: "Elevator co-op, under 11 apartments", CB: "Walk-up, under 11 apartments", CC: "Walk-up co-op, under 11 apartments", C9: "Garden apartments", D3: "Elevator, fireproof", D4: "Elevator co-op", D5: "Converted, elevator", D6: "Elevator, fireproof, with stores", D7: "Elevator, with stores", D8: "Luxury elevator", D9: "Elevator apartments, other",
+  R0: "Condominium, billing lot", R1: "Condominium, two to ten units", R2: "Walk-up condominium", R3: "Condominium, one to three units", R4: "Elevator condominium", R6: "Condominium house", R9: "Co-op within a condominium", RM: "Condominium, homes and commercial", RD: "Residential condominium", RC: "Commercial condominium", RB: "Office condominium", RK: "Retail condominium", RH: "Hotel condominium", RR: "Condominium rentals", RX: "Condominium, mixed use", RZ: "Condominium, mixed use"};
+const GRADEC = {A: "#2f8f4e", B: "#7aa52c", C: "#d08a12", D: "#c2412f", F: "#6b2b26"};
+const STATUS = {SAFE: ["Safe", "ok", "No repairs needed at the inspection."], SWARMP: ["Safe with repairs due", "mid", "SWARMP: safe for now, with repairs the owner must finish by the engineer’s date. What is still open at the next inspection must be reported as unsafe."], UNSAFE: ["Unsafe", "bad", "A danger to the street: protection goes up at once, usually a sidewalk shed, and repairs are due within 90 days unless the city extends."], "NO REPORT FILED": ["No report filed", "bad", "The owner owes the city an inspection report."]};
+// the two-year window in which a building files, by the last digit of its block (1 RCNY 103-04)
+function facadeWindow(bbl, now) {
+  const d = +bbl[5], part = "4569".includes(d) ? "A" : "078".includes(d) ? "B" : "C", off = {A: 0, B: 1, C: 2}[part], y = now.getFullYear(), feb = n => new Date(n, 1, 21);
+  let c = 9, s = 2020 + off; while (feb(s + 5) <= now) { s += 5; c++; }
+  return {part, cycle: c, from: feb(s), to: feb(s + 2), next: feb(s + 5), open: now < feb(s + 2)};
+}
+const long = d => d.toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"});
+// the filing that speaks for this building: its own, unless that one burns the fuel of a whole complex (25 Montgomery Street: 503 units
+// a square foot against a median of 95, because the boiler for six buildings stands there) and the complex filed as a whole
+const times = r => r.eui && r.median_eui ? r.eui / r.median_eui : 0;
+function energyOf(l) { const own = l[0]; return own && times(own) > 2.5 && l.find(r => r.year === own.year && r.lots > own.lots && times(r) && times(r) < 2.5) || own; }
+function energyTab(x, units, big) {
+  const l = x.energy, e = energyOf(l), years = []; same = e ? l.filter(r => r.year === e.year) : [];
+  // year by year stays with one filing: the one shown, where it filed that year
+  if (e) for (const y of [...new Set(l.map(r => r.year))]) years.push(l.find(r => r.year === y && r.property_id === e.property_id) || l.find(r => r.year === y));
+  const pct = e && e.score && e.eui && e.median_eui ? Math.round((e.eui / e.median_eui - 1) * 100) : null;
+  const fine = (t, lim) => t == null || lim == null ? null : Math.max(0, Math.round((t - lim) * 268));
+  const each = f => units && f && !(e.lots > 1) ? `, about ${money(f / units)} per apartment` : "";
+  let top, law = "", more = [];
+  if (!e) top = `<div class="gradebox"><div class="letter none">—</div><div>${big ? `<h3>No energy filing found</h3><p>Buildings over 25,000 square feet have to file their energy use each year and post a grade; one that should file and does not gets an F. Ask the managing agent why there is none: it may be exempt, or filed under another lot.</p>` : `<h3>No grade needed</h3><p>Only buildings over 25,000 square feet have to file their energy use and post a grade.</p>`}</div></div>`;
+  else {
+    top = `<div class="gradebox"><div class="letter" style="background:${GRADEC[e.grade] || "#666b71"}">${e.grade || "—"}</div><div><h3>${e.grade ? `Energy grade ${e.grade}` : "Filed, but no grade"}</h3>
+      <p>${e.score ? `Score ${e.score} of 100 for the energy used in ${e.year}, compared with similar buildings across the country.` : `The ${e.year} filing carries no score. That is common for buildings of mixed use.`}${e.eui ? ` It used ${num(e.eui)} units of energy (kBtu) per square foot${pct != null && Math.abs(pct) >= 3 ? `, ${Math.abs(pct)}% ${pct < 0 ? "less" : "more"} than the median building of its kind` : ""}.` : ""}</p>
+      <p class="sub">A is 85 and up, B 70 to 84, C 55 to 69, D below 55.${e.grade ? ` We work the letter out from the ${e.year} score; the label at the entrance may be from another year.` : ""}</p></div></div>`;
+    const a = fine(e.tons_2024, e.limit_2024), b = fine(e.tons_2030, e.limit_2030);
+    if (a != null && e.sqft > 25000) law = `<h3 class="sech">Local Law 97: fines for carbon</h3><div class="duo"><div><span class="lbl">2024 to 2029</span><b class="${a ? "bad" : "ok"}">${a ? "About " + money(a) + " a year" : "No fine expected"}</b><p>${num(e.tons_2024)} tons of carbon a year against a limit of ${num(e.limit_2024)}${each(a)}.</p></div>
+      <div><span class="lbl">2030 to 2034</span><b class="${b ? "bad" : "ok"}">${b ? "About " + money(b) + " a year" : "No fine expected"}</b><p>${num(e.tons_2030)} tons against a limit of ${num(e.limit_2030)}, if nothing changes${each(b)}.</p></div></div>
+      <p class="say">Our estimate from the ${e.year} filing, by the city’s rule: $268 for each ton over the limit. Credits and deductions are not in it, and affordable housing and buildings with many rent-regulated apartments follow other rules. ${e.lots > 1 || e.buildings > 1 ? "The filing covers more than this one building, and so does the estimate. " : ""}Ask the managing agent for the building’s own figure.</p>`;
+    else if (e.sqft > 25000) law = `<h3 class="sech">Local Law 97: fines for carbon</h3><p class="say">This building falls under the law, which fines $268 for each ton of carbon over its limit. The filing does not hold enough to estimate it.</p>`;
+    const p = years[1]; if (e.oil4) more.push("Heats at least partly with No. 4 oil, which the city is phasing out. A new heating plant is a question to ask about.");
+    if (p && e.eui && p.eui && (e.eui / p.eui > 1.6 || e.eui / p.eui < .6)) more.push(`Energy per square foot went from ${num(p.eui)} in ${p.year} to ${num(e.eui)} in ${e.year}. A change that large can mean one of the filings left something out, such as the heating fuel.${e.oil4 && !p.oil4 ? ` The ${p.year} filing shows no oil.` : ""}`);
+    if (same.length > 1) more.push(`${same.length} filings name this lot for ${e.year}. Shown is ${esc(nice(e.name))}${e !== l[0] ? `, because the building’s own filing shows ${num(times(l[0]))} times the energy of a normal building, most likely the heating of the whole complex` : ""}. All of them are listed at the end.`);
+    if (e.score && times(e) > 2.5) more.push(`${num(times(e))} times the median is far out of line. The filing may count energy that other buildings use, so take the grade and the estimate with care.`);
+    if (e.lots > 1) more.push(`Filed together with ${some(e.lots - 1, "other lot")}: the figures are for all of them.`);
+  }
+  if (!e && !big) return top;
+  const bad = e && "DF".includes(e.grade || "-");
+  return `${top}${more.length ? `<ul class="flags">${more.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}${law}
+    <h3 class="sech">What a low grade could mean</h3><ul class="mean${bad ? " now" : ""}">
+      <li><b>No fine for the letter itself.</b> A D costs nothing. Going over the carbon limit does, every year.</li>
+      <li><b>Higher monthly costs.</b> Heat, hot water and common electricity are paid from the maintenance or common charges.</li>
+      <li><b>Big work ahead.</b> A new boiler, electric heat, windows or a roof can mean an assessment or a higher monthly.</li>
+      <li><b>Questions at a sale.</b> The grade hangs at the entrance. Buyers, their attorneys and lenders may ask about it.</li>
+      <li><b>Not proof of a badly run building.</b> Old steam heat, shops on the ground floor or many residents per apartment lower a score too.</li>
+      <li><b>What to ask.</b> Is there a plan for Local Law 97? What will it cost, who pays, and how large is the reserve fund?</li></ul>
+    ${years.length ? `<h3 class="sech">Year by year</h3><div class="scroll"><table><tr><th>Year</th><th>Grade</th><th class="n">Score</th><th class="n">Energy per sq ft</th><th class="n">Median of its kind</th><th class="n">Square feet</th></tr>${years.map(r => `<tr><td>${r.year}</td><td>${r.grade || "—"}</td><td class="n">${r.score ?? "—"}</td><td class="n">${num(r.eui)}</td><td class="n">${num(r.median_eui)}</td><td class="n">${num(r.sqft)}</td></tr>`).join("")}</table></div>` : ""}${same.length > 1 ? `<h3 class="sech">All filings for ${e.year} on this lot</h3><div class="scroll${same.length > 14 ? " tall" : ""}"><table><tr><th>Filed for</th><th>Grade</th><th class="n">Score</th><th class="n">Energy per sq ft</th><th class="n">Lots covered</th><th class="n">Square feet</th></tr>${same.map(r => `<tr><td>${esc(nice(r.name))}</td><td>${r.grade || "—"}</td><td class="n">${r.score ?? "—"}</td><td class="n">${num(r.eui)}</td><td class="n">${r.lots ?? "—"}</td><td class="n">${num(r.sqft)}</td></tr>`).join("")}</table></div>` : ""}`;
+}
+function facadeState(x, bbl, floors) {
+  const none = r => /^no report/i.test(r.filing_status || ""), l = x.facade, w = facadeWindow(bbl, new Date()), real = l.filter(r => !none(r)), rank = {ok: 0, mid: 1, bad: 2}, stOf = r => STATUS[(r.current_status || r.filing_status || "").toUpperCase()];
+  // the latest word on each building of the lot; a real report goes before the city's automatic "no report" of the same cycle
+  const each = [...new Set(l.map(r => r.bin))].map(bin => { const m = l.filter(r => r.bin === bin); return m.find(r => r.cycle === m[0].cycle && !none(r)) || m[0]; });
+  // several buildings on one lot: the worst of them leads, so nothing hides behind a good one
+  const last = each.slice().sort((a, b) => (rank[(stOf(b) || [])[1]] || 0) - (rank[(stOf(a) || [])[1]] || 0))[0], st = last && stOf(last), done = each.filter(r => real.some(y => y.bin === r.bin && y.cycle === w.cycle)).length;
+  return {l, w, real, last, st, each, tally: Object.entries(each.reduce((t, r) => { const k = (stOf(r) || ["No status"])[0]; t[k] = (t[k] || 0) + 1; return t; }, {})), must: !!l.length || floors > 6, done, filed: each.length > 0 && done === each.length};
+}
+function facadeTab(s, floors) {
+  const {l, w, real, last, st, each, done} = s;
+  if (!s.must) return `<p class="lead">No facade filings. ${floors ? `The city has this building at ${some(floors, "floor")}; o` : "O"}nly buildings of more than six stories have to file.</p>`;
+  const rows = l.filter(r => !/^no report/i.test(r.filing_status || "") || !real.some(y => y.cycle === r.cycle && y.address === r.address));
+  const due = each.length > 1 && done && !s.filed ? `${done} of ${each.length} buildings have filed for cycle ${w.cycle}; the window ${w.open ? "closes" : "closed"} ${long(w.to)}.` : s.filed ? `Filed for cycle ${w.cycle}. The next window opens ${long(w.next)}.` : w.open ? `Cycle ${w.cycle} report due by ${long(w.to)}; not filed yet.` : `The window for cycle ${w.cycle} closed ${long(w.to)}, and we find no report. The fine is $1,000 a month late, plus $5,000 a year for not filing.`;
+  const n = each.length;
+  return `<div class="gradebox"><div class="letter word ${st ? st[1] : ""}">${st ? st[0] : "No report yet"}</div><div><h3>${last ? `Cycle ${last.cycle || "—"}${last.part || ""}${/^no report/i.test(last.filing_status || "") ? "" : `, filed ${cityDay(last.filed_on)}`}` : "Nothing on file"}</h3>${n > 1 ? `<p>The worst of the ${n} buildings on this lot: ${esc(nice(last.address))}. All of them: ${s.tally.map(([k, c]) => `${c} ${k.toLowerCase()}`).join(", ")}.</p>` : ""}<p>${st ? st[2] : "The city’s file holds no report for this building."}</p><p><b>${due}</b></p></div></div>
+    <p class="say">Local Law 11, now called FISP: every building of more than six stories has its facade inspected by an engineer or architect every five years. This block files in part ${w.part}.${n > 1 ? ` ${n} buildings on this lot file separately.` : ""}</p>
+    ${rows.length ? `<h3 class="sech">Cycles on file</h3><div class="scroll${rows.length > 20 ? " tall" : ""}"><table><tr><th>Cycle</th>${n > 1 ? "<th>Building</th>" : ""}<th>Filed as</th><th>City status</th><th>Filed</th><th>Inspected</th><th>Engineer or architect</th></tr>${rows.map(r => { const a = STATUS[(r.filing_status || "").toUpperCase()], b = STATUS[(r.current_status || "").toUpperCase()];
+      return `<tr><td>${r.cycle || "—"}${r.part || ""}${/amended|subsequent/i.test(r.filing_type || "") ? ` <span class="sub">${esc(r.filing_type.toLowerCase())}</span>` : ""}</td>${n > 1 ? `<td>${esc(nice(r.address))}</td>` : ""}<td>${a ? `<span class="st ${a[1]}">${a[0]}</span>` : esc(r.filing_status || "—")}</td><td>${b ? `<span class="st ${b[1]}">${b[0]}</span>` : "—"}</td><td>${cityDay(r.filed_on)}</td><td>${cityDay(r.inspected_on)}</td><td>${esc(nice(r.engineer)) || "—"}</td></tr>`; }).join("")}</table></div>` : ""}
+    <h3 class="sech">What it could mean</h3><ul class="mean"><li><b>Safe with repairs due</b> is common in older buildings. Ask whether the work is done and paid for: repairs not finished by the next cycle count as unsafe and cost $2,000.</li>
+      <li><b>Unsafe</b> means scaffolding or a sidewalk shed, often for months, and repairs that can run into an assessment. The fine starts at $1,000 a month and grows with the length of the shed after the first year.</li>
+      <li><b>Ask for</b> the last report, the engineer’s repair date, and whether an assessment is planned or running.</li></ul>`;
+}
+function nearbyTab(x, at, f) {
+  const place = x.place || {}, fl = x.facts || {}, zone = place.zone, flood = [fl.flood_zone_2015_preliminary === "1" && "in FEMA’s preliminary 2015 flood zone", fl.flood_zone_2007 === "1" && "in FEMA’s 2007 flood zone, the one lenders go by"].filter(Boolean);
+  return `<h3 class="sech" style="margin-top:0">Subway</h3><div id="b_subway"><p class="say">Looking up the stations</p></div><h3 class="sech">School</h3><p class="lead">${zone ? `Zoned for ${esc(String(zone).replace(/\b0+(?=\d)/g, ""))}.` : "No elementary school zone found for this building."}${fl.school_district ? ` School district ${esc(plain(fl.school_district))}.` : ""}</p>
+    <h3 class="sech">Flood</h3><p class="lead">${flood.length ? `This lot lies ${flood.join(", and ")}. Ask about flood insurance.` : "The city does not mark this lot as lying in a FEMA flood zone."}</p><p class="say">Turn on Schools, Stores, Michelin and the rest on the map above to see what is around.</p>`;
+}
+const ROUNDEL = l => l.map(y => `<i class="rl" style="background:${LINEC[y] || "#666b71"}">${esc(y)}</i>`).join("");
+async function fillSubway(at) {
+  const box = $("#b_subway"); if (!box || !at) { if (box) box.innerHTML = '<p class="say">No coordinates on file.</p>'; return; }
+  try { const l = (await shapes("stop")).flatMap(x => platforms(x).map(([c, r]) => ({n: x[1].split(" · ")[0], r: [...new Set(r)], d: meters(at.lat, at.lon, c[0], c[1])}))).sort((a, b) => a.d - b.d).slice(0, 5);
+    box.innerHTML = `<table>${l.map(s => `<tr><td>${ROUNDEL(s.r)}</td><td>${esc(s.n)}</td><td class="n">${Math.max(1, Math.round(s.d / WALK / 60))} min walk</td><td class="n">${(s.d * 1.25 / 1609.34).toFixed(1)} mi</td></tr>`).join("")}</table>`; }
+  catch (e) { box.innerHTML = '<p class="say">The stations did not load.</p>'; }
+}
+// the live part: each piece stands alone, so one slow or failing city service leaves the rest of the page as it is
+function liveCity(b, x, f, put, alive) {
+  const bin = /^\d{7}$/.test(b.bin || "") && !/000000$/.test(b.bin) ? b.bin : null, boro = b.bbl[0], blk = +b.bbl.slice(1, 6), lot = +b.bbl.slice(6), boroName = BORO[boro].toUpperCase();
+  const both = bin ? `(bin='${bin}' or bbl='${b.bbl}')` : `bbl='${b.bbl}'`, old = bin ? `bin='${bin}'` : `boro='${boro}' and block='${String(blk).padStart(5, "0")}' and lot='${String(lot).padStart(5, "0")}'`;
+  const part = async (id, work) => { try { const r = await work(); if (alive()) put(id, r); } catch (e) { if (alive()) put(id, null); } };
+  const today = new Date(Date.now() - 6e4 * new Date().getTimezoneOffset()).toISOString().slice(0, 10), ago = (+today.slice(0, 4) - 1) + today.slice(4);
+  part("people", async () => { const r = await cityData("tesw-yqqr", {$where: bin ? `bin='${bin}'` : `boroid='${boro}' and block='${blk}' and lot='${lot}'`, $order: "registrationenddate desc", $limit: 1}); if (!r.length) return []; return (await cityData("feu5-w2e2", {registrationid: r[0].registrationid, $limit: 50})).map(p => ({...p, until: r[0].registrationenddate})); });
+  part("viol", async () => { const [h, list, dn, db, ecb, comp, bug] = await Promise.all([
+      cityData("wvxf-dwi5", {$select: "class,count(*) as n", $where: both + " and violationstatus='Open'", $group: "class"}),
+      cityData("wvxf-dwi5", {$select: "class,inspectiondate,apartment,novdescription", $where: both + " and violationstatus='Open'", $order: "inspectiondate desc", $limit: 10}),
+      cityData("855j-jady", {$select: "device_type,count(*) as n,max(violation_issue_date) as last", $where: both + " and violation_status='Active'", $group: "device_type"}),
+      cityData("3h2n-5cm9", {$select: "count(*) as n", $where: old + " and violation_category like '%ACTIVE%'"}),
+      cityData("6bgk-3dad", {$select: "count(*) as n,sum(balance_due::number) as due", $where: old + " and ecb_violation_status='ACTIVE'"}),
+      cityData("ygpa-z7cr", {$select: "major_category,count(*) as n", $where: both + ` and received_date>'${ago}'`, $group: "major_category", $order: "n desc"}),
+      cityData("wz6d-d3jb", {$where: both, $order: "filing_date desc", $limit: 1})]); return {h, list, dn, db: +(db[0] || {}).n || 0, ecb: ecb[0] || {}, comp, bug: bug[0]}; });
+  part("work", async () => { const sel = "work_type,permit_status,issued_date,expired_date,work_on_floor,job_description,estimated_job_costs,job_filing_number";
+    const [shed, l] = await Promise.all([cityData("rbx6-tga4", {$select: sel, $where: both + " and work_type='Sidewalk Shed'", $order: "expired_date desc", $limit: 5}), cityData("rbx6-tga4", {$select: sel, $where: both, $order: "issued_date desc", $limit: 60})]); return {shed: shed.filter(p => (p.expired_date || "").slice(0, 10) >= today && !/signed/i.test(p.permit_status || "")), old: shed[0], l, today}; });
+  part("sales", async () => { const condo = lot >= 7500, r = await cityData("usep-8jbt", {$where: `borough='${boro}' and block='${blk}'` + (condo ? "" : ` and lot='${lot}'`), $order: "sale_date desc", $limit: 2000});
+    const key = a => String(a || "").toUpperCase().split(",")[0].replace(/(\d)(ST|ND|RD|TH)\b/g, "$1").replace(/\bE\b/, "EAST").replace(/\bW\b/, "WEST").replace(/\bAVE\b/, "AVENUE").replace(/\bST$/, "STREET").replace(/\s+/g, " ").trim(), ours = new Set(b.addresses.map(a => key(a.address)));
+    const in_ = a => { const k = key(a); return ours.has(k) || !!askedAddress(k, b); };
+    return r.filter(s => !condo || +s.lot === lot || (+s.lot > 1000 && in_(s.address))); });
+}
+const CAT = {A: "not hazardous", B: "hazardous", C: "immediately hazardous", I: "orders and information"};
+function peopleHtml(l, place) {
+  if (!l || !l.length) return place && place.agent ? `<div class="fact wide"><div class="k">Managing agent</div><div class="v">${esc(nice(place.agent))}</div></div>` : "";
+  const name = p => nice([p.firstname, p.lastname].filter(Boolean).join(" ")), T = {CorporateOwner: "Corporation", IndividualOwner: "Owner", JointOwner: "Owner", Agent: "Managing agent", HeadOfficer: "Head officer", Officer: "Officer", SiteManager: "On site", Lessee: "Lessee", Shareholder: "Shareholder"}, out = [], seen = new Set();
+  for (const t of Object.keys(T)) for (const p of l.filter(y => y.type === t)) { const main = t === "CorporateOwner" ? nice(p.corporationname) : name(p) || nice(p.corporationname), sub = [t !== "CorporateOwner" && name(p) ? nice(p.corporationname) : "", /officer/i.test(t) ? nice(p.title) : "", t === "Agent" ? nice([p.businesshousenumber, p.businessstreetname].filter(Boolean).join(" ")) : ""].filter(Boolean).join(" · "), k = t + main; if (!main || seen.has(k) || (t === "Officer" && seen.has("HeadOfficer" + main))) continue; seen.add(k);
+    out.push(`<div class="fact wide"><div class="k">${T[t]}</div><div class="v">${esc(main)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`); }
+  return out.join("");
+}
+function violHtml(d) {
+  if (!d) return '<p class="lead">The city’s violation records did not answer. Open the building again in a minute.</p>';
+  const n = c => +(d.h.find(r => r.class === c) || {}).n || 0, hpd = ["C", "B", "A", "I"].reduce((s, c) => s + n(c), 0), dob = d.dn.reduce((s, r) => s + +r.n, 0), comp = d.comp.reduce((s, r) => s + +r.n, 0), due = +d.ecb.due || 0;
+  return `<div class="duo four"><div><span class="lbl">Housing violations open</span><b>${num(hpd)}</b><p>${hpd ? ["C", "B", "A", "I"].filter(n).map(c => `${n(c)} ${CAT[c]}`).join(", ") + "." : "None on file."}</p></div>
+    <div><span class="lbl">Buildings Department open</span><b>${num(dob)}</b><p>${dob ? d.dn.sort((a, b2) => b2.n - a.n).map(r => `${r.n} ${esc((r.device_type || "other").replace(/ - .*/, "").toLowerCase())}`).join(", ") + "." : "None in the current system."}${d.db ? ` The older system lists ${d.db}; some may be the same.` : ""}</p></div>
+    <div><span class="lbl">Unpaid city fines</span><b>${money(due)}</b><p>${+d.ecb.n ? `${some(+d.ecb.n, "open summons", "open summonses")} from the Buildings Department.` : "No open summonses from the Buildings Department."}</p></div>
+    <div><span class="lbl">Complaints in 12 months</span><b>${num(comp)}</b><p>${comp ? d.comp.slice(0, 4).map(r => `${r.n} ${esc((r.major_category || "other").toLowerCase())}`).join(", ") + "." : "No housing complaints."}</p></div></div>
+    ${d.bug ? `<p class="lead">Bedbugs: ${+d.bug.infested_dwelling_unit_count ? some(+d.bug.infested_dwelling_unit_count, "apartment") + " reported" : "none reported"} in the owner’s filing of ${cityDay(d.bug.filing_date)}.</p>` : ""}
+    ${d.list.length ? `<h3 class="sech">Latest open housing violations</h3><div class="scroll"><table><tr><th>Date</th><th>Class</th><th>Apartment</th><th>What the city wrote</th></tr>${d.list.map(r => `<tr><td>${cityDay(r.inspectiondate)}</td><td>${esc(r.class)}</td><td>${esc(r.apartment || "—")}</td><td class="txt">${esc((r.novdescription || "").replace(/^§?.*?(ADM CODE|HMC:?|MULT DWELL LAW)\s*/i, "").toLowerCase().replace(/^./, c => c.toUpperCase()).slice(0, 220))}</td></tr>`).join("")}</table></div>` : ""}
+    <p class="say">Class C is immediately hazardous, B hazardous, A not. A violation stays open until the owner certifies the repair and the city accepts it, so an old one is often paperwork. Read live from NYC Open Data.</p>`;
+}
+function workHtml(d) {
+  if (!d) return '<p class="lead">The city’s permit records did not answer. Open the building again in a minute.</p>';
+  const now = d.l.filter(p => (p.expired_date || "").slice(0, 10) >= d.today && !/signed/i.test(p.permit_status || "")), seen = new Set(), rows = d.l.filter(p => { const k = (p.job_description || p.job_filing_number) + p.work_type; return !seen.has(k) && seen.add(k); }).slice(0, 15);
+  return `<div class="duo"><div><span class="lbl">Sidewalk shed</span><b class="${d.shed.length ? "bad" : "ok"}">${d.shed.length ? "Permit running" : "No running permit"}</b><p>${d.shed.length ? `Runs to ${cityDay(d.shed[0].expired_date)}.` : d.old ? `The last one ended ${cityDay(d.old.expired_date)}.` : "None in the city’s current system."}</p></div>
+    <div><span class="lbl">Work permits running</span><b>${num(now.length)}${d.l.length === 60 && now.length > 50 ? "+" : ""}</b><p>${now.length ? [...new Set(now.map(p => p.work_type.toLowerCase()))].slice(0, 5).join(", ") + "." : "Nothing running."}</p></div></div>
+    ${rows.length ? `<h3 class="sech">Latest permits</h3><div class="scroll"><table><tr><th>Issued</th><th>Kind</th><th>Where</th><th>Work</th><th class="n">Cost, as filed</th><th>Status</th></tr>${rows.map(p => `<tr><td>${cityDay(p.issued_date)}</td><td>${esc(p.work_type)}</td><td>${esc((p.work_on_floor || "—").replace(/Floor Number\(s\) (\S+) through \1$/, "Floor $1").replace(/Floor Number\(s\)/, "Floors"))}</td><td class="txt">${esc((p.job_description || "").toLowerCase().replace(/^./, c => c.toUpperCase()).slice(0, 200))}</td><td class="n">${+p.estimated_job_costs ? money(p.estimated_job_costs) : "—"}</td><td>${esc(p.permit_status || "—")}</td></tr>`).join("")}</table></div>` : ""}
+    <p class="say">From the Buildings Department’s current system (DOB NOW), read live. Older permits are not in it.</p>`;
+}
+// apartments sold on one day at one price are one sale with the price repeated (4F and 4G at 205 East 69th), so they count once
+function salesOf(l) { const priced = l.filter(s => +s.sale_price > 1000), deals = [...new Map(priced.map(s => [(s.sale_date || "") + s.sale_price, s])).values()], p = deals.map(s => +s.sale_price).sort((a, b) => a - b); return {priced, deals, avg: p.length ? p.reduce((a, b) => a + b, 0) / p.length : null, med: p.length ? (p[(p.length - 1) >> 1] + p[p.length >> 1]) / 2 : null}; }
+function salesHtml(l) {
+  if (!l) return '<p class="lead">The city’s sales records did not answer. Open the building again in a minute.</p>';
+  if (!l.length) return '<p class="lead">No sales in the city’s list of the last 12 months.</p>';
+  const s = salesOf(l), joint = p => s.priced.filter(y => y.sale_date === p.sale_date && y.sale_price === p.sale_price).length > 1;
+  return `<div class="duo"><div><span class="lbl">Sales with a price</span><b>${num(s.deals.length)}</b><p>In the city’s list of the last 12 months.</p></div><div><span class="lbl">Average price</span><b>${money(s.avg)}</b><p>${s.med ? `Half sold for ${money(s.med)} or more.` : ""}</p></div></div>
+    <div class="scroll" style="margin-top:18px"><table><tr><th>Date</th><th>Apartment</th><th class="n">Price</th></tr>${l.slice(0, 60).map(p => `<tr><td>${cityDay(p.sale_date)}</td><td>${esc(p.apartment_number || (p.address || "").split(",").slice(1).join(",").trim() || nice(p.address))}</td><td class="n">${+p.sale_price > 1000 ? money(p.sale_price) + (joint(p) ? " *" : "") : "No price"}</td></tr>`).join("")}</table></div>
+    <p class="say">${s.deals.length < s.priced.length ? "* Same day, same price: most likely one sale of several apartments, counted once. " : ""}“No price” is a transfer without one, such as within a family. Finance Department, recorded sales; the newest weeks are still missing.</p>`;
+}
+async function fillBuilding(b, at) {
+  const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
+  const glance = (k, t, s, c) => { const g = card.querySelector(`[data-g=${k}]`); g.textContent = t; g.className = c || ""; card.querySelector(`[data-gs=${k}]`).textContent = s; };
+  let x = null; try { x = await rpc("kad_building_more", {p_bbl: b.bbl}); } catch (e) {}
+  if (!alive()) return;
+  if (x && !x.code) {
+    const e = energyOf(x.energy), s = facadeState(x, b.bbl, floors), place = x.place || {}, has = [["elevator", "Elevator"], ["laundry", "Laundry"], ["gym", "Gym"], ["pool", "Pool"], ["garage", "Garage"], ["parking", "Parking"]].filter(y => place[y[0]] === true).map(y => y[1]);
+    $("#b_energy").innerHTML = energyTab(x, units, big); $("#b_facade").innerHTML = facadeTab(s, floors); $("#b_near").innerHTML = nearbyTab(x, at, f); fillSubway(at);
+    glance("energy", e ? e.grade || "No grade" : big ? "Not filed" : "Not required", e ? e.score ? `Score ${e.score}, ${e.year}` : `Filed for ${e.year}` : big ? "No filing found" : "25,000 sq ft or less", e && e.grade ? {A: "ok", B: "ok", C: "mid", D: "bad"}[e.grade] : "");
+    glance("facade", s.st ? s.st[0] : s.must ? "No report yet" : "Not required", s.each.length > 1 ? `Worst of ${s.each.length} buildings` : s.must ? s.filed ? `Filed for cycle ${s.w.cycle}` : s.w.open ? `Next due by ${cityDay(s.w.to.toISOString())}` : `Cycle ${s.w.cycle} overdue` : "Six stories or fewer", s.st ? s.st[1] : "");
+    const extra = [has.length && ["On record", has.join(", "), "From city records (permits, certificates and registrations); a feature missing here may still exist", 1], place.area && ["Neighborhood", place.area, "City neighborhood map"], place.converted && ["New apartments from conversion", place.converted, "City housing database"],
+      ...["year_altered_1", "year_altered_2"].map(k => +x.facts[k] > 1800 && ["Major alteration", String(+x.facts[k]), "DOF"]), place.land_lease === true && ["Land", "Leased land", "City records"]].filter(Boolean);
+    $("#b_more").innerHTML = extra.map(([k, t, src, w]) => `<div class="fact${w ? " wide" : ""}" title="${esc(src)}"><div class="k">${esc(k)}</div><div class="v">${esc(t)}</div></div>`).join("");
+  } else { for (const k of ["energy", "facade", "near"]) $("#b_" + k).innerHTML = '<p class="lead">This part did not load. Open the building again.</p>'; glance("energy", "—", "Did not load"); glance("facade", "—", "Did not load"); }
+  const put = {people: d => { const h = peopleHtml(d, x && x.place); $("#b_people").innerHTML = h ? `<h3 class="sech" style="margin:24px 24px 10px">Who runs it</h3><div class="grid" style="border-top:1px solid var(--line)">${h}</div><p class="note">As the owner registered it with the city’s housing department (HPD)${d && d[0] && d[0].until ? `, valid to ${cityDay(d[0].until)}` : ""}.</p>` : ""; },
+    viol: d => { $("#b_viol").innerHTML = violHtml(d); if (!d) return glance("viol", "—", "The city did not answer"); const n = d.h.reduce((s, r) => s + +r.n, 0), m = d.dn.reduce((s, r) => s + +r.n, 0), c = +(d.h.find(r => r.class === "C") || {}).n || 0; glance("viol", num(n + m), `${num(n)} housing, ${num(m)} Buildings Dept.`, c ? "bad" : ""); },
+    work: d => { $("#b_work").innerHTML = workHtml(d); if (!d) return glance("work", "—", "The city did not answer"); glance("work", d.shed.length ? "Yes" : "No permit", d.shed.length ? `Permit to ${cityDay(d.shed[0].expired_date)}` : d.old ? `Last one ended ${cityDay(d.old.expired_date)}` : "None on file", d.shed.length ? "bad" : ""); },
+    sales: d => { $("#b_sales").innerHTML = salesHtml(d); if (!d) return glance("sales", "—", "The city did not answer"); const s = salesOf(d); glance("sales", num(s.deals.length), s.deals.length ? `Average ${money(s.avg)}` : "None on file"); }};
+  liveCity(b, x, f, (id, d) => put[id](d), alive);
+}
 
 // Residential kind from the DOF/PLUTO building class, same classing building_search already uses server-side
 // (kad_find's own `ownership`) - kad_stretch only hands back the raw building_class, so the map (which has no
@@ -1279,20 +1473,24 @@ async function showStretch(id, hl) {
     <div class="stats"><div><b>${bl.length}</b><span>buildings</span></div><div><b>${num(units)}</b><span>residential units</span></div>
       <div><b>${med || "—"}</b><span>median year built</span></div><div><b>${money(mv)}</b><span>DOF market value, total</span></div>
       <div><b>${area ? money(mv / area) : "—"}</b><span>DOF market value per sq ft</span></div></div>
-    <div id="map"></div>
+    <div id="map" class="dmap"></div>
     <p class="note" style="margin-top:6px"><span style="color:#c4a052">●</span>&nbsp;residential (coop, condo, rental, house, mixed)
       &nbsp;<span style="color:#3d4146">●</span>&nbsp;commercial or other - from the city's building class</p>
     <div class="sides">${side("odd")}${side("even")}</div>
     <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
       DOF market value is the city's assessment figure, not a sale price.</p></div>`;
   document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
-  map = L.map("map"); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:"© OpenStreetMap contributors", maxZoom:19}).addTo(map);
-  const pts = [];
-  bl.forEach(r => { const la = +v(r.facts, "latitude"), lo = +v(r.facts, "longitude"); if (la && lo) {
-    const resi = !!ownershipOf(v(r.facts, "building_class"));
-    pts.push([la, lo]); L.circleMarker([la, lo], {radius: r.bbl === hl ? 8 : 5, color: resi ? "#c4a052" : "#3d4146", weight:2, fillOpacity:.6})
-      .bindTooltip(r.addrs[0]).on("click", () => showBuilding(r.bbl)).addTo(map); }});
-  if (pts.length) map.fitBounds(pts, {padding:[30, 30], maxZoom:18}); else map.setView([40.73, -73.99], 13);
+  try { await mapLib(); } catch (e) { $("#map").innerHTML = '<span class="maperr">The map did not load.</span>'; return; }
+  if (!box.isConnected || !$("#map")) return;
+  const spots = bl.map(r => ({r, la: +v(r.facts, "latitude"), lo: +v(r.facts, "longitude")})).filter(p => p.la && p.lo);
+  if (!spots.length) { $("#map").hidden = true; return; }
+  const bounds = new maplibregl.LngLatBounds(); spots.forEach(p => bounds.extend([p.lo, p.la]));
+  const m = await darkMap($("#map"), {bounds, fitBoundsOptions: {padding: 50, maxZoom: 17, bearing: GRID}}); if (!m) return;
+  m.addSource("bl", {type: "geojson", data: fc(spots.map(p => pt(p.la, p.lo, {t: p.r.addrs[0], bbl: p.r.bbl, me: p.r.bbl === hl, home: !!ownershipOf(v(p.r.facts, "building_class"))})))});
+  m.addLayer({id: "bl", type: "circle", source: "bl", paint: {"circle-radius": ["case", ["get", "me"], 9, 6], "circle-color": ["case", ["get", "me"], GOLD, ["get", "home"], "#c4a052", "#9399a0"], "circle-stroke-color": ["case", ["get", "me"], "#ffffff", "#0a0b0d"], "circle-stroke-width": 1.5}});
+  const tip = document.createElement("div"); tip.className = "maptip"; tip.hidden = true; $("#map").append(tip);
+  m.on("mousemove", e => { const f = m.queryRenderedFeatures(e.point, {layers: ["bl"]})[0]; tip.hidden = !f; m.getCanvas().style.cursor = f ? "pointer" : ""; if (f) { tip.textContent = f.properties.t; tip.style.left = e.point.x + "px"; tip.style.top = e.point.y - 12 + "px"; } });
+  m.on("mouseout", () => tip.hidden = true); m.on("click", "bl", e => showBuilding(e.features[0].properties.bbl));
 }
 
 // ---- V8: search tabs ----
@@ -1545,17 +1743,18 @@ async function fitPlaces() {
 }
 const script = u => new Promise((ok, no) => { const e = document.createElement("script"); e.src = u; e.onload = ok; e.onerror = no; document.head.append(e); });
 const ML = "https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl";
-async function buildMap() {
-  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = ML + ".css"; document.head.append(css);
-  await script(ML + ".js");
+// the library, once; and the drawing every map shares: ground, water, buildings, streets, shore
+let mapLibP = null, mapPartsP = null;
+const mapLib = () => mapLibP || (mapLibP = (async () => { const css = document.createElement("link"); css.rel = "stylesheet"; css.href = ML + ".css"; document.head.append(css); await script(ML + ".js"); })().catch(e => { mapLibP = null; throw e; }));
+const mapParts = () => mapPartsP || (mapPartsP = mapPartsOf().catch(e => { mapPartsP = null; throw e; }));
+async function mapPartsOf() {
+  await mapLib();
   const boro = await shapes("boro"), city = boro.map((x, i) => gj(x, {n: i}));
   const outside = {type: "Feature", properties: {}, geometry: {type: "Polygon", coordinates: [[[-80, 37], [-68, 37], [-68, 44], [-80, 44], [-80, 37]], ...boro.flatMap(x => x[2].map(q => q[0].map(c => [c[1], c[0]])))]}};
   const road = (id, cls, color, width, min) => ({id, type: "line", source: "tiles", "source-layer": "transportation", minzoom: min, filter: ["match", ["get", "class"], cls, true, false], layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": color, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], ...width]}});
-  const blank = {type: "geojson", data: fc([])}, font = ["Noto Sans Regular"];
-  const m = new maplibregl.Map({container: "area_map", center: [-73.94, 40.72], zoom: 9.6, minZoom: 8.5, maxZoom: 17, bearing: GRID, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: false, doubleClickZoom: false,
-    style: {version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-      sources: {tiles: {type: "vector", url: "https://tiles.openfreemap.org/planet"}, city: {type: "geojson", data: fc(city)}, outside: {type: "geojson", data: outside}, act: blank, chosen: {...blank, tolerance: .05}, dots: blank, names: blank, own: blank},
-      layers: [{id: "bg", type: "background", paint: {"background-color": "#22262b"}},
+  const font = ["Noto Sans Regular"];
+  return {glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {tiles: {type: "vector", url: "https://tiles.openfreemap.org/planet"}, city: {type: "geojson", data: fc(city)}, outside: {type: "geojson", data: outside}},
+    under: [{id: "bg", type: "background", paint: {"background-color": "#22262b"}},
         {id: "park", type: "fill", source: "tiles", "source-layer": "park", paint: {"fill-color": "#1b2422"}},
         {id: "green", type: "fill", source: "tiles", "source-layer": "landcover", filter: ["match", ["get", "class"], ["grass", "wood"], true, false], paint: {"fill-color": "#1b2422"}},
         {id: "water", type: "fill", source: "tiles", "source-layer": "water", paint: {"fill-color": "#0a0b0d"}},
@@ -1563,7 +1762,15 @@ async function buildMap() {
         road("minor", ["minor", "service"], "#3b424a", [11, .35, 14, 1, 17, 5], 11), road("mid", ["tertiary", "secondary"], "#48505a", [9, .3, 13, 1.1, 17, 7], 9),
         road("major", ["primary", "trunk"], "#5a636d", [8, .4, 13, 1.6, 17, 9], 8), road("way", ["motorway"], "#6a747f", [8, .6, 13, 1.8, 17, 9], 8),
         {id: "outside", type: "fill", source: "outside", paint: {"fill-color": "#0a0b0d", "fill-opacity": .82}},
-        {id: "shore", type: "line", source: "city", paint: {"line-color": "#9399a0", "line-width": .9, "line-opacity": .75}},
+        {id: "shore", type: "line", source: "city", paint: {"line-color": "#9399a0", "line-width": .9, "line-opacity": .75}}],
+    street: {id: "street", type: "symbol", source: "tiles", "source-layer": "transportation_name", minzoom: 14, filter: ["match", ["get", "class"], ["motorway", "path", "track", "rail"], false, true], layout: {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": font, "text-size": 11}, paint: {"text-color": "#9399a0", "text-halo-color": "#15171a", "text-halo-width": 1.4}}};
+}
+async function buildMap() {
+  const base = await mapParts(), blank = {type: "geojson", data: fc([])}, font = ["Noto Sans Regular"];
+  const m = new maplibregl.Map({container: "area_map", center: [-73.94, 40.72], zoom: 9.6, minZoom: 8.5, maxZoom: 17, bearing: GRID, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: false, doubleClickZoom: false,
+    style: {version: 8, glyphs: base.glyphs,
+      sources: {...base.sources, act: blank, chosen: {...blank, tolerance: .05}, dots: blank, names: blank, own: blank},
+      layers: [...base.under,
         {id: "act", type: "fill", source: "act", paint: {"fill-color": "#ffffff", "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], .16, 0]}},
         {id: "act-line", type: "line", source: "act", paint: {"line-color": "#c3c9cf", "line-width": .8, "line-opacity": .55}},
         {id: "chosen", type: "fill", source: "chosen", paint: {"fill-color": GOLD, "fill-opacity": ["case", ["boolean", ["get", "wide"], false], .07, .24]}},
@@ -1573,7 +1780,7 @@ async function buildMap() {
           "circle-stroke-color": ["case", ["all", ["get", "on"], ["get", "rail"]], "#ffffff", "#0a0b0d"], "circle-stroke-width": ["case", ["all", ["get", "on"], ["get", "rail"], ["get", "edge"]], 2.5, 1]}},
         {id: "own-line", type: "line", source: "own", filter: ["==", ["geometry-type"], "LineString"], paint: {"line-color": GOLD, "line-width": 2}},
         {id: "own", type: "circle", source: "own", filter: ["==", ["geometry-type"], "Point"], paint: {"circle-radius": 4.5, "circle-color": GOLD, "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
-        {id: "street", type: "symbol", source: "tiles", "source-layer": "transportation_name", minzoom: 14, filter: ["match", ["get", "class"], ["motorway", "path", "track", "rail"], false, true], layout: {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": font, "text-size": 11}, paint: {"text-color": "#9399a0", "text-halo-color": "#15171a", "text-halo-width": 1.4}},
+        base.street,
         {id: "dot-name", type: "symbol", source: "dots", minzoom: 11.5, layout: {"text-field": ["get", "t"], "text-font": font, "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top"}, paint: {"text-opacity": ["step", ["zoom"], ["case", ["get", "rail"], 1, 0], 13, 1], "text-color": "#dde2e7", "text-halo-color": "#0a0b0d", "text-halo-width": 1.6}},
         {id: "names", type: "symbol", source: "names", layout: {"text-field": ["upcase", ["get", "t"]], "text-font": font, "text-size": ["case", ["boolean", ["get", "big"], false], 14, 10], "text-letter-spacing": ["case", ["boolean", ["get", "big"], false], .22, .08], "text-max-width": 9, "text-padding": 3, "symbol-sort-key": ["case", ["boolean", ["get", "on"], false], 0, 1]},
           paint: {"text-color": ["case", ["boolean", ["get", "on"], false], GOLD, "#e9edf1"], "text-halo-color": "#0a0b0d", "text-halo-width": 1.6}}]}});
@@ -1590,6 +1797,92 @@ async function buildMap() {
   amap = m;
   // the style is enough to draw on; the street tiles may still be on their way
   await new Promise(ok => m.isStyleLoaded() ? ok() : m.once("style.load", ok));
+}
+// THE BUILDING MAP (Frans 2026-12-13: "make sure the map looks as good as the search map, and make sure you can show the same overlays
+// at TTE map"). The same drawing as the search map, with the overlays of TTE's two maps switched on and off under it. Not taken over:
+// what TTE draws from its own apartments (sun clock, sightlines, shadows, ranking, listings). Each overlay loads when first asked for.
+const OVS = [["subway", "Subway", "#e0332c"], ["schools", "Schools", "#36a853"], ["zones", "School zones", "#ef6c00"], ["shop", "Stores", "#2bb5a4"], ["dine", "Michelin", "#e2b93b"], ["culture", "Culture", "#b98cff"],
+  ["area", "Neighborhoods", "#c3c9cf"], ["hist", "Historic districts", "#c98f5a"], ["flood", "Sandy flood", "#6eb4ff"], ["crz", "Congestion zone", "#ff7a3d"], ["heights", "Building heights", "#8cc4ff"],
+  ["trees", "Street trees", "#6fce7b"], ["noise", "Noise", "#ff5a4d"], ["cam", "Traffic cameras", "#f3f5f8"]];
+const OVNOTE = {schools: "Schools: green is private, orange is public or charter.", zones: "School zones: the zone of each public elementary school.", shop: "Stores: WF Whole Foods, TJ Trader Joe’s, G gourmet, S supermarket.",
+  dine: "Michelin: stars, and B for Bib Gourmand.", culture: "Culture: museums, theaters, houses of worship.", flood: "Sandy flood: where the water stood in 2012.", heights: "Building heights: the brighter, the taller.", trees: "Street trees: around this building only.",
+  noise: "Noise: complaints to 311 in the last 12 months.", cam: "Traffic cameras: click one for its picture now."};
+let ovOn = ["subway"]; try { const s = JSON.parse(localStorage.getItem("kad_overlays")); if (Array.isArray(s)) ovOn = s.filter(k => OVS.some(o => o[0] === k)); } catch (e) {}
+const pt = (la, lo, p) => ({type: "Feature", properties: p, geometry: {type: "Point", coordinates: [lo, la]}});
+const ringHas = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+let liveMaps = [];
+async function darkMap(el, opt) {
+  const k = await mapParts();
+  if (!el.isConnected) return null;
+  liveMaps = liveMaps.filter(m => el !== m.getContainer() && m.getContainer().isConnected || (m.remove(), false));     // a browser holds only a few maps at once
+  const m = new maplibregl.Map({container: el, minZoom: 8.5, maxZoom: 18, bearing: GRID, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: false, ...opt,
+    style: {version: 8, glyphs: k.glyphs, sources: k.sources, layers: [...k.under, k.street]}});
+  liveMaps.push(m);
+  m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation();
+  m.addControl(new maplibregl.NavigationControl({showCompass: false}), "top-right"); m.addControl(new maplibregl.AttributionControl({compact: false}), "bottom-right");
+  await new Promise(ok => m.isStyleLoaded() ? ok() : m.once("style.load", ok));
+  return m;
+}
+const FONT = ["Noto Sans Regular"], HALO = {"text-color": "#e9edf1", "text-halo-color": "#0a0b0d", "text-halo-width": 1.6};
+const OVL = {       // each gives its data and its layers; "hit" layers answer to the pointer with their "t"
+  subway: async () => { const d = await shapes("stop"), f = [];
+    for (const x of d) platforms(x).forEach(([c, at]) => { const l = [...new Set(at)], cs = [...new Set(l.map(y => LINEC[y] || "#9399a0"))]; cs.forEach((color, n) => f.push(pt(c[0], c[1], {t: n ? "" : x[1].split(" · ")[0] + " · " + l.join(" "), c: color, k: n}))); });
+    return [f, [{type: "circle", layout: {"circle-sort-key": ["-", 0, ["get", "k"]]}, paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 11, ["+", 2.5, ["*", 1.5, ["get", "k"]]], 16, ["+", 8, ["*", 4, ["get", "k"]]]], "circle-color": ["get", "c"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
+      {type: "symbol", minzoom: 13.2, layout: {"text-field": ["get", "t"], "text-font": FONT, "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top"}, paint: HALO}]]; },
+  schools: async () => [(await shapes("places")).map(x => pt(x[4], x[5], {t: `${x[0]} · ${SKIND[x[1]]}`, n: x[0], c: x[1] === "P" ? "#36a853" : "#ef6c00"})),
+    [{type: "circle", minzoom: 12, paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2, 16, 6], "circle-color": ["get", "c"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}}, {type: "symbol", minzoom: 15.3, layout: {"text-field": ["get", "n"], "text-font": FONT, "text-size": 11, "text-max-width": 9, "text-offset": [0, .9], "text-anchor": "top"}, paint: HALO}]],
+  zones: async () => { await loadChoices(); return [(await shapes("school")).map(x => gj(x, {t: nameOf("school", x)})), [{type: "fill", under: 1, paint: {"fill-color": "#ef6c00", "fill-opacity": .06}}, {type: "line", under: 1, paint: {"line-color": "#ef6c00", "line-width": 1.5, "line-dasharray": [2, 1.5]}}]]; },
+  shop: async () => [(await shapes("shop")).map(x => pt(x[3], x[4], {t: `${x[0]} · ${x[2]}`, k: x[1], c: {WF: "#3fbf6a", TJ: "#e8483a", G: "#e6b84a"}[x[1]] || "#2bb5a4"})), badge("k", 10)],
+  dine: async () => [(await shapes("dine")).map(x => pt(x[4], x[5], {t: `${x[0]} · ${x[1] ? x[1] + (x[1] > 1 ? " stars" : " star") : "Bib Gourmand"} · ${x[2]} · ${x[3]}`, k: x[1] ? "★".repeat(x[1]) : "B", c: x[1] ? "#e2b93b" : "#f3f5f8"})), badge("k", 10)],
+  area: async () => { const d = await shapes("area"); return [[...d.map(x => gj(x, {t: x[1]})), ...d.filter(middle).map(x => ({type: "Feature", properties: {n: x[1]}, geometry: {type: "Point", coordinates: middle(x)}}))],
+    [{type: "line", under: 1, paint: {"line-color": "#c3c9cf", "line-width": 1.2, "line-opacity": .8}, filter: ["!=", ["geometry-type"], "Point"]}, {type: "symbol", filter: ["==", ["geometry-type"], "Point"], layout: {"text-field": ["upcase", ["get", "n"]], "text-font": FONT, "text-size": 11, "text-letter-spacing": .1, "text-max-width": 9}, paint: HALO}]]; },
+  hist: async () => [(await shapes("hist")).map(x => gj(x, {t: x[1]})), [{type: "fill", under: 1, paint: {"fill-color": "#c98f5a", "fill-opacity": .22}}, {type: "line", under: 1, paint: {"line-color": "#c98f5a", "line-width": 1.2}}]],
+  flood: async () => [(await shapes("flood")).map(x => gj(x, {t: x[1]})), [{type: "fill", under: 1, paint: {"fill-color": "#6eb4ff", "fill-opacity": .22}}, {type: "line", under: 1, paint: {"line-color": "#6eb4ff", "line-width": 1}}]],
+  crz: async () => [(await shapes("crz")).map(x => gj(x, {t: "Congestion zone"})), [{type: "fill", under: 1, paint: {"fill-color": "#ff7a3d", "fill-opacity": .07}}, {type: "line", under: 1, paint: {"line-color": "#ff7a3d", "line-width": 2, "line-dasharray": [3, 2]}}]],
+  noise: async () => [(await shapes("noise")).map(x => pt(x[0], x[1], {w: x[2]})), [{type: "heatmap", under: 1, paint: {"heatmap-weight": ["interpolate", ["linear"], ["get", "w"], 0, 0, 150, 1], "heatmap-radius": ["interpolate", ["exponential", 2], ["zoom"], 10, 3, 14, 28, 17, 190], "heatmap-intensity": 1.4, "heatmap-opacity": .7, "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", .2, "#5a2a2a", .5, "#c2412f", .8, "#ff7a3d", 1, "#ffe08a"]}}]],
+  trees: async at => [(await cityData("hn5i-inap", {$select: "location,genusspecies,dbh", $where: `within_circle(location,${at.lat},${at.lon},650) and tpstructure='Full'`, $limit: 6000})).filter(x => x.location).map(x => pt(x.location.coordinates[1], x.location.coordinates[0], {t: (x.genusspecies || "Tree").split(" - ").pop().replace(/^./, c => c.toUpperCase()), d: +x.dbh || 4})),
+    [{type: "circle", under: 1, minzoom: 13, paint: {"circle-radius": ["interpolate", ["exponential", 1.6], ["zoom"], 13, 1, 17, ["+", 2, ["/", ["min", ["get", "d"], 36], 5]]], "circle-color": "#6fce7b", "circle-opacity": .75}}]],
+  cam: async () => [(await shapes("cam")).map(x => pt(x[2], x[3], {t: x[0], cam: x[1]})), [{type: "circle", paint: {"circle-radius": 5, "circle-color": "#0a0b0d", "circle-stroke-color": "#f3f5f8", "circle-stroke-width": 2}}]],
+  culture: async () => [null, [{type: "circle", source: "tiles", "source-layer": "poi", minzoom: 13, filter: CULT, paint: {"circle-radius": 5, "circle-color": ["match", ["get", "class"], "place_of_worship", "#c0882b", ["museum", "art_gallery"], "#b98cff", "#ff6aa8"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
+    {type: "symbol", source: "tiles", "source-layer": "poi", minzoom: 15.3, filter: CULT, layout: {"text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": FONT, "text-size": 11, "text-max-width": 9, "text-offset": [0, .9], "text-anchor": "top"}, paint: HALO}]],
+  heights: async () => [null, [{type: "fill", under: 1, source: "tiles", "source-layer": "building", minzoom: 13, paint: {"fill-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 0], 0, "#2a3036", 20, "#34506b", 60, "#4f88b8", 120, "#8cc4ff", 250, "#e6f3ff"], "fill-outline-color": "#15171a"}}]]
+};
+const CULT = ["any", ["match", ["get", "class"], ["place_of_worship", "museum", "art_gallery", "theatre"], true, false], ["match", ["get", "subclass"], ["museum", "gallery", "theatre", "arts_centre", "place_of_worship", "concert_hall"], true, false]];
+const badge = (k, r) => [{type: "circle", minzoom: 10, paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 14.5, r], "circle-color": ["get", "c"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
+  {type: "symbol", minzoom: 14, layout: {"text-field": ["get", k], "text-font": FONT, "text-size": 10, "text-allow-overlap": true}, paint: {"text-color": "#0a0b0d"}}];
+async function buildingMap(at) {
+  const box = $("#bmap"); if (!box) return;
+  let m; try { m = await darkMap(box, {center: [at.lon, at.lat], zoom: 15.4}); } catch (e) { m = null; }
+  if (!m) { if (box.isConnected) box.innerHTML = '<span class="maperr">The map did not load.</span>'; return; }
+  const tip = document.createElement("div"); tip.className = "maptip"; tip.hidden = true; box.append(tip);
+  m.addSource("here", {type: "geojson", data: fc([pt(at.lat, at.lon, {t: at.label})])});
+  m.addLayer({id: "here-fill", type: "fill", source: "here", filter: ["!=", ["geometry-type"], "Point"], paint: {"fill-color": GOLD, "fill-opacity": .85}});
+  m.addLayer({id: "here-dot", type: "circle", source: "here", filter: ["==", ["geometry-type"], "Point"], paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7, 16, 7], "circle-color": GOLD, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5}});
+  // the building itself in yellow, from the outline in the tiles; the dot stays when the tiles have none at this spot
+  m.once("idle", () => { const f = m.querySourceFeatures("tiles", {sourceLayer: "building"}).find(x => (x.geometry.type === "Polygon" ? [x.geometry.coordinates] : x.geometry.coordinates).some(p => ringHas(p[0], at.lon, at.lat)));
+    if (f) m.getSource("here").setData(fc([{type: "Feature", properties: {t: at.label}, geometry: f.geometry}, pt(at.lat, at.lon, {t: at.label})])); });
+  const drawn = {}, note = $("#ov_note"), chips = $("#ovs");
+  const say = () => { note.textContent = ovOn.map(k => OVNOTE[k]).filter(Boolean).join(" "); };
+  const show = async (k, on) => {
+    if (on && !drawn[k]) { drawn[k] = []; chips.querySelector(`[data-ov=${k}]`).classList.add("busy");
+      try { const [f, layers] = await OVL[k](at); if (f) m.addSource(k, {type: "geojson", data: fc(f)});
+        layers.forEach((l, i) => { const {under, ...y} = l; y.id = k + "-" + i; if (!y.source) y.source = k; m.addLayer(y, under ? (m.getLayer("street") ? "street" : undefined) : undefined); drawn[k].push(y.id); });
+        for (const id of ["here-fill", "here-dot"]) m.moveLayer(id); }
+      catch (e) { delete drawn[k]; ovOn = ovOn.filter(x => x !== k); const b = chips.querySelector(`[data-ov=${k}]`); if (b) { b.classList.remove("busy", "on"); b.setAttribute("aria-pressed", false); } note.textContent = "That overlay did not load. Try it again."; return false; }
+      const b = chips.querySelector(`[data-ov=${k}]`); if (b) b.classList.remove("busy"); }
+    (drawn[k] || []).forEach(id => m.setLayoutProperty(id, "visibility", ovOn.includes(k) ? "visible" : "none")); return true;
+  };
+  chips.querySelectorAll("button").forEach(b => b.onclick = async () => { const k = b.dataset.ov, on = !ovOn.includes(k); ovOn = on ? [...ovOn, k] : ovOn.filter(x => x !== k); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    if (await show(k, on)) say(); try { localStorage.setItem("kad_overlays", JSON.stringify(ovOn)); } catch (e) {} });
+  for (const k of ovOn) show(k, true); say();
+  const ids = () => ["here-dot", "here-fill", ...Object.values(drawn).flat()].filter(id => m.getLayer(id) && m.getLayoutProperty(id, "visibility") !== "none");
+  const hit = e => { const r = 4, l = m.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: ids()}), name = f => f.properties.t || (f.sourceLayer === "poi" ? f.properties["name:en"] || f.properties.name : f.sourceLayer === "building" && f.properties.render_height ? `About ${Math.round(f.properties.render_height * 3.281)} ft tall` : "");
+    const p = l.find(f => f.geometry.type === "Point" && name(f)); return p ? [name(p), p] : [[...new Set(l.map(name).filter(Boolean))].slice(0, 3).join(" · "), l[0]]; };
+  const put = (e, t) => { tip.hidden = !t; if (!t) return; tip.textContent = t; const w = box.clientWidth, half = Math.min(tip.offsetWidth / 2, w / 2); tip.style.left = Math.max(half + 4, Math.min(w - half - 4, e.point.x)) + "px"; tip.style.top = (e.point.y < 46 ? e.point.y + 34 : e.point.y - 14) + "px"; };
+  m.on("mousemove", e => { const [t, f] = hit(e); put(e, t); m.getCanvas().style.cursor = f && f.properties.cam ? "pointer" : ""; }); m.on("mouseout", () => tip.hidden = true); m.on("movestart", () => tip.hidden = true);
+  m.on("click", e => { const [t, f] = hit(e); put(e, t);
+    if (f && f.properties.cam) { const d = document.createElement("div"); d.className = "camera"; const i = document.createElement("img"), s = document.createElement("span"); i.alt = t; i.src = `https://webcams.nyctmc.org/api/cameras/${f.properties.cam}/image?t=${Date.now()}`; i.onerror = () => { s.textContent = t + ": no picture right now"; i.remove(); }; s.textContent = t; d.append(i, s);
+      tip.hidden = true; new maplibregl.Popup({maxWidth: "300px"}).setLngLat(f.geometry.coordinates).setDOMContent(d).addTo(m); } });
 }
 // the boroughs in which a smaller place is chosen too: the search takes the smaller place
 const ZIPBORO = z => ({100: 1, 101: 1, 102: 1, 103: 5, 104: 2, 112: 3}[z.slice(0, 3)] || 4);
