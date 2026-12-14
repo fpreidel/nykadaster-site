@@ -188,6 +188,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .plainbtn { background:none; border:0; padding:6px 0; font:400 13px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
   .addbar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:4px; }
   #q_chips { display:flex; flex-wrap:wrap; gap:6px; } #q_chips button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  /* most building searches begin and end here (Frans 2026-12-13), so the address is the one white box on the form */
+  .qmain .lbl { font-size:15px; color:inherit; margin-bottom:10px; } .qbox { position:relative; display:flex; border:2px solid #fff; background:#fff; } .qbox:focus-within { border-color:var(--brass); }
+  .panel .qbox input#f_q { flex:1; text-overflow:ellipsis; min-width:0; width:auto; height:60px; margin:0; padding:0 20px; border:0; outline:none; background:#fff; color:#15171a; font:400 24px "Helvetica Neue", Arial, sans-serif; }
+  .panel .qbox input#f_q::placeholder { color:#7b8188; opacity:1; text-overflow:ellipsis; } .panel .qbox #q_go { padding:0 36px; border:0; outline:none; box-shadow:none; } .panel .qbox #q_go:focus-visible { text-decoration:underline; text-underline-offset:4px; } .qbox .sug { top:calc(100% + 2px); left:-2px; right:-2px; } .qbox .sug div { font-size:18px; padding:13px 20px; } .qmain .addbar { margin-top:8px; }
+  @media (max-width:760px) { .panel .qbox input#f_q { height:54px; padding:0 12px; font-size:18px; } .panel .qbox #q_go { padding:0 16px; } }
   #q_chips button.out { border-style:dashed; }
   .where { display:grid; gap:18px; margin-bottom:22px; } .wbar { display:flex; gap:20px; align-items:center; border-top:1px solid #6d737a; padding-top:16px; } .wbar .lbl { color:inherit; margin:0; }
   .wswitch { display:flex; border:1px solid #7a8087; border-radius:20px; overflow:hidden; } .wswitch button { background:none; border:0; color:inherit; padding:6px 22px; font:400 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.03em; cursor:pointer; }
@@ -964,7 +969,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="where">
-      <div class="grp"><span class="lbl">Address or building name</span><div style="position:relative"><input type="text" id="f_q" placeholder="45 West 10 Street, The Dakota, 104-01 34 Avenue" autocomplete="off" role="combobox" aria-autocomplete="list"><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
+      <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label><div class="qbox"><input type="text" id="f_q" placeholder="45 West 10 Street or The Dakota" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
       <div class="wbar"><span class="lbl">Location</span><div class="wswitch" role="group" aria-label="Choose the location from a list or on the map"><button type="button" data-w="list">List</button><button type="button" data-w="map">Map</button></div></div>
       <div id="w_list" class="crit">
         <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div>
@@ -1312,6 +1317,7 @@ function setTab(t, keepOpen) {
   document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab && el.dataset.for !== "all"; });
   showMore(moreOpen);
   if (tab) { loadChoices(); showMap(); }
+  if (tab === "buildings" && matchMedia("(pointer:fine)").matches) $("#f_q").focus({preventScroll: true});   // ready to type; not on a phone, where the keyboard would cover the page
   $("#gonote").textContent = tab && tab !== "buildings" ? "No listings are loaded yet - this search returns nothing for now." : "";
   $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
@@ -1502,7 +1508,7 @@ $("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = [];
 $("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
 $("#panel").addEventListener("click", e => { if (e.target.type === "radio" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } });
 $("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
-$("#go").onclick = () => { page = 0; search(); };
+$("#go").onclick = () => { page = 0; search(); }; $("#q_go").onclick = () => $("#go").click();
 $("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
   if (e.key === "Enter") { hideSug(); e.preventDefault(); page = 0; search(); } });
 
