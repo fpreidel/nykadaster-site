@@ -197,20 +197,26 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   @media (max-width:760px) { .panel .qbox input#f_q { padding:0 12px; font-size:17px; } .panel .qbox #q_go { padding:0 14px; } }
   #q_chips button.out { border-style:dashed; }
   .where { display:grid; gap:18px; margin-bottom:22px; } .wbar { display:flex; gap:20px; align-items:center; border-top:1px solid #6d737a; padding-top:16px; } .wbar .lbl { color:inherit; margin:0; }
-  .wswitch { display:flex; border:1px solid #7a8087; border-radius:20px; overflow:hidden; } .wswitch button { background:none; border:0; color:inherit; padding:6px 22px; font:400 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.03em; cursor:pointer; }
-  .wswitch button:focus { outline:none; } .wswitch button:focus-visible { text-decoration:underline; text-underline-offset:4px; }
-  .wswitch button.on { background:var(--brass); color:#15171a; font-weight:500; }
-  .modes { display:flex; flex-wrap:wrap; gap:2px 22px; margin-bottom:10px; align-items:baseline; } .modes button { background:none; border:0; border-bottom:2px solid transparent; padding:2px 0 6px; font:400 14px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; opacity:.8; }
-  .modes button.on { border-bottom-color:var(--brass); opacity:1; font-weight:500; } #area_n { margin-top:8px; font-size:13px; opacity:.85; min-height:1.3em; }
+  .place { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:28px; }
+  .topics { height:600px; overflow-y:auto; border-top:1px solid #6d737a; } .topic { border-bottom:1px solid #6d737a; } .tbody { display:none; padding:2px 2px 18px 0; } .topic.on .tbody { display:block; }
+  .thead { display:flex; justify-content:space-between; width:100%; background:none; border:0; color:inherit; padding:13px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; text-align:left; cursor:pointer; opacity:.85; }
+  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; }
+  .thead:focus { outline:none; } .thead:focus-visible { text-decoration:underline; text-underline-offset:4px; }
+  .say { margin:0 0 14px; font-size:13px; line-height:1.45; opacity:.85; }
+  .lines { display:grid; grid-template-columns:repeat(auto-fill, 38px); gap:8px; } .panel .lines label { position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; box-sizing:border-box; margin:0; padding:0; border:2px solid transparent; border-radius:50%; background:var(--c); background-clip:padding-box; color:#fff; font:600 15px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .panel .lines label.dark { color:#15171a; } .lines input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; } .panel .lines label:last-child { font-size:12px; }
+  .lines:has(input:checked) label { opacity:.45; } .panel .lines label:has(input:checked) { opacity:1; border-color:#fff; } .lines label:has(input:focus-visible) { text-decoration:underline; }
+  #school_hits { margin-top:10px; } #school_hits:empty { display:none; } #school_hits button { border:1px solid #7a8087; border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; text-align:left; }
+  #area_n { margin-top:8px; font-size:13px; opacity:.85; min-height:1.3em; }
   #picks { display:flex; flex-wrap:wrap; gap:6px; } #picks:empty { display:none; } #picks button { border:1px solid var(--brass); border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
-  .mapwrap { position:relative; } #area_map { height:560px; background:#0a0b0d; } #area_map .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } #area_map .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
+  .mapwrap { position:relative; } #area_map { height:600px; background:#0a0b0d; } #area_map .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } #area_map .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
   #area_map .maplibregl-ctrl-icon { filter:invert(1); } #area_map .maplibregl-ctrl-attrib { background:rgba(10,11,13,.6); color:#9399a0; font-size:10px; } #area_map .maplibregl-ctrl-attrib a { color:#9399a0; border:0; }
   #map_tip { position:absolute; z-index:3; pointer-events:none; background:#f3f5f8; color:#15171a; font-size:13px; padding:5px 10px; white-space:nowrap; transform:translate(-50%, -140%); }
-  .areas { display:grid; grid-template-columns:repeat(5, 1fr); gap:0 24px; } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
+  .areas { display:grid; grid-template-columns:minmax(0, 1fr); } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
   .areas summary { cursor:pointer; padding:9px 0; font-size:14px; list-style:none; display:flex; justify-content:space-between; } .areas summary::-webkit-details-marker { display:none; }
   .areas summary b { font-weight:500; color:var(--brass); } .panel.t-rentals .areas summary b { color:#fff; } .areas .opts { padding:4px 0 14px; }
   .gridrow { display:grid; grid-template-columns:1fr 1fr 2fr 2fr; gap:10px 24px; margin-bottom:6px; } .gridrow[hidden] { display:none; }
-  @media (max-width:760px) { .where { grid-template-columns:minmax(0, 1fr); } .areas { grid-template-columns:1fr 1fr; } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:440px; } .more h3 span { display:block; margin:4px 0 0; } }
+  @media (max-width:760px) { .where { grid-template-columns:minmax(0, 1fr); } .place { grid-template-columns:minmax(0, 1fr); gap:14px; } .topics { height:auto; } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:400px; } .more h3 span { display:block; margin:4px 0 0; } }
   .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
 
   .dealadd { display:flex; gap:10px; padding:4px 24px 20px; flex-wrap:wrap; align-items:flex-end; }
@@ -972,18 +978,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="where">
       <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label><div class="qbox"><input type="text" id="f_q" placeholder="45 West 10 Street or The Dakota" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
-      <div class="wbar"><span class="lbl">Location</span><div class="wswitch" role="group" aria-label="Choose the location from a list or on the map"><button type="button" data-w="list">List</button><button type="button" data-w="map">Map</button></div></div>
-      <div id="w_list" class="crit">
-        <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div>
-        <div class="grp"><span class="lbl">School zone</span><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist></div>
-        <div class="grp wide"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
-        <div class="grp full"><span class="lbl">Neighborhood</span><div id="f_areas" class="areas"></div></div>
-        <div class="grp full"><span class="lbl">Subway within a quarter mile</span><div class="opts"><label><input type="checkbox" name="lines" value="1">1</label><label><input type="checkbox" name="lines" value="2">2</label><label><input type="checkbox" name="lines" value="3">3</label><label><input type="checkbox" name="lines" value="4">4</label><label><input type="checkbox" name="lines" value="5">5</label><label><input type="checkbox" name="lines" value="6">6</label><label><input type="checkbox" name="lines" value="7">7</label><label><input type="checkbox" name="lines" value="A">A</label><label><input type="checkbox" name="lines" value="C">C</label><label><input type="checkbox" name="lines" value="E">E</label><label><input type="checkbox" name="lines" value="B">B</label><label><input type="checkbox" name="lines" value="D">D</label><label><input type="checkbox" name="lines" value="F">F</label><label><input type="checkbox" name="lines" value="M">M</label><label><input type="checkbox" name="lines" value="G">G</label><label><input type="checkbox" name="lines" value="J">J</label><label><input type="checkbox" name="lines" value="Z">Z</label><label><input type="checkbox" name="lines" value="L">L</label><label><input type="checkbox" name="lines" value="N">N</label><label><input type="checkbox" name="lines" value="Q">Q</label><label><input type="checkbox" name="lines" value="R">R</label><label><input type="checkbox" name="lines" value="W">W</label><label><input type="checkbox" name="lines" value="S">S</label><label><input type="checkbox" name="lines" value="SIR">SIR</label></div></div>
-      </div>
-      <div id="w_map" hidden>
-        <div class="modes" id="modes"><button type="button" data-m="boro">Borough</button><button type="button" data-m="area">Neighborhood</button><button type="button" data-m="zip">ZIP code</button><button type="button" data-m="school">School zone</button><button type="button" data-m="stop">Subway</button><button type="button" data-m="draw">Draw</button></div>
-        <div class="mapwrap"><div id="area_map"></div><div id="map_tip" hidden></div></div>
-        <div id="area_n"></div>
+      <div class="wbar"><span class="lbl">Location</span></div>
+      <div class="place">
+        <div><div class="mapwrap"><div id="area_map"></div><div id="map_tip" hidden></div></div><div id="area_n"></div></div>
+        <div class="topics" id="modes">
+          <div class="topic" data-m="boro"><button type="button" class="thead" data-m="boro">Borough<b></b></button><div class="tbody"><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div></div>
+          <div class="topic" data-m="area"><button type="button" class="thead" data-m="area">Neighborhood<b></b></button><div class="tbody"><div id="f_areas" class="areas"></div></div></div>
+          <div class="topic" data-m="zip"><button type="button" class="thead" data-m="zip">ZIP code<b></b></button><div class="tbody"><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div></div>
+          <div class="topic" data-m="school"><button type="button" class="thead" data-m="school">School zone<b></b></button><div class="tbody"><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist><div id="school_hits" class="opts"></div></div></div>
+          <div class="topic" data-m="stop"><button type="button" class="thead" data-m="stop">Subway<b></b></button><div class="tbody"><p class="say">Choose a line to see its stations: the search takes every building within a quarter mile of one. Click a station for only that one.</p><div class="lines"><label style="--c:#e0332c"><input type="checkbox" name="lines" value="1">1</label><label style="--c:#e0332c"><input type="checkbox" name="lines" value="2">2</label><label style="--c:#e0332c"><input type="checkbox" name="lines" value="3">3</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="4">4</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="5">5</label><label style="--c:#0c9a53"><input type="checkbox" name="lines" value="6">6</label><label style="--c:#a23bb0"><input type="checkbox" name="lines" value="7">7</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="A">A</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="C">C</label><label style="--c:#1a6fe0"><input type="checkbox" name="lines" value="E">E</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="B">B</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="D">D</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="F">F</label><label style="--c:#f37021"><input type="checkbox" name="lines" value="M">M</label><label style="--c:#74b643"><input type="checkbox" name="lines" value="G">G</label><label style="--c:#a06a3a"><input type="checkbox" name="lines" value="J">J</label><label style="--c:#a06a3a"><input type="checkbox" name="lines" value="Z">Z</label><label style="--c:#9aa0a8"><input type="checkbox" name="lines" value="L">L</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="N">N</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="Q">Q</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="R">R</label><label style="--c:#f6bc26" class=dark><input type="checkbox" name="lines" value="W">W</label><label style="--c:#7d858e"><input type="checkbox" name="lines" value="S">S</label><label style="--c:#2c5cc5"><input type="checkbox" name="lines" value="SIR">SIR</label></div></div></div>
+          <div class="topic" data-m="draw"><button type="button" class="thead" data-m="draw">Draw your own<b></b></button><div class="tbody"><p class="say">Click the corners of your area on the map, three or more.</p></div></div>
+        </div>
       </div>
       <div id="picks"></div>
     </div>
@@ -1354,6 +1359,14 @@ const schoolPick = t => { t = t.trim().toLowerCase(); if (!t) return "";
   if (hit.length) return hit[0][0];
   const flat = x => x.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\b0+(?=\d)/g, ""), w = flat(t), some = l.filter(x => (flat(x[2]) + " ").includes(/\d$/.test(w) ? w + " " : w));
   return some.length === 1 ? some[0][0] : null; };
+// a number that several schools carry (P.S. 87 is in more than one borough): show them, one click chooses
+function schoolHits() {
+  const t = $("#f_school").value.trim(), flat = x => x.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\b0+(?=\d)/g, ""), w = flat(t), box = $("#school_hits");
+  const hit = w.length < 2 || !choices || schoolPick(t) ? [] : choices.schools.filter(x => (flat(x[2]) + " ").includes(/\d$/.test(w) ? w + " " : w)).slice(0, 12);
+  box.innerHTML = hit.map(x => `<button type="button" data-c="${esc(x[0])}">${esc(x[2])}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.onclick = async () => { if (!schoolSel.includes(b.dataset.c)) schoolSel.push(b.dataset.c); $("#f_school").value = ""; box.innerHTML = ""; await drawPlaces(); fitPlaces(); });
+}
+$("#f_school").addEventListener("input", schoolHits);
 // several addresses or names in one search, and some left out
 let qlist = [];
 function drawQ() { $("#q_chips").innerHTML = qlist.map((x, i) => `<button type="button" class="${x.out ? "out" : ""}" data-qi="${i}" title="Remove">${x.out ? "without " : ""}${esc(x.t)} ×</button>`).join("");
@@ -1361,13 +1374,14 @@ function drawQ() { $("#q_chips").innerHTML = qlist.map((x, i) => `<button type="
 const addQ = out => { const t = $("#f_q").value.trim(); if (t.length < 3) { $("#f_q").focus(); return; } qlist.push({t, out}); $("#f_q").value = ""; hideSug(); drawQ(); $("#f_q").focus(); };
 $("#q_inc").onclick = () => addQ(false); $("#q_exc").onclick = () => addQ(true);
 $("#grid_add").onclick = () => { $("#grid2").hidden = false; $("#grid_add").hidden = true; };
-// WHERE, WRITTEN OR ON A MAP (Frans 2026-12-13: "the map can be more stylistic, like the TTE map" and "the same location can
-// be used for the map and the written choices"). One space, List or Map; the choice is the same one in both. The map is
+// WHERE: THE MAP ON TWO THIRDS, THE WRITTEN CHOICES BESIDE IT (Frans 2026-12-13: "the left 2/3 for the map, and the right
+// third for the written options"; before it a List | Map switch). The open topic is the one the map shows; a choice made on
+// either side is the same choice. "For the subway, select the line, color coded, and then have all the stations on that line
+// appear in that color": a line lights up its own platforms; two lines of different color at one platform show as rings. The map is
 // drawn in TTE's way - dark water, the shoreline, every street a fine line, Manhattan upright on its own grid (29 degrees),
 // one accent - from OpenFreeMap's free tiles and the city's shapes (site/geo). Places add up; a borough steps back for a
 // smaller place chosen inside it (the database does that, kad_find).
-let amap = null, corners = [], mode = "boro", schoolSel = [], stopSel = [], where = "list";
-try { if (localStorage.getItem("nyk_where") === "map") where = "map"; } catch (e) {}
+let amap = null, corners = [], mode = "boro", schoolSel = [], stopSel = [];
 const SHAPES = {}, GOLD = "#ffd400", GRID = 29;
 const shapes = async m => SHAPES[m] || (SHAPES[m] = await fetch("/geo/" + m + ".json").then(r => r.json()));
 const zipList = () => $("#f_zip").value.split(/[^0-9]+/).filter(z => z.length === 5);
@@ -1375,6 +1389,16 @@ const boxOf = (m, id) => document.querySelector(`input[name=${m}][value="${id}"]
 const picked = (m, x) => m === "zip" ? x[0].split(",").some(z => zipList().includes(z)) : m === "school" ? schoolSel.includes(x[0]) : m === "stop" ? stopSel.some(y => y[0] === x[0])
   : !!(boxOf(m, x[0]) || {}).checked;
 const nameOf = (m, x) => m === "school" ? ((choices ? choices.schools : []).find(y => y[0] === x[0]) || ["", "", x[0]])[2] : m === "zip" ? "ZIP " + x[1] : x[1];
+const LINEC = Object.fromEntries([...document.querySelectorAll(".lines label")].map(l => [l.querySelector("input").value, l.style.getPropertyValue("--c")]));
+const railsAt = (x, i) => x[3] ? x[3][i] : x[1].split(" · ").pop().split(" ");   // the lines at one platform; an older station file knows only the whole station
+// platforms of one station within about 100 meters are one dot, so no line's color hides under another's
+function platforms(x) {
+  const out = [];
+  x[2].forEach((c, i) => { const near = out.find(([d]) => Math.hypot((c[0] - d[0]) * 111000, (c[1] - d[1]) * 84000) < 100);
+    if (near) near[1].push(...railsAt(x, i)); else out.push([c, [...railsAt(x, i)]]); });
+  return out;
+}
+const linesOn = () => [...document.querySelectorAll("[name=lines]:checked")].map(i => i.value);
 function toggle(m, x) {
   if (m === "zip") { const z = x[0].split(","), l = zipList(); $("#f_zip").value = (picked(m, x) ? l.filter(y => !z.includes(y)) : [...new Set([...l, ...z])]).join(", "); }
   else if (m === "school") schoolSel = schoolSel.includes(x[0]) ? schoolSel.filter(y => y !== x[0]) : [...schoolSel, x[0]];
@@ -1383,7 +1407,7 @@ function toggle(m, x) {
   drawPlaces();
 }
 const HINT = {boro: "Click a borough.", area: "Click one or more neighborhoods.", zip: "Click one or more ZIP codes.", school: "Click one or more elementary school zones.",
-  stop: "Click a station: buildings within a quarter mile.", draw: "Click the corners of your area, three or more."};
+  stop: "Click a station, or choose a line: buildings within a quarter mile.", draw: "Click the corners of your area, three or more."};
 const gj = (x, p) => ({type: "Feature", id: p.n, properties: p, geometry: {type: "MultiPolygon", coordinates: x[2].map(q => q.map(r => r.map(c => [c[1], c[0]])))}});
 const fc = features => ({type: "FeatureCollection", features});
 // a name stands in the middle of the largest piece of its area
@@ -1397,26 +1421,30 @@ function middle(x) {
 const labelOf = (m, x) => m === "school" ? nameOf(m, x).split(" · ")[0].replace(/^((?:P\.S\.|I\.S\.|M\.S\.|P\.S\.\/I\.S\.)[^A-Za-z]*\d+).*/, "$1") : m === "zip" ? x[1].split(",")[0] : m === "stop" ? x[1].split(" · ")[0] : x[1].replace(/-/g, " · ");
 let drawing = 0, features = [], mapReady = null;
 async function drawPlaces() {
-  const run = ++drawing, small = narrowed(), any = {boro: document.querySelector("[name=boro]:checked"), area: document.querySelector("[name=area]:checked"), zip: zipList().length, school: schoolSel.length, stop: stopSel.length};
-  const kinds = ["boro", "area", "zip", "school", "stop"], lists = {}, onMap = amap && where === "map";
+  const run = ++drawing, small = narrowed(), any = {boro: document.querySelector("[name=boro]:checked"), area: document.querySelector("[name=area]:checked"), zip: zipList().length, school: schoolSel.length, stop: stopSel.length || linesOn().length}, rails = linesOn();
+  const kinds = ["boro", "area", "zip", "school", "stop"], lists = {}, onMap = !!amap;
   try { for (const m of kinds) if (any[m] || (onMap && m === mode)) lists[m] = await shapes(m); if (onMap) await mapReady; }
   catch (e) { $("#area_n").textContent = "The map did not load."; return; }
   if (run !== drawing) return;
   // what is chosen, each with its own way off
   const list = [];
-  for (const m of ["boro", "area", "zip", "school", "stop"]) if (any[m]) for (const x of lists[m]) if (picked(m, x) && (m !== "boro" || where === "map")) list.push([nameOf(m, x), () => toggle(m, x)]);
-  if (corners.length) { if (mode === "draw" && where === "map") list.push(["Undo last corner", () => { corners.pop(); drawPlaces(); }]); list.push([corners.length > 2 ? "Your area" : "Your corners", () => { corners = []; drawPlaces(); }]); }
+  for (const m of ["boro", "area", "zip", "school", "stop"]) if (any[m]) for (const x of lists[m]) if (picked(m, x)) list.push([nameOf(m, x), () => toggle(m, x)]);
+  for (const l of rails) list.push([l + (l === "SIR" ? "" : " line"), () => { boxOf("lines", l).checked = false; linesChanged(); }]);
+  if (corners.length) { if (mode === "draw") list.push(["Undo last corner", () => { corners.pop(); drawPlaces(); }]); list.push([corners.length > 2 ? "Your area" : "Your corners", () => { corners = []; drawPlaces(); }]); }
   $("#picks").innerHTML = list.map((x, i) => `<button type="button" data-i="${i}">${esc(x[0])}${x[0] === "Undo last corner" ? "" : " ×"}</button>`).join("");
   $("#picks").querySelectorAll("button").forEach(b => b.onclick = () => list[+b.dataset.i][1]());
+  const count = {boro: document.querySelectorAll("[name=boro]:checked").length, area: document.querySelectorAll("[name=area]:checked").length, zip: zipList().length, school: schoolSel.length, stop: rails.length + stopSel.length, draw: corners.length > 2 ? 1 : 0};
+  document.querySelectorAll("#modes .topic").forEach(b => { const on = b.dataset.m === mode; b.classList.toggle("on", on); b.firstElementChild.setAttribute("aria-expanded", on); b.querySelector(".thead b").textContent = count[b.dataset.m] || ""; });
   if (!onMap) return;
-  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
   $("#area_n").textContent = (mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode]) + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "");
   const act = [], chosen = [], dots = [], names = [];
   features = [];
   for (const m of kinds) if (lists[m]) for (const x of lists[m]) {
-    const on = picked(m, x) && !(m === "boro" && small.has(x[0])), live = m === mode; if (!on && !live) continue;
+    const on = picked(m, x) && !(m === "boro" && small.has(x[0])), live = m === mode; if (!on && !live && !(m === "stop" && rails.length)) continue;
     const p = {n: features.push([m, x]) - 1, on, live, wide: m === "boro"};
-    if (m === "stop") x[2].forEach(c => dots.push({type: "Feature", properties: {...p, t: labelOf(m, x)}, geometry: {type: "Point", coordinates: [c[1], c[0]]}}));
+    if (m === "stop") platforms(x).forEach(([c, at]) => {
+      const here = [...new Set(rails.filter(l => at.includes(l)).map(l => LINEC[l]))]; if (rails.length && !here.length) return;
+      (here.length ? here : [on ? GOLD : "#f3f5f8"]).forEach((color, k) => dots.push({type: "Feature", properties: {...p, t: k ? "" : labelOf(m, x), c: color, k, rail: !!here.length, edge: k === here.length - 1 || !here.length}, geometry: {type: "Point", coordinates: [c[1], c[0]]}})); });
     else { if (live) act.push(gj(x, p)); if (on) chosen.push(gj(x, p)); if (live && m !== "boro" && middle(x)) names.push({type: "Feature", properties: {t: labelOf(m, x), on}, geometry: {type: "Point", coordinates: middle(x)}}); }
   }
   const own = corners.map(c => [c[1], c[0]]);
@@ -1427,15 +1455,15 @@ async function drawPlaces() {
 }
 const BNAMES = [["Manhattan", -73.9712, 40.7831], ["Bronx", -73.866, 40.85], ["Brooklyn", -73.95, 40.645], ["Queens", -73.82, 40.715], ["Staten Island", -74.15, 40.58]].map(x => ({type: "Feature", properties: {t: x[0], big: true}, geometry: {type: "Point", coordinates: [x[1], x[2]]}}));
 async function fitPlaces() {
-  if (!amap || where !== "map") return;
+  if (!amap) return;
   await shapes("boro"); await mapReady;
-  const pick = m => (SHAPES[m] || []).filter(x => picked(m, x)), small = [...pick("area"), ...pick("zip"), ...pick("school"), ...pick("stop")], boros = pick("boro");
+  const pick = m => (SHAPES[m] || []).filter(x => picked(m, x)), small = [...pick("area"), ...pick("zip"), ...pick("school"), ...(linesOn().length && !stopSel.length ? (await shapes("stop")).map(x => [0, 0, x[2].filter((c, i) => railsAt(x, i).some(l => linesOn().includes(l)))]).filter(x => x[2].length) : pick("stop"))], boros = pick("boro");
   const pts = [...(small.length ? small.flatMap(x => Array.isArray(x[2][0][0]) ? x[2].flatMap(p => p[0]) : x[2]) : (boros.length ? boros : SHAPES.boro).flatMap(x => x[2].flatMap(p => p[0]))), ...corners];
   // the frame is measured on the turned map, so a tall Manhattan fills a tall frame
   const t = GRID * Math.PI / 180, k = Math.cos(40.73 * Math.PI / 180), rot = pts.map(([la, lo]) => { const x = lo * k, y = la; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)]; });
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of rot) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, box = amap.getContainer(), px = 512 / 360 / k;      // pixels per turned degree at zoom 0
-  const zoom = Math.min(Math.log2((box.clientWidth - 48) / ((x1 - x0) * px)), Math.log2((box.clientHeight - 48) / ((y1 - y0) * px)), 15);
+  const zoom = Math.min(Math.log2((box.clientWidth - 48) / ((x1 - x0) * px)), Math.log2((box.clientHeight - 48) / ((y1 - y0) * px)), 13.2);
   amap.jumpTo({center: [(cx * Math.cos(t) + cy * Math.sin(t)) / k, -cx * Math.sin(t) + cy * Math.cos(t)], zoom, bearing: GRID});
 }
 const script = u => new Promise((ok, no) => { const e = document.createElement("script"); e.src = u; e.onload = ok; e.onerror = no; document.head.append(e); });
@@ -1463,11 +1491,13 @@ async function buildMap() {
         {id: "act-line", type: "line", source: "act", paint: {"line-color": "#c3c9cf", "line-width": .8, "line-opacity": .55}},
         {id: "chosen", type: "fill", source: "chosen", paint: {"fill-color": GOLD, "fill-opacity": ["case", ["boolean", ["get", "wide"], false], .07, .24]}},
         {id: "chosen-line", type: "line", source: "chosen", layout: {"line-join": "round"}, paint: {"line-color": GOLD, "line-width": 2}},
-        {id: "dots", type: "circle", source: "dots", paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 9, ["case", ["get", "on"], 5, 2], 14, ["case", ["get", "on"], 9, 6]], "circle-color": ["case", ["get", "on"], GOLD, "#f3f5f8"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
+        {id: "dots", type: "circle", source: "dots", layout: {"circle-sort-key": ["-", 0, ["get", "k"]]}, paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"],
+            9, ["+", ["*", 2, ["get", "k"]], ["case", ["get", "on"], 6, ["get", "rail"], 3.6, 2]], 14, ["+", ["*", 4, ["get", "k"]], ["case", ["get", "on"], 10, ["get", "rail"], 8, 6]]], "circle-color": ["get", "c"],
+          "circle-stroke-color": ["case", ["all", ["get", "on"], ["get", "rail"]], "#ffffff", "#0a0b0d"], "circle-stroke-width": ["case", ["all", ["get", "on"], ["get", "rail"], ["get", "edge"]], 2.5, 1]}},
         {id: "own-line", type: "line", source: "own", filter: ["==", ["geometry-type"], "LineString"], paint: {"line-color": GOLD, "line-width": 2}},
         {id: "own", type: "circle", source: "own", filter: ["==", ["geometry-type"], "Point"], paint: {"circle-radius": 4.5, "circle-color": GOLD, "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
         {id: "street", type: "symbol", source: "tiles", "source-layer": "transportation_name", minzoom: 14, filter: ["match", ["get", "class"], ["motorway", "path", "track", "rail"], false, true], layout: {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": font, "text-size": 11}, paint: {"text-color": "#9399a0", "text-halo-color": "#15171a", "text-halo-width": 1.4}},
-        {id: "dot-name", type: "symbol", source: "dots", minzoom: 13, layout: {"text-field": ["get", "t"], "text-font": font, "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top"}, paint: {"text-color": "#dde2e7", "text-halo-color": "#0a0b0d", "text-halo-width": 1.6}},
+        {id: "dot-name", type: "symbol", source: "dots", minzoom: 11.5, layout: {"text-field": ["get", "t"], "text-font": font, "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top"}, paint: {"text-opacity": ["step", ["zoom"], ["case", ["get", "rail"], 1, 0], 13, 1], "text-color": "#dde2e7", "text-halo-color": "#0a0b0d", "text-halo-width": 1.6}},
         {id: "names", type: "symbol", source: "names", layout: {"text-field": ["upcase", ["get", "t"]], "text-font": font, "text-size": ["case", ["boolean", ["get", "big"], false], 14, 10], "text-letter-spacing": ["case", ["boolean", ["get", "big"], false], .22, .08], "text-max-width": 9, "text-padding": 3, "symbol-sort-key": ["case", ["boolean", ["get", "on"], false], 0, 1]},
           paint: {"text-color": ["case", ["boolean", ["get", "on"], false], GOLD, "#e9edf1"], "text-halo-color": "#0a0b0d", "text-halo-width": 1.6}}]}});
   m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation();
@@ -1489,22 +1519,23 @@ const ZIPBORO = z => ({100: 1, 101: 1, 102: 1, 103: 5, 104: 2, 112: 3}[z.slice(0
 const narrowed = () => new Set([...[...document.querySelectorAll("[name=area]:checked")].map(x => ({MN: 1, BX: 2, BK: 3, QN: 4, SI: 5})[x.value.slice(0, 2)]), ...zipList().map(ZIPBORO)].map(String)
   .filter(b => (boxOf("boro", b) || {}).checked));
 function showMap() {
-  $("#w_list").hidden = where === "map"; $("#w_map").hidden = where !== "map";
-  document.querySelectorAll(".wswitch button").forEach(b => { b.classList.toggle("on", b.dataset.w === where); b.setAttribute("aria-pressed", b.dataset.w === where); });
-  if (where === "map") {
-    if (!mapReady) { $("#area_n").textContent = "Loading the map…"; mapReady = buildMap(); mapReady.then(() => { drawPlaces(); fitPlaces(); }, () => { mapReady = null; $("#area_n").textContent = "The map did not load. Choose from the list, or try again."; }); return; }
-    if (amap) amap.resize();
-  }
+  if (!mapReady) { $("#area_n").textContent = "Loading the map…"; mapReady = buildMap(); mapReady.then(() => { drawPlaces(); fitPlaces(); }, () => { mapReady = null; amap = null; $("#area_n").textContent = "The map did not load. The written choices work without it."; }); }
+  else if (amap) amap.resize();
   drawPlaces();
 }
-document.querySelectorAll(".wswitch button").forEach(b => b.onclick = () => { where = b.dataset.w; try { localStorage.setItem("nyk_where", where); } catch (e) {} showMap(); fitPlaces(); });
-document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.m; drawPlaces(); });
+// a chosen line shows only its own stations, so a station chosen before on another line goes
+async function linesChanged() {
+  const on = linesOn(); if (on.length) stopSel = stopSel.filter(x => x[2].some((c, i) => railsAt(x, i).some(l => on.includes(l))));
+  await drawPlaces(); fitPlaces();
+}
+document.querySelectorAll("#modes .thead").forEach(b => b.onclick = () => { mode = b.dataset.m; drawPlaces(); });
 $("#panel").addEventListener("change", e => {
   if (e.target.name === "boro") { drawPlaces(); fitPlaces(); }
-  else if (e.target.name === "area" || e.target.classList.contains("all") || e.target.id === "f_zip") drawPlaces();
-  else if (e.target.id === "f_school") { const c = schoolPick(e.target.value); if (c) { if (!schoolSel.includes(c)) schoolSel.push(c); e.target.value = ""; drawPlaces(); } }
+  else if (e.target.name === "lines") linesChanged();
+  else if (e.target.name === "area" || e.target.classList.contains("all") || e.target.id === "f_zip") { drawPlaces(); if (e.isTrusted) fitPlaces(); }   // written: the map goes there; clicked on the map: it stays put
+  else if (e.target.id === "f_school") { const c = schoolPick(e.target.value); if (c) { if (!schoolSel.includes(c)) schoolSel.push(c); e.target.value = ""; $("#school_hits").innerHTML = ""; drawPlaces(); fitPlaces(); } }
 });
-$("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; schoolSel = []; stopSel = []; $("#grid2").hidden = true; $("#grid_add").hidden = false;
+$("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; schoolSel = []; stopSel = []; $("#grid2").hidden = true; $("#grid_add").hidden = false; $("#school_hits").innerHTML = "";
   $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); setTimeout(() => { drawPlaces(); fitPlaces(); }, 0); });   // the boxes empty after this event
 // a chosen one-of-two can be taken off again with a second click
 $("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
