@@ -1256,7 +1256,7 @@ async function showBuilding(bbl, asked) {
 const BTABS = [["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["sales", "Sales"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
 // WHAT THE CITY KNOWS, ON THE BUILDING PAGE (Frans 2026-12-13: "info is missing, we need the building energy grade, and an explanation
 // of what a bad grade could mean. we also need the LL11 cycles for the buildings included ... and anything else that can be of use").
-// Energy and facade come from our own tables (kad_building_more, tools/load_building_records.py). Violations, permits, sales and the
+// Energy and facade come from our own tables (kad_building_more), which the database refreshes itself (kad_city_refresh). Violations, permits, sales and the
 // people registered for the building are read from NYC Open Data at the moment the page opens, so they are as fresh as the city's.
 async function cityData(id, q) { const r = await fetch(`https://data.cityofnewyork.us/resource/${id}.json?` + new URLSearchParams(q)); if (!r.ok) throw new Error(r.status); return r.json(); }
 const cityDay = x => { const m = /^(\d{4})-?(\d\d)-?(\d\d)/.exec(x || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "—"; };
@@ -1316,6 +1316,9 @@ function energyTab(x, units, big) {
       <li><b>What to ask.</b> Is there a plan for Local Law 97? What will it cost, who pays, and how large is the reserve fund?</li></ul>
     ${years.length ? `<h3 class="sech">Year by year</h3><div class="scroll"><table><tr><th>Year</th><th>Grade</th><th class="n">Score</th><th class="n">Energy per sq ft</th><th class="n">Median of its kind</th><th class="n">Square feet</th></tr>${years.map(r => `<tr><td>${r.year}</td><td>${r.grade || "—"}</td><td class="n">${r.score ?? "—"}</td><td class="n">${num(r.eui)}</td><td class="n">${num(r.median_eui)}</td><td class="n">${num(r.sqft)}</td></tr>`).join("")}</table></div>` : ""}${same.length > 1 ? `<h3 class="sech">All filings for ${e.year} on this lot</h3><div class="scroll${same.length > 14 ? " tall" : ""}"><table><tr><th>Filed for</th><th>Grade</th><th class="n">Score</th><th class="n">Energy per sq ft</th><th class="n">Lots covered</th><th class="n">Square feet</th></tr>${same.map(r => `<tr><td>${esc(nice(r.name))}</td><td>${r.grade || "—"}</td><td class="n">${r.score ?? "—"}</td><td class="n">${num(r.eui)}</td><td class="n">${r.lots ?? "—"}</td><td class="n">${num(r.sqft)}</td></tr>`).join("")}</table></div>` : ""}`;
 }
+// how fresh our copy is; a refresh that has not worked for three days says so here (four tries a day)
+function feedNote(x, k) { const t = x.feeds && x.feeds[k]; if (!t) return ""; const d = new Date(t), old = Date.now() - d > 3 * 864e5, on = d.toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
+  return `<p class="say"${old ? ' style="color:#a5301f"' : ""}>${old ? `Not updated since ${on}: newer filings may be missing.` : `Checked against the city’s records on ${on}.`}</p>`; }
 function facadeState(x, bbl, floors) {
   const none = r => /^no report/i.test(r.filing_status || ""), l = x.facade, w = facadeWindow(bbl, new Date()), real = l.filter(r => !none(r)), rank = {ok: 0, mid: 1, bad: 2}, stOf = r => STATUS[(r.current_status || r.filing_status || "").toUpperCase()];
   // the latest word on each building of the lot; a real report goes before the city's automatic "no report" of the same cycle
@@ -1416,7 +1419,7 @@ async function fillBuilding(b, at) {
   if (!alive()) return;
   if (x && !x.code) {
     const e = energyOf(x.energy), s = facadeState(x, b.bbl, floors), place = x.place || {}, has = [["elevator", "Elevator"], ["laundry", "Laundry"], ["gym", "Gym"], ["pool", "Pool"], ["garage", "Garage"], ["parking", "Parking"]].filter(y => place[y[0]] === true).map(y => y[1]);
-    $("#b_energy").innerHTML = energyTab(x, units, big); $("#b_facade").innerHTML = facadeTab(s, floors); $("#b_near").innerHTML = nearbyTab(x, at, f); fillSubway(at);
+    $("#b_energy").innerHTML = energyTab(x, units, big) + feedNote(x, "energy"); $("#b_facade").innerHTML = facadeTab(s, floors) + feedNote(x, "facade"); $("#b_near").innerHTML = nearbyTab(x, at, f); fillSubway(at);
     glance("energy", e ? e.grade || "No grade" : big ? "Not filed" : "Not required", e ? e.score ? `Score ${e.score}, ${e.year}` : `Filed for ${e.year}` : big ? "No filing found" : "25,000 sq ft or less", e && e.grade ? {A: "ok", B: "ok", C: "mid", D: "bad"}[e.grade] : "");
     glance("facade", s.st ? s.st[0] : s.must ? "No report yet" : "Not required", s.each.length > 1 ? `Worst of ${s.each.length} buildings` : s.must ? s.filed ? `Filed for cycle ${s.w.cycle}` : s.w.open ? `Next due by ${cityDay(s.w.to.toISOString())}` : `Cycle ${s.w.cycle} overdue` : "Six stories or fewer", s.st ? s.st[1] : "");
     const extra = [has.length && ["On record", has.join(", "), "From city records (permits, certificates and registrations); a feature missing here may still exist", 1], place.area && ["Neighborhood", place.area, "City neighborhood map"], place.converted && ["New apartments from conversion", place.converted, "City housing database"],
