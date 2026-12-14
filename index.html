@@ -214,15 +214,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* the search bar doesn't need to span the panel; the residential switch sits beside it, not above it (Frans 2026-12-14) */
   .qrow { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
   .qrow .qbox { flex:1 1 420px; max-width:460px; }
-  .aswitch { display:flex; align-items:center; gap:10px; cursor:pointer; white-space:nowrap; user-select:none; }
-  .aswitch input { position:absolute; opacity:0; width:1px; height:1px; }
-  .aswitch .track { position:relative; flex:none; width:42px; height:24px; border-radius:12px; background:rgba(255,255,255,.14); border:1px solid #6d737a; transition:background .15s, border-color .15s; }
-  .aswitch .knob { position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#dde2e7; transition:left .15s; }
-  .aswitch input:checked + .track { background:var(--brass); border-color:var(--brass); }
-  .aswitch input:checked + .track .knob { left:21px; background:#15171a; }
-  .aswitch input:focus-visible + .track { outline:2px solid var(--brass); outline-offset:2px; }
-  .aswitch-txt { font:400 14px "Helvetica Neue", Arial, sans-serif; color:inherit; }
-  @media (max-width:760px) { .panel .qbox input#f_q { padding:0 12px; font-size:17px; } .panel .qbox #q_go { padding:0 14px; } .qrow .qbox { max-width:none; } }
+  /* A BINARY CHOICE, SHOWN AS A PILLBOX, RIGHT-ALIGNED WITH THE SEARCH BAR (Frans 2026-12-14): not a
+     toggle switch any more - two always-visible labels, exactly one on at a time, pinned to the right
+     edge of .qrow by margin-left:auto so it stays in line with the search box whatever width it wraps to. */
+  .pill { display:flex; margin-left:auto; border:1px solid #6d737a; border-radius:99px; overflow:hidden; flex:none; }
+  .pill-opt { position:relative; cursor:pointer; user-select:none; }
+  .pill-opt input { position:absolute; opacity:0; width:1px; height:1px; }
+  .pill-opt span { display:block; padding:8px 16px; font:400 14px "Helvetica Neue", Arial, sans-serif; color:#cfd4da; white-space:nowrap; transition:background .15s, color .15s; }
+  .pill-opt:first-child span { border-right:1px solid #6d737a; }
+  .pill-opt input:checked + span { background:var(--brass); color:#15171a; font-weight:500; }
+  .pill-opt input:focus-visible + span { outline:2px solid var(--brass); outline-offset:-2px; }
+  @media (max-width:760px) { .panel .qbox input#f_q { padding:0 12px; font-size:17px; } .panel .qbox #q_go { padding:0 14px; } .qrow .qbox { max-width:none; } .pill { margin-left:0; } }
   #q_chips button.out { border-style:dashed; }
   .where { display:grid; gap:18px; margin-bottom:22px; } .wbar { display:flex; gap:20px; align-items:center; border-top:1px solid #6d737a; padding-top:16px; } .wbar .lbl { color:inherit; margin:0; }
   .place { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:28px; }
@@ -1010,7 +1012,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
       <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label>
         <div class="qrow">
           <div class="qbox"><input type="text" id="f_q" placeholder="45 West 10 Street or The Dakota" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div>
-          <label class="aswitch" data-for="buildings"><input type="checkbox" id="allbldg"><span class="track"><span class="knob"></span></span><span class="aswitch-txt" id="allbldg_txt">Residential only</span></label>
+          <div class="pill" data-for="buildings" role="radiogroup" aria-label="Residential or all buildings">
+            <label class="pill-opt"><input type="radio" name="allbldg" value="res" checked><span>Residential</span></label>
+            <label class="pill-opt"><input type="radio" name="allbldg" value="all"><span>All buildings</span></label>
+          </div>
         </div>
         <div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div>
       </div>
@@ -2062,10 +2067,9 @@ $("#panel").addEventListener("change", e => {
   else if (e.target.name === "lines") linesChanged();
   else if (e.target.name === "area" || e.target.classList.contains("all") || e.target.id === "f_zip") { drawPlaces(); if (e.isTrusted) fitPlaces(); }   // written: the map goes there; clicked on the map: it stays put
   else if (e.target.id === "f_school") { const c = schoolPick(e.target.value); if (c) { if (!schoolSel.includes(c)) schoolSel.push(c); e.target.value = ""; $("#school_hits").innerHTML = ""; drawPlaces(); fitPlaces(); } }
-  else if (e.target.id === "allbldg") $("#allbldg_txt").textContent = e.target.checked ? "All buildings" : "Residential only";
 });
 $("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; schoolSel = []; stopSel = []; commute = null; commuting++; $("#grid2").hidden = true; $("#grid_add").hidden = false; $("#school_hits").innerHTML = "";
-  $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); $("#allbldg_txt").textContent = "Residential only"; setTimeout(() => { drawPlaces(); fitPlaces(); }, 0); });   // the boxes empty after this event
+  $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); const ar = document.querySelector('input[name=allbldg][value=res]'); if (ar) ar.checked = true; setTimeout(() => { drawPlaces(); fitPlaces(); }, 0); });   // the boxes empty after this event
 // a chosen one-of-two can be taken off again with a second click
 $("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
 $("#panel").addEventListener("click", e => { if (e.target.type === "radio" && e.target.name !== "cmin" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } });
@@ -2094,7 +2098,7 @@ function params() {
   if (grid.length) p.grid = grid;
   const boro = [...document.querySelectorAll('input[name=boro]:checked')].map(x => x.value); if (boro.length) p.boro = boro;
   const own = [...document.querySelectorAll('input[name=own]:checked')].map(x => x.value); if (own.length) p.own = own;
-  if ($("#allbldg").checked) p.allbldg = true;
+  if (document.querySelector('input[name=allbldg]:checked')?.value === "all") p.allbldg = true;
   const per = document.querySelector('input[name=period]:checked'); if (per) p.period = per.value;
   for (const k of ["ymin","ymax","fmin","fmax","umin","umax"]) if (val("#f_" + k)) p[k] = +val("#f_" + k);
   if ($("#f_elev").checked) p.elevator = true;
