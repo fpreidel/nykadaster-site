@@ -189,17 +189,20 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .addbar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:4px; }
   #q_chips { display:flex; flex-wrap:wrap; gap:6px; } #q_chips button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
   #q_chips button.out { border-style:dashed; }
-  .loc { display:grid; grid-template-columns:1fr 1.2fr; gap:20px 32px; margin-bottom:20px; } .locl { display:grid; gap:16px; align-content:start; }
-  .modes { display:flex; flex-wrap:wrap; gap:2px 20px; margin-bottom:8px; } .modes button { background:none; border:0; border-bottom:2px solid transparent; padding:2px 0 6px; font:400 14px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; opacity:.8; }
-  .modes button.on { border-bottom-color:var(--brass); opacity:1; font-weight:500; }
-  #picks { display:contents; } #picks button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
-  .areas { display:grid; grid-template-columns:repeat(2, 1fr); gap:0 24px; } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
+  .where { display:grid; gap:18px; margin-bottom:22px; } .wbar { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #6d737a; padding-top:16px; } .wbar .lbl { color:inherit; }
+  .wswitch { display:flex; border:1px solid #7a8087; border-radius:20px; overflow:hidden; } .wswitch button { background:none; border:0; color:inherit; padding:6px 22px; font:400 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.03em; cursor:pointer; }
+  .wswitch button.on { background:var(--brass); color:#15171a; font-weight:500; }
+  .modes { display:flex; flex-wrap:wrap; gap:2px 22px; margin-bottom:10px; align-items:baseline; } .modes button { background:none; border:0; border-bottom:2px solid transparent; padding:2px 0 6px; font:400 14px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; opacity:.8; }
+  .modes button.on { border-bottom-color:var(--brass); opacity:1; font-weight:500; } #area_n { margin-top:8px; font-size:13px; opacity:.85; min-height:1.3em; }
+  #picks { display:flex; flex-wrap:wrap; gap:6px; } #picks:empty { display:none; } #picks button { border:1px solid var(--brass); border-radius:20px; background:none; color:inherit; padding:5px 12px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .mapwrap { position:relative; } #area_map { height:560px; background:#0a0b0d; } #area_map .maplibregl-ctrl-group { background:#24272b; border-radius:0; box-shadow:none; } #area_map .maplibregl-ctrl-group button + button { border-top-color:#3d4146; }
+  #area_map .maplibregl-ctrl-icon { filter:invert(1); } #area_map .maplibregl-ctrl-attrib { background:rgba(10,11,13,.6); color:#9399a0; font-size:10px; } #area_map .maplibregl-ctrl-attrib a { color:#9399a0; border:0; }
+  #map_tip { position:absolute; z-index:3; pointer-events:none; background:#f3f5f8; color:#15171a; font-size:13px; padding:5px 10px; white-space:nowrap; transform:translate(-50%, -140%); }
+  .areas { display:grid; grid-template-columns:repeat(5, 1fr); gap:0 24px; } .areas details { border-bottom:1px solid #7a8087; } .areas details[open] { grid-column:1 / -1; }
   .areas summary { cursor:pointer; padding:9px 0; font-size:14px; list-style:none; display:flex; justify-content:space-between; } .areas summary::-webkit-details-marker { display:none; }
   .areas summary b { font-weight:500; color:var(--brass); } .panel.t-rentals .areas summary b { color:#fff; } .areas .opts { padding:4px 0 14px; }
   .gridrow { display:grid; grid-template-columns:1fr 1fr 2fr 2fr; gap:10px 24px; margin-bottom:6px; } .gridrow[hidden] { display:none; }
-  #area_map { height:430px; background:#e9ebee; z-index:0; } #area_map .leaflet-tile-pane { filter:grayscale(1) contrast(.92) brightness(1.04); }
-  .areabar { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; font-size:13px; padding-top:8px; } #area_n { flex-basis:100%; }
-  @media (max-width:760px) { .loc { grid-template-columns:minmax(0, 1fr); } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:300px; } .more h3 span { display:block; margin:4px 0 0; } }
+  @media (max-width:760px) { .where { grid-template-columns:minmax(0, 1fr); } .areas { grid-template-columns:1fr 1fr; } .gridrow { grid-template-columns:1fr 1fr; } .panel .crit .wide { grid-column:1 / -1; } #area_map { height:440px; } .more h3 span { display:block; margin:4px 0 0; } }
   .nodata { background:#f3e6c4; color:#3a2d0c; padding:16px 24px; font-size:15px; }
 
   .dealadd { display:flex; gap:10px; padding:4px 24px 20px; flex-wrap:wrap; align-items:flex-end; }
@@ -959,16 +962,23 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <button class="choice" data-t="buyers" type="button"><span class="t">Buyers</span><span class="d" id="sub_buyers">Your buyer-side deals, evaluate to closing</span></button>
   </div>
   <form class="panel" id="panel" onsubmit="return false" hidden>
-    <div class="loc"><div class="locl">
+    <div class="where">
       <div class="grp"><span class="lbl">Address or building name</span><div style="position:relative"><input type="text" id="f_q" placeholder="45 West 10 Street, The Dakota, 104-01 34 Avenue" autocomplete="off" role="combobox" aria-autocomplete="list"><div id="sug" class="sug" hidden></div></div><div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div></div>
-      <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div>
-      <div class="grp"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
-      <div class="grp"><span class="lbl">Neighborhood</span><div id="f_areas" class="areas"></div></div>
-    </div><div class="locr">
-      <div class="modes" id="modes"><button type="button" data-m="boro">Borough</button><button type="button" data-m="area">Neighborhood</button><button type="button" data-m="zip">ZIP code</button><button type="button" data-m="school">School zone</button><button type="button" data-m="stop">Subway</button><button type="button" data-m="draw">Draw</button></div>
-      <div id="area_map"></div>
-      <div class="areabar"><span id="area_n"></span><span id="picks"></span></div>
-    </div></div>
+      <div class="wbar"><span class="lbl">Location</span><div class="wswitch" role="group" aria-label="Choose the location from a list or on the map"><button type="button" data-w="list">List</button><button type="button" data-w="map">Map</button></div></div>
+      <div id="w_list" class="crit">
+        <div class="grp"><span class="lbl">ZIP code</span><input type="text" id="f_zip" placeholder="10023, 10024" autocomplete="off"></div>
+        <div class="grp"><span class="lbl">School zone</span><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist></div>
+        <div class="grp wide"><span class="lbl">Borough</span><div class="opts"><label><input type="checkbox" name="boro" value="1">Manhattan</label><label><input type="checkbox" name="boro" value="2">Bronx</label><label><input type="checkbox" name="boro" value="3">Brooklyn</label><label><input type="checkbox" name="boro" value="4">Queens</label><label><input type="checkbox" name="boro" value="5">Staten Island</label></div></div>
+        <div class="grp full"><span class="lbl">Neighborhood</span><div id="f_areas" class="areas"></div></div>
+        <div class="grp full"><span class="lbl">Subway within a quarter mile</span><div class="opts"><label><input type="checkbox" name="lines" value="1">1</label><label><input type="checkbox" name="lines" value="2">2</label><label><input type="checkbox" name="lines" value="3">3</label><label><input type="checkbox" name="lines" value="4">4</label><label><input type="checkbox" name="lines" value="5">5</label><label><input type="checkbox" name="lines" value="6">6</label><label><input type="checkbox" name="lines" value="7">7</label><label><input type="checkbox" name="lines" value="A">A</label><label><input type="checkbox" name="lines" value="C">C</label><label><input type="checkbox" name="lines" value="E">E</label><label><input type="checkbox" name="lines" value="B">B</label><label><input type="checkbox" name="lines" value="D">D</label><label><input type="checkbox" name="lines" value="F">F</label><label><input type="checkbox" name="lines" value="M">M</label><label><input type="checkbox" name="lines" value="G">G</label><label><input type="checkbox" name="lines" value="J">J</label><label><input type="checkbox" name="lines" value="Z">Z</label><label><input type="checkbox" name="lines" value="L">L</label><label><input type="checkbox" name="lines" value="N">N</label><label><input type="checkbox" name="lines" value="Q">Q</label><label><input type="checkbox" name="lines" value="R">R</label><label><input type="checkbox" name="lines" value="W">W</label><label><input type="checkbox" name="lines" value="S">S</label><label><input type="checkbox" name="lines" value="SIR">SIR</label></div></div>
+      </div>
+      <div id="w_map" hidden>
+        <div class="modes" id="modes"><button type="button" data-m="boro">Borough</button><button type="button" data-m="area">Neighborhood</button><button type="button" data-m="zip">ZIP code</button><button type="button" data-m="school">School zone</button><button type="button" data-m="stop">Subway</button><button type="button" data-m="draw">Draw</button></div>
+        <div class="mapwrap"><div id="area_map"></div><div id="map_tip" hidden></div></div>
+        <div id="area_n"></div>
+      </div>
+      <div id="picks"></div>
+    </div>
 
     <div class="crit" data-for="sales">
       <div class="grp"><span class="lbl">Price</span><div class="pair"><input type="text" placeholder="Min $"><input type="text" placeholder="Max $"></div></div>
@@ -1016,8 +1026,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
     <div class="more" data-for="all" id="bmore">
       <h3>Location</h3>
       <div class="crit">
-        <div class="grp wide"><span class="lbl">Subway within a quarter mile</span><div class="opts"><label><input type="checkbox" name="lines" value="1">1</label><label><input type="checkbox" name="lines" value="2">2</label><label><input type="checkbox" name="lines" value="3">3</label><label><input type="checkbox" name="lines" value="4">4</label><label><input type="checkbox" name="lines" value="5">5</label><label><input type="checkbox" name="lines" value="6">6</label><label><input type="checkbox" name="lines" value="7">7</label><label><input type="checkbox" name="lines" value="A">A</label><label><input type="checkbox" name="lines" value="C">C</label><label><input type="checkbox" name="lines" value="E">E</label><label><input type="checkbox" name="lines" value="B">B</label><label><input type="checkbox" name="lines" value="D">D</label><label><input type="checkbox" name="lines" value="F">F</label><label><input type="checkbox" name="lines" value="M">M</label><label><input type="checkbox" name="lines" value="G">G</label><label><input type="checkbox" name="lines" value="J">J</label><label><input type="checkbox" name="lines" value="Z">Z</label><label><input type="checkbox" name="lines" value="L">L</label><label><input type="checkbox" name="lines" value="N">N</label><label><input type="checkbox" name="lines" value="Q">Q</label><label><input type="checkbox" name="lines" value="R">R</label><label><input type="checkbox" name="lines" value="W">W</label><label><input type="checkbox" name="lines" value="S">S</label><label><input type="checkbox" name="lines" value="SIR">SIR</label></div></div>
-        <div class="grp"><span class="lbl">Elementary school zone</span><input type="text" id="f_school" list="f_schools" placeholder="P.S. 87" autocomplete="off"><datalist id="f_schools"></datalist></div>
         <div class="grp"><span class="lbl">Lot zoning</span><input type="text" id="f_zoning" placeholder="R8B, C6" autocomplete="off"></div>
         <div class="grp full"><span class="lbl">Manhattan grid, 14th Street and up</span><div class="gridrow" id="grid1"><input type="number" class="g_s" min="14" placeholder="From street" aria-label="From street"><input type="number" class="g_n" min="14" placeholder="To street" aria-label="To street"><select class="g_w" aria-label="West side"><option value="">West: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select><select class="g_e" aria-label="East side"><option value="">East: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select></div><div class="gridrow" id="grid2" hidden><input type="number" class="g_s" min="14" placeholder="From street" aria-label="From street"><input type="number" class="g_n" min="14" placeholder="To street" aria-label="To street"><select class="g_w" aria-label="West side"><option value="">West: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select><select class="g_e" aria-label="East side"><option value="">East: any avenue</option><option value="0">Riverside Dr / 12 Ave</option><option value="1">West End Ave / 11 Ave</option><option value="2">Broadway (72 St and up)</option><option value="3">Amsterdam / 10 Ave</option><option value="4">Columbus / 9 Ave</option><option value="5">Central Park West / 8 Ave</option><option value="6">7 Ave</option><option value="7">6 Ave / Lenox Ave</option><option value="8">5 Ave</option><option value="9">Madison Ave</option><option value="10">Park Ave</option><option value="11">Lexington Ave</option><option value="12">3 Ave</option><option value="13">2 Ave</option><option value="14">1 Ave</option><option value="15">York Ave / Ave A</option><option value="16">East End Ave / Ave B</option><option value="18">East River</option></select></div><button type="button" class="plainbtn" id="grid_add">Add a second area</button></div>
       </div>
@@ -1344,11 +1352,14 @@ function drawQ() { $("#q_chips").innerHTML = qlist.map((x, i) => `<button type="
 const addQ = out => { const t = $("#f_q").value.trim(); if (t.length < 3) { $("#f_q").focus(); return; } qlist.push({t, out}); $("#f_q").value = ""; hideSug(); drawQ(); $("#f_q").focus(); };
 $("#q_inc").onclick = () => addQ(false); $("#q_exc").onclick = () => addQ(true);
 $("#grid_add").onclick = () => { $("#grid2").hidden = false; $("#grid_add").hidden = true; };
-// WHERE, ON A MAP (Frans 2026-12-13: "the zip and borough are both location driven, so maybe we should have a map in the
-// right with additional options"). The map and the fields are one choice: a click on either shows on both. Places add up;
-// a borough steps back for a smaller place chosen inside it (the database does that, kad_find).
-let amap = null, alayer = null, corners = [], mode = "boro", schoolSel = [], stopSel = [];
-const SHAPES = {}, GOLD = "#c4a052";
+// WHERE, WRITTEN OR ON A MAP (Frans 2026-12-13: "the map can be more stylistic, like the TTE map" and "the same location can
+// be used for the map and the written choices"). One space, List or Map; the choice is the same one in both. The map is
+// drawn in TTE's way - dark water, the shoreline, every street a fine line, Manhattan upright on its own grid (29 degrees),
+// one accent - from OpenFreeMap's free tiles and the city's shapes (site/geo). Places add up; a borough steps back for a
+// smaller place chosen inside it (the database does that, kad_find).
+let amap = null, corners = [], mode = "boro", schoolSel = [], stopSel = [], where = "list";
+try { if (localStorage.getItem("nyk_where") === "map") where = "map"; } catch (e) {}
+const SHAPES = {}, GOLD = "#ffd400", GRID = 29;
 const shapes = async m => SHAPES[m] || (SHAPES[m] = await fetch("/geo/" + m + ".json").then(r => r.json()));
 const zipList = () => $("#f_zip").value.split(/[^0-9]+/).filter(z => z.length === 5);
 const boxOf = (m, id) => document.querySelector(`input[name=${m}][value="${id}"]`);
@@ -1364,52 +1375,120 @@ function toggle(m, x) {
 }
 const HINT = {boro: "Click a borough.", area: "Click one or more neighborhoods.", zip: "Click one or more ZIP codes.", school: "Click one or more elementary school zones.",
   stop: "Click a station: buildings within a quarter mile.", draw: "Click the corners of your area, three or more."};
-let drawing = 0;
+const gj = (x, p) => ({type: "Feature", id: p.n, properties: p, geometry: {type: "MultiPolygon", coordinates: x[2].map(q => q.map(r => r.map(c => [c[1], c[0]])))}});
+const fc = features => ({type: "FeatureCollection", features});
+// a name stands in the middle of the largest piece of its area
+function middle(x) {
+  let best = 0, at = null;
+  for (const q of x[2]) { const r = q[0]; let a = 0, u = 0, w = 0;
+    for (let i = 0; i < r.length - 1; i++) { const k = r[i][1] * r[i + 1][0] - r[i + 1][1] * r[i][0]; a += k; u += (r[i][1] + r[i + 1][1]) * k; w += (r[i][0] + r[i + 1][0]) * k; }
+    if (Math.abs(a) > best) { best = Math.abs(a); at = [u / (3 * a), w / (3 * a)]; } }
+  return at;
+}
+const labelOf = (m, x) => m === "school" ? nameOf(m, x).split(" · ")[0].replace(/^((?:P\.S\.|I\.S\.|M\.S\.|P\.S\.\/I\.S\.)[^A-Za-z]*\d+).*/, "$1") : m === "zip" ? x[1].split(",")[0] : m === "stop" ? x[1].split(" · ")[0] : x[1].replace(/-/g, " · ");
+let drawing = 0, features = [], mapReady = null;
 async function drawPlaces() {
-  if (!amap) return;
-  const small = narrowed();
-  const run = ++drawing, ms = ["boro", "area", "zip", "school", "stop"], items = [];
-  // the layer being worked in, and whatever is chosen in the others
-  const any = {boro: document.querySelector("[name=boro]:checked"), area: document.querySelector("[name=area]:checked"), zip: zipList().length, school: schoolSel.length, stop: stopSel.length};
-  for (const m of [...ms.filter(m => m !== mode), mode]) if (m !== "draw" && (m === mode || any[m])) {
-    let all; try { all = await shapes(m); } catch (e) { $("#area_n").textContent = "The map shapes did not load."; return; }
-    if (run !== drawing) return;
-    for (const x of all) { const on = picked(m, x) && !(m === "boro" && small.has(x[0])); if (!on && m !== mode) continue;
-      const live = m === mode, st = {color: on ? GOLD : "#5d646c", weight: on ? 2 : 1, fillColor: on ? GOLD : "#8a929a", fillOpacity: on ? .38 : .12, interactive: live};
-      const l = m === "stop" ? L.featureGroup(x[2].map(p => L.circleMarker(p, {...st, radius: on ? 7 : 4, fillOpacity: on ? .9 : .5}))) : L.polygon(x[2], st);
-      if (live) l.bindTooltip(esc(nameOf(m, x)), {sticky: true}).on("click", e => { L.DomEvent.stop(e); toggle(m, x); });
-      items.push(l); }
-  }
-  if (corners.length) items.push(corners.length > 2 ? L.polygon(corners, {color: GOLD, weight: 2, fillOpacity: .2, interactive: false}) : L.polyline(corners, {color: GOLD, weight: 2, interactive: false}),
-    ...corners.map(c => L.circleMarker(c, {radius: 4, color: GOLD, weight: 2, fillOpacity: 1, interactive: false})));
-  if (alayer) alayer.remove(); alayer = L.layerGroup(items).addTo(amap);
-  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
-  amap.getContainer().style.cursor = mode === "draw" ? "crosshair" : "";
-  $("#area_n").textContent = mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode] + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "");
-  // what is chosen, each with its own way off; boroughs are already lit on the left
-  const list = [];
-  for (const m of ["area", "zip", "school", "stop"]) if (any[m]) for (const x of await shapes(m)) if (picked(m, x)) list.push([nameOf(m, x), () => toggle(m, x)]);
+  const run = ++drawing, small = narrowed(), any = {boro: document.querySelector("[name=boro]:checked"), area: document.querySelector("[name=area]:checked"), zip: zipList().length, school: schoolSel.length, stop: stopSel.length};
+  const kinds = ["boro", "area", "zip", "school", "stop"], lists = {}, onMap = amap && where === "map";
+  try { for (const m of kinds) if (any[m] || (onMap && m === mode)) lists[m] = await shapes(m); if (onMap) await mapReady; }
+  catch (e) { $("#area_n").textContent = "The map did not load."; return; }
   if (run !== drawing) return;
-  if (corners.length) { if (mode === "draw") list.push(["Undo last corner", () => { corners.pop(); drawPlaces(); }]); list.push([corners.length > 2 ? "Your area" : "Your corners", () => { corners = []; drawPlaces(); }]); }
+  // what is chosen, each with its own way off
+  const list = [];
+  for (const m of ["boro", "area", "zip", "school", "stop"]) if (any[m]) for (const x of lists[m]) if (picked(m, x) && (m !== "boro" || where === "map")) list.push([nameOf(m, x), () => toggle(m, x)]);
+  if (corners.length) { if (mode === "draw" && where === "map") list.push(["Undo last corner", () => { corners.pop(); drawPlaces(); }]); list.push([corners.length > 2 ? "Your area" : "Your corners", () => { corners = []; drawPlaces(); }]); }
   $("#picks").innerHTML = list.map((x, i) => `<button type="button" data-i="${i}">${esc(x[0])}${x[0] === "Undo last corner" ? "" : " ×"}</button>`).join("");
   $("#picks").querySelectorAll("button").forEach(b => b.onclick = () => list[+b.dataset.i][1]());
+  if (!onMap) return;
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
+  $("#area_n").textContent = (mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode]) + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "");
+  const act = [], chosen = [], dots = [], names = [];
+  features = [];
+  for (const m of kinds) if (lists[m]) for (const x of lists[m]) {
+    const on = picked(m, x) && !(m === "boro" && small.has(x[0])), live = m === mode; if (!on && !live) continue;
+    const p = {n: features.push([m, x]) - 1, on, live, wide: m === "boro"};
+    if (m === "stop") x[2].forEach(c => dots.push({type: "Feature", properties: {...p, t: labelOf(m, x)}, geometry: {type: "Point", coordinates: [c[1], c[0]]}}));
+    else { if (live) act.push(gj(x, p)); if (on) chosen.push(gj(x, p)); if (live && m !== "boro" && middle(x)) names.push({type: "Feature", properties: {t: labelOf(m, x), on}, geometry: {type: "Point", coordinates: middle(x)}}); }
+  }
+  const own = corners.map(c => [c[1], c[0]]);
+  amap.getSource("act").setData(fc(act)); amap.getSource("chosen").setData(fc([...chosen, ...(own.length > 2 ? [{type: "Feature", properties: {}, geometry: {type: "Polygon", coordinates: [[...own, own[0]]]}}] : [])]));
+  amap.getSource("dots").setData(fc(dots)); amap.getSource("names").setData(fc(mode === "boro" || mode === "draw" ? BNAMES : names));
+  amap.getSource("own").setData(fc([...own.map(c => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: c}})), ...(own.length === 2 ? [{type: "Feature", properties: {}, geometry: {type: "LineString", coordinates: own}}] : [])]));
+  amap.getCanvas().style.cursor = mode === "draw" ? "crosshair" : "";
 }
-async function fitPlaces() { await shapes("boro"); const on = SHAPES.boro.filter(x => picked("boro", x)), see = on.length ? on : SHAPES.boro;
-  if (amap) amap.fitBounds(L.latLngBounds(see.flatMap(x => x[2].flatMap(p => p[0]))), {animate: false, padding: [6, 6]}); }
+const BNAMES = [["Manhattan", -73.9712, 40.7831], ["Bronx", -73.866, 40.85], ["Brooklyn", -73.95, 40.645], ["Queens", -73.82, 40.715], ["Staten Island", -74.15, 40.58]].map(x => ({type: "Feature", properties: {t: x[0], big: true}, geometry: {type: "Point", coordinates: [x[1], x[2]]}}));
+async function fitPlaces() {
+  if (!amap || where !== "map") return;
+  await shapes("boro"); await mapReady;
+  const pick = m => (SHAPES[m] || []).filter(x => picked(m, x)), small = [...pick("area"), ...pick("zip"), ...pick("school"), ...pick("stop")], boros = pick("boro");
+  const pts = [...(small.length ? small.flatMap(x => Array.isArray(x[2][0][0]) ? x[2].flatMap(p => p[0]) : x[2]) : (boros.length ? boros : SHAPES.boro).flatMap(x => x[2].flatMap(p => p[0]))), ...corners];
+  // the frame is measured on the turned map, so a tall Manhattan fills a tall frame
+  const t = GRID * Math.PI / 180, k = Math.cos(40.73 * Math.PI / 180), rot = pts.map(([la, lo]) => { const x = lo * k, y = la; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)]; });
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of rot) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, box = amap.getContainer(), px = 512 / 360 / k;      // pixels per turned degree at zoom 0
+  const zoom = Math.min(Math.log2((box.clientWidth - 48) / ((x1 - x0) * px)), Math.log2((box.clientHeight - 48) / ((y1 - y0) * px)), 15);
+  amap.jumpTo({center: [(cx * Math.cos(t) + cy * Math.sin(t)) / k, -cx * Math.sin(t) + cy * Math.cos(t)], zoom, bearing: GRID});
+}
+const script = u => new Promise((ok, no) => { const e = document.createElement("script"); e.src = u; e.onload = ok; e.onerror = no; document.head.append(e); });
+const ML = "https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl";
+async function buildMap() {
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = ML + ".css"; document.head.append(css);
+  await script(ML + ".js");
+  const boro = await shapes("boro"), city = boro.map((x, i) => gj(x, {n: i}));
+  const outside = {type: "Feature", properties: {}, geometry: {type: "Polygon", coordinates: [[[-80, 37], [-68, 37], [-68, 44], [-80, 44], [-80, 37]], ...boro.flatMap(x => x[2].map(q => q[0].map(c => [c[1], c[0]])))]}};
+  const road = (id, cls, color, width, min) => ({id, type: "line", source: "tiles", "source-layer": "transportation", minzoom: min, filter: ["match", ["get", "class"], cls, true, false], layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": color, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], ...width]}});
+  const blank = {type: "geojson", data: fc([])}, font = ["Noto Sans Regular"];
+  const m = new maplibregl.Map({container: "area_map", center: [-73.94, 40.72], zoom: 9.6, minZoom: 8.5, maxZoom: 17, bearing: GRID, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: false, doubleClickZoom: false,
+    style: {version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+      sources: {tiles: {type: "vector", url: "https://tiles.openfreemap.org/planet"}, city: {type: "geojson", data: fc(city)}, outside: {type: "geojson", data: outside}, act: blank, chosen: blank, dots: blank, names: blank, own: blank},
+      layers: [{id: "bg", type: "background", paint: {"background-color": "#22262b"}},
+        {id: "park", type: "fill", source: "tiles", "source-layer": "park", paint: {"fill-color": "#1b2422"}},
+        {id: "green", type: "fill", source: "tiles", "source-layer": "landcover", filter: ["match", ["get", "class"], ["grass", "wood"], true, false], paint: {"fill-color": "#1b2422"}},
+        {id: "water", type: "fill", source: "tiles", "source-layer": "water", paint: {"fill-color": "#0a0b0d"}},
+        {id: "bld", type: "fill", source: "tiles", "source-layer": "building", minzoom: 13, paint: {"fill-color": "#353b42", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1]}},
+        road("minor", ["minor", "service"], "#3b424a", [11, .35, 14, 1, 17, 5], 11), road("mid", ["tertiary", "secondary"], "#48505a", [9, .3, 13, 1.1, 17, 7], 9),
+        road("major", ["primary", "trunk"], "#5a636d", [8, .4, 13, 1.6, 17, 9], 8), road("way", ["motorway"], "#6a747f", [8, .6, 13, 1.8, 17, 9], 8),
+        {id: "outside", type: "fill", source: "outside", paint: {"fill-color": "#0a0b0d", "fill-opacity": .82}},
+        {id: "shore", type: "line", source: "city", paint: {"line-color": "#9399a0", "line-width": .9, "line-opacity": .75}},
+        {id: "act", type: "fill", source: "act", paint: {"fill-color": "#ffffff", "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], .16, 0]}},
+        {id: "act-line", type: "line", source: "act", paint: {"line-color": "#c3c9cf", "line-width": .8, "line-opacity": .55}},
+        {id: "chosen", type: "fill", source: "chosen", paint: {"fill-color": GOLD, "fill-opacity": ["case", ["boolean", ["get", "wide"], false], .07, .24]}},
+        {id: "chosen-line", type: "line", source: "chosen", layout: {"line-join": "round"}, paint: {"line-color": GOLD, "line-width": 2}},
+        {id: "dots", type: "circle", source: "dots", paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 9, ["case", ["get", "on"], 5, 2], 14, ["case", ["get", "on"], 9, 6]], "circle-color": ["case", ["get", "on"], GOLD, "#f3f5f8"], "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
+        {id: "own-line", type: "line", source: "own", filter: ["==", ["geometry-type"], "LineString"], paint: {"line-color": GOLD, "line-width": 2}},
+        {id: "own", type: "circle", source: "own", filter: ["==", ["geometry-type"], "Point"], paint: {"circle-radius": 4.5, "circle-color": GOLD, "circle-stroke-color": "#0a0b0d", "circle-stroke-width": 1}},
+        {id: "street", type: "symbol", source: "tiles", "source-layer": "transportation_name", minzoom: 14, filter: ["match", ["get", "class"], ["motorway", "path", "track", "rail"], false, true], layout: {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]], "text-font": font, "text-size": 11}, paint: {"text-color": "#9399a0", "text-halo-color": "#15171a", "text-halo-width": 1.4}},
+        {id: "dot-name", type: "symbol", source: "dots", minzoom: 13, layout: {"text-field": ["get", "t"], "text-font": font, "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top"}, paint: {"text-color": "#dde2e7", "text-halo-color": "#0a0b0d", "text-halo-width": 1.6}},
+        {id: "names", type: "symbol", source: "names", layout: {"text-field": ["upcase", ["get", "t"]], "text-font": font, "text-size": ["case", ["boolean", ["get", "big"], false], 14, 10], "text-letter-spacing": ["case", ["boolean", ["get", "big"], false], .22, .08], "text-max-width": 9, "text-padding": 3, "symbol-sort-key": ["case", ["boolean", ["get", "on"], false], 0, 1]},
+          paint: {"text-color": ["case", ["boolean", ["get", "on"], false], GOLD, "#e9edf1"], "text-halo-color": "#0a0b0d", "text-halo-width": 1.6}}]}});
+  m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation();
+  m.addControl(new maplibregl.NavigationControl({showCompass: false}), "top-right"); m.addControl(new maplibregl.AttributionControl({compact: false}), "bottom-right");
+  let hover = null;
+  const at = e => { const r = 5, q = mode === "stop" ? m.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: ["dots"]}) : mode === "draw" ? [] : m.queryRenderedFeatures(e.point, {layers: ["act"]}); return q[0]; };
+  const tip = $("#map_tip"), off = () => { if (hover !== null) m.setFeatureState({source: "act", id: hover}, {hover: false}); hover = null; tip.hidden = true; };
+  m.on("mousemove", e => { const f = at(e); off(); if (!f || !features[f.properties.n]) { if (mode !== "draw") m.getCanvas().style.cursor = ""; return; }
+    if (mode !== "stop") { hover = f.properties.n; m.setFeatureState({source: "act", id: hover}, {hover: true}); }
+    m.getCanvas().style.cursor = "pointer"; tip.textContent = nameOf(...features[f.properties.n]); tip.style.left = e.point.x + "px"; tip.style.top = e.point.y + "px"; tip.hidden = false; });
+  m.on("mouseout", off); m.on("movestart", off);
+  m.on("click", e => { if (mode === "draw") { corners.push([+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)]); drawPlaces(); return; } const f = at(e); if (f && features[f.properties.n]) toggle(...features[f.properties.n]); });
+  amap = m;
+  // the style is enough to draw on; the street tiles may still be on their way
+  await new Promise(ok => m.isStyleLoaded() ? ok() : m.once("style.load", ok));
+}
 // the boroughs in which a smaller place is chosen too: the search takes the smaller place
 const ZIPBORO = z => ({100: 1, 101: 1, 102: 1, 103: 5, 104: 2, 112: 3}[z.slice(0, 3)] || 4);
 const narrowed = () => new Set([...[...document.querySelectorAll("[name=area]:checked")].map(x => ({MN: 1, BX: 2, BK: 3, QN: 4, SI: 5})[x.value.slice(0, 2)]), ...zipList().map(ZIPBORO)].map(String)
   .filter(b => (boxOf("boro", b) || {}).checked));
 function showMap() {
-  if (!amap) {
-    // one finger scrolls the page on a telephone, two move the map; the wheel scrolls the page too
-    amap = L.map("area_map", {doubleClickZoom: false, scrollWheelZoom: false, dragging: !L.Browser.mobile, zoomSnap: .25}).setView([40.72, -73.95], 10);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap contributors", maxZoom: 19}).addTo(amap);
-    amap.on("click", e => { if (mode !== "draw") return; corners.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); drawPlaces(); });
-    fitPlaces();
+  $("#w_list").hidden = where === "map"; $("#w_map").hidden = where !== "map";
+  document.querySelectorAll(".wswitch button").forEach(b => { b.classList.toggle("on", b.dataset.w === where); b.setAttribute("aria-pressed", b.dataset.w === where); });
+  if (where === "map") {
+    if (!mapReady) { $("#area_n").textContent = "Loading the map…"; mapReady = buildMap(); mapReady.then(() => { drawPlaces(); fitPlaces(); }, () => { mapReady = null; $("#area_n").textContent = "The map did not load. Choose from the list, or try again."; }); return; }
+    if (amap) amap.resize();
   }
-  setTimeout(() => { amap.invalidateSize(); drawPlaces(); }, 0);
+  drawPlaces();
 }
+document.querySelectorAll(".wswitch button").forEach(b => b.onclick = () => { where = b.dataset.w; try { localStorage.setItem("nyk_where", where); } catch (e) {} showMap(); fitPlaces(); });
 document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.m; drawPlaces(); });
 $("#panel").addEventListener("change", e => {
   if (e.target.name === "boro") { drawPlaces(); fitPlaces(); }
