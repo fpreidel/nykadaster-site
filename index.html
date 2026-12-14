@@ -188,11 +188,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Leafle
   .plainbtn { background:none; border:0; padding:6px 0; font:400 13px "Helvetica Neue", Arial, sans-serif; color:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
   .addbar { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:4px; }
   #q_chips { display:flex; flex-wrap:wrap; gap:6px; } #q_chips button { border:1px solid currentColor; border-radius:20px; background:none; color:inherit; padding:4px 11px; font:400 13px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
-  /* most building searches begin and end here (Frans 2026-12-13), so the address is the one white box on the form */
-  .qmain .lbl { font-size:15px; color:inherit; margin-bottom:10px; } .qbox { position:relative; display:flex; border:2px solid #fff; background:#fff; } .qbox:focus-within { border-color:var(--brass); }
-  .panel .qbox input#f_q { flex:1; text-overflow:ellipsis; min-width:0; width:auto; height:60px; margin:0; padding:0 20px; border:0; outline:none; background:#fff; color:#15171a; font:400 24px "Helvetica Neue", Arial, sans-serif; }
-  .panel .qbox input#f_q::placeholder { color:#7b8188; opacity:1; text-overflow:ellipsis; } .panel .qbox #q_go { padding:0 36px; border:0; outline:none; box-shadow:none; } .panel .qbox #q_go:focus-visible { text-decoration:underline; text-underline-offset:4px; } .qbox .sug { top:calc(100% + 2px); left:-2px; right:-2px; } .qbox .sug div { font-size:18px; padding:13px 20px; } .qmain .addbar { margin-top:8px; }
-  @media (max-width:760px) { .panel .qbox input#f_q { height:54px; padding:0 12px; font-size:18px; } .panel .qbox #q_go { padding:0 16px; } }
+  /* most building searches begin and end here (Frans 2026-12-13): larger than the other fields, in the form's own tone */
+  .qmain .lbl { color:inherit; } .qbox { position:relative; display:flex; background:rgba(255,255,255,.08); border-bottom:1px solid #c3c9cf; } .qbox:focus-within { border-bottom-color:var(--brass); }
+  .panel .qbox input#f_q { flex:1; text-overflow:ellipsis; min-width:0; width:auto; height:50px; margin:0; padding:0 16px; border:0; outline:none; background:none; color:#fff; font:400 20px "Helvetica Neue", Arial, sans-serif; }
+  .panel .qbox input#f_q::placeholder { color:#b4bac0; opacity:1; text-overflow:ellipsis; }
+  .panel .qbox #q_go { padding:0 22px; border:0; outline:none; box-shadow:none; background:none; color:#f3f5f8; font-weight:500; } .panel .qbox #q_go:hover { color:var(--brass); } .panel .qbox #q_go:focus-visible { text-decoration:underline; text-underline-offset:4px; }
+  .qbox .sug { top:calc(100% + 1px); } .qmain .addbar { margin-top:6px; }
+  @media (max-width:760px) { .panel .qbox input#f_q { padding:0 12px; font-size:17px; } .panel .qbox #q_go { padding:0 14px; } }
   #q_chips button.out { border-style:dashed; }
   .where { display:grid; gap:18px; margin-bottom:22px; } .wbar { display:flex; gap:20px; align-items:center; border-top:1px solid #6d737a; padding-top:16px; } .wbar .lbl { color:inherit; margin:0; }
   .wswitch { display:flex; border:1px solid #7a8087; border-radius:20px; overflow:hidden; } .wswitch button { background:none; border:0; color:inherit; padding:6px 22px; font:400 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.03em; cursor:pointer; }
