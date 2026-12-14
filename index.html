@@ -1492,7 +1492,7 @@ async function drawPlaces() {
   const count = {boro: document.querySelectorAll("[name=boro]:checked").length, area: document.querySelectorAll("[name=area]:checked").length, zip: zipList().length, school: schoolSel.length, stop: rails.length + stopSel.length, ride: commute ? 1 : 0, draw: corners.length > 2 ? 1 : 0};
   document.querySelectorAll("#modes .topic").forEach(b => { const on = b.dataset.m === mode; b.classList.toggle("on", on); b.firstElementChild.setAttribute("aria-expanded", on); b.querySelector(".thead b").textContent = count[b.dataset.m] || ""; });
   if (!onMap) return;
-  $("#area_n").textContent = (mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode]) + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "") + (commute && (any.boro || any.area || any.zip || any.school || any.stop || corners.length > 2) ? " With another place chosen too, the search takes where the two overlap." : "");
+  $("#area_n").textContent = (mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode] || "") + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "") + (commute && (any.boro || any.area || any.zip || any.school || any.stop || corners.length > 2) ? " With another place chosen too, the search takes where the two overlap." : "");
   const act = [], chosen = [], dots = [], names = [];
   features = [];
   for (const m of kinds) if (lists[m]) for (const x of lists[m]) {
@@ -1511,7 +1511,7 @@ async function drawPlaces() {
   }
   const own = corners.map(c => [c[1], c[0]]);
   amap.getSource("act").setData(fc(act)); amap.getSource("chosen").setData(fc([...chosen, ...(own.length > 2 ? [{type: "Feature", properties: {}, geometry: {type: "Polygon", coordinates: [[...own, own[0]]]}}] : [])]));
-  amap.getSource("dots").setData(fc(dots)); amap.getSource("names").setData(fc(mode === "boro" || mode === "draw" || mode === "ride" ? BNAMES : names));
+  amap.getSource("dots").setData(fc(dots)); amap.getSource("names").setData(fc(!mode || mode === "boro" || mode === "draw" || mode === "ride" ? BNAMES : names));
   amap.getSource("own").setData(fc([...own.map(c => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: c}})), ...(own.length === 2 ? [{type: "Feature", properties: {}, geometry: {type: "LineString", coordinates: own}}] : [])]));
   amap.getCanvas().style.cursor = mode === "draw" ? "crosshair" : "";
 }
@@ -1590,7 +1590,21 @@ async function linesChanged() {
   const on = linesOn(); if (on.length) stopSel = stopSel.filter(x => x[2].some((c, i) => railsAt(x, i).some(l => on.includes(l))));
   await drawPlaces(); fitPlaces();
 }
-document.querySelectorAll("#modes .thead").forEach(b => b.onclick = async () => { mode = b.dataset.m; await drawPlaces(); if (mode === "ride" && commute) fitPlaces(); });
+// a click on the criterion that is open clears it and closes it (Frans 2026-12-13); the other criteria stay as they are
+function clearTopic(m) {
+  const off = q => document.querySelectorAll(q).forEach(i => i.checked = false);
+  if (m === "boro") off("[name=boro]");
+  else if (m === "area") { off("#f_areas input"); $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); $("#f_areas").querySelectorAll("details").forEach(d => d.open = false); }
+  else if (m === "zip") $("#f_zip").value = "";
+  else if (m === "school") { schoolSel = []; $("#f_school").value = ""; $("#school_hits").innerHTML = ""; }
+  else if (m === "stop") { off("[name=lines]"); stopSel = []; }
+  else if (m === "ride") { commuting++; commute = null; $("#c_q").value = ""; boxOf("cmin", 20).checked = true; }
+  else if (m === "draw") corners = [];
+  $("#gonote").textContent = "";
+}
+document.querySelectorAll("#modes .thead").forEach(b => b.onclick = async () => {
+  const same = mode === b.dataset.m; if (same) clearTopic(mode);
+  mode = same ? "" : b.dataset.m; await drawPlaces(); if (same || (mode === "ride" && commute)) fitPlaces(); });
 { // the place of the commute: the same suggestions as the address box, any building
   const inp = $("#c_q"), box = inp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
   const hide = () => { box.hidden = true; rows = []; hi = -1; };
@@ -1618,7 +1632,7 @@ $("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = [];
   $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); setTimeout(() => { drawPlaces(); fitPlaces(); }, 0); });   // the boxes empty after this event
 // a chosen one-of-two can be taken off again with a second click
 $("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
-$("#panel").addEventListener("click", e => { if (e.target.type === "radio" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } });
+$("#panel").addEventListener("click", e => { if (e.target.type === "radio" && e.target.name !== "cmin" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } });
 $("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
 $("#go").onclick = () => { page = 0; search(); }; $("#q_go").onclick = () => $("#go").click();
 $("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
