@@ -3294,7 +3294,7 @@ async function openSettings() {
 // ---- Contacts (Frans, 2026-12-09: "contacts do fit into various buckets... keeping contacts on the
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
-const BUCKET_LABEL = {attorney:"Attorneys", financing:"Mortgage brokers", engineer:"Engineers", building_manager:"Building management", photographer:"Photographers", floorplan:"Floor plans", stager:"Stagers",
+const BUCKET_LABEL = {attorney:"Attorneys", financing:"Mortgage brokers", engineer:"Engineers", building_manager:"Bldg. management", photographer:"Photographers", floorplan:"Floor plans", stager:"Stagers",
   landscaper:"Landscapers", gardener:"Gardeners", reno:"Reno", plumber:"Plumbers", broker:"Brokers", seller:"Sellers", buyer:"Buyers", prospect:"Prospects", personal:"Personal", other:"Other", unsorted:"Not sorted", maybe:"Perhaps brokers"};
 // TWO ROWS (Frans, 2026-12-13: "move the office from setting to contacts: brokers / office / transact / vendors, and clients / personal / favorites / other"). The top row is shared by everybody, the bottom row is the
 // agent's own contacts. A person can be in more than one group, so somebody tagged attorney and buyer is under Personal and under Clients. Nobody's group yet = Other. Favorites = the ones he gave a star, whatever their group.
@@ -3605,7 +3605,26 @@ async function loadShared(more) {
       type: [TYPE_LABEL[c.kind], c.title && c.title.toLowerCase() !== TYPE_LABEL[c.kind].toLowerCase() ? c.title : ""].filter(Boolean).map(escHtml).join(" · "), sideText: true, side: addLink(c)})}</div><div class="cxmore brask" hidden></div>`).join("")
     + (DR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="dr_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${DR_Q ? "Nobody found." : "No cards of this kind yet."}</p>`;
   if ($("#dr_next")) $("#dr_next").onclick = e => { e.target.disabled = true; loadShared(true); };
-  document.querySelectorAll("#dr_list .pcrow").forEach(row => { const c = DR_ROWS[+row.dataset.i]; wireAdd(row, row.nextElementSibling, c, sure => rpc("kad_directory_add", {p_id: c.id, p_new: sure}), id => rpc("kad_directory_link", {p_contact: id, p_id: c.id})); });
+  document.querySelectorAll("#dr_list .pcrow").forEach(row => { const c = DR_ROWS[+row.dataset.i], more = row.nextElementSibling;
+    wireAdd(row, more, c, sure => rpc("kad_directory_add", {p_id: c.id, p_new: sure}), id => rpc("kad_directory_link", {p_contact: id, p_id: c.id}));
+    // CLICK A BUILDING MANAGEMENT CARD TO SEE WHAT IT MANAGES (Frans 2026-12-16: "if I click on the card, it
+    // should automatically have a top that shows the buildings that are managed by them. Or ... on an
+    // individual agent like Juan Chiao, there should be something that's saying these are the buildings that
+    // he manages."). Scoped to this one kind - other shared kinds (attorney, financing, ...) have no building
+    // link to show and keep their existing click-free row.
+    if (c.kind === "building_manager") row.onclick = ev => { if (ev.target.closest("[data-star], [data-add], [data-mine], [data-ph], a")) return; toggleManaged(more, c); };
+  });
+}
+async function toggleManaged(box, c) {
+  if (!box.hidden) { box.hidden = true; return; }
+  document.querySelectorAll("#dr_list .cxmore").forEach(b => b.hidden = true);
+  box.hidden = false; box.innerHTML = '<div class="loading">Loading</div>';
+  const bl = await rpc("kad_building_manager_buildings", {p_directory_id: c.id});
+  if (box.hidden) return;
+  box.innerHTML = bl && bl.length
+    ? `<div><span class="l">Buildings managed</span>${bl.map(b => `<div><button type="button" class="lnk" data-bldg="${esc(b.bbl)}">${esc(b.address)}</button></div>`).join("")}</div>`
+    : `<p class="sub">No buildings linked yet.</p>`;
+  box.querySelectorAll("[data-bldg]").forEach(btn => btn.onclick = e => { e.stopPropagation(); showContacts(false); showBuilding(btn.dataset.bldg); });
 }
 // Is this contact that broker? Asked when the name is in the state's list exactly once and nothing else says so; the answer is kept.
 const maybeHtml = c => c.maybe ? `<div class="cxmb"><span>Is this ${escHtml(c.maybe.name)}, ${escHtml(c.maybe.kind.toLowerCase())} at ${escHtml(c.maybe.company)}${c.maybe.city ? ", " + escHtml(c.maybe.city) : ""}?</span> <button type="button" class="lnk" data-broker="yes">Yes</button><button type="button" class="lnk" data-broker="no">No</button></div>` : "";
@@ -3655,7 +3674,7 @@ function rowPhones(c) {
   return [...(c.phone ? [{v: c.phone, l: (l.find(x => key(x.v) === key(c.phone)) || {}).l || ""}] : []), ...l].filter(x => { const k = key(x.v); return k && !/fax|pager/i.test(x.l || "") && !seen.has(k) && seen.add(k); });
 }
 // ONE CARD FOR EVERY TAB: left name, e-mail, telephones; right company, address and type. A telephone number asks: call or text. The type is changed in the opened card.
-const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", financing:"Mortgage broker", plumber:"Plumber", engineer:"Engineer", building_manager:"Building manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
+const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", financing:"Mortgage broker", plumber:"Plumber", engineer:"Engineer", building_manager:"Bldg. manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
 const typeNames = c => (c.tags || []).map(t => TYPE_LABEL[t] || t).join(", ");
 const phoneExt = v => { const m = String(v).match(/^(.*\d.*?)\s*[;,]\s*(\d{1,6})$/); return m && usPhone(m[1]) ? [usPhone(m[1]), m[2]] : null; };
 const phoneText = v => { const x = phoneExt(v); return x ? `${telShow(x[0])} ext. ${x[1]}` : usPhone(v) ? telShow(usPhone(v)) : String(v); };
