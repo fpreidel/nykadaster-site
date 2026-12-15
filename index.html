@@ -26,6 +26,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      reloads this single-page app from scratch - losing whatever he was typing. overscroll-behavior-x is
      the documented way to tell Chrome not to treat a horizontal swipe as a back/forward gesture at all. */
   html, body { overscroll-behavior-x: none; }
+  /* Frans, 2026-12-15: "right at that moment where the sticky part slides from full height to smaller
+     height, it flickers" - #searchbar_sticky.stuck shrinks #tabs's padding right at the scroll position
+     where #searchbar_sentinel crosses the viewport edge. That shrink moves the page content below it,
+     and Chrome's scroll anchoring "corrects" scrollY to compensate - which moves the sentinel back across
+     the same edge, undoing the shrink, which gets corrected again, forever: measured live, scrollY was
+     bouncing between two values every single frame with no user input. overflow-anchor:none on just
+     #searchbar_sticky did not stop it (the anchor Chrome was correcting against lives below it, not
+     inside it) - only turning it off page-wide did, verified live the same way. */
+  html { overflow-anchor: none; }
   body { margin:0; font:400 15px/1.55 "Helvetica Neue", -apple-system, "SF Pro Text", Arial, sans-serif;
          color:var(--ink); background:var(--k8); -webkit-font-smoothing:antialiased; }
   .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:500; }
