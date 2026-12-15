@@ -1565,7 +1565,7 @@ async function buildingManager(bbl, agentRec, alive) {
   if (alive && !alive()) return; if (!el.isConnected) return;
   if (linked.length) {
     el.innerHTML = linked.map(c => `<div class="mgrline">Linked to your contacts: <button type="button" class="lnk" data-open="${c.id}">${esc(c.name)}${c.company ? ", " + esc(c.company) : ""}</button>${c.phone || c.email ? ` <span class="sub">${[c.phone, c.email].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</div>`).join("");
-    el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { CX_Q = b.textContent; CX_OPEN = b.dataset.open; showContacts(true); cxSwitchTo("filter:all"); });
+    el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const c = linked.find(x => x.id === b.dataset.open); CX_Q = (c && c.name) || ""; CX_OPEN = b.dataset.open; showContacts(true); cxSwitchTo("filter:all"); });
     return;
   }
   if (!agentRec) { el.innerHTML = ""; return; }
