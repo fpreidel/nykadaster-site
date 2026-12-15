@@ -243,6 +243,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .panel.compact .where { margin-bottom:0; gap:0; }
   .qmain .lbl { display:none; }
   .panel.compact .wbar, .panel.compact .place, .panel.compact #picks, .panel.compact .crit, .panel.compact .more, .panel.compact > .go { display:none; }
+  /* the Residential/All-buildings pill was shown alongside the compact search box (Frans 2026-12-15), then
+     dropped in favor of Expand Search once that existed again - one or the other, not both (Frans 2026-12-15) */
+  .panel.compact .pill { display:none; }
   /* the search bar doesn't need to span the panel; the residential switch sits beside it, not above it (Frans 2026-12-14) */
   .qrow { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
   .qrow .qbox { flex:1 1 840px; max-width:920px; }
@@ -449,8 +452,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      Buildings panel itself takes (.panel.t-buildings) - it is standing in for that panel, not a new one. */
   .panelbar { max-width:none; margin:0 -32px; padding:14px 32px; background:var(--k3); color:#f1f4f6;
     display:flex; align-items:center; justify-content:space-between; gap:16px; }
-  .panelbar .pbar-addr { font:500 16px "Helvetica Neue", Arial, sans-serif; }
-  .panelbar .pbar-addr .sub { display:block; font-size:12px; color:#c3c9cf; font-weight:400; margin-top:2px; }
   .panelbar .btn.ghost { color:#f1f4f6; border-color:#7a8087; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
   @media (max-width:760px) { .panelbar { margin:0 -18px; padding:12px 18px; } }
   /* V22: Dashboard and Settings, top right */
@@ -1150,7 +1151,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <div class="go"><button class="btn" id="go">Search</button><button class="btn ghost" type="reset" id="clear">Clear</button>
       <button class="btn ghost" type="button" id="moreBtn">More criteria</button><span class="sub" id="gonote"></span></div>
   </form>
-  <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
+  <div class="panelbar" id="panelbar" hidden>
     <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
 <div class="slideover-backdrop" id="set_backdrop" hidden></div>
@@ -1280,14 +1281,11 @@ async function showBuilding(bbl, asked) {
   // line... with an expand icon") - only when the open Buildings search panel is what got you here (a search,
   // an autocomplete pick, a results-table row); showStretch()'s own building links reach here with the panel
   // already closed, and this leaves that alone.
-  // #pbar_addr is idLine only (Frans 2026-12-15: "most of the information here is repeated twice" - addrLine
-  // was already showing, typable, in #f_q right above it) - no "Expand search" button either, since that #f_q
-  // row is already a live search, not a prompt to go find one.
+  // #panelbar is just the Expand Search button (Frans 2026-12-15: the address/KAD/BBL/BIN line and the
+  // Residential/All-buildings pill are both already shown elsewhere on this same screen, so #panelbar doesn't
+  // repeat either one) - nothing left to update on later navigation between buildings, so no "else" branch.
   if (tab === "buildings" && !$("#panel").hidden && !$("#panel").classList.contains("compact")) {
     $("#panel").classList.add("compact"); $("#panelbar").hidden = false;
-    $("#pbar_addr").textContent = idLine;
-  } else if (!$("#panelbar").hidden) {
-    $("#pbar_addr").textContent = idLine;
   }
   // THE PHOTO (Frans 2026-12-07: "add the building images from the TTE.app as it is a decent start, and I
   // collected it myself"). b.photo is a storage key in TTE's own public `unit_media` bucket - the one thing of
