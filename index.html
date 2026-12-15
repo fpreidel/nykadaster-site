@@ -241,7 +241,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      not instead of it. */
   .panel.compact { padding:14px 32px; }
   .panel.compact .where { margin-bottom:0; gap:0; }
-  .panel.compact .qmain .lbl, .panel.compact .pill { display:none; }
+  .panel.compact .qmain .lbl { display:none; }
   .panel.compact .wbar, .panel.compact .place, .panel.compact #picks, .panel.compact .crit, .panel.compact .more, .panel.compact > .go { display:none; }
   /* the search bar doesn't need to span the panel; the residential switch sits beside it, not above it (Frans 2026-12-14) */
   .qrow { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
@@ -1151,7 +1151,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
       <button class="btn ghost" type="button" id="moreBtn">More criteria</button><span class="sub" id="gonote"></span></div>
   </form>
   <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
-    <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
   </div>
 <div class="slideover-backdrop" id="set_backdrop" hidden></div>
 <section class="setview slideover" id="setview" hidden>
@@ -1280,11 +1279,14 @@ async function showBuilding(bbl, asked) {
   // line... with an expand icon") - only when the open Buildings search panel is what got you here (a search,
   // an autocomplete pick, a results-table row); showStretch()'s own building links reach here with the panel
   // already closed, and this leaves that alone.
+  // #pbar_addr is idLine only (Frans 2026-12-15: "most of the information here is repeated twice" - addrLine
+  // was already showing, typable, in #f_q right above it) - no "Expand search" button either, since that #f_q
+  // row is already a live search, not a prompt to go find one.
   if (tab === "buildings" && !$("#panel").hidden && !$("#panel").classList.contains("compact")) {
     $("#panel").classList.add("compact"); $("#panelbar").hidden = false;
-    $("#pbar_addr").innerHTML = `${esc(addrLine)}<span class="sub">${idLine}</span>`;
+    $("#pbar_addr").textContent = idLine;
   } else if (!$("#panelbar").hidden) {
-    $("#pbar_addr").innerHTML = `${esc(addrLine)}<span class="sub">${idLine}</span>`;
+    $("#pbar_addr").textContent = idLine;
   }
   // THE PHOTO (Frans 2026-12-07: "add the building images from the TTE.app as it is a decent start, and I
   // collected it myself"). b.photo is a storage key in TTE's own public `unit_media` bucket - the one thing of
@@ -1687,7 +1689,6 @@ function setTab(t, keepOpen) {
   $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
-$("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").classList.remove("compact"); showMap(); };
 new IntersectionObserver(([e]) => $("#searchbar_sticky").classList.toggle("stuck", !e.isIntersecting)).observe($("#searchbar_sentinel"));
 new ResizeObserver(() => $("#searchbar_sticky").style.top = $(".band").getBoundingClientRect().height + "px").observe($(".band"));
 // EVERY BUILDING CRITERION EXISTS ONCE (Frans 2026-12-13: "we need these criteria in the sales and rental tabs as well"):
