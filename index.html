@@ -241,7 +241,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      not instead of it. */
   .panel.compact { padding:14px 32px; }
   .panel.compact .where { margin-bottom:0; gap:0; }
-  .panel.compact .qmain .lbl { display:none; }
+  .qmain .lbl { display:none; }
   .panel.compact .wbar, .panel.compact .place, .panel.compact #picks, .panel.compact .crit, .panel.compact .more, .panel.compact > .go { display:none; }
   /* the search bar doesn't need to span the panel; the residential switch sits beside it, not above it (Frans 2026-12-14) */
   .qrow { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
@@ -1051,7 +1051,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <div class="where">
       <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label>
         <div class="qrow">
-          <div class="qbox"><input type="text" id="f_q" placeholder="45 West 10 Street or The Dakota" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div>
+          <div class="qbox"><input type="text" id="f_q" placeholder="Address or building name" aria-label="Address or building name" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div>
           <div class="pill" data-for="buildings" role="radiogroup" aria-label="Residential or all buildings">
             <label class="pill-opt"><input type="radio" name="allbldg" value="res" checked><span>Residential</span></label>
             <label class="pill-opt"><input type="radio" name="allbldg" value="all"><span>All buildings</span></label>
