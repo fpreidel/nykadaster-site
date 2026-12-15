@@ -163,9 +163,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      stuck, .choice's own descriptor line (the "0 listings for sale" count) is dropped and its padding cut,
      the same way #panelbar is already a single compact line - so the pinned bar stays short. */
   #searchbar_sentinel { height:0; }
-  /* #tabs/.panel/.panelbar all assume a 32px-padded ancestor to cancel their own -32px edge-to-edge margin
-     against (it used to be .band; now that they sit outside it, #searchbar_sticky has to supply it itself,
-     or their content renders flush against the viewport edge instead of lining up with the brand header). */
+  /* #tabs assumes a 32px-padded ancestor to cancel its own -32px edge-to-edge margin against (it used to be
+     .band; now that it sits outside it, #searchbar_sticky has to supply it itself, or its content renders
+     flush against the viewport edge instead of lining up with the brand header). */
   #searchbar_sticky { position:sticky; top:0; z-index:40; background:var(--k0); padding:0 32px; }
   #searchbar_sticky.stuck .choice { padding:10px 32px; }
   #searchbar_sticky.stuck .choice .d { display:none; }
@@ -243,8 +243,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* the Residential/All-buildings pill was shown alongside the compact search box (Frans 2026-12-15), then
      dropped in favor of Expand Search once that existed again (Frans 2026-12-15) - #panelbar hidden means
      #panel (the full form) is open instead, so the pill shows; #panelbar visible means a building's open and
-     Expand Search takes its place. */
-  #qmain:has(+ #panelbar:not([hidden])) .pill { display:none; }
+     Expand Search takes its place, in the exact same spot (Frans 2026-12-15: "right justified on the exact
+     same line as the search bar", not a second row below it - see .panelbar's own rule by .qrow). */
+  #qmain:has(.panelbar:not([hidden])) .pill { display:none; }
   /* the search bar doesn't need to span the panel; the residential switch sits beside it, not above it (Frans 2026-12-14) */
   .qrow { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
   .qrow .qbox { flex:1 1 840px; max-width:920px; }
@@ -447,12 +448,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .panel.t-rentals .opts label:has(input:checked), .panel.t-sales .opts label:has(input:checked) { color:#15171a; border-color:var(--brass); }
   @media (max-width:760px) { .panel { margin:0 -18px; padding:18px 18px 22px; } }
   /* V33: a single building reached from the Buildings panel collapses the panel to one line (Frans 2026-12-07:
-     "the search bar should be reduced to a single line... with an expand icon"), in the same style the
-     Buildings panel itself takes (.panel.t-buildings) - it is standing in for that panel, not a new one. */
-  .panelbar { max-width:none; margin:0 -32px; padding:14px 32px; background:var(--k3); color:#f1f4f6;
-    display:flex; align-items:center; justify-content:space-between; gap:16px; }
-  .panelbar .btn.ghost { color:#f1f4f6; border-color:#7a8087; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
-  @media (max-width:760px) { .panelbar { margin:0 -18px; padding:12px 18px; } }
+     "the search bar should be reduced to a single line... with an expand icon"). Expand Search sits in the
+     pill's own spot, right-justified on .qrow's one line, never a row of its own below the search box (Frans
+     2026-12-15, after a round that put it on its own line: "it should be right justified on the exact same
+     line as the search bar") - same margin-left:auto/flex:none as .pill, since the two are never shown at once. */
+  .panelbar { margin-left:auto; flex:none; }
+  .panelbar .btn.ghost { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+  @media (max-width:760px) { .panelbar { margin-left:0; } }
   /* V22: Dashboard and Settings, top right */
   .band .top { align-items:center; }
   .nav { display:flex; align-items:center; gap:10px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
@@ -1063,11 +1065,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
         <label class="pill-opt"><input type="radio" name="allbldg" value="res" form="panel" checked><span>Residential</span></label>
         <label class="pill-opt"><input type="radio" name="allbldg" value="all" form="panel"><span>All buildings</span></label>
       </div>
+      <div class="panelbar" id="panelbar" hidden>
+        <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
     </div>
     <div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div>
   </div>
-  <div class="panelbar" id="panelbar" hidden>
-    <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
 <form class="panel" id="panel" onsubmit="return false" hidden>
     <div class="where">
@@ -1261,6 +1263,11 @@ async function showBuilding(bbl, asked) {
   // on "45 WEST 10 STREET" with .s-day still display:block. A single building's own facts replace the need for
   // any bucket, the live building-count tiles included, so this hides #dash outright rather than trimming it).
   $("#dash").hidden = true;
+  // the typed query (or the picked label sugPick() wrote in) has done its job once a result is open - clear it
+  // back to the placeholder rather than leaving it sitting there full (Frans 2026-12-15: "once the search has
+  // been executed, make sure you bring the field back to empty"). Unconditional: every building view, not just
+  // the first, and regardless of which tab/panel state got you here.
+  $("#f_q").value = "";
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>';
   const b = await rpc("kad_building", {p_bbl: bbl});
   if (!b) { $("#view").innerHTML = '<div class="card">Not found.</div>'; return; }
