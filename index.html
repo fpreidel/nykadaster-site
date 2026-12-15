@@ -36,7 +36,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      .top (brand+nav, 46px) sat flush against the 76px dark zone's bottom edge (30px padding above it, 0
      below, once .choices' own margin was zeroed). Split the 30px evenly - 15 above (here), 15 below (on
      .top itself, next rule) - so the content centers inside 76px instead of hugging its bottom. */
-  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:15px 32px 6px; }
+  .band { background:linear-gradient(180deg, var(--k0), var(--k1)); color:#e8ecef; padding:15px 32px 6px; overflow:hidden; }
   .band .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:15px; }
   .band .brand { font-size:24px; letter-spacing:.24em; text-transform:uppercase; font-weight:400; cursor:pointer; color:#f1f4f6;
     background:none; border:0; padding:0; font-family:inherit; }
@@ -223,6 +223,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .panel .qbox input#f_q::placeholder { color:#b4bac0; opacity:1; text-overflow:ellipsis; }
   .panel .qbox #q_go { padding:0 26px; border:0; outline:none; box-shadow:none; background:none; color:#f3f5f8; font-weight:500; font-size:15px; } .panel .qbox #q_go:hover { color:var(--brass); } .panel .qbox #q_go:focus-visible { text-decoration:underline; text-underline-offset:4px; }
   .qbox .sug { top:calc(100% + 1px); } .qmain .addbar { margin-top:6px; }
+  /* COMPACT SEARCH, NOT JUST THE IDENTIFICATION BAR (Frans 2026-12-15, correcting the first attempt: "it's the
+     search bar that I'm trying to keep available, even when I go to a listing... the identification bar is
+     great to have... but it's the search that is the most crucial"). #panel used to be swapped out entirely for
+     #panelbar while viewing a building, leaving no input to search from without an extra "Expand search" click.
+     .compact keeps #panel showing - just #qmain's own input+button+pill row, same #f_q/#q_go/#sug this whole
+     page already searches through - and hides the rest of the criteria form; #panelbar then shows alongside it,
+     not instead of it. */
+  .panel.compact { padding:14px 32px; }
+  .panel.compact .where { margin-bottom:0; gap:0; }
+  .panel.compact .qmain .lbl, .panel.compact .pill { display:none; }
+  .panel.compact .wbar, .panel.compact .place, .panel.compact #picks, .panel.compact .crit, .panel.compact .more, .panel.compact > .go { display:none; }
   /* the search bar doesn't need to span the panel; the residential switch sits beside it, not above it (Frans 2026-12-14) */
   .qrow { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
   .qrow .qbox { flex:1 1 840px; max-width:920px; }
@@ -1260,8 +1271,10 @@ async function showBuilding(bbl, asked) {
   // line... with an expand icon") - only when the open Buildings search panel is what got you here (a search,
   // an autocomplete pick, a results-table row); showStretch()'s own building links reach here with the panel
   // already closed, and this leaves that alone.
-  if (tab === "buildings" && !$("#panel").hidden) {
-    $("#panel").hidden = true; $("#panelbar").hidden = false;
+  if (tab === "buildings" && !$("#panel").hidden && !$("#panel").classList.contains("compact")) {
+    $("#panel").classList.add("compact"); $("#panelbar").hidden = false;
+    $("#pbar_addr").innerHTML = `${esc(addrLine)}<span class="sub">${idLine}</span>`;
+  } else if (!$("#panelbar").hidden) {
     $("#pbar_addr").innerHTML = `${esc(addrLine)}<span class="sub">${idLine}</span>`;
   }
   // THE PHOTO (Frans 2026-12-07: "add the building images from the TTE.app as it is a decent start, and I
@@ -1665,7 +1678,7 @@ function setTab(t, keepOpen) {
   $("#dash").classList.toggle("buildings-mode", tab === "buildings");
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
-$("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; showMap(); };
+$("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").classList.remove("compact"); showMap(); };
 new IntersectionObserver(([e]) => $("#searchbar_sticky").classList.toggle("stuck", !e.isIntersecting)).observe($("#searchbar_sentinel"));
 // EVERY BUILDING CRITERION EXISTS ONCE (Frans 2026-12-13: "we need these criteria in the sales and rental tabs as well"):
 // data-for="all" shows in the three tabs, so a choice made in one is still there in the next.
