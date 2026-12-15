@@ -220,11 +220,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      filter:brightness(1.08), which lightens the background too. */
   .choice:hover, .choice:active { color:var(--brass); }
   .choice:hover .d, .choice:active .d { color:var(--brass); }
-  /* a thin bottom border alone got lost against the row's own per-tile color gradient - the lightest tile
-     could look "selected" by brightness alone even though a darker one actually held .on (Frans 2026-12-16,
-     on Bldg. management: "it automatically jumps to favorite" - the tab state was correct, the indicator
-     just wasn't visible enough to read it). A full ring reads as selected regardless of the tile's own shade. */
-  .choice.on { border-bottom-color:var(--brass); box-shadow:inset 0 0 0 3px var(--brass); }
+  .choice.on { border-bottom-color:var(--brass); }
   /* no dimming of the tabs not picked (Frans 2026-12-11: "Why does the color of the buyers tab change? ... The color
      should remain"): each keeps its own gray; the yellow line alone marks the open one */
   .tabs { display:flex; gap:0; max-width:1116px; margin:20px auto 0; border-bottom:1px solid var(--k3); }
@@ -379,7 +375,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
      the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
   .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); } .stabs-cx .choice { padding-left:24px; padding-right:8px; } .stabs-cx .choice:nth-child(4n+1) { padding-left:32px; }
-  .stabs-cx.low .choice:nth-child(-n+4) { order:1; } /* the row of the chosen tab stands next to what it shows (Frans 2026-12-13) */
+  /* no reorder-on-select here any more (Frans 2026-12-15: clicking Transact "flips to favorites, then does
+     something weird, then comes back" - it isn't a state bug, it's this rule swapping rows the instant .low
+     is toggled; Transact and Favorites share a column, so the tile under the cursor changes identity mid-click.
+     The tiles now stay put; only the underline moves. */
   .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
   .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
