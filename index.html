@@ -148,9 +148,21 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      own 20px), not 76. Only #tabs (the home dashboard's own tile row) still used this base margin -
      #stabs and #cx_filters, the two slide-overs' tile rows, already override it to 0 - so zeroing it here
      reaches #tabs alone and nothing already-overridden. */
+  /* TABS + SEARCH BAR STAY ON SCREEN WHILE SCROLLING (Frans 2026-12-15: "I'd like to search another
+     building and I'd like to be able to switch straight from one to the other" without scrolling back up).
+     One sticky wrapper around #tabs/#panel/#panelbar, not three separately-pinned pieces, so the group
+     moves as one regardless of which of #panel/#panelbar is showing or how tall #tabs currently is. The
+     sentinel above it is what #searchbar_sticky.stuck is keyed off (IntersectionObserver, in the script
+     below) - "stuck" only once the page has actually scrolled the bar to the top, not from page load. While
+     stuck, .choice's own descriptor line (the "0 listings for sale" count) is dropped and its padding cut,
+     the same way #panelbar is already a single compact line - so the pinned bar stays short. */
+  #searchbar_sentinel { height:0; }
+  #searchbar_sticky { position:sticky; top:0; z-index:40; background:var(--k0); }
+  #searchbar_sticky.stuck .choice { padding:10px 32px; }
+  #searchbar_sticky.stuck .choice .d { display:none; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
-    display:flex; flex-direction:column; justify-content:flex-start; }
+    display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease; }
   .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
   .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
   /* Frans, 2026-12-09: "the three colors need be a scaled darker because we will be adding a few more
@@ -1000,6 +1012,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
       <button class="btn ghost" id="set_close" type="button">Close</button><span class="sub" id="set_msg"></span></div>
   </div>
+</div>
+<!-- .band closes here, not after the search bar (Frans 2026-12-15, "stay fixed... even if I scroll"):
+     position:sticky only has room to stay pinned for as long as its OWN containing block keeps scrolling
+     past underneath it - nested inside the short .band, #searchbar_sticky ran out of that room within about
+     one header's height and un-stuck almost immediately. As a sibling of <main> instead, its containing
+     block is the whole page, so it stays pinned for the full length of whatever's being scrolled below it. -->
+<div id="searchbar_sentinel"></div>
+<div id="searchbar_sticky">
   <div class="choices" id="tabs">
     <button class="choice" data-t="sales" type="button"><span class="t">Sales</span><span class="d" id="sub_sales">Apartments and townhouses for sale</span></button>
     <button class="choice" data-t="rentals" type="button"><span class="t">Rentals</span><span class="d" id="sub_rentals">Apartments and houses for rent</span></button>
@@ -1112,7 +1132,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   </form>
   <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
     <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
-</div>
+  </div>
 <div class="slideover-backdrop" id="set_backdrop" hidden></div>
 <section class="setview slideover" id="setview" hidden>
   <div class="slideover-topbar">
@@ -1646,6 +1666,7 @@ function setTab(t, keepOpen) {
 }
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
 $("#pbar_expand").onclick = () => { $("#panelbar").hidden = true; $("#panel").hidden = false; showMap(); };
+new IntersectionObserver(([e]) => $("#searchbar_sticky").classList.toggle("stuck", !e.isIntersecting)).observe($("#searchbar_sentinel"));
 // EVERY BUILDING CRITERION EXISTS ONCE (Frans 2026-12-13: "we need these criteria in the sales and rental tabs as well"):
 // data-for="all" shows in the three tabs, so a choice made in one is still there in the next.
 let moreOpen = false;
