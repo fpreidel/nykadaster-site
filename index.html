@@ -220,7 +220,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      filter:brightness(1.08), which lightens the background too. */
   .choice:hover, .choice:active { color:var(--brass); }
   .choice:hover .d, .choice:active .d { color:var(--brass); }
-  .choice.on { border-bottom-color:var(--brass); }
+  /* a thin bottom border alone got lost against the row's own per-tile color gradient - the lightest tile
+     could look "selected" by brightness alone even though a darker one actually held .on (Frans 2026-12-16,
+     on Bldg. management: "it automatically jumps to favorite" - the tab state was correct, the indicator
+     just wasn't visible enough to read it). A full ring reads as selected regardless of the tile's own shade. */
+  .choice.on { border-bottom-color:var(--brass); box-shadow:inset 0 0 0 3px var(--brass); }
   /* no dimming of the tabs not picked (Frans 2026-12-11: "Why does the color of the buyers tab change? ... The color
      should remain"): each keeps its own gray; the yellow line alone marks the open one */
   .tabs { display:flex; gap:0; max-width:1116px; margin:20px auto 0; border-bottom:1px solid var(--k3); }
@@ -940,6 +944,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .mgrgrid { display:grid; grid-template-columns:1fr 1fr; gap:4px 24px; margin-top:8px; } @media (max-width:760px) { .mgrgrid { grid-template-columns:1fr; } }
   .mgrgrid [data-bldg] { border:0; background:none; padding:2px 0; margin:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left; }
   .mgrc { margin-top:16px; font-size:14px; } .mgrc .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+  .mgrc .mgrhit { font-weight:700; background:var(--brass2); display:inline-block; padding:1px 6px; border-radius:3px; margin:1px 0; }
   .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
   /* a chosen star: yellow on a black tile; not chosen: a gray outline (Frans 2026-12-13: "make the selection a bit clearer") */
   .cxcard .cxrow .cxfav { padding:5px; margin:0; } .cxcard .cxrow .cxfav svg { width:20px; height:20px; } .cxcard .cxrow .cxfav[aria-pressed=true], .cxcard .cxrow .cxfav[aria-pressed=true]:is(:hover, :focus-visible) { background:var(--k0); color:var(--brass); } .cxfav[aria-pressed=true] path { fill:var(--brass); } .cxcard .cxrow .cxfav:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
@@ -1575,8 +1580,12 @@ async function buildingManager(bbl, agentRec, alive) {
     if (el) el.remove();
     if (nameEl && !nameEl.querySelector("[data-open]")) {
       const c = linked[0];
-      nameEl.innerHTML = `<button type="button" class="lnk agentlnk" data-open>${esc(c.name)}</button>`;
-      nameEl.querySelector("[data-open]").onclick = () => { DR_Q = c.name; showContacts(true); cxSwitchTo("filter:transact"); cxSwitchTo("kind:building_manager"); };
+      // THE COMPANY RUNS THE BUILDING; ONE OF ITS CONTACTS IS THE PERSON HPD ACTUALLY NAMED FOR IT (Frans
+      // 2026-12-16: "We need to have the contact information for the agent or for the building manager on
+      // the building as well. At least the name. And then when I click on that... Cornerstone card should
+      // pop up. And then also the name of the person who I'm looking for, Juan, should be highlighted").
+      nameEl.innerHTML = `<button type="button" class="lnk agentlnk" data-open>${esc(c.name)}</button>${c.contact_name ? `<span class="sub">${esc(c.contact_name)}</span>` : ""}`;
+      nameEl.querySelector("[data-open]").onclick = () => { DR_Q = c.name; DR_FOCUS_CONTACT = c.contact_id; showContacts(true); cxSwitchTo("filter:transact"); cxSwitchTo("kind:building_manager"); };
     }
     return;
   }
@@ -3467,7 +3476,7 @@ async function cxCollapsedSearch(q) {
   const state = q.length < 3 ? [] : ((await rpc("kad_broker_page", {p: {q, limit: 12}})) || {}).rows || [], seen = new Set([...contactHits, ...mineHits, ...companyHits].map(h => h.name.toLowerCase().split(/[ ,.]+/).sort().join(" ")));
   const stateHits = state.filter(b => !(contactHits.some(h => h.id === b.contact)) && !(b.company_id === BROKERS.firm && (seen.has(`${b.first} ${b.last}`.toLowerCase().split(/[ ,.]+/).filter(Boolean).sort().join(" ")) || b.email))).slice(0, 6)
     .map(b => ({kind: "broker", name: `${b.last}, ${b.first}`, sub: `${b.company}, ${b.kind.toLowerCase()}`, company: b.company_id, tte: b.tte, q: `${b.first} ${b.last}`}));
-  const shared = (((await rpc("kad_directory_page", {p: {q, limit: 12}})) || {}).rows || []).filter(c => !contactHits.some(h => h.id === c.contact)).slice(0, 6).map(c => ({kind: "shared", name: c.name, sub: [TYPE_LABEL[c.kind], c.company].filter(Boolean).join(", "), tab: TAB_BUCKETS.vendors.includes(c.kind) ? "vendors" : "transact"}));
+  const shared = (((await rpc("kad_directory_page", {p: {q, limit: 12}})) || {}).rows || []).filter(c => !contactHits.some(h => h.id === c.contact)).slice(0, 6).map(c => ({kind: "shared", name: c.name, sub: [TYPE_LABEL[c.kind], c.company].filter(Boolean).join(", "), tab: TAB_BUCKETS.vendors.includes(c.kind) ? "vendors" : "transact", directoryKind: c.kind, contactId: c.contact_hit || null}));
   if ($("#cx_collapsed_search").value.trim() !== q) return;
   const all = [...contactHits, ...mineHits, ...companyHits, ...shared, ...stateHits];
   results.hidden = false;
@@ -3478,7 +3487,7 @@ async function cxCollapsedSearch(q) {
     const h = all[+b.dataset.hit];
     results.hidden = true; $("#cx_collapsed_search").value = "";
     if (h.kind === "contact") { CX_Q = h.name; CX_OPEN = h.id; cxSwitchTo("filter:all"); }
-    else if (h.kind === "shared") { DR_Q = h.name; cxSwitchTo("filter:" + h.tab); }
+    else if (h.kind === "shared") { DR_Q = h.name; DR_FOCUS_CONTACT = h.contactId; cxSwitchTo("filter:" + h.tab); cxSwitchTo("kind:" + h.directoryKind); }
     else if (h.kind === "broker") (h.tte ? Promise.resolve() : setTte(false)).then(() => toCompany(h.company, h.q));
     else if (h.kind === "office_person" && h.group !== "agent") { SO.office = SO.kind = ""; $("#so_q").value = h.q; cxSwitchTo("filter:office"); }
     else if (h.kind === "office_person") cxSwitchTo("office:mine", `office_person:${h.id}`);
@@ -3503,7 +3512,7 @@ async function openContacts() {
   if (BROKERS.firm) rpc("kad_broker_offices", {p_company: BROKERS.firm, p_tte: tteFor(BROKERS.firm)}).then(r => { if (r && r.id && !cxSpots) { cxSpots = r; if (onRoster()) renderCxCollapsed(); } });
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
   wireBrBox();
-  $("#cx_heading_pick").onchange = () => cxSwitchTo($("#cx_heading_pick").value);
+  $("#cx_heading_pick").onchange = () => { DR_Q = ""; cxSwitchTo($("#cx_heading_pick").value); };
   $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
   if (cxFilter === "broker" && cxFirm === "firm" && !BHS_OFFICES.length) cxFirm = "all";
@@ -3595,11 +3604,15 @@ function wireAdd(row, box, x, add, link) {
     if (a) a.onclick = () => { star = false; a.disabled = true; go(false).finally(() => { a.disabled = false; }); }; };
   wire();
 }
-let DR_Q = "", DR_ROWS = [], drAsk = 0;
+let DR_Q = "", DR_ROWS = [], drAsk = 0, DR_FOCUS_CONTACT = null;
 function renderShared() {
-  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="cx_q" placeholder="Search name, company, e-mail or telephone" value="${esc(DR_Q)}" autocomplete="off"><span class="cxn" id="cx_n"></span></div>
+  // No search box here any more (Frans 2026-12-16: "if we have a search bar all the way on top where it
+  // says search all contacts, then it doesn't really make any sense for us to have a search bar again in
+  // the bottom... especially since that search bar does not have autocomplete"). #cx_collapsed_search, the
+  // topbar's "Search all contacts", is the one search - this view is for browsing the picked kind.
+  $("#contactsbody").innerHTML = `<div class="card cxcard"><div class="cxtop"><span class="cxn" id="cx_n"></span></div>
     <div id="dr_list"><div class="loading">Loading</div></div><p class="sub">Shared cards: every user sees them and nobody can change them. Add one to your contacts to change your own copy. The star puts somebody in your contacts and your favorites, ready for a referral.</p></div>`;
-  let t; $("#cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { DR_Q = $("#cx_q").value.trim(); loadShared(); }, 200); }; loadShared();
+  loadShared();
 }
 async function loadShared(more) {
   const ask = ++drAsk, r = await rpc("kad_directory_page", {p: {kinds: cxKind === "all" ? TAB_BUCKETS[cxFilter] : [cxKind], q: DR_Q, limit: 100, offset: more ? DR_ROWS.length : 0}}); if (ask !== drAsk || !$("#dr_list")) return;
@@ -3609,6 +3622,7 @@ async function loadShared(more) {
       type: [TYPE_LABEL[c.kind], c.title && c.title.toLowerCase() !== TYPE_LABEL[c.kind].toLowerCase() ? c.title : ""].filter(Boolean).map(escHtml).join(" · "), sideText: true, side: addLink(c)})}</div><div class="cxmore brask" hidden></div>`).join("")
     + (DR_ROWS.length < r.total ? `<button type="button" class="btn ghost" id="dr_next">Show 100 more</button>` : "") || `<p class="nodata" style="margin:18px 0">${DR_Q ? "Nobody found." : "No cards of this kind yet."}</p>`;
   if ($("#dr_next")) $("#dr_next").onclick = e => { e.target.disabled = true; loadShared(true); };
+  let autoRow = null;
   document.querySelectorAll("#dr_list .pcrow").forEach(row => { const c = DR_ROWS[+row.dataset.i], more = row.nextElementSibling;
     wireAdd(row, more, c, sure => rpc("kad_directory_add", {p_id: c.id, p_new: sure}), id => rpc("kad_directory_link", {p_contact: id, p_id: c.id}));
     // CLICK A BUILDING MANAGEMENT CARD TO SEE WHAT IT MANAGES (Frans 2026-12-16: "if I click on the card, it
@@ -3616,16 +3630,23 @@ async function loadShared(more) {
     // individual agent like Juan Chiao, there should be something that's saying these are the buildings that
     // he manages."). Scoped to this one kind - other shared kinds (attorney, financing, ...) have no building
     // link to show and keep their existing click-free row.
-    if (c.kind === "building_manager") row.onclick = ev => { if (ev.target.closest("[data-star], [data-add], [data-mine], [data-ph], a")) return; toggleManaged(more, c); };
+    if (c.kind === "building_manager") {
+      row.onclick = ev => { if (ev.target.closest("[data-star], [data-add], [data-mine], [data-ph], a")) return; toggleManaged(more, c); };
+      if (DR_FOCUS_CONTACT && (c.contact_hit === DR_FOCUS_CONTACT || DR_ROWS.filter(x => x.kind === "building_manager").length === 1)) autoRow = {more, c};
+    }
   });
+  // ARRIVING FROM A BUILDING OR FROM A SEARCH HIT ON A SPECIFIC PERSON OPENS STRAIGHT TO THE EXPANDED CARD,
+  // THAT PERSON HIGHLIGHTED (Frans: "Cornerstone card should pop up. And then also the name of the person
+  // who I'm looking for, Juan, should be highlighted") - no extra click to get there.
+  if (autoRow) { const focus = DR_FOCUS_CONTACT; DR_FOCUS_CONTACT = null; toggleManaged(autoRow.more, autoRow.c, focus); }
 }
 // A BUILDING MANAGEMENT CARD IS A COMPANY, NOT A PERSON (Frans 2026-12-16: "the reality is Cornerstone
 // Management is the management company. Juan Chao is just a contact person for that... there's no way that
 // Juan Chao manages all these buildings"). Expanding one shows the buildings it manages - collapsed behind
 // its own count/arrow since that list can run to hundreds, in two columns once open - and, underneath, the
 // people HPD lists as its contacts, plainly, with no buildings of their own attached to them.
-async function toggleManaged(box, c) {
-  if (!box.hidden) { box.hidden = true; return; }
+async function toggleManaged(box, c, focusContactId) {
+  if (!box.hidden && !focusContactId) { box.hidden = true; return; }
   document.querySelectorAll("#dr_list .cxmore").forEach(b => b.hidden = true);
   box.hidden = false; box.innerHTML = '<div class="loading">Loading</div>';
   const [bl, people] = await Promise.all([
@@ -3637,9 +3658,10 @@ async function toggleManaged(box, c) {
   box.innerHTML = (n
       ? `<div><button type="button" class="lnk mgrtoggle" data-expand aria-expanded="false">&#9656; Buildings managed (${n})</button><div class="mgrgrid" hidden>${bl.map(b => `<button type="button" data-bldg="${esc(b.bbl)}">${esc(b.address)}</button>`).join("")}</div></div>`
       : `<p class="sub">No buildings linked yet.</p>`)
-    + (people && people.length ? `<div class="mgrc"><span class="l">${people.length === 1 ? "Contact" : "Contacts"}</span>${people.map(p => `<div>${esc(p)}</div>`).join("")}</div>` : "");
+    + (people && people.length ? `<div class="mgrc"><span class="l">${people.length === 1 ? "Contact" : "Contacts"}</span>${people.map(p => `<div${p.id === focusContactId ? ' class="mgrhit"' : ""}>${esc(p.name)}</div>`).join("")}</div>` : "");
   const grid = box.querySelector(".mgrgrid"), tog = box.querySelector("[data-expand]");
   if (tog) tog.onclick = () => { const open = grid.hidden; grid.hidden = !open; tog.setAttribute("aria-expanded", String(open)); tog.innerHTML = (open ? "&#9662;" : "&#9656;") + ` Buildings managed (${n})`; };
+  const hit = box.querySelector(".mgrhit"); if (hit) hit.scrollIntoView({block: "nearest"});
   box.querySelectorAll("[data-bldg]").forEach(btn => btn.onclick = e => { e.stopPropagation(); showContacts(false); showBuilding(btn.dataset.bldg); });
 }
 // Is this contact that broker? Asked when the name is in the state's list exactly once and nothing else says so; the answer is kept.
