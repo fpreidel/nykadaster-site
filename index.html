@@ -232,20 +232,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .panel .qbox input#f_q::placeholder { color:#b4bac0; opacity:1; text-overflow:ellipsis; }
   .panel .qbox #q_go { padding:0 26px; border:0; outline:none; box-shadow:none; background:none; color:#f3f5f8; font-weight:500; font-size:15px; } .panel .qbox #q_go:hover { color:var(--brass); } .panel .qbox #q_go:focus-visible { text-decoration:underline; text-underline-offset:4px; }
   .qbox .sug { top:calc(100% + 1px); } .qmain .addbar { margin-top:6px; }
-  /* COMPACT SEARCH, NOT JUST THE IDENTIFICATION BAR (Frans 2026-12-15, correcting the first attempt: "it's the
-     search bar that I'm trying to keep available, even when I go to a listing... the identification bar is
-     great to have... but it's the search that is the most crucial"). #panel used to be swapped out entirely for
-     #panelbar while viewing a building, leaving no input to search from without an extra "Expand search" click.
-     .compact keeps #panel showing - just #qmain's own input+button+pill row, same #f_q/#q_go/#sug this whole
-     page already searches through - and hides the rest of the criteria form; #panelbar then shows alongside it,
-     not instead of it. */
-  .panel.compact { padding:14px 32px; }
-  .panel.compact .where { margin-bottom:0; gap:0; }
+  /* #qmain: ALWAYS just the address input+button+pill row, never the rest of the criteria form - #panel (the
+     map, Borough, Price, etc.) is a separate, non-sticky element entirely now (Frans 2026-12-15: "where are the
+     tabs and where is the search bar?" - #panel used to live inside the sticky wrapper too, so on the FULL,
+     not-yet-compact panel the sticky box's own height ran to 1000px+, and it ran out of room to stay stuck well
+     before the bottom of the page). Viewing one building hides #panel entirely instead of a `.compact` class
+     that used to hide its pieces one by one; #panelbar shows alongside #qmain, not instead of it. */
+  #qmain { padding:14px 32px; }
   .qmain .lbl { display:none; }
-  .panel.compact .wbar, .panel.compact .place, .panel.compact #picks, .panel.compact .crit, .panel.compact .more, .panel.compact > .go { display:none; }
   /* the Residential/All-buildings pill was shown alongside the compact search box (Frans 2026-12-15), then
-     dropped in favor of Expand Search once that existed again - one or the other, not both (Frans 2026-12-15) */
-  .panel.compact .pill { display:none; }
+     dropped in favor of Expand Search once that existed again (Frans 2026-12-15) - #panelbar hidden means
+     #panel (the full form) is open instead, so the pill shows; #panelbar visible means a building's open and
+     Expand Search takes its place. */
+  #qmain:has(+ #panelbar:not([hidden])) .pill { display:none; }
   /* the search bar doesn't need to span the panel; the residential switch sits beside it, not above it (Frans 2026-12-14) */
   .qrow { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
   .qrow .qbox { flex:1 1 840px; max-width:920px; }
@@ -1048,18 +1047,30 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <button class="choice" data-t="sellers" type="button"><span class="t">Sellers</span><span class="d" id="sub_sellers">Your seller-side deals, evaluate to closing</span></button>
     <button class="choice" data-t="buyers" type="button"><span class="t">Buyers</span><span class="d" id="sub_buyers">Your buyer-side deals, evaluate to closing</span></button>
   </div>
-  <form class="panel" id="panel" onsubmit="return false" hidden>
-    <div class="where">
-      <div class="grp qmain"><label class="lbl" for="f_q">Address or building name</label>
-        <div class="qrow">
-          <div class="qbox"><input type="text" id="f_q" placeholder="Address or building name" aria-label="Address or building name" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div>
-          <div class="pill" data-for="buildings" role="radiogroup" aria-label="Residential or all buildings">
-            <label class="pill-opt"><input type="radio" name="allbldg" value="res" checked><span>Residential</span></label>
-            <label class="pill-opt"><input type="radio" name="allbldg" value="all"><span>All buildings</span></label>
-          </div>
-        </div>
-        <div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div>
+  <!-- #qmain lives here, inside the sticky wrapper, not inside the #panel form below it (which moved out to a
+       normal, non-sticky sibling) - the address row's own height must never count toward how tall the STICKY
+       box is, or it runs out of "room" and un-sticks as soon as the full criteria form (map, borough, etc. - a
+       form that can run past 1000px) gets anywhere near the containing block's own end (Frans 2026-12-15:
+       "where are the tabs and where is the search bar?" - on the full, not-yet-compact Buildings panel, scrolled
+       into its own LOCATION section, nothing scrolled out from under them - the whole #panel was still ABOVE
+       that point; #searchbar_sticky itself had simply run out of sticky room, because #panel's full height used
+       to be counted as part of it). #f_q and the two allbldg radios below carry form="panel" so they stay part
+       of that form (typing, Search, Clear/reset) despite no longer being its DOM descendants. -->
+  <div class="grp qmain panel" id="qmain" hidden><label class="lbl" for="f_q">Address or building name</label>
+    <div class="qrow">
+      <div class="qbox"><input type="text" id="f_q" form="panel" placeholder="Address or building name" aria-label="Address or building name" autocomplete="off" role="combobox" aria-autocomplete="list"><button type="button" class="btn" id="q_go">Search</button><div id="sug" class="sug" hidden></div></div>
+      <div class="pill" data-for="buildings" role="radiogroup" aria-label="Residential or all buildings">
+        <label class="pill-opt"><input type="radio" name="allbldg" value="res" form="panel" checked><span>Residential</span></label>
+        <label class="pill-opt"><input type="radio" name="allbldg" value="all" form="panel"><span>All buildings</span></label>
       </div>
+    </div>
+    <div class="addbar"><button type="button" class="plainbtn" id="q_inc">+ Add to the search</button><button type="button" class="plainbtn" id="q_exc">− Leave out</button><span id="q_chips"></span></div>
+  </div>
+  <div class="panelbar" id="panelbar" hidden>
+    <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+<form class="panel" id="panel" onsubmit="return false" hidden>
+    <div class="where">
       <div class="wbar"><span class="lbl">Location</span></div>
       <div class="place">
         <div><div class="mapwrap"><div id="area_map" class="dmap"></div><div id="map_tip" hidden></div></div><div id="area_n"></div></div>
@@ -1151,9 +1162,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <div class="go"><button class="btn" id="go">Search</button><button class="btn ghost" type="reset" id="clear">Clear</button>
       <button class="btn ghost" type="button" id="moreBtn">More criteria</button><span class="sub" id="gonote"></span></div>
   </form>
-  <div class="panelbar" id="panelbar" hidden>
-    <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
-</div>
 <div class="slideover-backdrop" id="set_backdrop" hidden></div>
 <section class="setview slideover" id="setview" hidden>
   <div class="slideover-topbar">
@@ -1284,9 +1292,9 @@ async function showBuilding(bbl, asked) {
   // #panelbar is just the Expand Search button (Frans 2026-12-15: the address/KAD/BBL/BIN line and the
   // Residential/All-buildings pill are both already shown elsewhere on this same screen, so #panelbar doesn't
   // repeat either one) - nothing left to update on later navigation between buildings, so no "else" branch.
-  if (tab === "buildings" && !$("#panel").hidden && !$("#panel").classList.contains("compact")) {
-    $("#panel").classList.add("compact"); $("#panelbar").hidden = false;
-  }
+  // #panel (the full criteria form) hides outright now, rather than a `.compact` class hiding its pieces one by
+  // one - #qmain (the address row, a separate element entirely - see the comment by its own markup) stays shown.
+  if (tab === "buildings" && !$("#panel").hidden) $("#panel").hidden = true, $("#panelbar").hidden = false;
   // THE PHOTO (Frans 2026-12-07: "add the building images from the TTE.app as it is a decent start, and I
   // collected it myself"). b.photo is a storage key in TTE's own public `unit_media` bucket - the one thing of
   // TTE's this page reads, named and authorized by him, nothing else of TTE's data crosses over. No photo on
@@ -1663,7 +1671,7 @@ function setTab(t, keepOpen) {
   // Sellers/Buyers are pipelines, not a search panel (Frans, 2026-12-09, design discussion: a deal moving
   // through stages is a different kind of tool than a filter form over listings) - no .panel opens for them.
   if (t === "sellers" || t === "buyers") {
-    $("#panel").hidden = true; $("#panelbar").hidden = true;
+    $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
     tab = (t === tab) ? null : t;
     document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
     $("#tabs").classList.toggle("picked", !!tab);
@@ -1673,11 +1681,12 @@ function setTab(t, keepOpen) {
     else { $("#view").innerHTML = ""; $("#dash").hidden = false; }
     return;
   }
-  const panel = $("#panel");
+  const panel = $("#panel"), qmain = $("#qmain");
   $("#panelbar").hidden = true;   // a tab click always means the real panel, never the collapsed one-line bar
-  if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; }   // a second click closes it
-  else { tab = t; panel.hidden = false; }
+  if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; qmain.hidden = true; }   // a second click closes it
+  else { tab = t; panel.hidden = false; qmain.hidden = false; }
   panel.className = "panel" + (tab ? " t-" + tab : "");
+  qmain.className = "grp qmain panel" + (tab ? " t-" + tab : "");
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   $("#tabs").classList.toggle("picked", !!tab);
   document.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== tab && el.dataset.for !== "all"; });
@@ -1694,7 +1703,7 @@ new ResizeObserver(() => $("#searchbar_sticky").style.top = $(".band").getBoundi
 // in the building page... when I hit that, it should bring me back to the original building search page") -
 // same reset #clear already does (blank #view, #dash back), not just unhiding the criteria form.
 $("#pbar_expand").onclick = () => {
-  $("#panelbar").hidden = true; $("#panel").classList.remove("compact");
+  $("#panelbar").hidden = true; $("#panel").hidden = false;
   $("#view").innerHTML = ""; $("#dash").hidden = false;
   showMap();
 };
@@ -2122,13 +2131,16 @@ $("#panel").addEventListener("change", e => {
 });
 $("#panel").addEventListener("reset", () => { qlist = []; drawQ(); corners = []; schoolSel = []; stopSel = []; commute = null; commuting++; $("#grid2").hidden = true; $("#grid_add").hidden = false; $("#school_hits").innerHTML = "";
   $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); const ar = document.querySelector('input[name=allbldg][value=res]'); if (ar) ar.checked = true; setTimeout(() => { drawPlaces(); fitPlaces(); }, 0); });   // the boxes empty after this event
-// a chosen one-of-two can be taken off again with a second click
-$("#panel").addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; });
-$("#panel").addEventListener("click", e => { if (e.target.type === "radio" && e.target.name !== "cmin" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } });
+// a chosen one-of-two can be taken off again with a second click - #qmain carries its own radios (the
+// Residential/All-buildings pill) now that it's a separate element from #panel, so both get these three
+// listeners (Frans 2026-12-15 restructuring - see the comment by #qmain's own markup)
+const panelAndQmain = [$("#panel"), $("#qmain")];
+panelAndQmain.forEach(el => el.addEventListener("pointerdown", e => { const r = e.target.closest("label") && e.target.closest("label").querySelector("input[type=radio]"); if (r) r.dataset.was = r.checked ? "1" : ""; }));
+panelAndQmain.forEach(el => el.addEventListener("click", e => { if (e.target.type === "radio" && e.target.name !== "cmin" && e.target.dataset.was === "1") { e.target.checked = false; e.target.dataset.was = ""; } }));
 $("#clear").onclick = () => { $("#view").innerHTML = ""; $("#dash").hidden = false; };
 $("#go").onclick = () => { page = 0; search(); }; $("#q_go").onclick = () => $("#go").click();
-$("#panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
-  if (e.key === "Enter") { hideSug(); e.preventDefault(); page = 0; search(); } });
+panelAndQmain.forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "f_q" && sugPick()) { e.preventDefault(); return; }
+  if (e.key === "Enter") { hideSug(); e.preventDefault(); page = 0; search(); } }));
 
 function params() {
   const p = {}, val = id => $(id).value.trim();
@@ -2657,7 +2669,7 @@ async function dashboard() {
 }
 tab = null;
 function showSignIn(note) {
-  $("#tabs").hidden = true; $("#panel").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
+  $("#tabs").hidden = true; $("#panel").hidden = true; $("#qmain").hidden = true; $("#panelbar").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
   if ($("#setview")) { $("#setview").hidden = true; $("#setview").classList.remove("open"); $("#set_backdrop").hidden = true; $("#set_backdrop").classList.remove("open");
     $("#nav_set").classList.remove("on"); $("#dash").hidden = false; }
   if ($("#contactsview")) { $("#contactsview").hidden = true; $("#contactsview").classList.remove("open"); $("#cx_backdrop").hidden = true; $("#cx_backdrop").classList.remove("open");
@@ -2689,7 +2701,7 @@ function startApp() {
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
   if (!started) return;
-  tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true;
+  tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
   $("#view").innerHTML = ""; $("#dash").hidden = false;
