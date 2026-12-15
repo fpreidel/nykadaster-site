@@ -936,6 +936,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .cxcard .cxrow .ph { flex:0 0 130px; font-size:14px; color:var(--ink); } .cxcard .cxrow .em { flex:2 1 180px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
   .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
+  .mgrtoggle { border:0; background:none; padding:0; font:inherit; font-size:14px; font-weight:500; color:var(--ink); cursor:pointer; }
+  .mgrgrid { display:grid; grid-template-columns:1fr 1fr; gap:4px 24px; margin-top:8px; } @media (max-width:760px) { .mgrgrid { grid-template-columns:1fr; } }
+  .mgrgrid [data-bldg] { border:0; background:none; padding:2px 0; margin:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left; }
+  .mgrc { margin-top:16px; font-size:14px; } .mgrc .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
   .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
   /* a chosen star: yellow on a black tile; not chosen: a gray outline (Frans 2026-12-13: "make the selection a bit clearer") */
   .cxcard .cxrow .cxfav { padding:5px; margin:0; } .cxcard .cxrow .cxfav svg { width:20px; height:20px; } .cxcard .cxrow .cxfav[aria-pressed=true], .cxcard .cxrow .cxfav[aria-pressed=true]:is(:hover, :focus-visible) { background:var(--k0); color:var(--brass); } .cxfav[aria-pressed=true] path { fill:var(--brass); } .cxcard .cxrow .cxfav:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
@@ -3615,15 +3619,27 @@ async function loadShared(more) {
     if (c.kind === "building_manager") row.onclick = ev => { if (ev.target.closest("[data-star], [data-add], [data-mine], [data-ph], a")) return; toggleManaged(more, c); };
   });
 }
+// A BUILDING MANAGEMENT CARD IS A COMPANY, NOT A PERSON (Frans 2026-12-16: "the reality is Cornerstone
+// Management is the management company. Juan Chao is just a contact person for that... there's no way that
+// Juan Chao manages all these buildings"). Expanding one shows the buildings it manages - collapsed behind
+// its own count/arrow since that list can run to hundreds, in two columns once open - and, underneath, the
+// people HPD lists as its contacts, plainly, with no buildings of their own attached to them.
 async function toggleManaged(box, c) {
   if (!box.hidden) { box.hidden = true; return; }
   document.querySelectorAll("#dr_list .cxmore").forEach(b => b.hidden = true);
   box.hidden = false; box.innerHTML = '<div class="loading">Loading</div>';
-  const bl = await rpc("kad_building_manager_buildings", {p_directory_id: c.id});
+  const [bl, people] = await Promise.all([
+    rpc("kad_building_manager_buildings", {p_directory_id: c.id}),
+    rpc("kad_building_manager_contacts", {p_directory_id: c.id}),
+  ]);
   if (box.hidden) return;
-  box.innerHTML = bl && bl.length
-    ? `<div><span class="l">Buildings managed</span>${bl.map(b => `<div><button type="button" class="lnk" data-bldg="${esc(b.bbl)}">${esc(b.address)}</button></div>`).join("")}</div>`
-    : `<p class="sub">No buildings linked yet.</p>`;
+  const n = (bl || []).length;
+  box.innerHTML = (n
+      ? `<div><button type="button" class="lnk mgrtoggle" data-expand aria-expanded="false">&#9656; Buildings managed (${n})</button><div class="mgrgrid" hidden>${bl.map(b => `<button type="button" data-bldg="${esc(b.bbl)}">${esc(b.address)}</button>`).join("")}</div></div>`
+      : `<p class="sub">No buildings linked yet.</p>`)
+    + (people && people.length ? `<div class="mgrc"><span class="l">${people.length === 1 ? "Contact" : "Contacts"}</span>${people.map(p => `<div>${esc(p)}</div>`).join("")}</div>` : "");
+  const grid = box.querySelector(".mgrgrid"), tog = box.querySelector("[data-expand]");
+  if (tog) tog.onclick = () => { const open = grid.hidden; grid.hidden = !open; tog.setAttribute("aria-expanded", String(open)); tog.innerHTML = (open ? "&#9662;" : "&#9656;") + ` Buildings managed (${n})`; };
   box.querySelectorAll("[data-bldg]").forEach(btn => btn.onclick = e => { e.stopPropagation(); showContacts(false); showBuilding(btn.dataset.bldg); });
 }
 // Is this contact that broker? Asked when the name is in the state's list exactly once and nothing else says so; the answer is kept.
