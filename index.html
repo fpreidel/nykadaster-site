@@ -169,6 +169,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .stats span { font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
   .note { color:var(--muted); font-size:13px; padding:14px 24px; border-top:1px solid var(--line); margin:0; }
   /* ADD/LINK THE BUILDING MANAGER TO A CONTACT (Frans 2026-12-16). */
+  .fact .v .agentlnk { border:0; background:none; padding:0; margin:0; font:inherit; font-size:inherit; color:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .mgr { padding:12px 24px 16px; font-size:13px; color:var(--muted); }
   .mgr .mgrline { margin:6px 0; }
   .mgr .lnk { border:0; background:none; padding:0; margin-right:14px; font:inherit; font-size:13px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
@@ -1534,10 +1535,10 @@ function liveCity(b, x, f, put, alive) {
 }
 const CAT = {A: "not hazardous", B: "hazardous", C: "immediately hazardous", I: "orders and information"};
 function peopleHtml(l, place) {
-  if (!l || !l.length) return place && place.agent ? `<div class="fact wide"><div class="k">Managing agent</div><div class="v">${esc(nice(place.agent))}</div></div>` : "";
+  if (!l || !l.length) return place && place.agent ? `<div class="fact wide" data-agent><div class="k">Managing agent</div><div class="v">${esc(nice(place.agent))}</div></div>` : "";
   const name = p => nice([p.firstname, p.lastname].filter(Boolean).join(" ")), T = {CorporateOwner: "Corporation", IndividualOwner: "Owner", JointOwner: "Owner", Agent: "Managing agent", HeadOfficer: "Head officer", Officer: "Officer", SiteManager: "On site", Lessee: "Lessee", Shareholder: "Shareholder"}, out = [], seen = new Set();
   for (const t of Object.keys(T)) for (const p of l.filter(y => y.type === t)) { const main = t === "CorporateOwner" ? nice(p.corporationname) : name(p) || nice(p.corporationname), sub = [t !== "CorporateOwner" && name(p) ? nice(p.corporationname) : "", /officer/i.test(t) ? nice(p.title) : "", t === "Agent" ? nice([p.businesshousenumber, p.businessstreetname].filter(Boolean).join(" ")) : ""].filter(Boolean).join(" · "), k = t + main; if (!main || seen.has(k) || (t === "Officer" && seen.has("HeadOfficer" + main))) continue; seen.add(k);
-    out.push(`<div class="fact wide"><div class="k">${T[t]}</div><div class="v">${esc(main)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`); }
+    out.push(`<div class="fact wide"${t === "Agent" ? " data-agent" : ""}><div class="k">${T[t]}</div><div class="v">${esc(main)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`); }
   return out.join("");
 }
 // THE HPD-REGISTERED MANAGING AGENT, PULLED OUT OF ITS OWN TO LINK TO A REAL CONTACT (Frans 2026-12-16: "this
@@ -1558,16 +1559,25 @@ function hpdAgent(l, place) {
 // click on Juan at 427 Washington, it should link to that information"). Mirrors the existing broker/directory
 // "is this the same person?" add-or-link flow (wireAdd/kad_directory_add) but smaller - this is one line, not
 // a full contact card row.
+// Once linked, no separate box (Frans 2026-12-16: "doesn't seem to make a lot of sense... If we just underline
+// Juan Chao there, then I know that it is linked... and we can save this whole box here") - the name already
+// shown in the Managing agent fact becomes the link.
 async function buildingManager(bbl, agentRec, alive) {
   const mount = $("#b_people"); if (!mount || !mount.isConnected) return;
-  let el = mount.querySelector("#b_mgr"); if (!el) { el = document.createElement("div"); el.id = "b_mgr"; el.className = "mgr"; mount.appendChild(el); }
+  const nameEl = mount.querySelector("[data-agent] .v");
   const linked = (await rpc("kad_building_manager_for", {p_bbl: bbl})) || [];
-  if (alive && !alive()) return; if (!el.isConnected) return;
+  if (alive && !alive()) return; if (!mount.isConnected) return;
+  let el = mount.querySelector("#b_mgr");
   if (linked.length) {
-    el.innerHTML = linked.map(c => `<div class="mgrline">Linked to your contacts: <button type="button" class="lnk" data-open="${c.id}">${esc(c.name)}${c.company ? ", " + esc(c.company) : ""}</button>${c.phone || c.email ? ` <span class="sub">${[c.phone, c.email].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</div>`).join("");
-    el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const c = linked.find(x => x.id === b.dataset.open); CX_Q = (c && c.name) || ""; CX_OPEN = b.dataset.open; showContacts(true); cxSwitchTo("filter:all"); });
+    if (el) el.remove();
+    if (nameEl && !nameEl.querySelector("[data-open]")) {
+      const c = linked[0];
+      nameEl.innerHTML = `<button type="button" class="lnk agentlnk" data-open>${esc(c.name)}</button>`;
+      nameEl.querySelector("[data-open]").onclick = () => { CX_Q = c.name; CX_OPEN = c.id; showContacts(true); cxSwitchTo("filter:all"); };
+    }
     return;
   }
+  if (!el) { el = document.createElement("div"); el.id = "b_mgr"; el.className = "mgr"; mount.appendChild(el); }
   if (!agentRec) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="mgrline">Is ${esc(agentRec.name)}${agentRec.company ? `, ${esc(agentRec.company)}` : ""} already one of your contacts?
     <button type="button" class="lnk" data-mgr-find>Find in your contacts</button>
