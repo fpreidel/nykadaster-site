@@ -936,9 +936,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .cxcard .cxrow .ph { flex:0 0 130px; font-size:14px; color:var(--ink); } .cxcard .cxrow .em { flex:2 1 180px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
   .cxcard .cxrow select { flex:0 0 118px; border:0; border-bottom:1px solid var(--k6); background:none; color:var(--k3); font:inherit; font-size:13px; padding:4px 0; }
   .cxmore { padding:14px 4px 18px; border-bottom:1px solid var(--line); background:var(--k9); } .cxcols { display:flex; flex-wrap:wrap; gap:16px 40px; font-size:15px; } .cxcols > div { max-width:420px; } .cxcols .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; } .cxcols i { color:var(--muted); font-style:normal; font-size:13px; } .cxcols .pre { white-space:pre-wrap; }
-  /* BUILDINGS MANAGED (Frans 2026-12-16: "a list of the buildings that he manages"). Same shape as .cxcols's own labeled blocks. */
-  .mgrbldgs { margin-top:14px; font-size:15px; } .mgrbldgs .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
-  .mgrbldgs .lnk { border:0; background:none; padding:2px 0; font:inherit; font-size:15px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
   /* a chosen star: yellow on a black tile; not chosen: a gray outline (Frans 2026-12-13: "make the selection a bit clearer") */
   .cxcard .cxrow .cxfav { padding:5px; margin:0; } .cxcard .cxrow .cxfav svg { width:20px; height:20px; } .cxcard .cxrow .cxfav[aria-pressed=true], .cxcard .cxrow .cxfav[aria-pressed=true]:is(:hover, :focus-visible) { background:var(--k0); color:var(--brass); } .cxfav[aria-pressed=true] path { fill:var(--brass); } .cxcard .cxrow .cxfav:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
@@ -1554,14 +1551,16 @@ function hpdAgent(l, place) {
   }
   return place && place.agent ? {name: nice(place.agent), company: "", address: ""} : null;
 }
-// LINK TO (OR CREATE) A CONTACT FOR THIS BUILDING'S MANAGER, AND SHOW THE LINK BOTH WAYS (Frans 2026-12-16:
-// "I should be able to click on 427 Washington and immediately get him. And immediately link to him... when I
-// click on Juan at 427 Washington, it should link to that information"). Mirrors the existing broker/directory
-// "is this the same person?" add-or-link flow (wireAdd/kad_directory_add) but smaller - this is one line, not
-// a full contact card row.
-// Once linked, no separate box (Frans 2026-12-16: "doesn't seem to make a lot of sense... If we just underline
-// Juan Chao there, then I know that it is linked... and we can save this whole box here") - the name already
-// shown in the Managing agent fact becomes the link.
+// FILE THE BUILDING'S MANAGER INTO THE SHARED BUILDING MANAGEMENT COLLECTION, AND SHOW THE LINK BOTH WAYS.
+// Frans, 2026-12-16, after an earlier version of this put the HPD-named agent in his own personal contacts:
+// "I don't want Juan Chiao in my personal contacts. He's not a personal contact of mine... I want to be able
+// to collect all the information for all the building managers in one spot. That spot is in the transact, the
+// building management collection there." That collection is directory_card (kind='building_manager') - the
+// same shared vendor directory attorneys/engineers/etc. already live in, with its own name/company search
+// already built; kad_building_manager_link_hpd below just finds-or-creates a card there and links this
+// building to it. No "is this already one of your contacts?" step needed, since it is nobody's personal list.
+// Once linked, no separate box either (Frans, same message, about the earlier version's box): the name already
+// shown in the Managing agent fact becomes the link, straight into that search, filtered to this name.
 async function buildingManager(bbl, agentRec, alive) {
   const mount = $("#b_people"); if (!mount || !mount.isConnected) return;
   const nameEl = mount.querySelector("[data-agent] .v");
@@ -1573,41 +1572,20 @@ async function buildingManager(bbl, agentRec, alive) {
     if (nameEl && !nameEl.querySelector("[data-open]")) {
       const c = linked[0];
       nameEl.innerHTML = `<button type="button" class="lnk agentlnk" data-open>${esc(c.name)}</button>`;
-      nameEl.querySelector("[data-open]").onclick = () => { CX_Q = c.name; CX_OPEN = c.id; showContacts(true); cxSwitchTo("filter:all"); };
+      nameEl.querySelector("[data-open]").onclick = () => { DR_Q = c.name; showContacts(true); cxSwitchTo("filter:transact"); cxSwitchTo("kind:building_manager"); };
     }
     return;
   }
   if (!el) { el = document.createElement("div"); el.id = "b_mgr"; el.className = "mgr"; mount.appendChild(el); }
   if (!agentRec) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="mgrline">Is ${esc(agentRec.name)}${agentRec.company ? `, ${esc(agentRec.company)}` : ""} already one of your contacts?
-    <button type="button" class="lnk" data-mgr-find>Find in your contacts</button>
-    <button type="button" class="lnk" data-mgr-new>Add as a new contact</button></div><div id="mgr_ask"></div>`;
-  const ask = el.querySelector("#mgr_ask");
-  const relink = () => buildingManager(bbl, agentRec, alive);
-  const addNew = async sure => {
-    const r = await rpc("kad_building_manager_add", {p_name: agentRec.name, p_company: agentRec.company || null, p_address: agentRec.address || null, p_bbl: bbl, p_new: sure});
-    if (r && r.id) return relink();
-    if (r && r.same) {
-      ask.innerHTML = `<p class="sub">You already have somebody of this name:</p>` +
-        r.same.map(k => `<button type="button" class="btn" data-same="${k.id}">${esc([k.name, k.company || k.email].filter(Boolean).join(", "))}</button>`).join(" ") +
-        `<button type="button" class="btn ghost" data-new>No, add a new contact</button>`;
-      ask.querySelectorAll("[data-same]").forEach(b => b.onclick = async () => { await rpc("kad_building_manager_link", {p_contact: b.dataset.same, p_bbl: bbl}); relink(); });
-      ask.querySelector("[data-new]").onclick = () => addNew(true);
-      return;
-    }
-    ask.innerHTML = `<p class="sub">Not saved: ${esc((r && r.message) || "no answer")}</p>`;
-  };
-  el.querySelector("[data-mgr-new]").onclick = () => addNew(false);
-  el.querySelector("[data-mgr-find]").onclick = () => {
-    ask.innerHTML = `<input type="text" id="mgr_q" placeholder="Search your contacts" autocomplete="off"><div id="mgr_results"></div>`;
-    const inp = ask.querySelector("#mgr_q"); let t;
-    inp.oninput = () => { clearTimeout(t); t = setTimeout(async () => {
-      const q = inp.value.trim(), res = ask.querySelector("#mgr_results"); if (q.length < 2) { res.innerHTML = ""; return; }
-      const hits = (await rpc("kad_contact_suggest", {q})) || [];
-      res.innerHTML = hits.map(c => `<button type="button" class="lnk" data-pick="${c.id}">${esc(c.name)}${c.company ? ", " + esc(c.company) : ""}</button>`).join("") || `<p class="sub">No match.</p>`;
-      res.querySelectorAll("[data-pick]").forEach(b => b.onclick = async () => { await rpc("kad_building_manager_link", {p_contact: b.dataset.pick, p_bbl: bbl}); relink(); });
-    }, 200); };
-    inp.focus();
+  el.innerHTML = `<div class="mgrline">${esc(agentRec.name)}${agentRec.company ? `, ${esc(agentRec.company)}` : ""} is not yet in your Building management collection.
+    <button type="button" class="lnk" data-mgr-add>Add to Building management</button></div>`;
+  el.querySelector("[data-mgr-add]").onclick = async e => {
+    e.target.disabled = true;
+    const r = await rpc("kad_building_manager_link_hpd", {p_name: agentRec.name, p_company: agentRec.company || null, p_address: agentRec.address || null, p_bbl: bbl});
+    if (r && r.id) return buildingManager(bbl, agentRec, alive);
+    e.target.disabled = false;
+    el.insertAdjacentHTML("beforeend", `<p class="sub">Not saved: ${esc((r && r.message) || "no answer")}</p>`);
   };
 }
 function violHtml(d) {
@@ -3961,7 +3939,6 @@ async function openCard(id, write) {
   const one = (l, x) => x ? `<div><span class="l">${l}</span><div class="pre">${escHtml(x)}</div></div>` : "";
   box.innerHTML = `${c.mine ? `<div class="cxed"></div>` : `<div class="cxcols">${many("Telephone", k.phones) || one("Telephone", c.phone)}${many("E-mail", k.emails) || one("E-mail", c.email)}${one("Company", [c.company, c.job_title].filter(Boolean).join(", "))}</div>`}
     ${c.card_gone ? `<p class="sub">No longer in your address book.</p>` : ""}
-    ${c.buildings && c.buildings.length ? `<div class="mgrbldgs"><span class="l">Buildings managed</span>${c.buildings.map(x => `<div><button type="button" class="lnk" data-bldg="${escHtml(x.bbl)}">${escHtml(x.address || x.kad_code || x.bbl)}</button></div>`).join("")}</div>` : ""}
     ${c.mine ? `<div class="cxacts">${CX_TEAMS.map(t => { const on = ((CONTACTS.find(x => x.id === id) || {}).shared_teams || []).includes(t.id);
       return `<button type="button" class="lnk cxshare ${on ? "on" : ""}" data-team="${t.id}">${on ? "Shared with " : "Share with "}${escHtml(t.name)}</button>`; }).join("")}${c.left_out ? "" : `<button type="button" class="lnk" data-leave>Leave out their messages</button>`}<button type="button" class="lnk" data-kill>Delete</button></div>` : ""}<div class="thread"><span class="l">E-mails and texts</span><div>Loading</div></div>`;
   // LEAVE SOMEONE OUT (Frans 2026-12-11: "Yes, add it" - family, doctors): his messages are removed here and no new ones collected; the Mac keeps them.
@@ -3984,9 +3961,6 @@ async function openCard(id, write) {
   if (box.querySelector("[data-leave]")) box.querySelector("[data-leave]").onclick = e => leaveOut(e.target, true);
   box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
     if (r && r.ok) { CX_OPEN = id; loadContacts(); } else alert("Not shared: " + ((r && r.message) || "no answer")); });
-  // "I should be able to click on 427 Washington and immediately get him" - and the reverse, from a building's
-  // contact to here. (Frans 2026-12-16)
-  box.querySelectorAll("[data-bldg]").forEach(b => b.onclick = () => { showContacts(false); setTab("buildings", true); showBuilding(b.dataset.bldg); });
   box.querySelector("[data-kill]").onclick = () => askDelete(id);
 }
 // THE DETAILS, ALL OF THEM TO CHANGE (Frans 2026-12-11: "when I click on the contact, I need the detail card to open allowing me the change the details"). A field is saved when he
