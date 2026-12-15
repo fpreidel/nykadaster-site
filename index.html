@@ -1585,7 +1585,15 @@ async function buildingManager(bbl, agentRec, alive) {
       // the building as well. At least the name. And then when I click on that... Cornerstone card should
       // pop up. And then also the name of the person who I'm looking for, Juan, should be highlighted").
       nameEl.innerHTML = `<button type="button" class="lnk agentlnk" data-open>${esc(c.name)}</button>${c.contact_name ? `<span class="sub">${esc(c.contact_name)}</span>` : ""}`;
-      nameEl.querySelector("[data-open]").onclick = () => { DR_Q = c.name; DR_FOCUS_CONTACT = c.contact_id; showContacts(true); cxSwitchTo("filter:transact"); cxSwitchTo("kind:building_manager"); };
+      // openContacts() is the nav icon's own open/close toggle and must not be called when the panel is
+      // already open (it would close it) - but on a first click of the session (Contacts never opened via
+      // the nav icon) it's also the only thing that fills in #cx_filters and loads the office/broker data
+      // renderContacts() depends on, so a direct showContacts(true) here would leave the tab row blank.
+      nameEl.querySelector("[data-open]").onclick = async () => {
+        DR_Q = c.name; DR_FOCUS_CONTACT = c.contact_id;
+        if (!cxReady) await openContacts(); else showContacts(true);
+        cxSwitchTo("filter:transact"); cxSwitchTo("kind:building_manager");
+      };
     }
     return;
   }
