@@ -97,6 +97,18 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .fact .v { font-size:19px; font-weight:400; margin-top:3px; font-variant-numeric:tabular-nums; }
   .fact .s { color:#5f656b; font-size:11px; letter-spacing:.04em; text-transform:uppercase; margin-top:2px; }
   .fact.wide { grid-column:span 2; }
+  /* BUILDABLE SQUARE FOOTAGE (Frans 2026-12-15: "green if there's space allowed, red if it's not,
+     if it's overbuilt"). unknown uses the same neutral tone as .nodata - this is missing data, not
+     a measured zero. */
+  .buildable { padding:14px 24px; border-top:1px solid var(--line); }
+  .buildable .k { font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
+  .buildable .v { font-size:22px; font-weight:300; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .buildable .basis { font-size:12px; margin-top:4px; opacity:.85; }
+  .buildable.avail { background:#e9f5ec; } .buildable.avail .k { color:#2f7d47; } .buildable.avail .v { color:#1d5c32; }
+  .buildable.over { background:#fbe9e6; } .buildable.over .k { color:#b23a2a; } .buildable.over .v { color:#8a2c1f; }
+  .buildable.unknown { background:#f3e6c4; color:#3a2d0c; } .buildable.unknown .k { color:#3a2d0c; }
+  .blocktotal { padding:10px 24px 16px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
+  .blocktotal b { color:var(--ink); font-weight:500; }
   .media { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px 24px 0; }
   .media .photo, .media .bmap { height:280px; border:1px solid var(--line); background:var(--k8); position:relative; overflow:hidden; }
   .media .photo img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -1220,7 +1232,9 @@ const LABEL = { year_built:["Year built",plain], floors:["Floors",num], units_re
   zoning_district:["Zoning",plain], historic_district:["Historic district",plain], landmark_status:["Landmark",plain],
   owner_name:["Owner of record",plain], tax_class:["Tax class",plain], market_assessed_value:["DOF market value",money],
   assessed_value:["Assessed value",money], zip_code:["ZIP",plain], coop_number:["Co-op number",plain], condo_number:["Condo number",plain],
-  built_far:["Built FAR",num], residential_far:["Allowed residential FAR",num] };
+  built_far:["Built FAR",num], residential_far:["Allowed residential FAR",num], commercial_far:["Allowed commercial FAR",num],
+  facility_far:["Allowed community facility FAR",num], affordable_residential_far:["Allowed FAR with affordable housing",num],
+  manufacturing_far:["Allowed manufacturing FAR",num] };
 const v = (f, k) => f && f[k] ? f[k].v : null;
 const BORO = {"1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5": "Staten Island"};
 // boro-block-lot, dashed (Frans 2026-12-07: "Correct BBL 1-01424-0006") - the 10-digit BBL is always 1 + 5 + 4.
@@ -1293,6 +1307,27 @@ async function showBuilding(bbl, asked) {
     // and when, so a source never silently overwrites what is known") - just one hover away, not printed under
     // every one of twenty-odd tiles.
     `<div class="fact${WIDE.has(k) ? " wide" : ""}" title="${esc(f[k].src)}${f[k].date ? " · " + esc(f[k].date) : ""}"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div></div>`).join("");
+  // BUILDABLE SQUARE FOOTAGE (Frans 2026-12-15: "the buildable square feet is the difference between what
+  // is built and what is maximum allowed... mark whether the built square footage is a factual basis or a
+  // guesstimate... green if there's space allowed, red if it's not"). b.buildable comes from
+  // kad_buildable_for() - max_allowed_far is the greatest of whichever FAR fields are on file for the lot
+  // (not use-specific - the real governing FAR can be lower; not always accurate, told to him plainly).
+  // null buildable_sqft (lot area, building area, or every FAR field missing) reads as "not enough on
+  // file", never as zero.
+  const BASIS_NOTE = {measured: "Based on the city's own measured building area.",
+    estimated: "Based on a geometric estimate (footprint × floors) - not a verified measurement.",
+    not_applicable: "This lot carries no separate structure on file.",
+    unavailable: "Basis not on file for this building."};
+  const buildableBlock = (() => {
+    const bu = b.buildable || {};
+    if (bu.buildable_sqft == null) return `<div class="buildable unknown"><div class="k">Buildable square footage</div><div class="v">Not enough on file to calculate</div></div>`;
+    const over = bu.buildable_sqft < 0;
+    return `<div class="buildable ${over ? "over" : "avail"}" title="Max allowed FAR used: ${num(bu.max_allowed_far)} - the most generous of whichever FAR figures are on file for this lot, not necessarily the one that actually governs. Not always accurate: landmark restrictions, yard/height limits and air rights already sold off the lot aren't accounted for.">
+      <div class="k">${over ? "Overbuilt by" : "Buildable square footage"}</div>
+      <div class="v">${num(Math.abs(bu.buildable_sqft))} sq ft</div>
+      <div class="basis">${esc(BASIS_NOTE[bu.basis] || BASIS_NOTE.unavailable)}</div>
+    </div>`;
+  })();
   const rangeOf = a => (b.ranges || []).filter(r => r.low + " " + r.street === a.address.toUpperCase())[0];
   const addrs = b.addresses.map(a => `<div class="addr">${rangeOf(a) ? `${rangeOf(a).low}–${rangeOf(a).high} ${rangeOf(a).street}` : a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   const hit = askedAddress(asked, b);
@@ -1329,7 +1364,7 @@ async function showBuilding(bbl, asked) {
     ${lat && lon ? `<div class="ovs" id="ovs" role="group" aria-label="Show on the map">${OVS.map(([k, n, c]) => `<button type="button" data-ov="${k}" class="${ovOn.includes(k) ? "on" : ""}" aria-pressed="${ovOn.includes(k)}" style="--c:${c}"><i></i>${n}</button>`).join("")}</div><p class="ovnote" id="ov_note"></p>` : ""}
     <div class="glance">${[["energy", "Energy grade"], ["facade", "Facade, LL11"], ["viol", "Open violations"], ["work", "Sidewalk shed"], ["sales", "Sales, 12 months"]].map(([k, n]) => `<button type="button" data-go="${k}"><span class="lbl">${n}</span><b data-g="${k}">…</b><span class="sub" data-gs="${k}"></span></button>`).join("")}</div>
     <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}">${n}</button>`).join("")}</div>
-    <div data-btp="general" hidden><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><div id="b_people"></div></div>
+    <div data-btp="general" hidden><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div>${buildableBlock}<div id="b_block"></div><div id="b_people"></div></div>
     ${BTABS.slice(0, -1).filter(([k]) => k !== "general").map(([k], i) => `<div data-btp="${k}"${i ? " hidden" : ""}><div class="pane" id="b_${k}"><p class="lead">Loading…</p></div></div>`).join("")}
     <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
     <p class="note">Facts come from the city's own records: hover a fact to see its source and date. Not in any city record, so not here: doorman, financing, pet, sublet and washer rules.</p></div>
@@ -1593,6 +1628,17 @@ async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
   const glance = (k, t, s, c) => { const g = card.querySelector(`[data-g=${k}]`); g.textContent = t; g.className = c || ""; card.querySelector(`[data-gs=${k}]`).textContent = s; };
   salesTab(b, glance, alive);
+  // BLOCK TOTAL (Frans 2026-12-15: "on a block, what the total buildable square footage on a block is...
+  // if the number gets too high, then it's ripe for development"). Loaded after the main card, same as
+  // sales/energy/facade - not needed for the page to be useful, and it's a sum across every building on
+  // the block so it's slower than one building's own facts.
+  rpc("kad_block_buildable", {p_bbl: b.bbl}).then(bk => {
+    if (!alive() || !bk || bk.code) return;
+    const el = card.querySelector("#b_block"); if (!el) return;
+    el.innerHTML = `<div class="blocktotal">This block (borough-block ${esc(bk.borough_block)}, ${bk.building_count} building${bk.building_count === 1 ? "" : "s"}): ` +
+      `<b>${num(bk.buildable_sqft_total)} sq ft</b> of buildable FAR total` +
+      `${bk.known_count < bk.building_count ? `, known for ${bk.known_count} of ${bk.building_count} - the rest aren't counted in that total` : ""}.</div>`;
+  }).catch(() => {});
   let x = null; try { x = await rpc("kad_building_more", {p_bbl: b.bbl}); } catch (e) {}
   if (!alive()) return;
   if (x && !x.code) {
