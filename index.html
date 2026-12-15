@@ -1151,7 +1151,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
       <button class="btn ghost" type="button" id="moreBtn">More criteria</button><span class="sub" id="gonote"></span></div>
   </form>
   <div class="panelbar" id="panelbar" hidden><div class="pbar-addr" id="pbar_addr"></div>
-  </div>
+    <button type="button" class="btn ghost" id="pbar_expand">Expand search<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
 <div class="slideover-backdrop" id="set_backdrop" hidden></div>
 <section class="setview slideover" id="setview" hidden>
   <div class="slideover-topbar">
@@ -1691,6 +1692,14 @@ function setTab(t, keepOpen) {
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
 new IntersectionObserver(([e]) => $("#searchbar_sticky").classList.toggle("stuck", !e.isIntersecting)).observe($("#searchbar_sentinel"));
 new ResizeObserver(() => $("#searchbar_sticky").style.top = $(".band").getBoundingClientRect().height + "px").observe($(".band"));
+// "Expand search" (Frans 2026-12-15, after trying it without: "the expand search should be available once I'm
+// in the building page... when I hit that, it should bring me back to the original building search page") -
+// same reset #clear already does (blank #view, #dash back), not just unhiding the criteria form.
+$("#pbar_expand").onclick = () => {
+  $("#panelbar").hidden = true; $("#panel").classList.remove("compact");
+  $("#view").innerHTML = ""; $("#dash").hidden = false;
+  showMap();
+};
 // EVERY BUILDING CRITERION EXISTS ONCE (Frans 2026-12-13: "we need these criteria in the sales and rental tabs as well"):
 // data-for="all" shows in the three tabs, so a choice made in one is still there in the next.
 let moreOpen = false;
