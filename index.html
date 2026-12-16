@@ -2907,7 +2907,12 @@ function dealContactCardHtml(d, dlineHtml) {
   // that right underneath... with a plus sign, and then that yellow mark that has Andrea on there." A bare
   // "+" when nothing is pending, the search/add field it reveals, and any pending mention sitting right
   // beside it - this slot IS the entry point now, so the old "Second contact" field lower in Edit is gone.
-  const emptySlotRow = mentions => `<div class="dcirow">
+  // id="dc_addslot" (2026-12-16): Frans - "right underneath [Sam], attached to it so that frame around it
+  // sort of like continues... If you expand it, Andrea moves down below. If you collapse Sam, it moves to
+  // right underneath Sam." One element, repositioned by #dc_toggle (not duplicated/hidden-when-collapsed) -
+  // default position below is top-level, right under Sam's row, visible whether collapsed or expanded;
+  // toggle moves it to #dc_addslot_anchor (below the e-mail/phone fields) only while expanded.
+  const emptySlotRow = mentions => `<div class="dcirow" id="dc_addslot">
       <div class="dciname dciaddwrap">
         <button type="button" class="dciadd" aria-label="Add a second contact">+</button>
         <span class="nfield dciaddfield" hidden><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span></span>
@@ -2921,13 +2926,14 @@ function dealContactCardHtml(d, dlineHtml) {
     </div>
     ${infoRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, null, null)}
     ${d.co_contact_id ? infoRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, d.co_contact_role, d.mentions) : ""}
+    ${!d.co_contact_id ? emptySlotRow(d.mentions) : ""}
     <div class="dcbody" id="dc_body" hidden>
       <div class="nform">
         ${dlineHtml}
         ${nameFieldsHtml(d.contact_id, d.contact_prefix, d.contact_first, d.contact_last, d.contact_suffix,
           `<label class="w1">Role<select id="dc_role"><option value="buyer" ${d.contact_role !== "guarantor" ? "selected" : ""}>Buyer</option><option value="guarantor" ${d.contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
         <div class="dcmgrid">${multiRowsHtml("emails", d.contact_id, d.contact_emails)}${multiRowsHtml("phones", d.contact_id, d.contact_phones)}</div>
-        ${!d.co_contact_id ? emptySlotRow(d.mentions) : ""}
+        ${!d.co_contact_id ? `<span id="dc_addslot_anchor" style="display:none"></span>` : ""}
         ${d.co_contact_id ? `<div style="margin-top:20px;border-top:1px solid var(--k7);padding-top:16px">
           ${nameFieldsHtml(d.co_contact_id, d.co_contact_prefix, d.co_contact_first, d.co_contact_last, d.co_contact_suffix,
             `<label class="w1">Role<select id="dc_co_role"><option value="buyer" ${d.co_contact_role !== "guarantor" ? "selected" : ""}>Co-buyer</option><option value="guarantor" ${d.co_contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
@@ -3037,7 +3043,11 @@ async function renderDealDetail(side, dealId) {
   // kad_deal_get, no fetch needed. It works for a shared read-only viewer too (dline/notes were already
   // promised to a team); the log chevron mounts the message thread (and, owner-only, compose) lazily, on
   // first expand or on a write-click.
-  if ($("#dc_toggle")) { const t = $("#dc_toggle"), b = $("#dc_body"); t.onclick = () => { b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden)); }; }
+  if ($("#dc_toggle")) { const t = $("#dc_toggle"), b = $("#dc_body"); t.onclick = () => {
+    b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden));
+    const slot = $("#dc_addslot"), anchor = $("#dc_addslot_anchor");
+    if (slot && anchor) { if (b.hidden) b.before(slot); else anchor.after(slot); }
+  }; }
   if (side === "buyer" && $("#dlog_root")) {
     const dlogRoot = $("#dlog_root"), toggle = $("#dlog_toggle"), body = $("#dlog_body");
     let mountedCid = null, st = null;
