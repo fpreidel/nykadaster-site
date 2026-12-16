@@ -543,22 +543,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .navb.icon { position:relative; padding:0; width:46px; height:46px; justify-content:center; border-radius:50%; border-color:#4f555b; }
   .navb.icon .badge { position:absolute; top:-6px; right:-8px; box-shadow:0 0 0 2px var(--k0); }
   @media (max-width:760px) { .navb.icon { width:40px; height:40px; padding:0; } }
-  /* People possibly worth adding as a second contact, found by reading the message log (2026-12-16) - a
-     real, sourced count, kept as its own small button rather than folded into dashcount's SAMPLE numbers
-     (never mix a real count into a made-up one). Top-left corner so it never collides with dashcount. */
-  .dashwrap { position:relative; display:inline-flex; }
-  .mentbtn { position:absolute; top:-6px; left:-8px; background:none; border:0; padding:0; cursor:pointer; line-height:0; }
-  .mentbtn .badge { box-shadow:0 0 0 2px var(--k0); }
-  .mentpop { position:absolute; top:calc(100% + 10px); left:0; z-index:40; background:#fff; border:1px solid var(--line);
-    box-shadow:0 8px 24px rgba(0,0,0,.18); padding:14px 16px; width:320px; max-height:70vh; overflow:auto; }
-  .mentpop > .l { display:block; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
-  .mentrow { padding:10px 0; border-top:1px solid var(--k8); }
-  .mentrow:first-of-type { border-top:0; }
-  .mentrow .mq { font-size:14px; margin:2px 0 8px; color:var(--k3); }
-  .mentrow .mb { display:flex; gap:8px; flex-wrap:wrap; }
-  .mentrow .mb button { font-size:12px; padding:5px 10px; border:1px solid var(--line); background:#fff; cursor:pointer; }
-  .mentrow .mb button:hover { border-color:var(--ink); }
-  .mentrow .mb .acc { border-color:var(--ink); }
   /* V26: Settings as its own screen, tabs after TTE.app's System settings */
   /* V37: Frans - "do away with the white border... more reminiscent of what you have in the buildings, the
      rentals, and the sales searches" - same break-out-of-main technique .panel already uses (see the V21
@@ -925,33 +909,61 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .boxform { margin-top:28px; padding:24px 28px 30px; border:1px solid var(--k7); border-radius:10px; background:var(--k9); box-shadow:0 1px 2px rgba(0,0,0,.05); }
   .boxform .pfstitle { font-size:15px; letter-spacing:.05em; color:var(--k1); margin-bottom:22px; }
   .boxform > h3:not(.pfstitle) { border-top:1px solid var(--k7); padding-top:20px; margin-top:4px; }
-  /* Collapsible contact card (2026-12-16, buyer deal page): a glance line (name, chevron, + for a second
-     contact) that's always there, the e-mail/telephone right under it so they're one click to write to
-     even collapsed, and everything heavier - how he knows them, first contact, notes, the editable fields,
-     the message log - behind the chevron so it doesn't eat the scroll when he doesn't need it. */
+  /* Contact card (2026-12-16, buyer deal page; redesigned 2026-12-16 after Frans held up TTE's own
+     compact info card as "more coherent" than this one): name/role/e-mail/phone always visible, one row
+     per contact, nothing collapsed and nothing repeated - the name already in the page's own h2 is not
+     echoed again here. "Edit" behind it opens the heavier stuff (how he knows them, first contact, notes,
+     the editable fields, second-contact picker). The message log (dealLogCardHtml) keeps its own chevron. */
   .dcard { margin-top:22px; border:1px solid var(--k7); border-radius:10px; background:var(--k9); overflow:hidden; }
-  .dchead { display:flex; align-items:center; gap:10px; padding:14px 20px 0; }
+  .dchead { display:flex; align-items:center; gap:10px; padding:16px 20px; }
+  .dchead h3 { flex:1 1 auto; margin:0; font:600 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
+  .dcedit { flex:none; border:1px solid var(--k6); border-radius:7px; background:#fff; color:var(--k2); font:500 13px "Helvetica Neue", Arial, sans-serif; padding:6px 14px; cursor:pointer; }
+  .dcedit:hover, .dcedit:focus-visible, .dcedit[aria-expanded="true"] { background:var(--k7); color:var(--ink); }
   .dctoggle { display:flex; align-items:center; gap:8px; flex:1 1 auto; min-width:0; border:0; background:none; padding:0; font:600 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; text-align:left; }
   .dctoggle svg { flex:none; color:var(--k3); transition:transform .15s; }
   .dctoggle[aria-expanded="true"] svg { transform:rotate(180deg); }
-  .dcaddbtn { flex:none; width:26px; height:26px; border:1px solid var(--k6); border-radius:999px; background:#fff; color:var(--k2); font-size:16px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
-  .dcaddbtn:hover, .dcaddbtn:focus-visible { background:var(--k7); color:var(--ink); }
-  .dcquick { display:flex; flex-wrap:wrap; align-items:center; gap:5px 18px; padding:8px 20px 14px 46px; font-size:14px; color:var(--ink); }
-  .dcquick + .dcquick { padding-top:0; }
-  .dcquick .dcname { font-weight:600; }
-  .dcquick .dcnone { color:var(--muted); }
+  .dcirow { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 20px; padding:12px 20px; border-top:1px solid var(--k7); }
+  .dciname { min-width:0; }
+  .dciname .dciopen { display:inline-flex; align-items:center; gap:3px; border:0; background:none; padding:0; font:600 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; text-align:left; }
+  .dciname .dciopen:hover, .dciname .dciopen:focus-visible { text-decoration:underline; }
+  .dciname .dciopen svg { flex:none; color:var(--k4); }
+  .dcirole { font-size:12px; color:var(--muted); margin-top:1px; }
+  .dciside { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--ink); }
+  .dciline { display:flex; align-items:center; gap:7px; }
+  .dciline svg { flex:none; width:15px; height:15px; color:var(--k4); }
+  .dcnone { color:var(--muted); font-size:14px; }
+  /* Mentioned-but-not-yet-a-contact (2026-12-16): right on the contact's own row, not a separate icon up
+     at the dashboard level - Frans: "it needs to be right here on the Sam Tetlow thing." A small yellow
+     pill that opens the question in place; accepting re-fetches the deal so the new co-contact appears. */
+  .dcmention { margin-top:6px; }
+  .dcmbadge { border:1px solid #e4b400; border-radius:999px; background:#fff6d8; color:#6b5400; font:600 12px "Helvetica Neue", Arial, sans-serif; padding:3px 10px; cursor:pointer; }
+  .dcmbadge:hover, .dcmbadge:focus-visible, .dcmbadge[aria-expanded="true"] { background:#ffe98a; }
+  .dcmq { margin-top:8px; padding:12px 14px; border:1px solid #e4b400; border-radius:8px; background:#fffdf3; max-width:420px; }
+  .dcmq p { margin:0 0 10px; font-size:14px; color:var(--ink); line-height:1.4; }
+  .dcmqb { display:flex; gap:8px; flex-wrap:wrap; }
+  .dcmqb button { font-size:13px; padding:6px 12px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .dcmqb button:hover { border-color:var(--ink); }
+  .dcmqb button[data-role] { border-color:#e4b400; }
   .dcbody { padding:4px 20px 20px; border-top:1px solid var(--k7); }
   .dcbody .dline { margin-top:0; padding-top:18px; }
   /* Several e-mails/telephones per contact (2026-12-16): Frans - "we end up with 2 or 3 emails for a
-     client, and also 2 or 3 telephone numbers." One row per entry, a label, a Primary radio (the one
-     kad_contact_edit treats as the card's main email/phone), and a remove button. */
-  .dcmulti { margin-top:16px; }
+     client, and also 2 or 3 telephone numbers." One row per entry, a label (dropdown, not free text),
+     a Primary radio (the one kad_contact_edit treats as the card's main email/phone), and a remove
+     button. E-mail and telephone sit as two columns on a normal-width screen, one above the other on a
+     narrow one (2026-12-16: "the email can be right next to the telephone number"). The value is the
+     data, the label just qualifies it, so the value reads larger/darker and the label small and muted
+     (2026-12-16: "the actual data... is smaller than the font size for label home - that doesn't feel
+     right") rather than the two competing at the same size. */
+  .dcmgrid { display:flex; gap:28px; flex-wrap:wrap; margin-top:16px; }
+  .dcmgrid > .dcmulti { flex:1 1 260px; min-width:0; margin-top:0; }
   .dcmulti > .l { font-size:12px; color:var(--muted); display:block; margin-bottom:6px; }
   .dcmrow { display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap; }
-  .dcmrow input[type="email"], .dcmrow input[type="tel"] { flex:2 1 200px; min-width:0; }
-  .dcmrow .dcmlabel { flex:1 1 80px; min-width:0; }
-  .dcmrow input { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:inherit; font-size:14px; color:var(--ink); }
-  .dcmrow input:focus { border-bottom-color:var(--ink); outline:none; }
+  .dcmrow input[type="email"], .dcmrow input[type="tel"] { flex:2 1 160px; min-width:0; }
+  .dcmrow .dcmlabel { flex:0 1 84px; min-width:60px; }
+  .dcmrow input, .dcmrow select.dcmlabel { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:inherit; }
+  .dcmrow input[type="email"], .dcmrow input[type="tel"] { font-size:17px; color:var(--ink); }
+  .dcmrow select.dcmlabel { font-size:12px; color:var(--muted); }
+  .dcmrow input:focus, .dcmrow select.dcmlabel:focus { border-bottom-color:var(--ink); outline:none; }
   .dcmp { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); white-space:nowrap; }
   .dcmx { flex:none; border:0; background:none; color:var(--k4); font-size:18px; line-height:1; cursor:pointer; padding:2px 6px; }
   .dcmx:hover, .dcmx:focus-visible { color:var(--ink); }
@@ -1099,7 +1111,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
 <body>
 <div class="band">
   <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
-    <span class="dashwrap"><button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button><button type="button" class="mentbtn" id="ment_btn" hidden aria-haspopup="true" aria-expanded="false"><span class="badge" id="mentcount"></span></button></span>
+    <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
@@ -2802,47 +2814,74 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
 // e-mail/telephone editor (he often has 2 or 3 of each for one client), and a second-contact picker - sits
 // behind the chevron. The message log (2026-12-16: "the contact log needs to be a separate collapsible
 // thing") is its own sibling card, dealLogCardHtml() below.
+const DCM_LABELS = {emails: ["", "Home", "Work", "Other"], phones: ["", "Cell", "Home", "Work", "Other"]};
+function dcmLabelOptions(kind, current) {
+  const opts = DCM_LABELS[kind].slice(), cur = current || "";
+  if (!opts.some(o => o.toLowerCase() === cur.toLowerCase())) opts.push(cur);
+  return opts.map(o => `<option value="${escHtml(o)}" ${o.toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${o ? escHtml(o) : "–"}</option>`).join("");
+}
 function multiRowsHtml(kind, cid, list) {
   const rows = Array.isArray(list) && list.length ? list : [{v: "", l: "", p: true}], label = kind === "emails" ? "E-mail" : "Telephone";
   return `<div class="dcmulti" data-kind="${kind}" data-cid="${cid}">
     <span class="l">${label}${rows.length > 1 ? "s" : ""}</span>
     ${rows.map(r => `<div class="dcmrow">
       <input type="${kind === "emails" ? "email" : "tel"}" value="${escHtml(r.v || "")}" placeholder="${label}">
-      <input type="text" class="dcmlabel" value="${escHtml(r.l || "")}" placeholder="label">
+      <select class="dcmlabel" aria-label="Label">${dcmLabelOptions(kind, r.l)}</select>
       <label class="dcmp"><input type="radio" name="dcp_${kind}_${cid}" ${r.p ? "checked" : ""}>Primary</label>
       <button type="button" class="dcmx" aria-label="Remove this ${kind === "emails" ? "e-mail" : "telephone"}">&times;</button>
     </div>`).join("")}
     <button type="button" class="lnk dcmadd">+ Add ${kind === "emails" ? "e-mail" : "telephone"}</button>
   </div>`;
 }
+// Prefix/first/last/suffix (2026-12-16: "if I'm going to have a card, then it should be first name,
+// last name, prefix, suffix" - the old single disabled "Name" row gave no way to edit a name at all).
+// kad_contact_edit already composed name from card.first/card.last; this just adds the two bookends,
+// same pattern. Each input saves itself on blur via kad_contact_edit p_field first/last/prefix/suffix.
+function nameFieldsHtml(cid, prefix, first, last, suffix) {
+  return `<div class="nrow dcnamerow" data-cid="${cid}">
+      <label class="w1">Prefix<input type="text" class="dcn" data-field="prefix" value="${escHtml(prefix || "")}" placeholder="Mr./Ms."></label>
+      <label class="w2">First name<input type="text" class="dcn" data-field="first" value="${escHtml(first || "")}" placeholder="First name"></label>
+      <label class="w2">Last name<input type="text" class="dcn" data-field="last" value="${escHtml(last || "")}" placeholder="Last name"></label>
+      <label class="w1">Suffix<input type="text" class="dcn" data-field="suffix" value="${escHtml(suffix || "")}" placeholder="Jr./III"></label>
+    </div>`;
+}
 function dealContactCardHtml(d, dlineHtml) {
   const roleWord = {buyer: "Co-buyer", guarantor: "Guarantor"};
-  const quickRow = (name, email, phone, cid, withName, role) => (!email && !phone) ? "" : `<div class="dcquick">
-      ${withName ? `<span class="dcname">${escHtml(firstName(name))}${role && roleWord[role] ? " · " + roleWord[role] : ""}</span>` : ""}
-      ${email ? `<button type="button" class="pcw" data-write="email" data-cid="${cid}" data-to="${escHtml(email)}" aria-label="E-mail ${escHtml(name)}, ${escHtml(email)}">${escHtml(email)}</button>` : `<span class="dcnone">No e-mail on file</span>`}
-      ${phone ? phoneAsk(phone, "", name, true) : `<span class="dcnone">No telephone on file</span>`}
+  const mentionHtml = m => `<div class="dcmention" data-id="${m.id}">
+      <button type="button" class="dcmbadge" aria-haspopup="true" aria-expanded="false">${escHtml(m.name)} mentioned</button>
+      <div class="dcmq" hidden>
+        <p>${escHtml(m.name)} has been mentioned${m.seen_count > 1 ? ", more than once," : ""} in the message log${m.quote ? `: &ldquo;${escHtml(m.quote)}&rdquo;` : ""}.${m.relationship_hint ? ` Maybe ${escHtml(m.relationship_hint)}.` : ""} Add as a second contact?</p>
+        <div class="dcmqb"><button type="button" data-role="buyer">Buyer</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Not now</button></div>
+      </div>
+    </div>`;
+  const infoRow = (name, email, phone, cid, role, mentions) => `<div class="dcirow">
+      <div class="dciname">
+        <button type="button" class="dciopen" data-cid="${cid}" data-name="${escHtml(name)}">${escHtml(name)}${CX_ARROW}</button>
+        ${role && roleWord[role] ? `<div class="dcirole">${roleWord[role]}</div>` : ""}
+        ${(mentions || []).map(mentionHtml).join("")}
+      </div>
+      <div class="dciside">
+        ${email ? `<div class="dciline">${MAIL_SVG}<button type="button" class="pcw" data-write="email" data-cid="${cid}" data-to="${escHtml(email)}" aria-label="E-mail ${escHtml(name)}, ${escHtml(email)}">${escHtml(email)}</button></div>` : ""}
+        ${phone ? `<div class="dciline">${TEXT_SVG}${phoneAsk(phone, "", name, true)}</div>` : ""}
+        ${!email && !phone ? `<span class="dcnone">No e-mail or phone</span>` : ""}
+      </div>
     </div>`;
   return `<div class="dcard" id="dcard_root">
     <div class="dchead">
-      <button type="button" class="dctoggle" id="dc_toggle" aria-expanded="false" aria-controls="dc_body">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        <span>Contact card</span>
-      </button>
-      ${!d.co_contact_id ? `<button type="button" class="dcaddbtn" id="dc_add_second" aria-label="Add a second contact">+</button>` : ""}
+      <h3>Contact info</h3>
+      <button type="button" class="dcedit" id="dc_toggle" aria-expanded="false" aria-controls="dc_body">Edit</button>
     </div>
-    ${quickRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, !!d.co_contact_id)}
-    ${d.co_contact_id ? quickRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, true, d.co_contact_role) : ""}
+    ${infoRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, null, d.mentions)}
+    ${d.co_contact_id ? infoRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, d.co_contact_role) : ""}
     <div class="dcbody" id="dc_body" hidden>
       ${dlineHtml}
       <div class="nform">
-        <div class="nrow"><label class="w2">Name<input type="text" value="${escHtml(d.contact_name || "")}" disabled></label></div>
-        ${multiRowsHtml("emails", d.contact_id, d.contact_emails)}
-        ${multiRowsHtml("phones", d.contact_id, d.contact_phones)}
+        ${nameFieldsHtml(d.contact_id, d.contact_prefix, d.contact_first, d.contact_last, d.contact_suffix)}
+        <div class="dcmgrid">${multiRowsHtml("emails", d.contact_id, d.contact_emails)}${multiRowsHtml("phones", d.contact_id, d.contact_phones)}</div>
         ${d.co_contact_id ? `<div class="nrow" style="margin-top:20px;border-top:1px solid var(--k7);padding-top:16px">
-          <label class="w2">Name<input type="text" value="${escHtml(d.co_contact_name || "")}" disabled></label>
           <label class="w1">Role<select id="dc_co_role"><option value="buyer" ${d.co_contact_role !== "guarantor" ? "selected" : ""}>Co-buyer</option><option value="guarantor" ${d.co_contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label></div>
-          ${multiRowsHtml("emails", d.co_contact_id, d.co_contact_emails)}
-          ${multiRowsHtml("phones", d.co_contact_id, d.co_contact_phones)}
+          ${nameFieldsHtml(d.co_contact_id, d.co_contact_prefix, d.co_contact_first, d.co_contact_last, d.co_contact_suffix)}
+          <div class="dcmgrid">${multiRowsHtml("emails", d.co_contact_id, d.co_contact_emails)}${multiRowsHtml("phones", d.co_contact_id, d.co_contact_phones)}</div>
           <button type="button" class="lnk" id="dc_co_remove">Remove second contact</button>`
           : `<div class="nrow"><label class="w2">Second contact<span class="nfield"><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span></span></label></div>`}
         <p class="nnote" id="dc_msg"></p>
@@ -2879,8 +2918,11 @@ async function renderDealDetail(side, dealId) {
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
+  // No "Buyer" cell here on the buyer side - h2 above already shows that name, and repeating it in
+  // the dline, and again in a disabled Name field, was three copies of one name (2026-12-16: "there's
+  // just so much redundancy"). The seller side keeps "Owner", since its h2 is the listing, not a name.
   const dlineHtml = `<div class="dline">
-      ${cell(side === "seller" ? "Owner" : "Buyer", d.contact_name ? escHtml(d.contact_name) : "No contact")}
+      ${side === "seller" ? cell("Owner", d.contact_name ? escHtml(d.contact_name) : "No contact") : ""}
       ${cell("How you know them", d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
         + (d.lead_source === "referral" && d.lead_source_contact_name ? ", by " + escHtml(d.lead_source_contact_name) : "")
         + (d.lead_source === "marketing_campaign" && d.lead_source_detail ? ", " + escHtml(d.lead_source_detail) : "") : "")}
@@ -3004,21 +3046,29 @@ async function renderDealDetail(side, dealId) {
           v: row.querySelector(vSel).value.trim(), l: row.querySelector(".dcmlabel").value.trim(), p: row.querySelector("input[type=radio]").checked})).filter(r => r.v);
         const r = await rpc("kad_contact_edit", {p_id: cid, p_field: kind, p_value: rows});
         dcSay(r && r.id ? "" : "Not saved: " + ((r && r.message) || "no answer")); };
-      const wireRow = row => { row.querySelector(vSel).addEventListener("blur", save); row.querySelector(".dcmlabel").addEventListener("blur", save);
+      const wireRow = row => { row.querySelector(vSel).addEventListener("blur", save); row.querySelector(".dcmlabel").addEventListener("change", save);
         row.querySelector("input[type=radio]").addEventListener("change", save);
         row.querySelector(".dcmx").onclick = () => { row.remove(); save(); }; };
       container.querySelectorAll(".dcmrow").forEach(wireRow);
       const addBtn = container.querySelector(".dcmadd");
       addBtn.onclick = () => { const row = document.createElement("div"); row.className = "dcmrow";
-        row.innerHTML = `<input type="${kind === "emails" ? "email" : "tel"}" placeholder="${kind === "emails" ? "E-mail" : "Telephone"}"><input type="text" class="dcmlabel" placeholder="label"><label class="dcmp"><input type="radio" name="dcp_${kind}_${cid}">Primary</label><button type="button" class="dcmx" aria-label="Remove this ${kind === "emails" ? "e-mail" : "telephone"}">&times;</button>`;
+        row.innerHTML = `<input type="${kind === "emails" ? "email" : "tel"}" placeholder="${kind === "emails" ? "E-mail" : "Telephone"}"><select class="dcmlabel" aria-label="Label">${dcmLabelOptions(kind, "")}</select><label class="dcmp"><input type="radio" name="dcp_${kind}_${cid}">Primary</label><button type="button" class="dcmx" aria-label="Remove this ${kind === "emails" ? "e-mail" : "telephone"}">&times;</button>`;
         addBtn.before(row); wireRow(row); row.querySelector(vSel).focus(); };
     };
     document.querySelectorAll(".dcmulti").forEach(wireMulti);
+    document.querySelectorAll(".dcnamerow").forEach(row => { const cid = row.dataset.cid;
+      row.querySelectorAll(".dcn").forEach(inp => inp.addEventListener("blur", async () => {
+        const r = await rpc("kad_contact_edit", {p_id: cid, p_field: inp.dataset.field, p_value: inp.value.trim()});
+        dcSay(r && r.id ? "" : "Not saved: " + ((r && r.message) || "no answer")); })); });
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
     if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
     if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
-    if ($("#dc_add_second")) $("#dc_add_second").onclick = () => { const b = $("#dc_body"), t = $("#dc_toggle");
-      if (b.hidden) { b.hidden = false; t.setAttribute("aria-expanded", "true"); } $("#dc_co_pick").focus(); };
+    document.querySelectorAll(".dciopen").forEach(b => b.onclick = () => { CX_Q = b.dataset.name; CX_OPEN = b.dataset.cid; cxSwitchTo("filter:all"); });
+    document.querySelectorAll(".dcmbadge").forEach(b => b.onclick = () => { const q = b.nextElementSibling, open = !q.hidden;
+      document.querySelectorAll(".dcmq").forEach(x => { x.hidden = true; x.previousElementSibling.setAttribute("aria-expanded", "false"); });
+      if (!open) { q.hidden = false; b.setAttribute("aria-expanded", "true"); } });
+    document.querySelectorAll(".dcmention [data-role]").forEach(b => b.onclick = () => act("kad_mention_resolve", {p_id: b.closest(".dcmention").dataset.id, p_action: "accept", p_role: b.dataset.role}));
+    document.querySelectorAll(".dcmention [data-dismiss]").forEach(b => b.onclick = () => act("kad_mention_resolve", {p_id: b.closest(".dcmention").dataset.id, p_action: "dismiss"}));
   }
   $("#fu_form").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
@@ -3300,50 +3350,8 @@ function actionCount() {
   $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
   $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
 }
-// People spotted by reading the message log who are not a contact yet (2026-12-16) - a real, sourced
-// count, so it never shares a number with actionCount()'s SAMPLE data. Closing/reopening this popover
-// never throws away what it's showing; a resolve (accept/dismiss) re-fetches and redraws it.
-async function mentionCount() {
-  const n = (await rpc("kad_mentions_pending_count", {})) || 0;
-  $("#mentcount").textContent = n;
-  $("#ment_btn").hidden = !n;
-  $("#ment_btn").setAttribute("aria-label", n === 1 ? "1 person to review" : n + " people to review");
-}
-async function openDeal(dealId) {
-  if (!$("#setview").hidden) showSettings(false);
-  $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
-  tab = "buyers";
-  document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === "buyers"));
-  $("#tabs").classList.add("picked");
-  document.querySelectorAll("[data-for]").forEach(el => { el.hidden = true; el.classList.remove("open"); });
-  $("#dash").classList.remove("buildings-mode");
-  await renderPipeline("buyer");
-  renderDealDetail("buyer", dealId);
-}
-$("#ment_btn").onclick = async () => {
-  const existing = document.querySelector(".mentpop"); if (existing) { existing.remove(); $("#ment_btn").setAttribute("aria-expanded", "false"); return; }
-  const rows = (await rpc("kad_mentions_pending", {})) || [];
-  const pop = document.createElement("div"); pop.className = "mentpop"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "People to review");
-  pop.innerHTML = `<span class="l">Mentioned, not yet a contact</span>` + (rows.length ? rows.map(m => `<div class="mentrow" data-id="${m.id}" data-deal="${m.deal_id}">
-      <div><button type="button" class="lnk" data-go>${escHtml(m.name)}</button> - with ${escHtml(m.deal_name)}${m.relationship_hint ? `, maybe ${escHtml(m.relationship_hint)}` : ""}</div>
-      ${m.quote ? `<div class="mq">&ldquo;${escHtml(m.quote)}&rdquo;</div>` : ""}
-      ${m.email || m.phone ? `<div class="mq">${[m.email, m.phone].filter(Boolean).map(escHtml).join(" · ")}</div>` : ""}
-      <div class="mb"><button type="button" class="acc" data-role="buyer">Add as buyer</button><button type="button" class="acc" data-role="guarantor">Add as guarantor</button><button type="button" data-dismiss>Not now</button></div>
-    </div>`).join("") : `<div class="mentrow">Nothing pending.</div>`);
-  $("#nav_dash").parentElement.appendChild(pop);
-  const closePop = () => { pop.remove(); $("#ment_btn").setAttribute("aria-expanded", "false"); document.removeEventListener("click", onDoc, true); };
-  var onDoc = e => { if (!e.target.closest(".mentpop, #ment_btn")) closePop(); };
-  pop.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { closePop(); openDeal(b.closest(".mentrow").dataset.deal); });
-  pop.querySelectorAll("[data-role]").forEach(b => b.onclick = async () => { const row = b.closest(".mentrow");
-    await rpc("kad_mention_resolve", {p_id: row.dataset.id, p_action: "accept", p_role: b.dataset.role});
-    await mentionCount(); closePop(); $("#ment_btn").click(); });
-  pop.querySelectorAll("[data-dismiss]").forEach(b => b.onclick = async () => { const row = b.closest(".mentrow");
-    await rpc("kad_mention_resolve", {p_id: row.dataset.id, p_action: "dismiss"});
-    await mentionCount(); closePop(); $("#ment_btn").click(); });
-  $("#ment_btn").setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDoc, true), 0);
-};
 async function dashboard() {
-  actionCount(); mentionCount();
+  actionCount();
   const day = ["Today's appointments", "Waiting for your reply", "Website leads", "Tasks due"];
   const sellers = ["Exclusives ending", "Out for signature", "Owners to call back", "Listings to price"];
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
