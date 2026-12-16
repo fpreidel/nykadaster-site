@@ -899,16 +899,31 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
   .nform .sug { top:40px; }
   .nform .sug div { text-align:left; }
-  /* Personal Financial Statement (2026-12-16): the 12 schedules reuse .nform's own .nrow/label.w1-3 field
-     styling, so this only tightens row spacing for the repeating rows inside each one and marks each
-     schedule and total line off from the next. */
-  .pfs details.pfssched { border-top:1px solid var(--k7); padding:14px 0; }
-  .pfs details.pfssched:last-of-type { border-bottom:1px solid var(--k7); }
-  .pfs details.pfssched > summary { cursor:pointer; font-weight:600; font-size:13px; letter-spacing:.04em; color:var(--k3); text-transform:uppercase; margin-bottom:10px; }
-  .pfs .pfsrows .nrow { margin-bottom:14px; padding-bottom:14px; border-bottom:1px dashed var(--k8); }
-  .pfs .pfsrows .nrow:last-child { margin-bottom:10px; border-bottom:0; }
-  .pfs .pfsadd { margin-top:2px; }
-  .pfs .pfstotrow { font-weight:600; }
+  /* Personal Financial Statement (2026-12-16, restyled 2026-12-16 to look like the REBNY Financial
+     Statement form Frans keeps - gray section bands, zebra-striped rows, right-aligned $ totals, dense
+     ledger spacing - over the JPM-workbook field set already here; the 12 schedules still reuse .nform's
+     own .nrow/label.w1-3 field styling, just tightened and boxed. */
+  .pfs input, .pfs select { height:30px !important; font-size:13px; }
+  .pfs .pfsrows .nrow { gap:10px 18px; }
+  .pfs .pfssummary { border:1px solid var(--k7); border-radius:6px; overflow:hidden; margin-bottom:6px; }
+  .pfs .pfsgrid { display:grid; grid-template-columns:1fr 1fr; }
+  .pfs .pfscol:first-child { border-right:1px solid var(--k7); }
+  .pfs .pfsgh { background:var(--k6); font-weight:600; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--k1); padding:6px 12px; border-bottom:1px solid var(--k7); }
+  .pfs .pfsgr { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:5px 12px; font-size:13px; color:var(--ink); }
+  .pfs .pfsgr:nth-child(even) { background:var(--k9); }
+  .pfs .pfsgr b { font-variant-numeric:tabular-nums; }
+  .pfs .pfsgr.pfsgtot { border-top:1px solid var(--k7); background:var(--k8) !important; font-weight:600; }
+  .pfs .pfsgnet { display:flex; justify-content:center; gap:16px; background:var(--k7); border-top:1px solid var(--k6); font-weight:700; font-size:13px; padding:7px 12px; }
+  .pfs details.pfssched { border:1px solid var(--k7); border-radius:6px; margin-bottom:10px; overflow:hidden; }
+  .pfs details.pfssched:last-of-type { margin-bottom:0; }
+  .pfs details.pfssched > summary { cursor:pointer; font-weight:600; font-size:11px; letter-spacing:.05em; color:var(--k1); text-transform:uppercase; background:var(--k6); padding:7px 12px; }
+  .pfs .pfsrows { padding:2px 12px 0; }
+  .pfs .pfsrows .nrow { margin-bottom:0; padding:8px 0; border-bottom:1px solid var(--k8); }
+  .pfs .pfsrows .nrow:nth-child(even) { background:var(--k9); margin:0 -12px; padding:8px 12px; }
+  .pfs .pfsrows .nrow:last-child { border-bottom:0; }
+  .pfs .pfsadd { margin:8px 12px; }
+  .pfs .pfstot { background:var(--k8); padding:6px 12px; border-top:1px solid var(--k7); font-weight:600; margin:0; font-size:13px; }
+  .pfs .pfstotrow { font-weight:600; background:var(--k8); border-radius:4px; padding:6px 10px !important; }
   /* where everyone is in the process (2026-12-11) */
   .drow .prog { flex:0 0 250px; font-size:13px; color:var(--k4); }
   .drow .pl { color:var(--ink); font-weight:500; font-size:14px; }
@@ -2840,17 +2855,24 @@ function pfsRowHtml(sch, r) {
 function pfsScheduleHtml(sch, rows) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
   return `<details class="pfssched" data-sk="${sch.k}"><summary>Schedule ${sch.no}: ${sch.t}</summary>
-    <div class="pfsrows">${rows.length ? rows.map(r => pfsRowHtml(sch, r)).join("") : `<p class="nnote">No entries yet.</p>`}</div>
+    <div class="pfsrows">${rows.length ? rows.map(r => pfsRowHtml(sch, r)).join("") : `<p class="nnote" style="padding:10px 0">No entries yet.</p>`}</div>
     <button type="button" class="btn ghost pfsadd">+ Add row</button>
-    <p class="nnote pfstot" data-tot-for="${sch.k}">${totLine}</p></details>`;
+    <p class="pfstot" data-tot-for="${sch.k}">${totLine}</p></details>`;
 }
+// Two columns side by side, gray section bands and a shaded totals row - the same shape as the REBNY
+// Financial Statement's own Assets | Liabilities panel, over our own figures.
 function pfsSummaryHtml(p) {
   const assets = pfsAssetsSum(p), liab = pfsLiabSum(p);
-  const dc = (l, x) => `<div class="dcell"><span class="l">${l}</span>${x}</div>`;
-  const rows = [...PFS_ASSETS.map(([sk, c, l]) => dc(l, pfsMoney(pfsTotal(p.sched[sk], c)))), dc("Total assets", `<b>${pfsMoney(assets)}</b>`),
-    ...PFS_LIAB.map(([sk, c, l]) => dc(l, pfsMoney(pfsTotal(p.sched[sk], c)))), dc("Total liabilities", `<b>${pfsMoney(liab)}</b>`),
-    dc("Net worth", `<b>${pfsMoney(assets - liab)}</b>`)];
-  return `<div class="dline pfssummary">${rows.join("")}</div>`;
+  const gr = (l, x) => `<div class="pfsgr"><span>${l}</span><b>${x}</b></div>`;
+  const assetRows = PFS_ASSETS.map(([sk, c, l]) => gr(l, pfsMoney(pfsTotal(p.sched[sk], c)))).join("");
+  const liabRows = PFS_LIAB.map(([sk, c, l]) => gr(l, pfsMoney(pfsTotal(p.sched[sk], c)))).join("");
+  return `<div class="pfssummary">
+    <div class="pfsgrid">
+      <div class="pfscol"><div class="pfsgh">Assets</div>${assetRows}<div class="pfsgr pfsgtot"><span>Total assets</span><b>${pfsMoney(assets)}</b></div></div>
+      <div class="pfscol"><div class="pfsgh">Liabilities</div>${liabRows}<div class="pfsgr pfsgtot"><span>Total liabilities</span><b>${pfsMoney(liab)}</b></div></div>
+    </div>
+    <div class="pfsgnet"><span>Net worth</span><b>${pfsMoney(assets - liab)}</b></div>
+  </div>`;
 }
 const pfsFlowRow = (prefix, k, l, obj) => { const o = (obj && obj[k]) || {};
   return `<div class="nrow"><span class="nnote w3">${l}</span>
