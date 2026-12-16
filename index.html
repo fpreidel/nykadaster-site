@@ -926,6 +926,41 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .dcquick .dcnone { color:var(--muted); }
   .dcbody { padding:4px 20px 20px; border-top:1px solid var(--k7); }
   .dcbody .dline { margin-top:0; padding-top:18px; }
+  /* Several e-mails/telephones per contact (2026-12-16): Frans - "we end up with 2 or 3 emails for a
+     client, and also 2 or 3 telephone numbers." One row per entry, a label, a Primary radio (the one
+     kad_contact_edit treats as the card's main email/phone), and a remove button. */
+  .dcmulti { margin-top:16px; }
+  .dcmulti > .l { font-size:12px; color:var(--muted); display:block; margin-bottom:6px; }
+  .dcmrow { display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap; }
+  .dcmrow input[type="email"], .dcmrow input[type="tel"] { flex:2 1 200px; min-width:0; }
+  .dcmrow .dcmlabel { flex:1 1 80px; min-width:0; }
+  .dcmrow input { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:inherit; font-size:14px; color:var(--ink); }
+  .dcmrow input:focus { border-bottom-color:var(--ink); outline:none; }
+  .dcmp { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .dcmx { flex:none; border:0; background:none; color:var(--k4); font-size:18px; line-height:1; cursor:pointer; padding:2px 6px; }
+  .dcmx:hover, .dcmx:focus-visible { color:var(--ink); }
+  .dcmadd { display:block; margin-top:2px; }
+  /* Who else can see this deal (2026-12-16, moved off its own banner line and onto the title row, as a
+     small icon + popover, same idea as phoneAsk()'s own popover): Frans found the old full-width sharebar
+     ate too much of the scroll for something he uses rarely. */
+  .h2row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; position:relative; }
+  .h2row h2 { margin:0; }
+  .sharebtn { flex:none; width:26px; height:26px; border:1px solid var(--k6); border-radius:999px; background:#fff; color:var(--k3); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+  .sharebtn svg { width:14px; height:14px; }
+  .sharebtn.on { background:var(--k9); border-color:var(--k5); color:var(--ink); }
+  .sharebtn:hover, .sharebtn:focus-visible { border-color:var(--k4); color:var(--ink); }
+  .sharepop { position:absolute; left:0; top:calc(100% + 6px); z-index:30; width:270px; background:#fff; border:1px solid var(--k5); box-shadow:0 10px 28px rgba(0,0,0,.2); padding:14px 16px; font-size:14px; }
+  .sharepop > .l { display:block; font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .sharepop label { display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; }
+  .sharepop .nnote { margin-top:10px; font-size:12px; }
+  /* The contact log's own search (2026-12-16): Frans - "that log can get pretty long... I need to be able
+     to quickly go to some place." Keyword (subject+body for e-mail, body for text) and a date range, both
+     sent straight to kad_contact_thread so a long history doesn't have to be paged through by hand. */
+  .thsearch { display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 14px; margin-bottom:14px; }
+  .thsearch label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+  .thsearch input[type="search"] { flex:1 1 160px; min-width:120px; border:0; border-bottom:1px solid var(--k6); background:none; padding:5px 2px; font:inherit; font-size:14px; color:var(--ink); }
+  .thsearch input[type="date"] { border:0; border-bottom:1px solid var(--k6); background:none; padding:5px 2px; font:inherit; font-size:13px; color:var(--ink); }
+  .thsearch .lnk { white-space:nowrap; padding-bottom:6px; }
   /* Personal Financial Statement (2026-12-16, restyled 2026-12-16 to look like the REBNY Financial
      Statement form Frans keeps - gray section bands, zebra-striped rows, right-aligned $ totals, dense
      ledger spacing - over the JPM-workbook field set already here; the 12 schedules still reuse .nform's
@@ -2747,10 +2782,24 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
 // whole contact information card taking up room on the vertical scroll if I don't need it." A glance row
 // (name, chevron, + for a second contact) stays visible, e-mail/telephone sit right under it so they're
 // one click to write to even collapsed (reusing phoneAsk()'s own Call/Text popover and the .pcw
-// write-in-app pattern from the Contacts tab), and the rest - the moved-in dline, the editable fields, a
-// second-contact picker, and a start on a real message log (drawThread/drawCompose, the same ones the
-// Contacts tab already uses) - sits behind the chevron.
-function dealContactsHtml(d, dlineHtml) {
+// write-in-app pattern from the Contacts tab), and the rest - the moved-in dline, a real multi-row
+// e-mail/telephone editor (he often has 2 or 3 of each for one client), and a second-contact picker - sits
+// behind the chevron. The message log (2026-12-16: "the contact log needs to be a separate collapsible
+// thing") is its own sibling card, dealLogCardHtml() below.
+function multiRowsHtml(kind, cid, list) {
+  const rows = Array.isArray(list) && list.length ? list : [{v: "", l: "", p: true}], label = kind === "emails" ? "E-mail" : "Telephone";
+  return `<div class="dcmulti" data-kind="${kind}" data-cid="${cid}">
+    <span class="l">${label}${rows.length > 1 ? "s" : ""}</span>
+    ${rows.map(r => `<div class="dcmrow">
+      <input type="${kind === "emails" ? "email" : "tel"}" value="${escHtml(r.v || "")}" placeholder="${label}">
+      <input type="text" class="dcmlabel" value="${escHtml(r.l || "")}" placeholder="label">
+      <label class="dcmp"><input type="radio" name="dcp_${kind}_${cid}" ${r.p ? "checked" : ""}>Primary</label>
+      <button type="button" class="dcmx" aria-label="Remove this ${kind === "emails" ? "e-mail" : "telephone"}">&times;</button>
+    </div>`).join("")}
+    <button type="button" class="lnk dcmadd">+ Add ${kind === "emails" ? "e-mail" : "telephone"}</button>
+  </div>`;
+}
+function dealContactCardHtml(d, dlineHtml) {
   const quickRow = (name, email, phone, cid, withName) => (!email && !phone) ? "" : `<div class="dcquick">
       ${withName ? `<span class="dcname">${escHtml(firstName(name))}</span>` : ""}
       ${email ? `<button type="button" class="pcw" data-write="email" data-cid="${cid}" data-to="${escHtml(email)}" aria-label="E-mail ${escHtml(name)}, ${escHtml(email)}">${escHtml(email)}</button>` : `<span class="dcnone">No e-mail on file</span>`}
@@ -2769,18 +2818,34 @@ function dealContactsHtml(d, dlineHtml) {
     <div class="dcbody" id="dc_body" hidden>
       ${dlineHtml}
       <div class="nform">
-        <div class="nrow">
-          <label class="w2">Name<input type="text" value="${escHtml(d.contact_name || "")}" disabled></label>
-          <label class="w1">E-mail<input type="text" id="dc_email_1" value="${escHtml(d.contact_email || "")}"></label>
-          <label class="w1">Telephone<input type="text" id="dc_phone_1" value="${escHtml(d.contact_phone || "")}"></label>
-        </div>
-        ${d.co_contact_id ? `<div class="nrow">
-          <label class="w2">Name<input type="text" value="${escHtml(d.co_contact_name || "")}" disabled></label>
-          <label class="w1">E-mail<input type="text" id="dc_email_2" value="${escHtml(d.co_contact_email || "")}"></label>
-          <label class="w1">Telephone<input type="text" id="dc_phone_2" value="${escHtml(d.co_contact_phone || "")}"></label></div>
+        <div class="nrow"><label class="w2">Name<input type="text" value="${escHtml(d.contact_name || "")}" disabled></label></div>
+        ${multiRowsHtml("emails", d.contact_id, d.contact_emails)}
+        ${multiRowsHtml("phones", d.contact_id, d.contact_phones)}
+        ${d.co_contact_id ? `<div class="nrow" style="margin-top:20px;border-top:1px solid var(--k7);padding-top:16px">
+          <label class="w2">Name<input type="text" value="${escHtml(d.co_contact_name || "")}" disabled></label></div>
+          ${multiRowsHtml("emails", d.co_contact_id, d.co_contact_emails)}
+          ${multiRowsHtml("phones", d.co_contact_id, d.co_contact_phones)}
           <button type="button" class="lnk" id="dc_co_remove">Remove second contact</button>`
           : `<div class="nrow"><label class="w2">Second contact<span class="nfield"><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span></span></label></div>`}
         <p class="nnote" id="dc_msg"></p>
+      </div>
+    </div>
+  </div>`;
+}
+function dealLogCardHtml() {
+  return `<div class="dcard" id="dlog_root">
+    <div class="dchead">
+      <button type="button" class="dctoggle" id="dlog_toggle" aria-expanded="false" aria-controls="dlog_body">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        <span>Contact log</span>
+      </button>
+    </div>
+    <div class="dcbody" id="dlog_body" hidden>
+      <div class="thsearch">
+        <label>Search<input type="search" id="dlog_q" placeholder="Keyword" autocomplete="off"></label>
+        <label>From<input type="date" id="dlog_from"></label>
+        <label>To<input type="date" id="dlog_to"></label>
+        <button type="button" class="lnk" id="dlog_clear">Clear</button>
       </div>
       <div class="thread" id="dc_thread"><span class="l">E-mails and texts</span><div>Loading</div></div>
     </div>
@@ -2806,12 +2871,12 @@ async function renderDealDetail(side, dealId) {
     </div>`;
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
     <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
-    <h2>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : d.headline)}</h2>
-    ${d.mine ? (teams.length ? `<div class="sharebar"><span>${on.size ? "Shared with your team" : "Only you can see this deal"}</span>${teams.map(t =>
-      `<label><input type="checkbox" data-share="${t.id}" ${on.has(t.id) ? "checked" : ""}>${escHtml(t.name)}</label>`).join("")}
-      <span class="nnote">A team sees the steps, follow-up and notes here, and the client&#8217;s name, telephone and e-mail. Never your e-mails or texts.</span></div>` : "")
-      : `<div class="sharebar"><span>Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</span></div>`}
-    ${side === "buyer" ? dealContactsHtml(d, dlineHtml) : dlineHtml}
+    <div class="h2row"><h2>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : d.headline)}</h2>
+      ${d.mine && teams.length ? `<button type="button" class="sharebtn${on.size ? " on" : ""}" id="share_btn" aria-haspopup="true" aria-expanded="false" aria-label="${on.size ? "Shared with your team" : "Only you can see this deal"}" title="Who can see this deal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14c2.5.3 4.5 2.5 4.5 5.4"/></svg></button>` : ""}
+    </div>
+    ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
+    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + dealLogCardHtml() : dlineHtml}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
       <div class="nb"><button type="button" class="btn" id="nudge_yes" disabled>Yes, text ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button><span class="tst" id="nudge_to">Looking up the number</span></div></div>`
@@ -2837,27 +2902,45 @@ async function renderDealDetail(side, dealId) {
     ${side === "buyer" ? pfsSectionHtml(d) : ""}
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
-  document.querySelectorAll("[data-share]").forEach(c => c.onchange = () => act("kad_share_set", {p_kind: "deal", p_id: d.id, p_team: c.dataset.share, p_on: c.checked}));
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
-    if ($("#dcard_root")) $("#dcard_root").querySelectorAll("input, select, textarea, button:not(#dc_toggle)").forEach(el => el.disabled = true); }       // reading only (but the chevron still opens); the database refuses the rest anyway
+    if ($("#dcard_root")) $("#dcard_root").querySelectorAll("input, select, textarea, button:not(#dc_toggle)").forEach(el => el.disabled = true);
+    if ($("#dlog_root")) $("#dlog_root").querySelectorAll("input, select, textarea, button:not(#dlog_toggle)").forEach(el => el.disabled = true); }       // reading only (but a chevron still opens); the database refuses the rest anyway
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
     renderDealDetail(side, dealId); };
-  // The chevron itself works for a shared read-only viewer too (dline/notes were already promised to a
-  // team); writing - the compose box - stays owner-only, same as everything else below.
-  if (side === "buyer" && $("#dcard_root")) {
-    const dcRoot = $("#dcard_root"), toggle = $("#dc_toggle"), body = $("#dc_body");
-    let mountedCid = null;
-    const mountThread = async (cid, write) => {
+  // Who can see this deal, as a small icon on the title line instead of its own banner (2026-12-16, Frans:
+  // "I want the overview to be pretty tight... this takes up room"), same popover-on-click shape as
+  // phoneAsk()'s own Call/Text popover.
+  if ($("#share_btn")) { const btn = $("#share_btn");
+    const closePop = () => { const p = document.querySelector(".sharepop"); if (p) p.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", onDoc, true); };
+    var onDoc = e => { if (!e.target.closest(".sharepop, #share_btn")) closePop(); };
+    btn.onclick = () => { if (document.querySelector(".sharepop")) { closePop(); return; }
+      const pop = document.createElement("div"); pop.className = "sharepop"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Who can see this deal");
+      pop.innerHTML = `<span class="l">${on.size ? "Shared with your team" : "Only you can see this deal"}</span>${teams.map(t =>
+          `<label><input type="checkbox" data-share="${t.id}" ${on.has(t.id) ? "checked" : ""}>${escHtml(t.name)}</label>`).join("")}
+        <p class="nnote">A team sees the steps, follow-up and notes here, and the client&#8217;s name, telephone and e-mail. Never your e-mails or texts.</p>`;
+      btn.parentElement.appendChild(pop);
+      pop.querySelectorAll("[data-share]").forEach(c => c.onchange = () => act("kad_share_set", {p_kind: "deal", p_id: d.id, p_team: c.dataset.share, p_on: c.checked}));
+      btn.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDoc, true), 0); };
+  }
+  // The contact-info chevron is a plain show/hide - everything inside it already came down with
+  // kad_deal_get, no fetch needed. It works for a shared read-only viewer too (dline/notes were already
+  // promised to a team); the log chevron mounts the message thread (and, owner-only, compose) lazily, on
+  // first expand or on a write-click.
+  if ($("#dc_toggle")) { const t = $("#dc_toggle"), b = $("#dc_body"); t.onclick = () => { b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden)); }; }
+  if (side === "buyer" && $("#dlog_root")) {
+    const dlogRoot = $("#dlog_root"), toggle = $("#dlog_toggle"), body = $("#dlog_body");
+    let mountedCid = null, st = null;
+    const mountThread = (cid, write) => {
       if (!cid) return;
       const th = $("#dc_thread"); if (!th) return;
-      drawThread(th, cid, {kind: "all", rows: [], open: new Set()});
+      st = {kind: "all", rows: [], open: new Set(), q: $("#dlog_q") ? $("#dlog_q").value.trim() : "", from: $("#dlog_from") ? $("#dlog_from").value : "", to: $("#dlog_to") ? $("#dlog_to").value : ""};
+      drawThread(th, cid, st);
       if (!d.mine) return;
-      let cw = dcRoot.querySelector(".compose");
+      let cw = dlogRoot.querySelector(".compose");
       if (!cw) { cw = document.createElement("div"); cw.className = "compose"; th.before(cw); }
-      const c = await rpc("kad_contact_get", {p_id: cid}); if (!c || !c.id || !dcRoot.isConnected) return;
-      drawCompose(cw, c, () => drawThread(th, cid, {kind: "all", rows: [], open: new Set()}), write);
+      rpc("kad_contact_get", {p_id: cid}).then(c => { if (!c || !c.id || !dlogRoot.isConnected) return; drawCompose(cw, c, () => drawThread($("#dc_thread"), cid, st), write); });
     };
     const openBody = write => {
       if (body.hidden) { body.hidden = false; toggle.setAttribute("aria-expanded", "true"); }
@@ -2865,9 +2948,18 @@ async function renderDealDetail(side, dealId) {
       if (cid && cid !== mountedCid) { mountedCid = cid; mountThread(cid, write && {kind: write.kind, to: write.to}); }
     };
     toggle.onclick = () => { if (body.hidden) openBody(); else { body.hidden = true; toggle.setAttribute("aria-expanded", "false"); } };
-    dcRoot.addEventListener("click", e => { const w = e.target.closest("[data-write]"); if (!w || !d.mine) return;
+    // searching re-draws only the thread (never re-fetches or re-mounts compose, so a draft in progress
+    // is left alone)
+    let qT; const requery = () => { if (!mountedCid || !st || !$("#dc_thread")) return; st.rows = []; st.open = new Set();
+      st.q = $("#dlog_q").value.trim(); st.from = $("#dlog_from").value; st.to = $("#dlog_to").value;
+      drawThread($("#dc_thread"), mountedCid, st); };
+    if ($("#dlog_q")) $("#dlog_q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(requery, 250); });
+    if ($("#dlog_from")) $("#dlog_from").addEventListener("change", requery);
+    if ($("#dlog_to")) $("#dlog_to").addEventListener("change", requery);
+    if ($("#dlog_clear")) $("#dlog_clear").onclick = () => { $("#dlog_q").value = ""; $("#dlog_from").value = ""; $("#dlog_to").value = ""; requery(); };
+    if ($("#dcard_root")) $("#dcard_root").addEventListener("click", e => { const w = e.target.closest("[data-write]"); if (!w || !d.mine) return;
       const cid = w.dataset.cid || (usPhone(d.contact_phone || "") === w.dataset.to ? d.contact_id : d.co_contact_id);
-      openBody({kind: w.dataset.write, to: w.dataset.to, cid}); });
+      openBody({kind: w.dataset.write, to: w.dataset.to, cid}); dlogRoot.scrollIntoView({behavior: "smooth", block: "nearest"}); });
   }
   $("#detail_back").onclick = () => renderPipeline(side);
   // thanking whoever sent this client: Yes really texts them, from his own number, with ten seconds to undo (Frans 2026-12-11: "Yes, really send")
@@ -2886,14 +2978,24 @@ async function renderDealDetail(side, dealId) {
   if (!d.mine) { $("#view").scrollIntoView({behavior:"smooth", block:"start"}); return; }
   if (side === "buyer") {
     const dcMsg = $("#dc_msg"), dcSay = t => { if (dcMsg) dcMsg.textContent = t; };
-    const dcSaveField = async (contactId, field, el) => { dcSay("Saving…");
-      const v = el.value.trim();
-      const r = await rpc("kad_contact_edit", {p_id: contactId, p_field: field, p_value: v ? [{v, p: true}] : []});
-      dcSay(r && r.id ? "" : "Not saved: " + ((r && r.message) || "no answer")); };
-    if ($("#dc_email_1")) $("#dc_email_1").addEventListener("blur", e => dcSaveField(d.contact_id, "emails", e.target));
-    if ($("#dc_phone_1")) $("#dc_phone_1").addEventListener("blur", e => dcSaveField(d.contact_id, "phones", e.target));
-    if ($("#dc_email_2")) $("#dc_email_2").addEventListener("blur", e => dcSaveField(d.co_contact_id, "emails", e.target));
-    if ($("#dc_phone_2")) $("#dc_phone_2").addEventListener("blur", e => dcSaveField(d.co_contact_id, "phones", e.target));
+    // Several e-mails/telephones per contact (2026-12-16): one row per entry, each with a label and a
+    // Primary radio; any change re-sends the whole list kad_contact_edit already accepts.
+    const wireMulti = container => {
+      const kind = container.dataset.kind, cid = container.dataset.cid, vSel = kind === "emails" ? "input[type=email]" : "input[type=tel]";
+      const save = async () => { const rows = Array.from(container.querySelectorAll(".dcmrow")).map(row => ({
+          v: row.querySelector(vSel).value.trim(), l: row.querySelector(".dcmlabel").value.trim(), p: row.querySelector("input[type=radio]").checked})).filter(r => r.v);
+        const r = await rpc("kad_contact_edit", {p_id: cid, p_field: kind, p_value: rows});
+        dcSay(r && r.id ? "" : "Not saved: " + ((r && r.message) || "no answer")); };
+      const wireRow = row => { row.querySelector(vSel).addEventListener("blur", save); row.querySelector(".dcmlabel").addEventListener("blur", save);
+        row.querySelector("input[type=radio]").addEventListener("change", save);
+        row.querySelector(".dcmx").onclick = () => { row.remove(); save(); }; };
+      container.querySelectorAll(".dcmrow").forEach(wireRow);
+      const addBtn = container.querySelector(".dcmadd");
+      addBtn.onclick = () => { const row = document.createElement("div"); row.className = "dcmrow";
+        row.innerHTML = `<input type="${kind === "emails" ? "email" : "tel"}" placeholder="${kind === "emails" ? "E-mail" : "Telephone"}"><input type="text" class="dcmlabel" placeholder="label"><label class="dcmp"><input type="radio" name="dcp_${kind}_${cid}">Primary</label><button type="button" class="dcmx" aria-label="Remove this ${kind === "emails" ? "e-mail" : "telephone"}">&times;</button>`;
+        addBtn.before(row); wireRow(row); row.querySelector(vSel).focus(); };
+    };
+    document.querySelectorAll(".dcmulti").forEach(wireMulti);
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
     if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id}); }, {allowCreate: true});
     if ($("#dc_add_second")) $("#dc_add_second").onclick = () => { const b = $("#dc_body"), t = $("#dc_toggle");
@@ -4251,19 +4353,19 @@ const stripSignature = body => {
 // E-MAILS AND TEXTS WITH ONE PERSON (Frans 2026-12-11: "now collect emails and texts for all my contacts"): newest first, 40 at a time. His own only -
 // the database answers nobody else.
 async function drawThread(box, id, st) {
-  const r = await rpc("kad_contact_thread", {p: {src: "kad_contact", id, kind: st.kind, limit: 40, offset: st.rows.length}});
+  const r = await rpc("kad_contact_thread", {p: {src: "kad_contact", id, kind: st.kind, limit: 40, offset: st.rows.length, q: st.q, from: st.from, to: st.to}});
   if (!box.isConnected) return;
   if (!r || r.code) { box.innerHTML = `<p class="sub">The messages did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
   st.rows = st.rows.concat(r.rows);
-  const total = st.kind === "email" ? r.emails : st.kind === "text" ? r.texts : r.emails + r.texts, n = x => x.toLocaleString("en-US");
-  if (!r.emails && !r.texts) { box.innerHTML = `<span class="l">E-mails and texts</span><div>None with this person.</div>`; return; }
-  box.innerHTML = `<div class="thtop"><span class="l">E-mails and texts, only you see these</span>${[["all", "All", r.emails + r.texts], ["email", "E-mails", r.emails], ["text", "Texts", r.texts]].map(([k, t, c]) =>
+  const total = st.kind === "email" ? r.emails : st.kind === "text" ? r.texts : r.emails + r.texts, n = x => x.toLocaleString("en-US"), filtered = !!(st.q || st.from || st.to);
+  if (!r.emails && !r.texts) { box.innerHTML = `<span class="l">E-mails and texts</span><div>${filtered ? "No messages match that search." : "None with this person."}</div>`; return; }
+  box.innerHTML = `<div class="thtop"><span class="l">E-mails and texts, only you see these${filtered ? " - filtered" : ""}</span>${[["all", "All", r.emails + r.texts], ["email", "E-mails", r.emails], ["text", "Texts", r.texts]].map(([k, t, c]) =>
       `<button type="button" data-kind="${k}" class="${k === st.kind ? "on" : ""}" ${c ? "" : "disabled"}>${t} ${n(c)}</button>`).join("")}</div>
     ${st.rows.map((m, i) => { const b = (m.kind === "email" ? stripSignature(m.body) || m.body : m.body) || "(no text)", long = b.length > 320;
       return `<div class="thm ${m.direction}"><div class="thh">${m.direction === "out" ? "You" : "Them"}, ${when(m.occurred_at)} &middot; ${m.kind === "email" ? "e-mail" : m.in_group ? "text in a group" : "text"}</div>
         ${m.kind === "email" ? `<div class="ths">${escHtml(m.subject || "(no subject)")}</div>` : ""}<div class="thb">${escHtml(long && !st.open.has(i) ? b.slice(0, 300).trim() + "…" : b)}</div>${long ? `<button type="button" class="lnk" data-long="${i}">${st.open.has(i) ? "Less" : "Read all"}</button>` : ""}${m.kind === "email" && m.addr ? `<button type="button" class="lnk rp" data-reply="${i}">Reply</button>` : ""}</div>`; }).join("")}
     ${st.rows.length < total ? `<button type="button" class="lnk" data-older>Show older (${n(total - st.rows.length)} more)</button>` : ""}`;
-  box.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => drawThread(box, id, {kind: b.dataset.kind, rows: [], open: new Set()}));
+  box.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => drawThread(box, id, {kind: b.dataset.kind, rows: [], open: new Set(), q: st.q, from: st.from, to: st.to}));
   if (box.querySelector("[data-older]")) box.querySelector("[data-older]").onclick = e => { e.target.disabled = true; drawThread(box, id, st); };
   box.querySelectorAll("[data-reply]").forEach(b => b.onclick = () => { const w = box.parentElement.querySelector(".compose"); if (w) w.dispatchEvent(new CustomEvent("reply", {detail: st.rows[+b.dataset.reply]})); });
   box.querySelectorAll("[data-long]").forEach(b => b.onclick = () => { const i = +b.dataset.long, m = st.rows[i], t = (m.kind === "email" ? stripSignature(m.body) || m.body : m.body), el = b.previousElementSibling;
