@@ -355,6 +355,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .drow:last-child { border-bottom:1px solid var(--line); }
   .drow:hover { background:var(--k9); }
   .drow .avatar { flex:0 0 42px; width:42px; height:42px; border-radius:50%; background:var(--k8); color:var(--k3); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; letter-spacing:.02em; }
+  /* Needs-attention signal (2026-12-16): Frans - "if we have something that needs updating or that needs
+     my attention... let's turn the ST, bright signal yellow, so that it's really clear." Pure, saturated
+     yellow, not the muted amber used elsewhere, so it reads as a flag at a glance down the pipeline list. */
+  .drow .avatar.attn { background:#ffd600; color:#1a1400; }
   .drow .info { min-width:0; flex:1; }
   .drow .h { font-weight:600; font-size:16px; color:var(--ink); }
   .drow .meta { color:var(--k4); font-size:13px; margin-top:3px; }
@@ -936,8 +940,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      at the dashboard level - Frans: "it needs to be right here on the Sam Tetlow thing." A small yellow
      pill that opens the question in place; accepting re-fetches the deal so the new co-contact appears. */
   .dcmention { margin-top:6px; }
-  .dcmbadge { border:1px solid #e4b400; border-radius:999px; background:#fff6d8; color:#6b5400; font:600 12px "Helvetica Neue", Arial, sans-serif; padding:3px 10px; cursor:pointer; }
-  .dcmbadge:hover, .dcmbadge:focus-visible, .dcmbadge[aria-expanded="true"] { background:#ffe98a; }
+  .dcmbadge { border:1px solid #d6b000; border-radius:999px; background:#ffd600; color:#1a1400; font:600 12px "Helvetica Neue", Arial, sans-serif; padding:3px 10px; cursor:pointer; }
+  .dcmbadge:hover, .dcmbadge:focus-visible, .dcmbadge[aria-expanded="true"] { background:#ffc400; }
   .dcmq { margin-top:8px; padding:12px 14px; border:1px solid #e4b400; border-radius:8px; background:#fffdf3; max-width:420px; }
   .dcmq p { margin:0 0 10px; font-size:14px; color:var(--ink); line-height:1.4; }
   .dcmqb { display:flex; gap:8px; flex-wrap:wrap; }
@@ -2654,7 +2658,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     const [primary, secondary] = sortKey === "name" ? [name, addr] : [addr, name];
     const meta = [secondary !== primary ? secondary : "", d.mine ? "" : "shared by " + escHtml(d.owner || "a teammate")].filter(Boolean).join(" &middot; ");
     return `<div class="drow" data-open="${d.id}">
-      <div class="avatar">${initials(d.contact_name || d.headline)}</div>
+      <div class="avatar${d.needs_attention ? " attn" : ""}">${initials(d.contact_name || d.headline)}</div>
       <div class="info">
         <div class="h">${primary}</div>
         <div class="meta">${meta}</div>
@@ -3063,7 +3067,9 @@ async function renderDealDetail(side, dealId) {
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
     if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
     if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
-    document.querySelectorAll(".dciopen").forEach(b => b.onclick = () => { CX_Q = b.dataset.name; CX_OPEN = b.dataset.cid; cxSwitchTo("filter:all"); });
+    document.querySelectorAll(".dciopen").forEach(b => b.onclick = async () => { CX_Q = b.dataset.name; CX_OPEN = b.dataset.cid;
+      if (!cxReady) await openContacts(); else showContacts(true);   // cxSwitchTo alone never opens the panel - see its callers' own note
+      cxSwitchTo("filter:all"); });
     document.querySelectorAll(".dcmbadge").forEach(b => b.onclick = () => { const q = b.nextElementSibling, open = !q.hidden;
       document.querySelectorAll(".dcmq").forEach(x => { x.hidden = true; x.previousElementSibling.setAttribute("aria-expanded", "false"); });
       if (!open) { q.hidden = false; b.setAttribute("aria-expanded", "true"); } });
