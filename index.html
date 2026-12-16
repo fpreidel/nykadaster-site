@@ -3515,8 +3515,10 @@ async function openContacts() {
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   syncCxTiles();
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
+    if (b.dataset.cf === cxFilter) return; // already the one showing, already sitting there - a second
+    // click on it is a no-op, not a toggle-off that snaps the row back (Frans 2026-12-16)
     const wasLow = $("#cx_filters").classList.contains("low");
-    cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = "all";
+    cxFilter = b.dataset.cf; cxKind = "all"; cxFirm = "all";
     cxSpot = BR_Q = DR_Q = $("#so_q").value = "";
     syncCxTiles();
     renderContacts();
