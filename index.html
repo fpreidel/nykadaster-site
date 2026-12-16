@@ -200,11 +200,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      .band; now that it sits outside it, #searchbar_sticky has to supply it itself, or its content renders
      flush against the viewport edge instead of lining up with the brand header). */
   #searchbar_sticky { position:sticky; top:0; z-index:40; background:var(--k0); padding:0 32px; }
-  /* #panel needs the same 32px-padded-ancestor fix as #searchbar_sticky above, for the same reason: it too
-     was moved out to sit beside <main> rather than inside it (Frans 2026-12-15 restructuring), so its own
-     .panel margin:0 -32px has nothing left to cancel against and its content was landing flush against the
-     screen edge (Frans 2026-12-16: "where is the left margin gone?"). */
-  #panel { padding-left:32px; padding-right:32px; }
+  /* #panel has the same problem as #tabs above, for the same reason: it too was moved out to sit beside
+     <main> rather than inside it (Frans 2026-12-15 restructuring). But #panel sits directly under <body>,
+     which has no padding at all to give it - there is no ancestor here to cancel .panel's own margin:0 -32px
+     against, so its content (Location, Kind of building, Floors, ...) was landing flush against the screen
+     edge at every width (Frans 2026-12-16: "where is the left margin gone?"). Simplest fix: #panel doesn't
+     need to break out of anything it isn't inside, so its own margin is dropped - .panel's padding alone
+     then gives the real 32px/18px inset. */
+  #panel { margin-left:0; margin-right:0; }
   #searchbar_sticky.stuck .choice { padding:10px 32px; }
   #searchbar_sticky.stuck .choice .d { display:none; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
@@ -439,7 +442,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .swatch { display:inline-block; width:12px; height:12px; background:var(--yel); vertical-align:-1px; margin-right:6px; }
   @media (max-width:760px) { .choices { margin:16px -18px 0; grid-template-columns:repeat(3, 1fr); } .choice { padding:16px 14px; } .choice .t { font-size:16px; letter-spacing:.08em; } .choice .d { font-size:11px; } .tiles { grid-template-columns:1fr 1fr; } .tile { min-height:0; } .tile .v { font-size:24px; } .row { grid-template-columns:1fr; } .crit { grid-template-columns:1fr 1fr; } .tabs button { padding:12px 12px; } .tabs .count { display:none; } }
   @media (max-width:760px) {
-    .band, main, #searchbar_sticky, #panel { padding-left:18px; padding-right:18px; } .ruler { margin:10px -18px 0; }
+    .band, main, #searchbar_sticky { padding-left:18px; padding-right:18px; } .ruler { margin:10px -18px 0; }
     .steps { grid-template-columns:repeat(3, 1fr); } .stats { grid-template-columns:repeat(2, 1fr); }
     .sides { grid-template-columns:1fr; } .sides > div + div { border-left:0; border-top:1px solid var(--line); }
     .band .readout { font-size:28px; } .band .brand { font-size:18px; } .band { padding-top:20px; }
