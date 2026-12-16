@@ -907,6 +907,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      Statement form Frans keeps - gray section bands, zebra-striped rows, right-aligned $ totals, dense
      ledger spacing - over the JPM-workbook field set already here; the 12 schedules still reuse .nform's
      own .nrow/label.w1-3 field styling, just tightened and boxed. */
+  .pfs { margin-top:28px; padding:24px 28px 30px; border:1px solid var(--k7); border-radius:10px; background:var(--k9); box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .pfs .pfstitle { font-size:15px; letter-spacing:.05em; color:var(--k1); margin-bottom:22px; }
+  .pfs > h3:not(.pfstitle) { border-top:1px solid var(--k7); padding-top:20px; margin-top:4px; }
+  .pfs .pfsdate { flex:0 0 160px; }
   .pfs input, .pfs select { height:30px !important; font-size:13px; }
   .pfs .pfsrows .nrow { gap:10px 18px; }
   .pfs .pfssummary { border:1px solid var(--k7); border-radius:6px; overflow:hidden; margin-bottom:6px; }
@@ -2860,8 +2864,8 @@ const PFS_EXPENSE = [["federal_tax", "Federal taxes"], ["state_local_tax", "Stat
   ["mortgage_payments", "Mortgage payments"], ["interest_expense", "Interest expense"], ["living_expenses", "Living expenses"],
   ["re_expenses", "Real estate expenses"], ["alimony", "Alimony / child support expense"]];
 
-const pfsEmpty = () => ({as_of:"", credit_type:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:""},
-  borrower:{name:"", dob:"", citizenship:"", ssn:""}, co_borrower:{name:"", dob:"", citizenship:"", ssn:""},
+const pfsEmpty = () => ({as_of:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:""},
+  borrower:{name:"", dob:"", citizenship:"", ssn:""}, co_borrower:{name:"", dob:"", citizenship:"", ssn:"", contact_id:null},
   sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), income:{}, expenses:{}});
 function pfsNorm(p) {
   const e = pfsEmpty(); if (!p || typeof p !== "object") return e;
@@ -2921,30 +2925,30 @@ const pfsOtherFlowRow = (prefix, obj) => { const o = obj.other || {};
 const pfsFlowTotalHtml = (prefix, obj, label) => `<div class="nrow pfstotrow" data-tot-for="${prefix}"><span class="nnote w3"><b>${label}</b></span>
   <span class="w1" data-f="prior"><b>${pfsMoney(pfsFlowTotal(obj, "prior"))}</b></span><span class="w1" data-f="current"><b>${pfsMoney(pfsFlowTotal(obj, "current"))}</b></span></div>`;
 function pfsIdentityHtml(p) {
-  const CREDIT_TYPES = [["joint", "Joint — applying for a joint extension of credit, or as joint guarantors"],
-    ["individual_own", "Individual, relying on my own income or assets"],
-    ["individual_other", "Individual, relying on another's income or assets (alimony, support, etc.)"],
-    ["annual_update", "Annual update for an existing extension of credit"]];
-  const radios = `<div class="nrow"><div class="w3"><p class="nnote" style="margin:0 0 6px">Type of credit extension</p>${CREDIT_TYPES.map(([k, l]) =>
-    `<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink);margin:6px 0;cursor:pointer"><input type="radio" name="pfs_credit_type" data-pf="credit_type" value="${k}" ${p.credit_type === k ? "checked" : ""} style="width:auto;margin-top:3px">${l}</label>`).join("")}</div></div>`;
   const QS = [["guarantor", "Are you a guarantor or endorser of any third-party credit facilities?"],
     ["judgments", "Are you presently subject to any unsatisfied judgments or tax liens?"],
     ["audited", "Are any of your tax returns being audited or contested?"],
     ["bankruptcy", "Have you filed for bankruptcy, guaranteed debt for third parties that went bankrupt, or settled any debts for less than the amount owed?"]];
   const qRow = (k, l) => `<div class="nrow"><span class="nnote w3">${l}</span><label class="w1">Answer<select data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></label></div>`;
+  // Co-borrower's name is a contact search-or-create (wirePfs wires #pfs_coborrower_name), not free text:
+  // Frans wants the second person on a joint PFS to be a real contact, picked or created inline, same as
+  // the contact pickers elsewhere in the app - not retyped by hand.
+  const nameField = (prefix, obj) => prefix === "co_borrower"
+    ? `<label class="w2">Name<span class="nfield"><input type="text" id="pfs_coborrower_name" data-pf="${prefix}.name" autocomplete="off" value="${escHtml(obj.name)}"><span class="sug" hidden></span></span></label>`
+    : `<label class="w2">Name<input type="text" data-pf="${prefix}.name" value="${escHtml(obj.name)}"></label>`;
   const person = (prefix, obj, title) => `<h3>${title}</h3><div class="nrow">
-    <label class="w2">Name<input type="text" data-pf="${prefix}.name" value="${escHtml(obj.name)}"></label>
+    ${nameField(prefix, obj)}
     <label class="w1">Date of birth<input type="date" data-pf="${prefix}.dob" value="${escHtml(obj.dob)}"></label>
     <label class="w1">Citizenship<input type="text" data-pf="${prefix}.citizenship" value="${escHtml(obj.citizenship)}"></label>
     <label class="w1">SSN or TIN<input type="text" data-pf="${prefix}.ssn" value="${escHtml(obj.ssn)}"></label></div>`;
-  return `<h3>Statement as of</h3><div class="nrow"><label class="w1">Date<input type="date" data-pf="as_of" value="${escHtml(p.as_of)}"></label></div>
-    ${radios}<h3>Client questionnaire</h3>${QS.map(([k, l]) => qRow(k, l)).join("")}
+  return `<h3>Statement as of</h3><div class="nrow"><label class="pfsdate">Date<input type="date" data-pf="as_of" value="${escHtml(p.as_of)}"></label></div>
+    <h3>Client questionnaire</h3>${QS.map(([k, l]) => qRow(k, l)).join("")}
     ${person("borrower", p.borrower, "Borrower / guarantor")}${person("co_borrower", p.co_borrower, "Co-borrower / guarantor")}`;
 }
 function pfsSectionHtml(d) {
   const p = pfsNorm(d.pfs);
-  return `<h3>Personal financial statement</h3>
-    <div class="pfs nform" id="pfs_root">
+  return `<div class="pfs nform" id="pfs_root">
+      <h3 class="pfstitle">Personal financial statement</h3>
       ${pfsIdentityHtml(p)}
       <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
       <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k])).join("")}
@@ -2972,6 +2976,32 @@ function wirePfs(d) {
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
       const top = el.dataset.pf.split(".")[0]; if (top === "income" || top === "expenses") refreshFlowTotal(top); });
   });
+  // Co-borrower name: search this agent's contacts, or create a new one inline - mirrors wirePerson()
+  // above but also stamps co_borrower.contact_id, and offers "+ Create contact" when nothing matches.
+  const coInp = root.querySelector("#pfs_coborrower_name");
+  if (coInp) {
+    const box = coInp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
+    const hide = () => { box.hidden = true; rows = []; hi = -1; };
+    const draw = () => { box.innerHTML = rows.length
+        ? rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${escHtml(r.name)}<small>${escHtml([r.company, r.phone, r.email].filter(Boolean).join(" · ") || "no details")}</small></div>`).join("")
+        : `<div data-create class="${hi === 0 ? "hi" : ""}">+ Create contact "${escHtml(coInp.value.trim())}"</div>`;
+      box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; take(); });
+      const c = box.querySelector("[data-create]"); if (c) c.onmousedown = e => { e.preventDefault(); create(); }; };
+    const take = () => { const r = rows[hi]; if (!r) return; coInp.value = r.name; p.co_borrower.name = r.name; p.co_borrower.contact_id = r.id; save(); hide(); };
+    const create = async () => { const name = coInp.value.trim(); if (!name) return; hide();
+      const r = await rpc("kad_contact_save", {p: {name}}); if (!r || !r.id) return;
+      p.co_borrower.name = name; p.co_borrower.contact_id = r.id; save(); };
+    coInp.addEventListener("input", () => { p.co_borrower.contact_id = null; clearTimeout(t); const q = coInp.value.trim();
+      if (q.length < 2) { hide(); return; }
+      t = setTimeout(async () => { const r = await rpc("kad_contact_suggest", {q}); if (coInp.value.trim() !== q || document.activeElement !== coInp) return;
+        rows = Array.isArray(r) ? r : []; hi = rows.length ? -1 : 0; box.hidden = false; draw(); }, 180); });
+    coInp.addEventListener("keydown", e => { if (box.hidden) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, Math.max(rows.length, 1) - 1); draw(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
+      else if (e.key === "Enter") { e.preventDefault(); rows.length ? take() : create(); }
+      else if (e.key === "Escape") hide(); });
+    coInp.addEventListener("blur", () => setTimeout(hide, 150));
+  }
   PFS_SCHED.forEach(sch => {
     const det = root.querySelector(`details.pfssched[data-sk="${sch.k}"]`), rowsEl = det.querySelector(".pfsrows");
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
