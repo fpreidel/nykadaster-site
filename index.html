@@ -543,6 +543,22 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .navb.icon { position:relative; padding:0; width:46px; height:46px; justify-content:center; border-radius:50%; border-color:#4f555b; }
   .navb.icon .badge { position:absolute; top:-6px; right:-8px; box-shadow:0 0 0 2px var(--k0); }
   @media (max-width:760px) { .navb.icon { width:40px; height:40px; padding:0; } }
+  /* People possibly worth adding as a second contact, found by reading the message log (2026-12-16) - a
+     real, sourced count, kept as its own small button rather than folded into dashcount's SAMPLE numbers
+     (never mix a real count into a made-up one). Top-left corner so it never collides with dashcount. */
+  .dashwrap { position:relative; display:inline-flex; }
+  .mentbtn { position:absolute; top:-6px; left:-8px; background:none; border:0; padding:0; cursor:pointer; line-height:0; }
+  .mentbtn .badge { box-shadow:0 0 0 2px var(--k0); }
+  .mentpop { position:absolute; top:calc(100% + 10px); left:0; z-index:40; background:#fff; border:1px solid var(--line);
+    box-shadow:0 8px 24px rgba(0,0,0,.18); padding:14px 16px; width:320px; max-height:70vh; overflow:auto; }
+  .mentpop > .l { display:block; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+  .mentrow { padding:10px 0; border-top:1px solid var(--k8); }
+  .mentrow:first-of-type { border-top:0; }
+  .mentrow .mq { font-size:14px; margin:2px 0 8px; color:var(--k3); }
+  .mentrow .mb { display:flex; gap:8px; flex-wrap:wrap; }
+  .mentrow .mb button { font-size:12px; padding:5px 10px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .mentrow .mb button:hover { border-color:var(--ink); }
+  .mentrow .mb .acc { border-color:var(--ink); }
   /* V26: Settings as its own screen, tabs after TTE.app's System settings */
   /* V37: Frans - "do away with the white border... more reminiscent of what you have in the buildings, the
      rentals, and the sales searches" - same break-out-of-main technique .panel already uses (see the V21
@@ -1083,7 +1099,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
 <body>
 <div class="band">
   <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
-    <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
+    <span class="dashwrap"><button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button><button type="button" class="mentbtn" id="ment_btn" hidden aria-haspopup="true" aria-expanded="false"><span class="badge" id="mentcount"></span></button></span>
     <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
@@ -2800,8 +2816,9 @@ function multiRowsHtml(kind, cid, list) {
   </div>`;
 }
 function dealContactCardHtml(d, dlineHtml) {
-  const quickRow = (name, email, phone, cid, withName) => (!email && !phone) ? "" : `<div class="dcquick">
-      ${withName ? `<span class="dcname">${escHtml(firstName(name))}</span>` : ""}
+  const roleWord = {buyer: "Co-buyer", guarantor: "Guarantor"};
+  const quickRow = (name, email, phone, cid, withName, role) => (!email && !phone) ? "" : `<div class="dcquick">
+      ${withName ? `<span class="dcname">${escHtml(firstName(name))}${role && roleWord[role] ? " · " + roleWord[role] : ""}</span>` : ""}
       ${email ? `<button type="button" class="pcw" data-write="email" data-cid="${cid}" data-to="${escHtml(email)}" aria-label="E-mail ${escHtml(name)}, ${escHtml(email)}">${escHtml(email)}</button>` : `<span class="dcnone">No e-mail on file</span>`}
       ${phone ? phoneAsk(phone, "", name, true) : `<span class="dcnone">No telephone on file</span>`}
     </div>`;
@@ -2814,7 +2831,7 @@ function dealContactCardHtml(d, dlineHtml) {
       ${!d.co_contact_id ? `<button type="button" class="dcaddbtn" id="dc_add_second" aria-label="Add a second contact">+</button>` : ""}
     </div>
     ${quickRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, !!d.co_contact_id)}
-    ${d.co_contact_id ? quickRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, true) : ""}
+    ${d.co_contact_id ? quickRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, true, d.co_contact_role) : ""}
     <div class="dcbody" id="dc_body" hidden>
       ${dlineHtml}
       <div class="nform">
@@ -2822,7 +2839,8 @@ function dealContactCardHtml(d, dlineHtml) {
         ${multiRowsHtml("emails", d.contact_id, d.contact_emails)}
         ${multiRowsHtml("phones", d.contact_id, d.contact_phones)}
         ${d.co_contact_id ? `<div class="nrow" style="margin-top:20px;border-top:1px solid var(--k7);padding-top:16px">
-          <label class="w2">Name<input type="text" value="${escHtml(d.co_contact_name || "")}" disabled></label></div>
+          <label class="w2">Name<input type="text" value="${escHtml(d.co_contact_name || "")}" disabled></label>
+          <label class="w1">Role<select id="dc_co_role"><option value="buyer" ${d.co_contact_role !== "guarantor" ? "selected" : ""}>Co-buyer</option><option value="guarantor" ${d.co_contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label></div>
           ${multiRowsHtml("emails", d.co_contact_id, d.co_contact_emails)}
           ${multiRowsHtml("phones", d.co_contact_id, d.co_contact_phones)}
           <button type="button" class="lnk" id="dc_co_remove">Remove second contact</button>`
@@ -2997,7 +3015,8 @@ async function renderDealDetail(side, dealId) {
     };
     document.querySelectorAll(".dcmulti").forEach(wireMulti);
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
-    if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id}); }, {allowCreate: true});
+    if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
+    if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
     if ($("#dc_add_second")) $("#dc_add_second").onclick = () => { const b = $("#dc_body"), t = $("#dc_toggle");
       if (b.hidden) { b.hidden = false; t.setAttribute("aria-expanded", "true"); } $("#dc_co_pick").focus(); };
   }
@@ -3281,8 +3300,50 @@ function actionCount() {
   $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
   $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
 }
+// People spotted by reading the message log who are not a contact yet (2026-12-16) - a real, sourced
+// count, so it never shares a number with actionCount()'s SAMPLE data. Closing/reopening this popover
+// never throws away what it's showing; a resolve (accept/dismiss) re-fetches and redraws it.
+async function mentionCount() {
+  const n = (await rpc("kad_mentions_pending_count", {})) || 0;
+  $("#mentcount").textContent = n;
+  $("#ment_btn").hidden = !n;
+  $("#ment_btn").setAttribute("aria-label", n === 1 ? "1 person to review" : n + " people to review");
+}
+async function openDeal(dealId) {
+  if (!$("#setview").hidden) showSettings(false);
+  $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
+  tab = "buyers";
+  document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === "buyers"));
+  $("#tabs").classList.add("picked");
+  document.querySelectorAll("[data-for]").forEach(el => { el.hidden = true; el.classList.remove("open"); });
+  $("#dash").classList.remove("buildings-mode");
+  await renderPipeline("buyer");
+  renderDealDetail("buyer", dealId);
+}
+$("#ment_btn").onclick = async () => {
+  const existing = document.querySelector(".mentpop"); if (existing) { existing.remove(); $("#ment_btn").setAttribute("aria-expanded", "false"); return; }
+  const rows = (await rpc("kad_mentions_pending", {})) || [];
+  const pop = document.createElement("div"); pop.className = "mentpop"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "People to review");
+  pop.innerHTML = `<span class="l">Mentioned, not yet a contact</span>` + (rows.length ? rows.map(m => `<div class="mentrow" data-id="${m.id}" data-deal="${m.deal_id}">
+      <div><button type="button" class="lnk" data-go>${escHtml(m.name)}</button> - with ${escHtml(m.deal_name)}${m.relationship_hint ? `, maybe ${escHtml(m.relationship_hint)}` : ""}</div>
+      ${m.quote ? `<div class="mq">&ldquo;${escHtml(m.quote)}&rdquo;</div>` : ""}
+      ${m.email || m.phone ? `<div class="mq">${[m.email, m.phone].filter(Boolean).map(escHtml).join(" · ")}</div>` : ""}
+      <div class="mb"><button type="button" class="acc" data-role="buyer">Add as buyer</button><button type="button" class="acc" data-role="guarantor">Add as guarantor</button><button type="button" data-dismiss>Not now</button></div>
+    </div>`).join("") : `<div class="mentrow">Nothing pending.</div>`);
+  $("#nav_dash").parentElement.appendChild(pop);
+  const closePop = () => { pop.remove(); $("#ment_btn").setAttribute("aria-expanded", "false"); document.removeEventListener("click", onDoc, true); };
+  var onDoc = e => { if (!e.target.closest(".mentpop, #ment_btn")) closePop(); };
+  pop.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { closePop(); openDeal(b.closest(".mentrow").dataset.deal); });
+  pop.querySelectorAll("[data-role]").forEach(b => b.onclick = async () => { const row = b.closest(".mentrow");
+    await rpc("kad_mention_resolve", {p_id: row.dataset.id, p_action: "accept", p_role: b.dataset.role});
+    await mentionCount(); closePop(); $("#ment_btn").click(); });
+  pop.querySelectorAll("[data-dismiss]").forEach(b => b.onclick = async () => { const row = b.closest(".mentrow");
+    await rpc("kad_mention_resolve", {p_id: row.dataset.id, p_action: "dismiss"});
+    await mentionCount(); closePop(); $("#ment_btn").click(); });
+  $("#ment_btn").setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDoc, true), 0);
+};
 async function dashboard() {
-  actionCount();
+  actionCount(); mentionCount();
   const day = ["Today's appointments", "Waiting for your reply", "Website leads", "Tasks due"];
   const sellers = ["Exclusives ending", "Out for signature", "Owners to call back", "Listings to price"];
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
