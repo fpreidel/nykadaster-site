@@ -470,6 +470,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .sug small { display:block; color:#b4bac0; font-size:12px; letter-spacing:.08em; margin-top:2px; }
   .sug .kind { float:right; color:var(--brass); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin-left:12px; }
   .bname { font-size:16px; color:var(--muted); margin-top:2px; }
+  .doorline { font-size:16px; margin-top:4px; } .doors { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 8px; } .doorsmore { margin:8px 0; } .doorsmore summary { cursor:pointer; font-size:13px; }
+  .doors button { background:none; border:1px solid var(--k5); border-radius:6px; padding:8px 16px; min-height:40px; font:inherit; font-size:15px; color:inherit; cursor:pointer; } .doors button.on { border-color:#9a7420; box-shadow:inset 0 -3px 0 #9a7420; font-weight:500; cursor:default; }
+  .stable tr.doorcut td { padding-top:22px; border-bottom:1px solid #9a7420; color:var(--muted); text-align:left; } .stable tr.doorcut b { color:var(--ink); font-weight:500; margin-right:8px; } .stable tr.doorcut:first-child td { padding-top:8px; }
 
   /* V21: the criteria take the colour of the chosen search (all three dark now - see the k1/k2/k3 note below) */
   .band { padding-bottom:0; }
@@ -1464,6 +1467,16 @@ function askedAddress(asked, b) {
   }
   return null;
 }
+// ONE CO-OP, SEVERAL DOORS (Frans 2026-12-16: "the building itself should respond to both addresses, and we should have a notification saying that,
+// this is the door"). kad_doors groups the city's lots by its own co-op (or condominium) number; "entrance" when they stand side by side.
+const COUNT = n => ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n);
+function doorsHtml(D, bbl) {
+  if (!D) return "";
+  const n = D.doors.length, what = D.entrance ? "entrances" : "buildings", me = D.doors.find(x => x.bbl === bbl);
+  const btns = `<div class="doors" role="group" aria-label="${D.entrance ? "Entrances" : "Buildings"}">${D.doors.map(x => `<button type="button" data-door="${x.bbl}" class="${x.bbl === bbl ? "on" : ""}" aria-pressed="${x.bbl === bbl}">${esc(x.door)}</button>`).join("")}</div>`;
+  return `<div class="doorline">One ${D.kind === "condo" ? "condominium" : "co-op"}, ${COUNT(n)} ${what}</div>${n > 8 ? `<details class="doorsmore"><summary>Show the ${n} ${what}</summary>${btns}</details>` : btns}
+    <div class="sub">The city keeps a record for each. The facts, sales and violations below are those of ${esc(me ? me.door : "")}; the apartments and the offering plan are shown for all.</div>`;
+}
 async function showBuilding(bbl, asked) {
   // THE WHOLE DASHBOARD, MARKET ROW INCLUDED (Frans 2026-12-07: "I did tell you to remove the market row as
   // well" - V29 only fixed the Buildings SEARCH tab; a single building's own page, reached from a search
@@ -1538,7 +1551,8 @@ async function showBuilding(bbl, asked) {
          <span>No photo on file yet</span><span class="sub">Photos on Google ↗</span></a>`;
   const lat = +v(f, "latitude"), lon = +v(f, "longitude");
   const bmap = (lat && lon) ? `<div class="bmap dmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
-  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(addrLine)}</h2>
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(b.doors && b.doors.entrance ? b.doors.title : addrLine)}</h2>
+    ${doorsHtml(b.doors, b.bbl)}
     ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
     ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "frans" ? "Frans" : n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
     <div class="pickst" id="pickst" hidden></div>
@@ -1556,6 +1570,7 @@ async function showBuilding(bbl, asked) {
     document.querySelectorAll("#view [data-btp]").forEach(p => p.hidden = p.dataset.btp !== k);
   };
   document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => openTab(btn.dataset.bt));
+  document.querySelectorAll("#view [data-door]").forEach(btn => btn.onclick = () => { if (btn.dataset.door !== b.bbl) showBuilding(btn.dataset.door, (b.doors.doors.find(x => x.bbl === btn.dataset.door) || {}).address); });
   document.querySelectorAll("#view [data-go]").forEach(btn => btn.onclick = () => { openTab(btn.dataset.go); $("#view .btabs").scrollIntoView({behavior: "smooth", block: "nearest"}); });
   const at = lat && lon ? {lat, lon, label: addrLine} : null;
   // THE STRETCH IS THE DEFAULT VIEW (Frans 2026-12-14: "the default view should be the stretch with a dropdown to show the stretch
@@ -1888,10 +1903,15 @@ async function apartmentsTab(b, alive) {
     pbox.onclick = e => { const t = e.target.closest("button[data-key]"); if (t) openPdf(t.dataset.key, t.querySelector(".w")); };
   }
   if (!d || d.code || !d.apartments || !d.apartments.length) return;
-  show("apts"); const L = d.apartments.sort((x, y) => aptKey(x.apt) < aptKey(y.apt) ? -1 : 1), first = a => (a.prices || [])[0] || {}, last = a => (a.prices || []).slice(-1)[0] || {}, coop = /^C[^D]/.test(first(L[0]).plan || "") , cc = coop ? "Maintenance" : "Common charges", priced = L.filter(a => last(a).price), tax = L.some(a => last(a).tax != null), ext = L.some(a => a.ext);
+  show("apts"); const D = b.doors, spot = a => !D ? 0 : /\(both\)$/i.test(a.label) ? D.doors.length : D.doors.findIndex(x => x.bbl === a.bbl),
+    L = d.apartments.sort((x, y) => spot(x) - spot(y) || (aptKey(x.apt) < aptKey(y.apt) ? -1 : 1)), first = a => (a.prices || [])[0] || {}, last = a => (a.prices || []).slice(-1)[0] || {}, coop = /^C[^D]/.test(first(L[0]).plan || "") || (!first(L[0]).plan && (D ? D.kind === "coop" : ownershipOf(v(b.facts, "building_class")) === "coop")), cc = coop ? "Maintenance" : "Common charges", priced = L.filter(a => last(a).price), tax = L.some(a => last(a).tax != null), ext = L.some(a => a.ext);
   const cols = 6 + (ext ? 1 : 0) + (tax ? 1 : 0);
+  // the light divider for each door; a door of which the plan gave nothing says so
+  const cut = k => { const x = D.doors[k], n = L.filter(a => spot(a) === k).length; return `<tr class="doorcut${x && x.bbl === b.bbl ? " on" : ""}"><td colspan="${cols}"><b>${x ? (D.entrance ? "Entrance " : "") + esc(x.door) : D.entrance ? "All entrances" : "All buildings"}</b> ${n ? some(n, "apartment") : "no apartments loaded yet"}</td></tr>`; };
+  const cuts = (a, i) => { if (!D) return ""; let h = ""; for (let k = i ? spot(L[i - 1]) + 1 : 0; k <= spot(a); k++) h += cut(k); return h; };
+  const rest = () => { if (!D) return ""; let h = ""; for (let k = spot(L[L.length - 1]) + 1; k < D.doors.length; k++) h += cut(k); return h; };
   box.innerHTML = `<h3 class="sech">${some(L.length, "apartment")}</h3><div class="scroll"><table class="stable"><thead><tr><th>Unit</th><th class="n">Beds</th><th class="n">Baths</th><th class="n">Interior sq ft</th>${ext ? '<th class="n">Exterior sq ft</th>' : ""}<th class="n">Price</th><th class="n">${cc}</th>${tax ? '<th class="n">Taxes</th>' : ""}</tr></thead><tbody>${L.map((a, i) => { const p = last(a);
-    return `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${esc(a.label)}</td><td class="n">${a.beds == null ? a.rooms ? `<span title="The plan gives rooms, not bedrooms">${a.rooms} rooms</span>` : "—" : +a.beds === 0 ? "Studio" : a.beds}</td><td class="n">${halfs(a)}</td><td class="n">${a.sf ? num(a.sf) : "—"}</td>${ext ? `<td class="n">${a.ext ? num(a.ext) : "—"}</td>` : ""}<td class="n">${p.price ? money(p.price) : p.note ? esc(p.note) : "—"}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>
+    return cuts(a, i) + `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${esc(a.label)}</td><td class="n">${a.beds == null ? a.rooms ? `<span title="The plan gives rooms, not bedrooms">${a.rooms} rooms</span>` : "—" : +a.beds === 0 ? "Studio" : a.beds}</td><td class="n">${halfs(a)}</td><td class="n">${a.sf ? num(a.sf) : "—"}</td>${ext ? `<td class="n">${a.ext ? num(a.ext) : "—"}</td>` : ""}<td class="n">${p.price ? money(p.price) : p.note ? esc(p.note) : "—"}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`; }).join("")}${rest()}</tbody></table></div>
     <p class="say">From Schedule A of the offering plan: the sponsor’s first prices, with the monthly ${coop ? "maintenance" : "common charges and real estate taxes"} the plan expected for the first year. Amendments may have changed them. Click a line for the floor plan, the owners and the price history.${priced.length < L.length ? " Where no price shows, the plan gives none." : ""}</p>`;
   const body = box.querySelector("tbody");
   const open = async tr => { const on = tr.classList.toggle("open"); tr.setAttribute("aria-expanded", on); if (!on) { if (tr.nextElementSibling && tr.nextElementSibling.classList.contains("hist")) tr.nextElementSibling.remove(); return; }
