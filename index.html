@@ -2860,7 +2860,7 @@ function dealContactCardHtml(d, dlineHtml) {
     </div>`;
   const infoRow = (name, email, phone, cid, role, mentions) => `<div class="dcirow">
       <div class="dciname">
-        <button type="button" class="dciopen" data-cid="${cid}" data-name="${escHtml(name)}">${escHtml(name)}${CX_ARROW}</button>
+        <button type="button" class="dciopen">${escHtml(name)}${CX_ARROW}</button>
         ${role && roleWord[role] ? `<div class="dcirole">${roleWord[role]}</div>` : ""}
         ${(mentions || []).map(mentionHtml).join("")}
       </div>
@@ -3067,9 +3067,11 @@ async function renderDealDetail(side, dealId) {
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
     if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
     if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
-    document.querySelectorAll(".dciopen").forEach(b => b.onclick = async () => { CX_Q = b.dataset.name; CX_OPEN = b.dataset.cid;
-      if (!cxReady) await openContacts(); else showContacts(true);   // cxSwitchTo alone never opens the panel - see its callers' own note
-      cxSwitchTo("filter:all"); });
+    // Opens the SAME in-place body #dc_toggle opens, not the Contacts tab (2026-12-16, after Frans saw the
+    // name-click land on the Contacts panel): "their main card and main input place for a buyer needs to
+    // be right here... do not drive me to the other card, just expand the detail card right here in place."
+    // A duplicate of the contact still lives in Contacts (via CX_Q/CX_OPEN) - that's fine, just not from here.
+    document.querySelectorAll(".dciopen").forEach(b => b.onclick = () => $("#dc_toggle").click());
     document.querySelectorAll(".dcmbadge").forEach(b => b.onclick = () => { const q = b.nextElementSibling, open = !q.hidden;
       document.querySelectorAll(".dcmq").forEach(x => { x.hidden = true; x.previousElementSibling.setAttribute("aria-expanded", "false"); });
       if (!open) { q.hidden = false; b.setAttribute("aria-expanded", "true"); } });
