@@ -943,7 +943,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .mgrgrid { display:grid; grid-template-columns:1fr 1fr; gap:4px 24px; margin-top:8px; } @media (max-width:760px) { .mgrgrid { grid-template-columns:1fr; } }
   .mgrgrid [data-bldg] { border:0; background:none; padding:2px 0; margin:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left; }
   .mgrc { margin-top:16px; font-size:14px; } .mgrc .l { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
-  .mgrc .mgrhit { font-weight:700; background:var(--brass2); display:inline-block; padding:1px 6px; border-radius:3px; margin:1px 0; }
+  .mgrc .mgrp { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; padding:2px 6px; border-radius:3px; margin:1px -6px; }
+  .mgrc .mgrp.mgrhit { font-weight:700; background:var(--brass2); }
+  .mgrc .mgrname { min-width:110px; } .mgrc .mgrp .lnk, .mgrc .mgrp a { font-size:13px; border:0; background:none; padding:0; font-family:inherit; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .mgrc .mgrp input[type="text"] { font:inherit; font-size:13px; padding:4px 7px; border:1px solid var(--line); border-radius:3px; width:190px; max-width:100%; }
   .cxcard .cxrow .cxbin { border:0; background:none; color:var(--k4); padding:6px; margin:0 -4px 0 -6px; line-height:0; flex:0 0 auto; border-radius:4px; } .cxcard .cxrow .cxbin:hover, .cxcard .cxrow .cxbin:focus-visible { color:var(--ink); background:var(--k7); }
   /* a chosen star: yellow on a black tile; not chosen: a gray outline (Frans 2026-12-13: "make the selection a bit clearer") */
   .cxcard .cxrow .cxfav { padding:5px; margin:0; } .cxcard .cxrow .cxfav svg { width:20px; height:20px; } .cxcard .cxrow .cxfav[aria-pressed=true], .cxcard .cxrow .cxfav[aria-pressed=true]:is(:hover, :focus-visible) { background:var(--k0); color:var(--brass); } .cxfav[aria-pressed=true] path { fill:var(--brass); } .cxcard .cxrow .cxfav:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
@@ -1583,7 +1586,10 @@ async function buildingManager(bbl, agentRec, alive) {
       // 2026-12-16: "We need to have the contact information for the agent or for the building manager on
       // the building as well. At least the name. And then when I click on that... Cornerstone card should
       // pop up. And then also the name of the person who I'm looking for, Juan, should be highlighted").
-      nameEl.innerHTML = `<button type="button" class="lnk agentlnk" data-open>${esc(c.name)}</button>${c.contact_name ? `<span class="sub">${esc(c.contact_name)}</span>` : ""}`;
+      // Frans, same message: "even the email should also work from the building itself" - once that
+      // contact's own address or number is on file (entered from the Contacts card, see wireMgrRow), it's
+      // a live mailto link / call-or-text popup right here too, not just over in Contacts.
+      nameEl.innerHTML = `<button type="button" class="lnk agentlnk" data-open>${esc(c.name)}</button>${c.contact_name ? `<span class="sub">${esc(c.contact_name)}${c.contact_email ? ` · <a href="mailto:${esc(c.contact_email)}">${escHtml(c.contact_email)}</a>` : ""}${c.contact_phone ? ` · ${phoneAsk(c.contact_phone, "", c.contact_name, false)}` : ""}</span>` : ""}`;
       // openContacts() is the nav icon's own open/close toggle and must not be called when the panel is
       // already open (it would close it) - but on a first click of the session (Contacts never opened via
       // the nav icon) it's also the only thing that fills in #cx_filters and loads the office/broker data
@@ -3665,11 +3671,37 @@ async function toggleManaged(box, c, focusContactId) {
   box.innerHTML = (n
       ? `<div><button type="button" class="lnk mgrtoggle" data-expand aria-expanded="false">&#9656; Buildings managed (${n})</button><div class="mgrgrid" hidden>${bl.map(b => `<button type="button" data-bldg="${esc(b.bbl)}">${esc(b.address)}</button>`).join("")}</div></div>`
       : `<p class="sub">No buildings linked yet.</p>`)
-    + (people && people.length ? `<div class="mgrc"><span class="l">${people.length === 1 ? "Contact" : "Contacts"}</span>${people.map(p => `<div${p.id === focusContactId ? ' class="mgrhit"' : ""}>${esc(p.name)}</div>`).join("")}</div>` : "");
+    + (people && people.length ? `<div class="mgrc"><span class="l">${people.length === 1 ? "Contact" : "Contacts"}</span>${people.map((p, i) => `<div class="mgrp${p.id === focusContactId ? ' mgrhit' : ""}" data-pi="${i}"></div>`).join("")}</div>` : "");
   const grid = box.querySelector(".mgrgrid"), tog = box.querySelector("[data-expand]");
   if (tog) tog.onclick = () => { const open = grid.hidden; grid.hidden = !open; tog.setAttribute("aria-expanded", String(open)); tog.innerHTML = (open ? "&#9662;" : "&#9656;") + ` Buildings managed (${n})`; };
+  box.querySelectorAll(".mgrp").forEach((row, i) => wireMgrRow(row, people[i]));
   const hit = box.querySelector(".mgrhit"); if (hit) hit.scrollIntoView({block: "nearest"});
   box.querySelectorAll("[data-bldg]").forEach(btn => btn.onclick = e => { e.stopPropagation(); showContacts(false); showBuilding(btn.dataset.bldg); });
+}
+// A COMPANY'S CONTACT PERSON, HIS OWN NUMBER AND E-MAIL (Frans 2026-12-16: "at some point... we'll have
+// contact information for that person, a telephone number and an email. And I should be able to email them
+// straight from there"). Nobody has entered these yet for anybody - this just gives each person a place to
+// put a number or address the moment somebody has one, saved the instant it's typed (no Save button, per the
+// rest of the app), with the e-mail then a live mailto link and the phone the same call/text popup every
+// other contact's phone uses.
+function wireMgrRow(row, p) {
+  row.innerHTML = `<span class="mgrname">${esc(p.name)}</span>
+    <span data-mgrf="email">${p.email ? `<a href="mailto:${esc(p.email)}">${escHtml(p.email)}</a>` : `<button type="button" class="lnk" data-mgradd="email">+ e-mail</button>`}</span>
+    <span data-mgrf="phone">${p.phone ? phoneAsk(p.phone, "", p.name, false) : `<button type="button" class="lnk" data-mgradd="phone">+ telephone</button>`}</span>`;
+  row.querySelectorAll("[data-mgradd]").forEach(add => add.onclick = () => {
+    const field = add.dataset.mgradd, span = add.closest("[data-mgrf]");
+    span.innerHTML = `<input type="text" placeholder="${field === "email" ? "E-mail address" : "Telephone number"}">`;
+    const inp = span.querySelector("input"); inp.focus();
+    let done = false;
+    inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); if (e.key === "Escape") { inp.value = ""; done = true; inp.blur(); wireMgrRow(row, p); } };
+    inp.onblur = async () => {
+      if (done) return; const v = inp.value.trim();
+      if (!v) { wireMgrRow(row, p); return; }
+      const r = await rpc("kad_building_manager_contact_edit", {p_id: p.id, p_field: field, p_value: v});
+      if (r && r.id) { p.phone = r.phone; p.email = r.email; wireMgrRow(row, p); }
+      else if (span.isConnected) span.insertAdjacentHTML("beforeend", `<i class="sub">Not saved: ${escHtml((r && r.message) || "no answer")}</i>`);
+    };
+  });
 }
 // Is this contact that broker? Asked when the name is in the state's list exactly once and nothing else says so; the answer is kept.
 const maybeHtml = c => c.maybe ? `<div class="cxmb"><span>Is this ${escHtml(c.maybe.name)}, ${escHtml(c.maybe.kind.toLowerCase())} at ${escHtml(c.maybe.company)}${c.maybe.city ? ", " + escHtml(c.maybe.city) : ""}?</span> <button type="button" class="lnk" data-broker="yes">Yes</button><button type="button" class="lnk" data-broker="no">No</button></div>` : "";
