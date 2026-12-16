@@ -936,9 +936,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .dciline { display:flex; align-items:center; gap:7px; }
   .dciline svg { flex:none; width:15px; height:15px; color:var(--k4); }
   .dcnone { color:var(--muted); font-size:14px; }
-  /* Mentioned-but-not-yet-a-contact (2026-12-16): right on the contact's own row, not a separate icon up
-     at the dashboard level - Frans: "it needs to be right here on the Sam Tetlow thing." A small yellow
-     pill that opens the question in place; accepting re-fetches the deal so the new co-contact appears. */
+  .dciaddwrap { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .dciadd { flex:none; width:26px; height:26px; border-radius:50%; border:1px dashed var(--k5); background:none; color:var(--k4); font-size:17px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+  .dciadd:hover, .dciadd:focus-visible { border-color:var(--ink); border-style:solid; color:var(--ink); }
+  .dciaddfield input { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); min-width:220px; }
+  .dciaddfield input:focus { border-bottom-color:var(--ink); outline:none; }
+  /* Mentioned-but-not-yet-a-contact (2026-12-16, moved next to the empty second-contact "+" the same day -
+     Frans: "the space you have there for Sam Tetlow... duplicate that right underneath... with a plus sign,
+     and then that yellow mark that has Andrea on there"). A mention is always a candidate for THIS slot, so
+     it sits beside whatever fills it - the "+" when empty, the real row once a second contact exists. A
+     small yellow pill opens the question in place; accepting re-fetches the deal so the contact appears. */
   .dcmention { margin-top:6px; }
   .dcmbadge { border:1px solid #d6b000; border-radius:999px; background:#ffd600; color:#1a1400; font:600 12px "Helvetica Neue", Arial, sans-serif; padding:3px 10px; cursor:pointer; }
   .dcmbadge:hover, .dcmbadge:focus-visible, .dcmbadge[aria-expanded="true"] { background:#ffc400; }
@@ -2876,13 +2883,24 @@ function dealContactCardHtml(d, dlineHtml) {
         ${!email && !phone ? `<span class="dcnone">No e-mail or phone</span>` : ""}
       </div>
     </div>`;
+  // Empty second-contact slot (2026-12-16): Frans - "the space you have there for Sam Tetlow... duplicate
+  // that right underneath... with a plus sign, and then that yellow mark that has Andrea on there." A bare
+  // "+" when nothing is pending, the search/add field it reveals, and any pending mention sitting right
+  // beside it - this slot IS the entry point now, so the old "Second contact" field lower in Edit is gone.
+  const emptySlotRow = mentions => `<div class="dcirow">
+      <div class="dciname dciaddwrap">
+        <button type="button" class="dciadd" aria-label="Add a second contact">+</button>
+        <span class="nfield dciaddfield" hidden><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span></span>
+        ${(mentions || []).map(mentionHtml).join("")}
+      </div>
+    </div>`;
   return `<div class="dcard" id="dcard_root">
     <div class="dchead">
       <h3>Contact info</h3>
       <button type="button" class="dcedit" id="dc_toggle" aria-expanded="false" aria-controls="dc_body">Edit</button>
     </div>
-    ${infoRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, null, d.mentions)}
-    ${d.co_contact_id ? infoRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, d.co_contact_role) : ""}
+    ${infoRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, null, null)}
+    ${d.co_contact_id ? infoRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, d.co_contact_role, d.mentions) : emptySlotRow(d.mentions)}
     <div class="dcbody" id="dc_body" hidden>
       ${dlineHtml}
       <div class="nform">
@@ -2892,8 +2910,7 @@ function dealContactCardHtml(d, dlineHtml) {
           <label class="w1">Role<select id="dc_co_role"><option value="buyer" ${d.co_contact_role !== "guarantor" ? "selected" : ""}>Co-buyer</option><option value="guarantor" ${d.co_contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label></div>
           ${nameFieldsHtml(d.co_contact_id, d.co_contact_prefix, d.co_contact_first, d.co_contact_last, d.co_contact_suffix)}
           <div class="dcmgrid">${multiRowsHtml("emails", d.co_contact_id, d.co_contact_emails)}${multiRowsHtml("phones", d.co_contact_id, d.co_contact_phones)}</div>
-          <button type="button" class="lnk" id="dc_co_remove">Remove second contact</button>`
-          : `<div class="nrow"><label class="w2">Second contact<span class="nfield"><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span></span></label></div>`}
+          <button type="button" class="lnk" id="dc_co_remove">Remove second contact</button>` : ""}
         <p class="nnote" id="dc_msg"></p>
       </div>
     </div>
@@ -3073,6 +3090,7 @@ async function renderDealDetail(side, dealId) {
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
     if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
     if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
+    document.querySelectorAll(".dciadd").forEach(b => b.onclick = () => { const f = b.nextElementSibling; f.hidden = false; b.hidden = true; f.querySelector("input").focus(); });
     // Opens the SAME in-place body #dc_toggle opens, not the Contacts tab (2026-12-16, after Frans saw the
     // name-click land on the Contacts panel): "their main card and main input place for a buyer needs to
     // be right here... do not drive me to the other card, just expand the detail card right here in place."
