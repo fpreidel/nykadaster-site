@@ -950,6 +950,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .dcmqb button[data-role] { border-color:#e4b400; }
   .dcbody { padding:4px 20px 20px; border-top:1px solid var(--k7); }
   .dcbody .dline { margin-top:0; padding-top:18px; }
+  /* Name fields: filled data stands out, blanks recede (2026-12-16): Frans - "Sam and Tetlow is lost a
+     little bit between the Mr., Mrs., the junior and the third... currently you can't see the trees through
+     the forest." :placeholder-shown tracks filled-vs-empty live, no JS needed - the moment a blank field
+     like Prefix gets a value it jumps to the same heavier, larger style as First/Last already have. */
+  .dcnamerow input:not(:placeholder-shown) { font-weight:700; font-size:19px; color:var(--ink); }
+  .dcnamerow input:placeholder-shown { font-size:14px; color:var(--k5); }
   /* Several e-mails/telephones per contact (2026-12-16): Frans - "we end up with 2 or 3 emails for a
      client, and also 2 or 3 telephone numbers." One row per entry, a label (dropdown, not free text),
      a Primary radio (the one kad_contact_edit treats as the card's main email/phone), and a remove
