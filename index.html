@@ -470,9 +470,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .sug small { display:block; color:#b4bac0; font-size:12px; letter-spacing:.08em; margin-top:2px; }
   .sug .kind { float:right; color:var(--brass); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin-left:12px; }
   .bname { font-size:16px; color:var(--muted); margin-top:2px; }
-  .doorline { font-size:16px; margin-top:4px; } .doors { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 8px; } .doorsmore { margin:8px 0; } .doorsmore summary { cursor:pointer; font-size:13px; }
-  .doors button { background:none; border:1px solid var(--k5); border-radius:6px; padding:8px 16px; min-height:40px; font:inherit; font-size:15px; color:inherit; cursor:pointer; } .doors button.on { border-color:#9a7420; box-shadow:inset 0 -3px 0 #9a7420; font-weight:500; cursor:default; }
-  .stable tr.doorcut td { padding-top:22px; border-bottom:1px solid #9a7420; color:var(--muted); text-align:left; } .stable tr.doorcut b { color:var(--ink); font-weight:500; margin-right:8px; } .stable tr.doorcut:first-child td { padding-top:8px; }
 
   /* V21: the criteria take the colour of the chosen search (all three dark now - see the k1/k2/k3 note below) */
   .band { padding-bottom:0; }
@@ -906,6 +903,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .nform :is(input, select):required:invalid { border-bottom-color:var(--yel); border-bottom-width:3px; }
   .nform .whole { display:flex; align-items:center; gap:7px; height:38px; font-size:14px; color:var(--ink); cursor:pointer; }
   .nform .nnote { font-size:14px; color:var(--muted); line-height:38px; }
+  .nform .nnote:empty { margin:0; }
   .nform .nbtns { display:flex; gap:12px; align-items:center; }
   .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
   .nform .sug { top:40px; }
@@ -944,12 +942,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* The add-slot row now lives inside .nform, below Sam's own e-mail/phone fields (2026-12-16): Frans -
      "this whole plus sign and Andrea, when it's open, that should go to below where it says plus email
      and stuff like that." / "Andrea needs to be exactly the way it is on the collapsed one. Same size,
-     same opening, same full line." The collapsed .dcirow sits directly in .dcard with zero inset; nested
-     here it's wrapped by BOTH .dcbody's 20px side padding AND .nform's own 24px - first attempt at this
-     only cancelled .nform's 24px and left a 21px residual inset (measured live, confirmed wrong: Frans -
-     "I have refreshed twice and don't see a single change"). Cancelling the full 44px (20+24) makes this
-     pixel-identical to the collapsed .dcirow: same edge-to-edge border-top, same 12px/20px padding. */
-  .nform > .dcirow { margin:20px -44px 0; padding:12px 20px; border-top:1px solid var(--k7); }
+     same opening, same full line." The collapsed .dcirow sits directly in .dcard with zero inset and is
+     the card's last visible content, flush with the bottom; nested here it's wrapped by BOTH .dcbody's
+     20px side padding AND .nform's own 24px (cancelled below, -44px), and followed by .nform's 26px +
+     .dcbody's 20px BOTTOM padding plus #dc_msg's own margin, which the collapsed version never has -
+     measured live, confirmed as 61px of trailing dead space the collapsed row doesn't have ("spot the
+     difference"). -47px (26+20+card's 1px border) cancels that too so both are pixel-identical. */
+  .nform > .dcirow { margin:20px -44px -47px; padding:12px 20px; border-top:1px solid var(--k7); }
   .dciadd { flex:none; width:26px; height:26px; border-radius:50%; border:1px dashed var(--k5); background:none; color:var(--k4); font-size:17px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
   .dciadd:hover, .dciadd:focus-visible { border-color:var(--ink); border-style:solid; color:var(--ink); }
   .dciaddfield input { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); min-width:220px; }
@@ -1465,16 +1464,6 @@ function askedAddress(asked, b) {
   }
   return null;
 }
-// ONE CO-OP, SEVERAL DOORS (Frans 2026-12-16: "the building itself should respond to both addresses, and we should have a notification saying that,
-// this is the door"). kad_doors groups the city's lots by its own co-op (or condominium) number; "entrance" when they stand side by side.
-const COUNT = n => ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n);
-function doorsHtml(D, bbl) {
-  if (!D) return "";
-  const n = D.doors.length, what = D.entrance ? "entrances" : "buildings", me = D.doors.find(x => x.bbl === bbl);
-  const btns = `<div class="doors" role="group" aria-label="${D.entrance ? "Entrances" : "Buildings"}">${D.doors.map(x => `<button type="button" data-door="${x.bbl}" class="${x.bbl === bbl ? "on" : ""}" aria-pressed="${x.bbl === bbl}">${esc(x.door)}</button>`).join("")}</div>`;
-  return `<div class="doorline">One ${D.kind === "condo" ? "condominium" : "co-op"}, ${COUNT(n)} ${what}</div>${n > 8 ? `<details class="doorsmore"><summary>Show the ${n} ${what}</summary>${btns}</details>` : btns}
-    <div class="sub">The city keeps a record for each. The facts, sales and violations below are those of ${esc(me ? me.door : "")}; the apartments and the offering plan are shown for all.</div>`;
-}
 async function showBuilding(bbl, asked) {
   // THE WHOLE DASHBOARD, MARKET ROW INCLUDED (Frans 2026-12-07: "I did tell you to remove the market row as
   // well" - V29 only fixed the Buildings SEARCH tab; a single building's own page, reached from a search
@@ -1549,8 +1538,7 @@ async function showBuilding(bbl, asked) {
          <span>No photo on file yet</span><span class="sub">Photos on Google ↗</span></a>`;
   const lat = +v(f, "latitude"), lon = +v(f, "longitude");
   const bmap = (lat && lon) ? `<div class="bmap dmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
-  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(b.doors && b.doors.entrance ? b.doors.title : addrLine)}</h2>
-    ${doorsHtml(b.doors, b.bbl)}
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(addrLine)}</h2>
     ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
     ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "frans" ? "Frans" : n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
     <div class="pickst" id="pickst" hidden></div>
@@ -1568,7 +1556,6 @@ async function showBuilding(bbl, asked) {
     document.querySelectorAll("#view [data-btp]").forEach(p => p.hidden = p.dataset.btp !== k);
   };
   document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => openTab(btn.dataset.bt));
-  document.querySelectorAll("#view [data-door]").forEach(btn => btn.onclick = () => { if (btn.dataset.door !== b.bbl) showBuilding(btn.dataset.door, (b.doors.doors.find(x => x.bbl === btn.dataset.door) || {}).address); });
   document.querySelectorAll("#view [data-go]").forEach(btn => btn.onclick = () => { openTab(btn.dataset.go); $("#view .btabs").scrollIntoView({behavior: "smooth", block: "nearest"}); });
   const at = lat && lon ? {lat, lon, label: addrLine} : null;
   // THE STRETCH IS THE DEFAULT VIEW (Frans 2026-12-14: "the default view should be the stretch with a dropdown to show the stretch
@@ -1901,15 +1888,10 @@ async function apartmentsTab(b, alive) {
     pbox.onclick = e => { const t = e.target.closest("button[data-key]"); if (t) openPdf(t.dataset.key, t.querySelector(".w")); };
   }
   if (!d || d.code || !d.apartments || !d.apartments.length) return;
-  show("apts"); const D = b.doors, spot = a => !D ? 0 : /\(both\)$/i.test(a.label) ? D.doors.length : D.doors.findIndex(x => x.bbl === a.bbl),
-    L = d.apartments.sort((x, y) => spot(x) - spot(y) || (aptKey(x.apt) < aptKey(y.apt) ? -1 : 1)), first = a => (a.prices || [])[0] || {}, last = a => (a.prices || []).slice(-1)[0] || {}, coop = /^C[^D]/.test(first(L[0]).plan || "") || (!first(L[0]).plan && (D ? D.kind === "coop" : ownershipOf(v(b.facts, "building_class")) === "coop")), cc = coop ? "Maintenance" : "Common charges", priced = L.filter(a => last(a).price), tax = L.some(a => last(a).tax != null), ext = L.some(a => a.ext);
+  show("apts"); const L = d.apartments.sort((x, y) => aptKey(x.apt) < aptKey(y.apt) ? -1 : 1), first = a => (a.prices || [])[0] || {}, last = a => (a.prices || []).slice(-1)[0] || {}, coop = /^C[^D]/.test(first(L[0]).plan || "") , cc = coop ? "Maintenance" : "Common charges", priced = L.filter(a => last(a).price), tax = L.some(a => last(a).tax != null), ext = L.some(a => a.ext);
   const cols = 6 + (ext ? 1 : 0) + (tax ? 1 : 0);
-  // the light divider for each door; a door of which the plan gave nothing says so
-  const cut = k => { const x = D.doors[k], n = L.filter(a => spot(a) === k).length; return `<tr class="doorcut${x && x.bbl === b.bbl ? " on" : ""}"><td colspan="${cols}"><b>${x ? (D.entrance ? "Entrance " : "") + esc(x.door) : D.entrance ? "All entrances" : "All buildings"}</b> ${n ? some(n, "apartment") : "no apartments loaded yet"}</td></tr>`; };
-  const cuts = (a, i) => { if (!D) return ""; let h = ""; for (let k = i ? spot(L[i - 1]) + 1 : 0; k <= spot(a); k++) h += cut(k); return h; };
-  const rest = () => { if (!D) return ""; let h = ""; for (let k = spot(L[L.length - 1]) + 1; k < D.doors.length; k++) h += cut(k); return h; };
   box.innerHTML = `<h3 class="sech">${some(L.length, "apartment")}</h3><div class="scroll"><table class="stable"><thead><tr><th>Unit</th><th class="n">Beds</th><th class="n">Baths</th><th class="n">Interior sq ft</th>${ext ? '<th class="n">Exterior sq ft</th>' : ""}<th class="n">Price</th><th class="n">${cc}</th>${tax ? '<th class="n">Taxes</th>' : ""}</tr></thead><tbody>${L.map((a, i) => { const p = last(a);
-    return cuts(a, i) + `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${esc(a.label)}</td><td class="n">${a.beds == null ? a.rooms ? `<span title="The plan gives rooms, not bedrooms">${a.rooms} rooms</span>` : "—" : +a.beds === 0 ? "Studio" : a.beds}</td><td class="n">${halfs(a)}</td><td class="n">${a.sf ? num(a.sf) : "—"}</td>${ext ? `<td class="n">${a.ext ? num(a.ext) : "—"}</td>` : ""}<td class="n">${p.price ? money(p.price) : p.note ? esc(p.note) : "—"}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`; }).join("")}${rest()}</tbody></table></div>
+    return `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${esc(a.label)}</td><td class="n">${a.beds == null ? a.rooms ? `<span title="The plan gives rooms, not bedrooms">${a.rooms} rooms</span>` : "—" : +a.beds === 0 ? "Studio" : a.beds}</td><td class="n">${halfs(a)}</td><td class="n">${a.sf ? num(a.sf) : "—"}</td>${ext ? `<td class="n">${a.ext ? num(a.ext) : "—"}</td>` : ""}<td class="n">${p.price ? money(p.price) : p.note ? esc(p.note) : "—"}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>
     <p class="say">From Schedule A of the offering plan: the sponsor’s first prices, with the monthly ${coop ? "maintenance" : "common charges and real estate taxes"} the plan expected for the first year. Amendments may have changed them. Click a line for the floor plan, the owners and the price history.${priced.length < L.length ? " Where no price shows, the plan gives none." : ""}</p>`;
   const body = box.querySelector("tbody");
   const open = async tr => { const on = tr.classList.toggle("open"); tr.setAttribute("aria-expanded", on); if (!on) { if (tr.nextElementSibling && tr.nextElementSibling.classList.contains("hist")) tr.nextElementSibling.remove(); return; }
