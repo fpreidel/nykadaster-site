@@ -3686,8 +3686,14 @@ async function toggleManaged(box, c, focusContactId) {
 // other contact's phone uses.
 function wireMgrRow(row, p) {
   row.innerHTML = `<span class="mgrname">${esc(p.name)}</span>
-    <span data-mgrf="email">${p.email ? `<a href="mailto:${esc(p.email)}">${escHtml(p.email)}</a>` : `<button type="button" class="lnk" data-mgradd="email">+ e-mail</button>`}</span>
-    <span data-mgrf="phone">${p.phone ? phoneAsk(p.phone, "", p.name, false) : `<button type="button" class="lnk" data-mgradd="phone">+ telephone</button>`}</span>`;
+    <span data-mgrf="email">${p.email ? `<a href="mailto:${esc(p.email)}">${escHtml(p.email)}</a><button type="button" class="cxx" data-mgrx="email" aria-label="Remove ${esc(p.email)}" title="Remove">&times;</button>` : `<button type="button" class="lnk" data-mgradd="email">+ e-mail</button>`}</span>
+    <span data-mgrf="phone">${p.phone ? `${phoneAsk(p.phone, "", p.name, false)}<button type="button" class="cxx" data-mgrx="phone" aria-label="Remove ${esc(p.phone)}" title="Remove">&times;</button>` : `<button type="button" class="lnk" data-mgradd="phone">+ telephone</button>`}</span>`;
+  const save = async (field, v) => {
+    const r = await rpc("kad_building_manager_contact_edit", {p_id: p.id, p_field: field, p_value: v});
+    if (r && r.id) { p.phone = r.phone; p.email = r.email; wireMgrRow(row, p); return true; }
+    return r;
+  };
+  row.querySelectorAll("[data-mgrx]").forEach(x => x.onclick = () => save(x.dataset.mgrx, ""));
   row.querySelectorAll("[data-mgradd]").forEach(add => add.onclick = () => {
     const field = add.dataset.mgradd, span = add.closest("[data-mgrf]");
     span.innerHTML = `<input type="text" placeholder="${field === "email" ? "E-mail address" : "Telephone number"}">`;
@@ -3697,9 +3703,8 @@ function wireMgrRow(row, p) {
     inp.onblur = async () => {
       if (done) return; const v = inp.value.trim();
       if (!v) { wireMgrRow(row, p); return; }
-      const r = await rpc("kad_building_manager_contact_edit", {p_id: p.id, p_field: field, p_value: v});
-      if (r && r.id) { p.phone = r.phone; p.email = r.email; wireMgrRow(row, p); }
-      else if (span.isConnected) span.insertAdjacentHTML("beforeend", `<i class="sub">Not saved: ${escHtml((r && r.message) || "no answer")}</i>`);
+      const r = await save(field, v);
+      if (r !== true && span.isConnected) span.insertAdjacentHTML("beforeend", `<i class="sub">Not saved: ${escHtml((r && r.message) || "no answer")}</i>`);
     };
   });
 }
