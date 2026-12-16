@@ -375,10 +375,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      same graduated k-scale tiles, same position (its own row directly under the header, not boxed inside
      the card below a title). 11 categories, one more shade than k0-k9 gives, so the lightest (k9) repeats. */
   .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); } .stabs-cx .choice { padding-left:24px; padding-right:8px; } .stabs-cx .choice:nth-child(4n+1) { padding-left:32px; }
-  /* no reorder-on-select here any more (Frans 2026-12-15: clicking Transact "flips to favorites, then does
-     something weird, then comes back" - it isn't a state bug, it's this rule swapping rows the instant .low
-     is toggled; Transact and Favorites share a column, so the tile under the cursor changes identity mid-click.
-     The tiles now stay put; only the underline moves. */
+  .stabs-cx.low .choice:nth-child(-n+4) { order:1; } /* the row of the chosen tab stands next to what it shows (Frans
+     2026-12-13); the click handler below briefly locks the grid the instant this swap fires, so a second click at
+     the same spot never lands on the tile that only just arrived there (Frans 2026-12-16: "the action and the
+     visual button need to stay together") */
   .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
   .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
   .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
@@ -3515,10 +3515,18 @@ async function openContacts() {
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   syncCxTiles();
   document.querySelectorAll("#cx_filters [data-cf]").forEach(b => b.onclick = () => {
+    const wasLow = $("#cx_filters").classList.contains("low");
     cxFilter = b.dataset.cf === cxFilter ? "all" : b.dataset.cf; cxKind = "all"; cxFirm = "all";
     cxSpot = BR_Q = DR_Q = $("#so_q").value = "";
     syncCxTiles();
     renderContacts();
+    // the row swap above (see the .stabs-cx.low rule) moves four tiles to the other row the instant this
+    // fires - lock the grid for one beat so a second click at the same spot, before the eye catches up,
+    // cannot land on whatever tile just slid in underneath it (Frans 2026-12-16)
+    if (wasLow !== $("#cx_filters").classList.contains("low")) {
+      $("#cx_filters").style.pointerEvents = "none";
+      setTimeout(() => { $("#cx_filters").style.pointerEvents = ""; }, 280);
+    }
   });
   let people, list; [BHS_OFFICES, MY_OFFICE, MY_OFFICE_PEOPLE, people, list] = await Promise.all([
     rpc("kad_bhs_offices", {}), rpc("kad_office", {}), rpc("kad_office_people", {}), rpc("kad_people", {}), rpc("kad_broker_companies", {p_tte: brTte})]); MY_FIRM = (people && people.firm) || ""; if (list && list.top) BROKERS = list; cxReady = true;
