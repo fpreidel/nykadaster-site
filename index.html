@@ -938,6 +938,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .dcnone { color:var(--muted); font-size:14px; }
   .dciaddwrap { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   .dciaddwrap .dcmention { margin-top:0; }
+  /* The add-slot row now lives inside .nform, below Sam's own e-mail/phone fields (2026-12-16): Frans -
+     "this whole plus sign and Andrea, when it's open, that should go to below where it says plus email
+     and stuff like that." .dcirow's own 20px padding + border-top were sized for the top-level, full-
+     bleed header area it used to sit in; nested in .nform (which already pads 24px) that doubled up, so
+     this strips it back to a plain top margin instead. */
+  .nform > .dcirow { padding:0; border-top:0; margin-top:20px; }
   .dciadd { flex:none; width:26px; height:26px; border-radius:50%; border:1px dashed var(--k5); background:none; color:var(--k4); font-size:17px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
   .dciadd:hover, .dciadd:focus-visible { border-color:var(--ink); border-style:solid; color:var(--ink); }
   .dciaddfield input { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); min-width:220px; }
@@ -956,7 +962,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .dcmqb button { font-size:13px; padding:6px 12px; border:1px solid var(--line); background:#fff; cursor:pointer; }
   .dcmqb button:hover { border-color:var(--ink); }
   .dcmqb button[data-role] { border-color:#e4b400; }
-  .dcbody { padding:4px 20px 20px; border-top:1px solid var(--k7); }
+  /* No border-top here (2026-12-16): Frans - "When you drop Sam Tetlow, you basically expand his card.
+     So that thin line should not be there. It should go from Sam Tetlow straight to how do you know him." */
+  .dcbody { padding:4px 20px 20px; }
   .dcbody .dline { margin-top:0; padding-top:18px; }
   /* Gap above the name row = gap below it (2026-12-16): Frans - "the distance between the underlining for
      Mrs. and then email, the space between personal connection and prefix should be the same... it doesn't
@@ -2912,12 +2920,14 @@ function dealContactCardHtml(d, dlineHtml) {
       <button type="button" class="dcedit" id="dc_toggle" aria-expanded="false" aria-controls="dc_body">Edit</button>
     </div>
     ${infoRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, null, null)}
-    ${d.co_contact_id ? infoRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, d.co_contact_role, d.mentions) : emptySlotRow(d.mentions)}
+    ${d.co_contact_id ? infoRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, d.co_contact_role, d.mentions) : ""}
     <div class="dcbody" id="dc_body" hidden>
-      ${dlineHtml}
       <div class="nform">
-        ${nameFieldsHtml(d.contact_id, d.contact_prefix, d.contact_first, d.contact_last, d.contact_suffix)}
+        ${dlineHtml}
+        ${nameFieldsHtml(d.contact_id, d.contact_prefix, d.contact_first, d.contact_last, d.contact_suffix,
+          `<label class="w1">Role<select id="dc_role"><option value="buyer" ${d.contact_role !== "guarantor" ? "selected" : ""}>Buyer</option><option value="guarantor" ${d.contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
         <div class="dcmgrid">${multiRowsHtml("emails", d.contact_id, d.contact_emails)}${multiRowsHtml("phones", d.contact_id, d.contact_phones)}</div>
+        ${!d.co_contact_id ? emptySlotRow(d.mentions) : ""}
         ${d.co_contact_id ? `<div style="margin-top:20px;border-top:1px solid var(--k7);padding-top:16px">
           ${nameFieldsHtml(d.co_contact_id, d.co_contact_prefix, d.co_contact_first, d.co_contact_last, d.co_contact_suffix,
             `<label class="w1">Role<select id="dc_co_role"><option value="buyer" ${d.co_contact_role !== "guarantor" ? "selected" : ""}>Co-buyer</option><option value="guarantor" ${d.co_contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
@@ -3100,6 +3110,7 @@ async function renderDealDetail(side, dealId) {
         const r = await rpc("kad_contact_edit", {p_id: cid, p_field: inp.dataset.field, p_value: inp.value.trim()});
         dcSay(r && r.id ? "" : "Not saved: " + ((r && r.message) || "no answer")); })); });
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
+    if ($("#dc_role")) $("#dc_role").onchange = () => act("kad_deal_contact_role_set", {p_id: d.id, p_role: $("#dc_role").value});
     if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
     if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
     document.querySelectorAll(".dciadd").forEach(b => b.onclick = () => { const f = b.nextElementSibling; f.hidden = false; b.hidden = true; f.querySelector("input").focus(); });
