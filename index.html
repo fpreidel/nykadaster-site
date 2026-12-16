@@ -887,7 +887,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .nform label[hidden], .nform .nnote[hidden] { display:none; }
   .nform .w1 { flex:1 1 130px; } .nform .w2 { flex:2 1 190px; } .nform .w3 { flex:3 1 300px; }
   .nform .nfield { position:relative; display:block; }
-  .nform input[type=text], .nform input[type=date], .nform select { display:block; width:100%; height:38px; box-sizing:border-box; margin:0;
+  .nform input[type=text], .nform input[type=date], .nform input[type=number], .nform select { display:block; width:100%; height:38px; box-sizing:border-box; margin:0;
     padding:6px 2px; border:0; border-bottom:2px solid var(--k6); border-radius:0; background:transparent; color:var(--ink);
     font:400 17px "Helvetica Neue", Arial, sans-serif; outline:0; -webkit-appearance:none; appearance:none; }
   .nform select { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center; padding-right:18px; }
@@ -899,6 +899,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
   .nform .sug { top:40px; }
   .nform .sug div { text-align:left; }
+  /* Personal Financial Statement (2026-12-16): the 12 schedules reuse .nform's own .nrow/label.w1-3 field
+     styling, so this only tightens row spacing for the repeating rows inside each one and marks each
+     schedule and total line off from the next. */
+  .pfs details.pfssched { border-top:1px solid var(--k7); padding:14px 0; }
+  .pfs details.pfssched:last-of-type { border-bottom:1px solid var(--k7); }
+  .pfs details.pfssched > summary { cursor:pointer; font-weight:600; font-size:13px; letter-spacing:.04em; color:var(--k3); text-transform:uppercase; margin-bottom:10px; }
+  .pfs .pfsrows .nrow { margin-bottom:14px; padding-bottom:14px; border-bottom:1px dashed var(--k8); }
+  .pfs .pfsrows .nrow:last-child { margin-bottom:10px; border-bottom:0; }
+  .pfs .pfsadd { margin-top:2px; }
+  .pfs .pfstotrow { font-weight:600; }
   /* where everyone is in the process (2026-12-11) */
   .drow .prog { flex:0 0 250px; font-size:13px; color:var(--k4); }
   .drow .pl { color:var(--ink); font-weight:500; font-size:14px; }
@@ -2686,10 +2696,13 @@ async function renderDealDetail(side, dealId) {
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
+    ${side === "buyer" ? pfsSectionHtml(d) : ""}
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
   document.querySelectorAll("[data-share]").forEach(c => c.onchange = () => act("kad_share_set", {p_kind: "deal", p_id: d.id, p_team: c.dataset.share, p_on: c.checked}));
-  if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove()); if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`; }       // reading only; the database refuses the rest anyway
+  if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
+    if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
+    if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true); }       // reading only; the database refuses the rest anyway
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
     renderDealDetail(side, dealId); };
   $("#detail_back").onclick = () => renderPipeline(side);
@@ -2723,12 +2736,201 @@ async function renderDealDetail(side, dealId) {
     save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: ask.querySelector("input").value || null});
     no.onclick = () => { ask.remove(); b.hidden = false; };
   });
+  if (side === "buyer") wirePfs(d);
   $("#detail_del").onclick = async () => {
     if (!confirm("Delete this deal?")) return;
     await rpc("kad_deal_delete", {p_id: d.id});
     renderPipeline(side);
   };
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+// ---- Personal Financial Statement, buyer deals only (Frans 2026-12-16: "every buyer needs a PFS, please
+// put an empty version of this in a buyer detail page, and make sure the fields are editable, and they
+// correspond correctly" - against a real JPMorgan Private Bank Personal Financial Statement workbook he
+// forwarded). Field labels and the 12 schedules below are copied from that workbook exactly; nothing here
+// is invented. One jsonb blob (kad_deal.pfs, migration 20270229040000) carries it all - the schedules are
+// repeating rows with different columns each, not worth twelve new tables for data nothing else queries.
+const PFS_SCHED = [
+  {k:"cash", no:1, t:"Cash and cash equivalents", cols:[
+    {k:"held_with", l:"Held with (bank/institution name)", w:3}, {k:"value", l:"Market value", m:1},
+    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
+  {k:"securities", no:2, t:"Liquid and publicly traded equities / mutual funds / fixed income", cols:[
+    {k:"held_with", l:"Held with (bank/institution name)", w:2}, {k:"acct", l:"Account number", w:1}, {k:"value", l:"Market value", m:1},
+    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
+  {k:"hedge_pe", no:3, t:"Hedge funds and private equity", cols:[
+    {k:"held_with", l:"Held with (bank/institution name)", w:2}, {k:"fund", l:"Name of fund", w:2}, {k:"kind", l:"Hedge fund or private equity", w:1},
+    {k:"value", l:"Market value", m:1}, {k:"unfunded", l:"Unfunded commitment amount", m:1},
+    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value", "unfunded"]},
+  {k:"res_re", no:4, t:"Personal residential real estate", cols:[
+    {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
+    {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
+    {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
+  {k:"comm_re", no:5, t:"Investment / commercial real estate", cols:[
+    {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
+    {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
+    {k:"pct_owned", l:"% owned", p:1}, {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
+  {k:"partnerships", no:6, t:"Partnerships, private corporations, private investments", cols:[
+    {k:"name", l:"Name of corporation / partnership", w:3}, {k:"pct_owned", l:"% owned", p:1}, {k:"contributed", l:"Amount contributed (at cost)", m:1},
+    {k:"value", l:"Estimated current value", m:1}, {k:"other_info", l:"Other information (leverage, cash flow, dividend, etc.)", w:2}], tot:["contributed", "value"]},
+  {k:"life_ins", no:7, t:"Life insurance", cols:[
+    {k:"owner", l:"Owner", w:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
+    {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2}], tot:["face", "csv", "loans"]},
+  {k:"retirement", no:8, t:"Retirement assets (401(k), IRA, etc.)", cols:[
+    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
+    {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
+  {k:"other_assets", no:9, t:"Other assets (fine art, airplane, automobiles, yacht, accounts receivable, etc.)", cols:[
+    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
+    {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
+  {k:"debt", no:10, t:"Secured and unsecured debt", cols:[
+    {k:"lender", l:"Name of lender", w:2}, {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"secured", l:"Is this secured?", y:1},
+    {k:"collateral", l:"If secured, describe collateral", w:2}, {k:"limit", l:"Obligation limit", m:1}, {k:"balance", l:"Current balance", m:1},
+    {k:"rate", l:"Interest rate", w:1}, {k:"maturity", l:"Maturity date", w:1}, {k:"amort", l:"Amortization schedule", w:1}], tot:["limit", "balance"]},
+  {k:"derivatives", no:11, t:"Derivative contracts (options, interest rate swaps, etc.)", cols:[
+    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"counterparty", l:"Counterparty bank or entity", w:2}, {k:"mtm", l:"Mark to market", m:1},
+    {k:"underlying", l:"Underlying asset", w:1}, {k:"product", l:"Product (type of derivative)", w:1}], tot:["mtm"]},
+  {k:"contingent", no:12, t:"Contingent obligations (guarantees, unfunded PE commitments)", cols:[
+    {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"lender", l:"Lender or name of institution/fund", w:2}, {k:"amount", l:"Contingent amount", m:1},
+    {k:"desc", l:"Obligation description", w:2}], tot:["amount"]},
+];
+// Financial Condition summary: which schedule, and which of its total columns, backs each line (matches the
+// workbook's own cell references, e.g. Assets!C17 = Schedule 7's cash-surrender-value total, not its face amount).
+const PFS_ASSETS = [["cash", "value", "Cash and cash equivalents"], ["securities", "value", "Liquid and publicly traded equities / mutual funds / fixed income"],
+  ["hedge_pe", "value", "Hedge funds and private equity"], ["res_re", "value", "Personal residential real estate"],
+  ["comm_re", "value", "Investment / commercial real estate"], ["partnerships", "value", "Partnerships, private corporations, private investments"],
+  ["life_ins", "csv", "Cash surrender value of life insurance"], ["retirement", "value", "Retirement assets"], ["other_assets", "value", "Other assets"]];
+const PFS_LIAB = [["res_re", "mortgage", "Personal residential real estate debt"], ["comm_re", "mortgage", "Investment / commercial real estate debt"],
+  ["debt", "balance", "Secured and unsecured debt"], ["derivatives", "mtm", "Derivative contracts (mark to market)"], ["contingent", "amount", "Contingent obligations"]];
+const PFS_INCOME = [["gross_salary", "Gross salary"], ["interest", "Interest income"], ["dividend", "Dividend income"], ["bonus_commissions", "Bonus / commissions"],
+  ["cf_re", "Cash flow from real estate investments"], ["cf_partnership", "Cash flow from partnership / other distribution"], ["sale_securities", "Sale of securities"],
+  ["sale_re", "Sale of real estate"], ["sale_other_assets", "Sale of other assets"], ["stock_awards", "Stock / options awards"],
+  ["trust_distribution", "Trust distribution / gifts / settlement proceeds"]];
+const PFS_EXPENSE = [["federal_tax", "Federal taxes"], ["state_local_tax", "State and local taxes"], ["re_tax", "Real estate taxes"],
+  ["mortgage_payments", "Mortgage payments"], ["interest_expense", "Interest expense"], ["living_expenses", "Living expenses"],
+  ["re_expenses", "Real estate expenses"], ["alimony", "Alimony / child support expense"]];
+
+const pfsEmpty = () => ({as_of:"", credit_type:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:""},
+  borrower:{name:"", dob:"", citizenship:"", ssn:""}, co_borrower:{name:"", dob:"", citizenship:"", ssn:""},
+  sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), income:{}, expenses:{}});
+function pfsNorm(p) {
+  const e = pfsEmpty(); if (!p || typeof p !== "object") return e;
+  return {...e, ...p, q:{...e.q, ...(p.q || {})}, borrower:{...e.borrower, ...(p.borrower || {})},
+    co_borrower:{...e.co_borrower, ...(p.co_borrower || {})}, sched:{...e.sched, ...(p.sched || {})}, income:{...(p.income || {})}, expenses:{...(p.expenses || {})}};
+}
+function pfsSetPath(obj, path, val) { const parts = path.split("."); let o = obj;
+  for (let i = 0; i < parts.length - 1; i++) { o[parts[i]] = o[parts[i]] || {}; o = o[parts[i]]; } o[parts[parts.length - 1]] = val; }
+const pfsNum = x => { const n = parseFloat(x); return isFinite(n) ? n : 0; };
+const pfsTotal = (rows, col) => (rows || []).reduce((s, r) => s + pfsNum(r[col]), 0);
+const pfsFlowTotal = (obj, field) => Object.values(obj || {}).reduce((s, o) => s + pfsNum(o && o[field]), 0);
+const pfsMoney = n => "$" + Math.round(n || 0).toLocaleString("en-US");
+const pfsAssetsSum = p => PFS_ASSETS.reduce((s, [sk, c]) => s + pfsTotal(p.sched[sk], c), 0);
+const pfsLiabSum = p => PFS_LIAB.reduce((s, [sk, c]) => s + pfsTotal(p.sched[sk], c), 0);
+
+function pfsRowHtml(sch, r) {
+  const fields = sch.cols.map(c => {
+    const val = r[c.k] != null ? r[c.k] : "", wcls = "w" + (c.w || 1);
+    const ctrl = c.y ? `<select data-col="${c.k}"><option value=""></option><option value="Yes" ${val === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${val === "No" ? "selected" : ""}>No</option></select>`
+      : c.m ? `<input type="number" step="0.01" data-col="${c.k}" value="${escHtml(val)}" placeholder="0.00">`
+      : c.p ? `<input type="number" step="0.01" min="0" max="100" data-col="${c.k}" value="${escHtml(val)}" placeholder="0">`
+      : `<input type="text" data-col="${c.k}" value="${escHtml(val)}">`;
+    return `<label class="${wcls}">${c.l}${ctrl}</label>`;
+  }).join("");
+  return `<div class="nrow" data-id="${escHtml(r._id)}">${fields}<button type="button" class="lnk pfsdel">Remove</button></div>`;
+}
+function pfsScheduleHtml(sch, rows) {
+  const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
+  return `<details class="pfssched" data-sk="${sch.k}"><summary>Schedule ${sch.no}: ${sch.t}</summary>
+    <div class="pfsrows">${rows.length ? rows.map(r => pfsRowHtml(sch, r)).join("") : `<p class="nnote">No entries yet.</p>`}</div>
+    <button type="button" class="btn ghost pfsadd">+ Add row</button>
+    <p class="nnote pfstot" data-tot-for="${sch.k}">${totLine}</p></details>`;
+}
+function pfsSummaryHtml(p) {
+  const assets = pfsAssetsSum(p), liab = pfsLiabSum(p);
+  const dc = (l, x) => `<div class="dcell"><span class="l">${l}</span>${x}</div>`;
+  const rows = [...PFS_ASSETS.map(([sk, c, l]) => dc(l, pfsMoney(pfsTotal(p.sched[sk], c)))), dc("Total assets", `<b>${pfsMoney(assets)}</b>`),
+    ...PFS_LIAB.map(([sk, c, l]) => dc(l, pfsMoney(pfsTotal(p.sched[sk], c)))), dc("Total liabilities", `<b>${pfsMoney(liab)}</b>`),
+    dc("Net worth", `<b>${pfsMoney(assets - liab)}</b>`)];
+  return `<div class="dline pfssummary">${rows.join("")}</div>`;
+}
+const pfsFlowRow = (prefix, k, l, obj) => { const o = (obj && obj[k]) || {};
+  return `<div class="nrow"><span class="nnote w3">${l}</span>
+    <label class="w1">Prior year<input type="number" step="0.01" data-pf="${prefix}.${k}.prior" value="${escHtml(o.prior ?? "")}" placeholder="0.00"></label>
+    <label class="w1">Current year<input type="number" step="0.01" data-pf="${prefix}.${k}.current" value="${escHtml(o.current ?? "")}" placeholder="0.00"></label></div>`; };
+const pfsOtherFlowRow = (prefix, obj) => { const o = obj.other || {};
+  return `<div class="nrow"><label class="w3">Other, please specify<input type="text" data-pf="${prefix}.other.label" value="${escHtml(o.label || "")}"></label>
+    <label class="w1">Prior year<input type="number" step="0.01" data-pf="${prefix}.other.prior" value="${escHtml(o.prior ?? "")}" placeholder="0.00"></label>
+    <label class="w1">Current year<input type="number" step="0.01" data-pf="${prefix}.other.current" value="${escHtml(o.current ?? "")}" placeholder="0.00"></label></div>`; };
+const pfsFlowTotalHtml = (prefix, obj, label) => `<div class="nrow pfstotrow" data-tot-for="${prefix}"><span class="nnote w3"><b>${label}</b></span>
+  <span class="w1" data-f="prior"><b>${pfsMoney(pfsFlowTotal(obj, "prior"))}</b></span><span class="w1" data-f="current"><b>${pfsMoney(pfsFlowTotal(obj, "current"))}</b></span></div>`;
+function pfsIdentityHtml(p) {
+  const CREDIT_TYPES = [["joint", "Joint — applying for a joint extension of credit, or as joint guarantors"],
+    ["individual_own", "Individual, relying on my own income or assets"],
+    ["individual_other", "Individual, relying on another's income or assets (alimony, support, etc.)"],
+    ["annual_update", "Annual update for an existing extension of credit"]];
+  const radios = `<div class="nrow"><div class="w3"><p class="nnote" style="margin:0 0 6px">Type of credit extension</p>${CREDIT_TYPES.map(([k, l]) =>
+    `<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink);margin:6px 0;cursor:pointer"><input type="radio" name="pfs_credit_type" data-pf="credit_type" value="${k}" ${p.credit_type === k ? "checked" : ""} style="width:auto;margin-top:3px">${l}</label>`).join("")}</div></div>`;
+  const QS = [["guarantor", "Are you a guarantor or endorser of any third-party credit facilities?"],
+    ["judgments", "Are you presently subject to any unsatisfied judgments or tax liens?"],
+    ["audited", "Are any of your tax returns being audited or contested?"],
+    ["bankruptcy", "Have you filed for bankruptcy, guaranteed debt for third parties that went bankrupt, or settled any debts for less than the amount owed?"]];
+  const qRow = (k, l) => `<div class="nrow"><span class="nnote w3">${l}</span><label class="w1">Answer<select data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></label></div>`;
+  const person = (prefix, obj, title) => `<h3>${title}</h3><div class="nrow">
+    <label class="w2">Name<input type="text" data-pf="${prefix}.name" value="${escHtml(obj.name)}"></label>
+    <label class="w1">Date of birth<input type="date" data-pf="${prefix}.dob" value="${escHtml(obj.dob)}"></label>
+    <label class="w1">Citizenship<input type="text" data-pf="${prefix}.citizenship" value="${escHtml(obj.citizenship)}"></label>
+    <label class="w1">SSN or TIN<input type="text" data-pf="${prefix}.ssn" value="${escHtml(obj.ssn)}"></label></div>`;
+  return `<h3>Statement as of</h3><div class="nrow"><label class="w1">Date<input type="date" data-pf="as_of" value="${escHtml(p.as_of)}"></label></div>
+    ${radios}<h3>Client questionnaire</h3>${QS.map(([k, l]) => qRow(k, l)).join("")}
+    ${person("borrower", p.borrower, "Borrower / guarantor")}${person("co_borrower", p.co_borrower, "Co-borrower / guarantor")}`;
+}
+function pfsSectionHtml(d) {
+  const p = pfsNorm(d.pfs);
+  return `<h3>Personal financial statement</h3>
+    <div class="pfs nform" id="pfs_root">
+      ${pfsIdentityHtml(p)}
+      <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
+      <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k])).join("")}
+      <h3>Cash sources (income)</h3>${PFS_INCOME.map(([k, l]) => pfsFlowRow("income", k, l, p.income)).join("")}${pfsOtherFlowRow("income", p.income)}${pfsFlowTotalHtml("income", p.income, "Total income")}
+      <h3>Cash uses (expenses)</h3>${PFS_EXPENSE.map(([k, l]) => pfsFlowRow("expenses", k, l, p.expenses)).join("")}${pfsOtherFlowRow("expenses", p.expenses)}${pfsFlowTotalHtml("expenses", p.expenses, "Total expenses")}
+      <p class="nnote" id="pfs_msg"></p>
+    </div>`;
+}
+// Saved by default, no save button (house rule): autosaves the whole pfs blob on blur/change, queued per
+// deal so two quick edits never race each other and overwrite one another's write.
+function wirePfs(d) {
+  const p = pfsNorm(d.pfs);
+  const root = $("#pfs_root"); if (!root) return;
+  const msg = $("#pfs_msg");
+  const save = () => { if (msg) msg.textContent = "Saving…";
+    queueSave("pfs_" + d.id, () => rpc("kad_deal_pfs_save", {p_id: d.id, p_pfs: p})).then(r => { if (msg) msg.textContent = (r && r.ok) ? "" : "Not saved - check your connection."; }); };
+  const refreshSummary = () => { const el = root.querySelector(".pfssummary"); if (el) el.outerHTML = pfsSummaryHtml(p); };
+  const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
+    if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
+  const refreshFlowTotal = prefix => { const row = root.querySelector(`.pfstotrow[data-tot-for="${prefix}"]`); if (!row) return;
+    row.querySelector('[data-f="prior"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "prior"));
+    row.querySelector('[data-f="current"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "current")); };
+  root.querySelectorAll("[data-pf]").forEach(el => {
+    const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
+    el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
+      const top = el.dataset.pf.split(".")[0]; if (top === "income" || top === "expenses") refreshFlowTotal(top); });
+  });
+  PFS_SCHED.forEach(sch => {
+    const det = root.querySelector(`details.pfssched[data-sk="${sch.k}"]`), rowsEl = det.querySelector(".pfsrows");
+    const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
+      row[el.dataset.col] = el.value; save(); refreshSchedTotal(sch.k); refreshSummary(); };
+    rowsEl.addEventListener("blur", e => { if (e.target.matches("[data-col]") && e.target.tagName !== "SELECT") commit(e.target); }, true);
+    rowsEl.addEventListener("change", e => { if (e.target.matches("[data-col]") && e.target.tagName === "SELECT") commit(e.target); });
+    rowsEl.addEventListener("click", e => { const btn = e.target.closest(".pfsdel"); if (!btn) return;
+      const id = btn.closest("[data-id]").dataset.id;
+      p.sched[sch.k] = p.sched[sch.k].filter(r => r._id !== id);
+      rowsEl.innerHTML = p.sched[sch.k].length ? p.sched[sch.k].map(r => pfsRowHtml(sch, r)).join("") : `<p class="nnote">No entries yet.</p>`;
+      save(); refreshSchedTotal(sch.k); refreshSummary(); });
+    det.querySelector(".pfsadd").onclick = () => {
+      const row = {_id: crypto.randomUUID()}; p.sched[sch.k].push(row);
+      if (rowsEl.querySelector(".nnote")) rowsEl.innerHTML = "";
+      rowsEl.insertAdjacentHTML("beforeend", pfsRowHtml(sch, row));
+    };
+  });
 }
 
 // Saved/recent searches (V9) removed entirely (Frans 2026-12-11: "I had asked to remove all these, I do
