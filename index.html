@@ -130,6 +130,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .ovs button i { width:9px; height:9px; border-radius:50%; background:var(--c); box-shadow:0 0 0 1px rgba(10,11,13,.35); } .ovs button.on { background:var(--ink); border-color:var(--ink); color:#fff; } .ovs button.busy { opacity:.55; }
   .ovnote { min-height:19px; margin:8px 24px 0; font-size:12.5px; line-height:1.5; color:var(--muted); }
   .pickst { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; padding:14px 24px 0; } .pickst label { display:flex; align-items:center; gap:9px; min-width:0; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); } .pickst select { font:400 15px "Helvetica Neue", Arial, sans-serif; letter-spacing:0; color:var(--ink); background:#fff; border:1px solid var(--k5); border-radius:0; padding:7px 10px; min-width:0; max-width:100%; }
+  .btabs button[hidden] { display:none; }
+  .aptbox { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr); gap:22px; padding:6px 0 10px; } .aptbox .fp { background:#fff; border:1px solid var(--line); min-height:120px; display:grid; gap:10px; align-content:start; padding:10px; } .aptbox .fp img { width:100%; display:block; cursor:zoom-in; } .aptbox h4 { margin:0 0 6px; font-size:14px; font-weight:500; } .aptbox table { margin-bottom:18px; } .aptbox p { margin:0; color:var(--muted); font-size:13px; white-space:normal; }
+  @media (max-width:760px) { .aptbox { grid-template-columns:minmax(0,1fr); } }
+  .planlist { display:grid; gap:0; margin:0 0 22px; border-top:1px solid var(--line); } .planlist button { display:flex; justify-content:space-between; gap:16px; align-items:baseline; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:11px 2px; font:inherit; color:inherit; cursor:pointer; min-height:44px; } .planlist button:hover { background:#fff; } .planlist .w { color:var(--muted); font-size:13px; white-space:nowrap; } .planlist .main { font-weight:500; }
   .stable tr.ap { cursor:pointer; } .stable tr.ap:hover td, .stable tr.ap.open td { background:#fff; } .stable .w { display:block; color:var(--muted); font-size:12.5px; } .scroll .stable td.own { white-space:normal; min-width:180px; overflow-wrap:anywhere; } .scroll .stable tr.hist > td { background:#fff; padding:4px 14px 16px; white-space:normal; } .stable tr.hist table { font-size:13.5px; } .stable .dn { color:#a5301f; }
   .trend { position:relative; background:#fff; border:1px solid var(--line); padding:14px 16px 8px; margin-bottom:14px; } .trend h3 { margin:0 0 2px; font-size:15px; font-weight:500; } .trend p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); max-width:820px; } .trend svg { display:block; width:100%; margin-top:8px; overflow:visible; } .trend text { font:12px "Helvetica Neue", Arial, sans-serif; fill:#5d646c; } .trend text.v { fill:var(--ink); font-weight:500; }
   .maptip { position:absolute; z-index:3; pointer-events:none; background:#f3f5f8; color:#15171a; font-size:13px; padding:5px 10px; max-width:min(340px, 92%); width:max-content; transform:translate(-50%, -100%); } .maptip[hidden] { display:none; }
@@ -1416,7 +1420,7 @@ async function showBuilding(bbl, asked) {
     <div class="media">${photo}${bmap}</div>
     ${lat && lon ? `<div class="ovs" id="ovs" role="group" aria-label="Show on the map">${OVS.map(([k, n, c]) => `<button type="button" data-ov="${k}" class="${ovOn.includes(k) ? "on" : ""}" aria-pressed="${ovOn.includes(k)}" style="--c:${c}"><i></i>${n}</button>`).join("")}</div><p class="ovnote" id="ov_note"></p>` : ""}
     <div class="glance">${[["energy", "Energy grade"], ["facade", "Facade, LL11"], ["viol", "Open violations"], ["work", "Sidewalk shed"], ["sales", "Sales, 12 months"]].map(([k, n]) => `<button type="button" data-go="${k}"><span class="lbl">${n}</span><b data-g="${k}">…</b><span class="sub" data-gs="${k}"></span></button>`).join("")}</div>
-    <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}">${n}</button>`).join("")}</div>
+    <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}"${k === "apts" || k === "plans" ? " hidden" : ""}>${n}</button>`).join("")}</div>
     <div data-btp="general" hidden><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><div id="b_block"></div><div id="b_people"></div></div>
     ${BTABS.slice(0, -1).filter(([k]) => k !== "general").map(([k], i) => `<div data-btp="${k}"${i ? " hidden" : ""}><div class="pane" id="b_${k}"><p class="lead">Loading…</p></div></div>`).join("")}
     <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
@@ -1456,7 +1460,7 @@ function stretchPick(d, id, sts, bbl, turn) {
 }
 
 
-const BTABS = [["sales", "Sales"], ["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
+const BTABS = [["sales", "Sales"], ["apts", "Apartments"], ["plans", "Offering plan"], ["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
 // WHAT THE CITY KNOWS, ON THE BUILDING PAGE (Frans 2026-12-13: "info is missing, we need the building energy grade, and an explanation
 // of what a bad grade could mean. we also need the LL11 cycles for the buildings included ... and anything else that can be of use").
 // Energy and facade come from our own tables (kad_building_more), which the database refreshes itself (kad_city_refresh). Violations, permits, sales and the
@@ -1742,10 +1746,42 @@ function trend(card, dots, line, years, fmt) {
     tip.hidden = !best; if (!best) return; tip.textContent = best[2]; const half = tip.offsetWidth / 2, cw = card.clientWidth; tip.style.left = Math.max(half + 4, Math.min(cw - half - 4, best[0] + r.left - card.getBoundingClientRect().left)) + "px"; tip.style.top = Math.max(tip.offsetHeight + 2, best[1] + svg.getBoundingClientRect().top - card.getBoundingClientRect().top - 9) + "px"; };
   svg.onpointerleave = () => { tip.hidden = true; };
 }
+// THE APARTMENTS AND THE OFFERING PLAN (Frans 2026-12-15: every apartment of the Schedule A, with the sponsor as owner number 1, "instead of a
+// date, we should basically say Schedule A", the price as record number 1 of the price history, and the floor plan as it is in the plan).
+const halfs = r => r.baths == null ? "—" : String(r.baths) + (r.half ? r.half === 1 ? "½" : ` + ${r.half} half` : "");
+const cash2 = v => v == null ? "—" : "$" + Math.round(v).toLocaleString("en-US");
+// the plan opens in a tab of its own; the tab is made at the click, or the browser stops it as a pop-up
+async function openPdf(key, at) { const w = window.open("", "_blank"); const {data} = await sbc.storage.from("offering-plans").createSignedUrl(key, 3600); const u = data && data.signedUrl; if (!u) { if (w) w.close(); if (at) at.textContent = "Did not open. Try again."; return; } if (w) w.location = u; else location.href = u; }
+async function apartmentsTab(b, alive) {
+  let d = null, P = null; try { [d, P] = await Promise.all([rpc("kad_building_apartments", {p_bbl: b.bbl}), rpc("kad_building_plans", {p_bbl: b.bbl})]); } catch (e) {}
+  if (!alive()) return; const show = k => { const t = $(`#view [data-bt=${k}]`); if (t) t.hidden = false; }, box = $("#b_apts"), pbox = $("#b_plans");
+  if (Array.isArray(P) && P.length) {
+    show("plans"); const by = new Map(); P.forEach(x => { const k = x.plan || "other"; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    const mb = n => n >= 1e6 ? Math.round(n / 1e6) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+    pbox.innerHTML = [...by.values()].map(l => { const plan = l.filter(x => x.kind === "plan"), am = l.filter(x => x.kind !== "plan"), r = d && d.readings ? d.readings.find(y => plan.some(x => x.key.includes(y.file))) : null;
+      return `<h3 class="sech">${esc(l[0].name || "Offering plan")}${l[0].plan ? ` <span class="w" style="font-weight:400;color:var(--muted)">${esc(l[0].plan)}</span>` : ""}</h3>${r && r.sponsor ? `<p class="say" style="margin:-4px 0 12px">Sponsor: ${esc(r.sponsor)}</p>` : ""}<div class="planlist">${[...plan, ...am].map(x => `<button type="button" data-key="${esc(x.key)}"><span class="${x.kind === "plan" ? "main" : ""}">${esc(x.label)}</span><span class="w">PDF, ${mb(x.bytes)}</span></button>`).join("")}</div>${plan.length ? "" : '<p class="say">The plan itself is not on file here, only its amendments.</p>'}${r && r.state === "not read" ? `<p class="say">The apartments of this plan are not in yet: ${esc(r.note || "its Schedule A could not be read")}.</p>` : ""}`; }).join("") + '<p class="say">As filed with the New York State Attorney General. Each one opens as a PDF in its own tab.</p>';
+    pbox.onclick = e => { const t = e.target.closest("button[data-key]"); if (t) openPdf(t.dataset.key, t.querySelector(".w")); };
+  }
+  if (!d || d.code || !d.apartments || !d.apartments.length) return;
+  show("apts"); const L = d.apartments.sort((x, y) => aptKey(x.apt) < aptKey(y.apt) ? -1 : 1), first = a => (a.prices || [])[0] || {}, last = a => (a.prices || []).slice(-1)[0] || {}, coop = /^C[^D]/.test(first(L[0]).plan || "") , cc = coop ? "Maintenance" : "Common charges", priced = L.filter(a => last(a).price), tax = L.some(a => last(a).tax != null), ext = L.some(a => a.ext);
+  const cols = 6 + (ext ? 1 : 0) + (tax ? 1 : 0);
+  box.innerHTML = `<h3 class="sech">${some(L.length, "apartment")}</h3><div class="scroll"><table class="stable"><thead><tr><th>Unit</th><th class="n">Beds</th><th class="n">Baths</th><th class="n">Interior sq ft</th>${ext ? '<th class="n">Exterior sq ft</th>' : ""}<th class="n">Price</th><th class="n">${cc}</th>${tax ? '<th class="n">Taxes</th>' : ""}</tr></thead><tbody>${L.map((a, i) => { const p = last(a);
+    return `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${esc(a.label)}</td><td class="n">${a.beds == null ? a.rooms ? `<span title="The plan gives rooms, not bedrooms">${a.rooms} rooms</span>` : "—" : +a.beds === 0 ? "Studio" : a.beds}</td><td class="n">${halfs(a)}</td><td class="n">${a.sf ? num(a.sf) : "—"}</td>${ext ? `<td class="n">${a.ext ? num(a.ext) : "—"}</td>` : ""}<td class="n">${p.price ? money(p.price) : p.note ? esc(p.note) : "—"}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>
+    <p class="say">From Schedule A of the offering plan: the sponsor’s first prices, with the monthly ${coop ? "maintenance" : "common charges and real estate taxes"} the plan expected for the first year. Amendments may have changed them. Click a line for the floor plan, the owners and the price history.${priced.length < L.length ? " Where no price shows, the plan gives none." : ""}</p>`;
+  const body = box.querySelector("tbody");
+  const open = async tr => { const on = tr.classList.toggle("open"); tr.setAttribute("aria-expanded", on); if (!on) { if (tr.nextElementSibling && tr.nextElementSibling.classList.contains("hist")) tr.nextElementSibling.remove(); return; }
+    const a = L[+tr.dataset.i], h = document.createElement("tr"), when = x => /^\d{4}-/.test(x || "") ? cityDay(x) : esc(x || "—"); h.className = "hist";
+    h.innerHTML = `<td colspan="${cols}"><div class="aptbox"><div class="fp">${(a.plans || []).length ? "<p>Loading the floor plan…</p>" : "<p>No floor plan of this apartment found in the offering plan.</p>"}</div><div><h4>Owners</h4><table><tr><th>No.</th><th>Owner</th><th>Since</th></tr>${(a.owners || []).map(o => `<tr><td>${o.seq}</td><td class="txt">${esc(o.owner)}${o.role === "sponsor" ? '<span class="w">sponsor</span>' : ""}</td><td>${when(o.since)}</td></tr>`).join("")}</table>
+      <h4>Price history</h4><table><tr><th>No.</th><th>Date</th><th class="n">Price</th><th class="n">${cc}</th>${tax ? '<th class="n">Taxes</th>' : ""}</tr>${(a.prices || []).map(p => `<tr><td>${p.no}</td><td>${when(p.when)}</td><td class="n">${p.price ? money(p.price) : esc(p.note || "—")}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`).join("")}</table><p>${esc(a.source)}</p></div></div></td>`;
+    tr.after(h); if (!(a.plans || []).length) return;
+    const {data} = await sbc.storage.from("floor-plans").createSignedUrls(a.plans, 3600), fp = h.querySelector(".fp"), u = (data || []).filter(x => x.signedUrl);
+    fp.innerHTML = u.length ? u.map(x => `<a href="${esc(x.signedUrl)}" target="_blank" rel="noopener"><img alt="Floor plan of ${esc(a.label)}" src="${esc(x.signedUrl)}"></a>`).join("") : "<p>The floor plan did not load. Close the line and open it again.</p>"; };
+  body.onclick = e => { const tr = e.target.closest("tr.ap"); if (tr) open(tr); }; body.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.ap")) { e.preventDefault(); open(e.target); } };
+}
 async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
   const glance = (k, t, s, c) => { const g = card.querySelector(`[data-g=${k}]`); g.textContent = t; g.className = c || ""; card.querySelector(`[data-gs=${k}]`).textContent = s; };
-  salesTab(b, glance, alive);
+  salesTab(b, glance, alive); apartmentsTab(b, alive);
   // BLOCK TOTAL (Frans 2026-12-15: "on a block, what the total buildable square footage on a block is...
   // if the number gets too high, then it's ripe for development"; 2026-12-16: "the block... needs to have a
   // little bit more of a presence... if we add or subtract all of the buildings and their build versus
