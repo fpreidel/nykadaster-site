@@ -941,11 +941,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* The add-slot row now lives inside .nform, below Sam's own e-mail/phone fields (2026-12-16): Frans -
      "this whole plus sign and Andrea, when it's open, that should go to below where it says plus email
      and stuff like that." / "Andrea needs to be exactly the way it is on the collapsed one. Same size,
-     same opening, same full line." .nform pads 24px left/right, so a plain nested .dcirow (which expects
-     to sit full-bleed in .dcard, like the collapsed version) got its border-top and content both inset by
-     that 24px - negative margins cancel .nform's own padding so this is pixel-identical to the collapsed
-     .dcirow: same edge-to-edge border-top, same 12px/20px padding, same everything. */
-  .nform > .dcirow { margin:20px -24px 0; padding:12px 20px; border-top:1px solid var(--k7); }
+     same opening, same full line." The collapsed .dcirow sits directly in .dcard with zero inset; nested
+     here it's wrapped by BOTH .dcbody's 20px side padding AND .nform's own 24px - first attempt at this
+     only cancelled .nform's 24px and left a 21px residual inset (measured live, confirmed wrong: Frans -
+     "I have refreshed twice and don't see a single change"). Cancelling the full 44px (20+24) makes this
+     pixel-identical to the collapsed .dcirow: same edge-to-edge border-top, same 12px/20px padding. */
+  .nform > .dcirow { margin:20px -44px 0; padding:12px 20px; border-top:1px solid var(--k7); }
   .dciadd { flex:none; width:26px; height:26px; border-radius:50%; border:1px dashed var(--k5); background:none; color:var(--k4); font-size:17px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
   .dciadd:hover, .dciadd:focus-visible { border-color:var(--ink); border-style:solid; color:var(--ink); }
   .dciaddfield input { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); min-width:220px; }
