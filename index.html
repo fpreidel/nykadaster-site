@@ -960,10 +960,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .dcbody .dline { margin-top:0; padding-top:18px; }
   /* Gap above the name row = gap below it (2026-12-16): Frans - "the distance between the underlining for
      Mrs. and then email, the space between personal connection and prefix should be the same... it doesn't
-     jump out." Below dcnamerow that gap is .nform .nrow's 34px margin-bottom plus .dcmgrid's 16px margin-
-     top = 50px; dline itself had no bottom margin, so above it was ~0. Matching it here, not by inflating
-     the shared .nform .nrow rule every other form on the site also uses. */
-  .dcbody .nform > .dcnamerow { margin-top:50px; }
+     jump out." Below dcnamerow, adjacent sibling margins collapse to the larger of the two (CSS margin
+     collapsing) - .nform .nrow's 34px margin-bottom vs .dcmgrid's 16px margin-top collapses to 34px, not
+     their sum; measured live to confirm. dline itself had no bottom margin, so above it was ~0. Matching
+     it here, not by inflating the shared .nform .nrow rule every other form on the site also uses. */
+  .dcbody .nform > .dcnamerow { margin-top:34px; }
   /* Name fields: filled data stands out, blanks recede (2026-12-16): Frans - "Sam and Tetlow is lost a
      little bit between the Mr., Mrs., the junior and the third... currently you can't see the trees through
      the forest." :placeholder-shown tracks filled-vs-empty live, no JS needed - the moment a blank field
