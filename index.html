@@ -903,13 +903,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
   .nform .sug { top:40px; }
   .nform .sug div { text-align:left; }
+  /* Boxed nform (2026-12-16): a bordered, shaded card with a rule above each sub-section, used for any
+     .nform block that needs to stand apart from the plain flat deal-detail page instead of blending into
+     it - the buyer contact-information block and the Personal Financial Statement both use it. */
+  .boxform { margin-top:28px; padding:24px 28px 30px; border:1px solid var(--k7); border-radius:10px; background:var(--k9); box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .boxform .pfstitle { font-size:15px; letter-spacing:.05em; color:var(--k1); margin-bottom:22px; }
+  .boxform > h3:not(.pfstitle) { border-top:1px solid var(--k7); padding-top:20px; margin-top:4px; }
   /* Personal Financial Statement (2026-12-16, restyled 2026-12-16 to look like the REBNY Financial
      Statement form Frans keeps - gray section bands, zebra-striped rows, right-aligned $ totals, dense
      ledger spacing - over the JPM-workbook field set already here; the 12 schedules still reuse .nform's
      own .nrow/label.w1-3 field styling, just tightened and boxed. */
-  .pfs { margin-top:28px; padding:24px 28px 30px; border:1px solid var(--k7); border-radius:10px; background:var(--k9); box-shadow:0 1px 2px rgba(0,0,0,.05); }
-  .pfs .pfstitle { font-size:15px; letter-spacing:.05em; color:var(--k1); margin-bottom:22px; }
-  .pfs > h3:not(.pfstitle) { border-top:1px solid var(--k7); padding-top:20px; margin-top:4px; }
   .pfs .pfsdate { flex:0 0 160px; }
   .pfs input, .pfs select { height:30px !important; font-size:13px; }
   .pfs .pfsrows .nrow { gap:10px 18px; }
@@ -2521,18 +2524,29 @@ const ageDays = iso => { const d = (Date.now() - new Date(iso).getTime()) / 8640
 const initials = s => { const w = String(s ?? "").trim().split(/\s+/).filter(Boolean); return w.length ? escHtml((w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase()) : "?"; };
 // WHO, NOT JUST A NAME (2026-12-11: his whole address book is in, and some names are there twice). The list shows enough to tell two people
 // apart; picking one sends his id. A name typed and not picked still works when it is the only one, or new - the database refuses to guess.
-function wirePerson(inp, onPick) {
+function wirePerson(inp, onPick, opts) {
+  // opts.allowCreate (2026-12-16): when on, an empty result list offers "+ Create contact ..." instead of
+  // just closing - used wherever picking an EXISTING contact isn't enough (PFS co-borrower, a deal's
+  // second contact) and typing a brand new name has to make a real kad_contact right there. Off by
+  // default so the two plain name-lookup fields below (deal contact, referral) keep their old behavior.
+  const allowCreate = !!(opts && opts.allowCreate);
   const box = inp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
   const hide = () => { box.hidden = true; rows = []; hi = -1; };
-  const draw = () => { box.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${escHtml(r.name)}<small>${escHtml([r.company, r.phone, r.email].filter(Boolean).join(" \u00b7 ") || "no details")}</small></div>`).join("");
-    box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; take(); }); };
+  const draw = () => { box.innerHTML = rows.length
+      ? rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${escHtml(r.name)}<small>${escHtml([r.company, r.phone, r.email].filter(Boolean).join(" \u00b7 ") || "no details")}</small></div>`).join("")
+      : (allowCreate ? `<div data-create class="hi">+ Create contact "${escHtml(inp.value.trim())}"</div>` : "");
+    box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; take(); });
+    const c = box.querySelector("[data-create]"); if (c) c.onmousedown = e => { e.preventDefault(); create(); }; };
   const take = () => { const r = rows[hi]; if (!r) return; inp.value = r.name; onPick(r); hide(); };
+  const create = async () => { const name = inp.value.trim(); if (!name) return; hide();
+    const r = await rpc("kad_contact_save", {p: {name}}); if (r && r.id) { inp.value = name; onPick({id: r.id, name}); } };
   inp.addEventListener("input", () => { onPick(null); clearTimeout(t); const q = inp.value.trim(); if (q.length < 2) { hide(); return; }
     t = setTimeout(async () => { const r = await rpc("kad_contact_suggest", {q}); if (inp.value.trim() !== q || document.activeElement !== inp) return;
-      rows = Array.isArray(r) ? r : []; hi = -1; if (!rows.length) { hide(); return; } box.hidden = false; draw(); }, 180); });
+      rows = Array.isArray(r) ? r : []; hi = -1; if (!rows.length && !allowCreate) { hide(); return; } box.hidden = false; draw(); }, 180); });
   inp.addEventListener("keydown", e => { if (box.hidden) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, rows.length - 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
-    else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); take(); } else if (e.key === "Escape") hide(); });
+    if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, Math.max(rows.length, 1) - 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (rows.length) { if (hi >= 0) take(); } else if (allowCreate) create(); }
+    else if (e.key === "Escape") hide(); });
   inp.addEventListener("blur", () => setTimeout(hide, 150));
 }
 async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names are plural: sellers/buyers)
@@ -2704,6 +2718,28 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
+// Buyer contact information (2026-12-16): Frans wants the buyer's own e-mail and telephone editable
+// right on the deal page, not only in Contacts, plus a second contact (spouse, co-signer) that can be
+// picked from his contacts or created inline. Editing a field here writes straight to that kad_contact
+// row, so it stays the one source everywhere the contact shows up.
+function dealContactsHtml(d) {
+  return `<div class="boxform nform" id="dcontacts_root">
+    <h3 class="pfstitle">Contact information</h3>
+    <div class="nrow">
+      <label class="w2">Name<input type="text" value="${escHtml(d.contact_name || "")}" disabled></label>
+      <label class="w1">E-mail<input type="text" id="dc_email_1" value="${escHtml(d.contact_email || "")}"></label>
+      <label class="w1">Telephone<input type="text" id="dc_phone_1" value="${escHtml(d.contact_phone || "")}"></label>
+    </div>
+    <h3>Second contact</h3>
+    ${d.co_contact_id ? `<div class="nrow">
+      <label class="w2">Name<input type="text" value="${escHtml(d.co_contact_name || "")}" disabled></label>
+      <label class="w1">E-mail<input type="text" id="dc_email_2" value="${escHtml(d.co_contact_email || "")}"></label>
+      <label class="w1">Telephone<input type="text" id="dc_phone_2" value="${escHtml(d.co_contact_phone || "")}"></label></div>
+      <button type="button" class="lnk" id="dc_co_remove">Remove second contact</button>`
+      : `<div class="nrow"><label class="w2">Name<span class="nfield"><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span></span></label></div>`}
+    <p class="nnote" id="dc_msg"></p>
+  </div>`;
+}
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -2729,6 +2765,7 @@ async function renderDealDetail(side, dealId) {
       ${cell("First contact", fc.on ? METHOD[fc.method] + ", " + dayOf(fc.on) : "")}
       ${cell("Notes", fc.notes ? escHtml(fc.notes) : "")}
     </div>
+    ${side === "buyer" ? dealContactsHtml(d) : ""}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
       <div class="nb"><button type="button" class="btn" id="nudge_yes" disabled>Yes, text ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button><span class="tst" id="nudge_to">Looking up the number</span></div></div>`
@@ -2757,7 +2794,8 @@ async function renderDealDetail(side, dealId) {
   document.querySelectorAll("[data-share]").forEach(c => c.onchange = () => act("kad_share_set", {p_kind: "deal", p_id: d.id, p_team: c.dataset.share, p_on: c.checked}));
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
-    if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true); }       // reading only; the database refuses the rest anyway
+    if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
+    if ($("#dcontacts_root")) $("#dcontacts_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true); }       // reading only; the database refuses the rest anyway
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
     renderDealDetail(side, dealId); };
   $("#detail_back").onclick = () => renderPipeline(side);
@@ -2775,6 +2813,19 @@ async function renderDealDetail(side, dealId) {
       if (t && JSON.stringify([t.state, t.mac_on]) !== was) return renderDealDetail(side, dealId); setTimeout(tick, 2500); }; setTimeout(tick, 2500); }
   if ($("#nudge_again")) $("#nudge_again").onclick = () => nudge("again");
   if (!d.mine) { $("#view").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if (side === "buyer") {
+    const dcMsg = $("#dc_msg"), dcSay = t => { if (dcMsg) dcMsg.textContent = t; };
+    const dcSaveField = async (contactId, field, el) => { dcSay("Saving…");
+      const v = el.value.trim();
+      const r = await rpc("kad_contact_edit", {p_id: contactId, p_field: field, p_value: v ? [{v, p: true}] : []});
+      dcSay(r && r.id ? "" : "Not saved: " + ((r && r.message) || "no answer")); };
+    if ($("#dc_email_1")) $("#dc_email_1").addEventListener("blur", e => dcSaveField(d.contact_id, "emails", e.target));
+    if ($("#dc_phone_1")) $("#dc_phone_1").addEventListener("blur", e => dcSaveField(d.contact_id, "phones", e.target));
+    if ($("#dc_email_2")) $("#dc_email_2").addEventListener("blur", e => dcSaveField(d.co_contact_id, "emails", e.target));
+    if ($("#dc_phone_2")) $("#dc_phone_2").addEventListener("blur", e => dcSaveField(d.co_contact_id, "phones", e.target));
+    if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
+    if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id}); }, {allowCreate: true});
+  }
   $("#fu_form").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
@@ -2947,7 +2998,7 @@ function pfsIdentityHtml(p) {
 }
 function pfsSectionHtml(d) {
   const p = pfsNorm(d.pfs);
-  return `<div class="pfs nform" id="pfs_root">
+  return `<div class="boxform pfs nform" id="pfs_root">
       <h3 class="pfstitle">Personal financial statement</h3>
       ${pfsIdentityHtml(p)}
       <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
@@ -2976,32 +3027,12 @@ function wirePfs(d) {
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
       const top = el.dataset.pf.split(".")[0]; if (top === "income" || top === "expenses") refreshFlowTotal(top); });
   });
-  // Co-borrower name: search this agent's contacts, or create a new one inline - mirrors wirePerson()
-  // above but also stamps co_borrower.contact_id, and offers "+ Create contact" when nothing matches.
+  // Co-borrower name: search this agent's contacts, or create a new one inline - wirePerson stamps
+  // co_borrower.contact_id on an actual pick/create; plain typing just clears it (no save) until the
+  // generic [data-pf] blur handler above commits whatever text is left as a free-text fallback name.
   const coInp = root.querySelector("#pfs_coborrower_name");
-  if (coInp) {
-    const box = coInp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
-    const hide = () => { box.hidden = true; rows = []; hi = -1; };
-    const draw = () => { box.innerHTML = rows.length
-        ? rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${escHtml(r.name)}<small>${escHtml([r.company, r.phone, r.email].filter(Boolean).join(" · ") || "no details")}</small></div>`).join("")
-        : `<div data-create class="${hi === 0 ? "hi" : ""}">+ Create contact "${escHtml(coInp.value.trim())}"</div>`;
-      box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); hi = +d.dataset.i; take(); });
-      const c = box.querySelector("[data-create]"); if (c) c.onmousedown = e => { e.preventDefault(); create(); }; };
-    const take = () => { const r = rows[hi]; if (!r) return; coInp.value = r.name; p.co_borrower.name = r.name; p.co_borrower.contact_id = r.id; save(); hide(); };
-    const create = async () => { const name = coInp.value.trim(); if (!name) return; hide();
-      const r = await rpc("kad_contact_save", {p: {name}}); if (!r || !r.id) return;
-      p.co_borrower.name = name; p.co_borrower.contact_id = r.id; save(); };
-    coInp.addEventListener("input", () => { p.co_borrower.contact_id = null; clearTimeout(t); const q = coInp.value.trim();
-      if (q.length < 2) { hide(); return; }
-      t = setTimeout(async () => { const r = await rpc("kad_contact_suggest", {q}); if (coInp.value.trim() !== q || document.activeElement !== coInp) return;
-        rows = Array.isArray(r) ? r : []; hi = rows.length ? -1 : 0; box.hidden = false; draw(); }, 180); });
-    coInp.addEventListener("keydown", e => { if (box.hidden) return;
-      if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hi + 1, Math.max(rows.length, 1) - 1); draw(); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
-      else if (e.key === "Enter") { e.preventDefault(); rows.length ? take() : create(); }
-      else if (e.key === "Escape") hide(); });
-    coInp.addEventListener("blur", () => setTimeout(hide, 150));
-  }
+  if (coInp) wirePerson(coInp, r => { p.co_borrower.contact_id = r ? r.id : null;
+    if (r) { p.co_borrower.name = r.name; save(); } }, {allowCreate: true});
   PFS_SCHED.forEach(sch => {
     const det = root.querySelector(`details.pfssched[data-sk="${sch.k}"]`), rowsEl = det.querySelector(".pfsrows");
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
