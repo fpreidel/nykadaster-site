@@ -3267,39 +3267,72 @@ const PFS_SCHED = [
     {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"lender", l:"Lender or name of institution/fund", w:2}, {k:"amount", l:"Contingent amount", m:1},
     {k:"desc", l:"Obligation description", w:2}], tot:["amount"]},
 ];
-// Financial Condition summary: which schedule, and which of its total columns, backs each line. Life
-// insurance counts by face amount here (Frans's REBNY-template screenshot totals it that way); cash surrender
-// value is shown as its own disclosure line right below, not summed a second time - see pfsSummaryHtml.
-const PFS_ASSETS = [["cash", "value", "Cash and cash equivalents"], ["securities", "value", "Liquid and publicly traded equities / mutual funds / fixed income"],
-  ["hedge_pe", "value", "Hedge funds and private equity"], ["res_re", "value", "Personal residential real estate"],
-  ["comm_re", "value", "Investment / commercial real estate"], ["partnerships", "value", "Partnerships, private corporations, private investments"],
-  ["life_ins", "face", "Life insurance"], ["retirement", "value", "Other retirement assets not itemized above"], ["other_assets", "value", "Other assets not itemized above"]];
-const PFS_LIAB = [["res_re", "mortgage", "Personal residential real estate debt"], ["comm_re", "mortgage", "Investment / commercial real estate debt"],
-  ["debt", "balance", "Other secured and unsecured debt"], ["derivatives", "mtm", "Derivative contracts (mark to market)"], ["contingent", "amount", "Contingent obligations"],
-  ["life_ins", "loans", "Loans on life insurance policies"]];
-const PFS_INCOME = [["gross_salary", "Gross salary"], ["overtime", "Overtime wages"], ["interest", "Interest income"], ["dividend", "Dividend income"], ["bonus_commissions", "Bonus / commissions"],
-  ["cf_re", "Cash flow from real estate investments"], ["cf_partnership", "Cash flow from partnership / other distribution"], ["sale_securities", "Sale of securities"],
+// PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER, copied line for line from Frans's REBNY-template
+// screenshot (2026-12-16: "please pay close attention to what I shared and make it look as close as possible
+// to it, not what you remember"): each entry is ["sched", scheduleKey, column, label] for a row backed by a
+// Supporting-schedule total, or ["misc", key, label] for a single fact with its own Purchaser/Co-Purchaser
+// cells. His sheet's own rows come first, in his sheet's own sequence; rows that only exist because of the
+// earlier, more detailed JPM workbook (hedge funds, commercial real estate as its own line, partnerships,
+// derivatives, the broader tax/expense categories) are appended after, not interleaved into his sequence.
+const PFS_ASSET_LINES = [
+  ["sched", "cash", "value", "Cash and cash equivalents"],
+  ["misc", "money_market", "Money market funds"],
+  ["misc", "contract_deposit", "Contract deposit"],
+  ["sched", "securities", "value", "Liquid and publicly traded equities / mutual funds / fixed income"],
+  ["misc", "investment_own_business", "Investment in own business"],
+  ["misc", "accounts_receivable", "Accounts & notes receivable"],
+  ["sched", "res_re", "value", "Personal residential real estate"],
+  ["misc", "automobiles", "Automobiles"],
+  ["misc", "personal_property", "Personal property & furniture"],
+  ["sched", "life_ins", "face", "Life insurance"],
+  ["misc", "retirement_401k", "401(k)"],
+  ["misc", "retirement_keogh", "KEOGH"],
+  ["misc", "retirement_profit_share", "Profit sharing / pension plan"],
+  ["sched", "other_assets", "value", "Other assets not itemized above"],
+  // JPM-workbook extras, not on the REBNY sheet - trailing, not interleaved
+  ["sched", "comm_re", "value", "Investment / commercial real estate"],
+  ["sched", "hedge_pe", "value", "Hedge funds and private equity"],
+  ["sched", "partnerships", "value", "Partnerships, private corporations, private investments"],
+  ["sched", "retirement", "value", "Other retirement assets not itemized above"],
+];
+const PFS_LIAB_LINES = [
+  ["misc", "to_banks", "To banks"],
+  ["misc", "to_relative", "To relative"],
+  ["misc", "to_others", "To others"],
+  ["misc", "installment_auto", "Installment accounts payable - automobile"],
+  ["misc", "installment_other", "Installment accounts payable - other"],
+  ["misc", "other_payable", "Other accounts payable"],
+  ["sched", "res_re", "mortgage", "Personal residential real estate debt"],
+  ["misc", "unpaid_re_tax", "Unpaid real estate taxes"],
+  ["misc", "unpaid_income_tax", "Unpaid income taxes"],
+  ["misc", "chattel_mortgages", "Chattel mortgages"],
+  ["sched", "life_ins", "loans", "Loans on life insurance policies"],
+  ["misc", "credit_card", "Outstanding credit card loans"],
+  ["misc", "other_debts", "Other debts - itemize"],
+  // JPM-workbook extras, not on the REBNY sheet - trailing, not interleaved
+  ["sched", "comm_re", "mortgage", "Investment / commercial real estate debt"],
+  ["sched", "debt", "balance", "Other secured and unsecured debt"],
+  ["sched", "derivatives", "mtm", "Derivative contracts (mark to market)"],
+  ["sched", "contingent", "amount", "Contingent obligations"],
+];
+// Derived, not hand-maintained twice: PFS_ASSETS/PFS_LIAB (sched rows, for the split/total math) and
+// PFS_ASSET_MISC/PFS_LIAB_MISC (misc rows, for pfsEmptyMisc and pfsNorm's merge) read straight off the
+// ordered lists above, so the order only ever needs to change in one place.
+const PFS_ASSETS = PFS_ASSET_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl]) => [sk, c, lbl]);
+const PFS_ASSET_MISC = PFS_ASSET_LINES.filter(l => l[0] === "misc").map(([, k, lbl]) => [k, lbl]);
+const PFS_LIAB = PFS_LIAB_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl]) => [sk, c, lbl]);
+const PFS_LIAB_MISC = PFS_LIAB_LINES.filter(l => l[0] === "misc").map(([, k, lbl]) => [k, lbl]);
+// Income/expense order also follows his sheet first, JPM extras trailing.
+const PFS_INCOME = [["gross_salary", "Gross salary"], ["overtime", "Overtime wages"], ["bonus_commissions", "Bonus / commissions"],
+  ["interest", "Interest income"], ["dividend", "Dividend income"], ["cf_re", "Cash flow from real estate investments"],
+  ["cf_partnership", "Cash flow from partnership / other distribution"], ["sale_securities", "Sale of securities"],
   ["sale_re", "Sale of real estate"], ["sale_other_assets", "Sale of other assets"], ["stock_awards", "Stock / options awards"],
   ["trust_distribution", "Trust distribution / gifts / settlement proceeds"]];
-const PFS_EXPENSE = [["federal_tax", "Federal taxes"], ["state_local_tax", "State and local taxes"], ["re_tax", "Real estate taxes"],
-  ["maintenance", "Maintenance / common charges"], ["mortgage_payments", "Apartment financing (this purchase)"], ["other_mortgages", "Other mortgage payments"],
-  ["bank_loan", "Bank loan payments"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loan payments"],
+const PFS_EXPENSE = [["maintenance", "Maintenance / common charges"], ["mortgage_payments", "Apartment financing (this purchase)"],
+  ["other_mortgages", "Other mortgage payments"], ["bank_loan", "Bank loan payments"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loan payments"],
+  ["federal_tax", "Federal taxes"], ["state_local_tax", "State and local taxes"], ["re_tax", "Real estate taxes"],
   ["interest_expense", "Interest expense"], ["living_expenses", "Living expenses"],
   ["re_expenses", "Real estate expenses"], ["alimony", "Alimony / child support expense"]];
-
-// Every asset/liability line in Frans's REBNY-template screenshot that is a single fact, not a repeating
-// schedule, gets its own Purchaser/Co-Purchaser pair here instead of a "+ Add row" schedule - Money market
-// funds, Accounts & notes receivable, Automobiles, and Personal property & furniture were each buried only as
-// examples in a schedule's title before (2026-12-16: "they are too many to name 1-by-1" - so every one of the
-// template's named rows now has its own visible line, not just a mention in a broader schedule's parenthetical).
-const PFS_ASSET_MISC = [["contract_deposit", "Contract deposit"], ["money_market", "Money market funds"],
-  ["investment_own_business", "Investment in own business"], ["accounts_receivable", "Accounts & notes receivable"],
-  ["automobiles", "Automobiles"], ["personal_property", "Personal property & furniture"],
-  ["retirement_401k", "401(k)"], ["retirement_keogh", "KEOGH"], ["retirement_profit_share", "Profit sharing / pension plan"]];
-const PFS_LIAB_MISC = [["to_banks", "To banks"], ["to_relative", "To relative"], ["to_others", "To others"],
-  ["installment_auto", "Installment accounts payable - automobile"], ["installment_other", "Installment accounts payable - other"],
-  ["other_payable", "Other accounts payable"], ["chattel_mortgages", "Chattel mortgages"], ["credit_card", "Outstanding credit card loans"],
-  ["other_debts", "Other debts - itemize"], ["unpaid_re_tax", "Unpaid real estate taxes"], ["unpaid_income_tax", "Unpaid income taxes"]];
 const PFS_MISC_SPLIT_KEYS = [...PFS_ASSET_MISC, ...PFS_LIAB_MISC].map(([k]) => k);
 // The rest of misc: the three Contingent Liabilities dollar amounts and the four General Information fields
 // are single combined values, not split - the template shows only one $ column for each of those.
@@ -3405,13 +3438,16 @@ function pfsSummaryHtml(p) {
     <input type="text" data-pf="misc.automobile_year" value="${escHtml(p.misc.automobile_year)}" placeholder="Year">
     <input type="text" data-pf="misc.automobile_make" value="${escHtml(p.misc.automobile_make)}" placeholder="Make"></div>`;
   const hd = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
-  // Cash surrender value rides along as its own disclosure line right under Life insurance, matching the
-  // template's nested row - not summed a second time, since the face amount above already covers it.
-  const assetRows = PFS_ASSETS.map(([sk, c, lbl]) => {
-    const row = gr(lbl, pfsSplitTotal(p, sk, c));
-    return sk === "life_ins" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub") : row;
-  }).join("") + PFS_ASSET_MISC.map(([k, lbl]) => grEdit(lbl, k) + (k === "automobiles" ? autoNote : "")).join("");
-  const liabRows = PFS_LIAB.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("") + PFS_LIAB_MISC.map(([k, lbl]) => grEdit(lbl, k)).join("");
+  // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
+  // trailing) - cash surrender value rides along under Life insurance and year/make rides along under
+  // Automobiles, matching the template's own nested sub-rows, neither summed a second time.
+  const assetRows = PFS_ASSET_LINES.map(line => {
+    if (line[0] === "sched") { const [, sk, c, lbl] = line; const row = gr(lbl, pfsSplitTotal(p, sk, c));
+      return sk === "life_ins" && c === "face" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub") : row; }
+    const [, k, lbl] = line; return grEdit(lbl, k) + (k === "automobiles" ? autoNote : "");
+  }).join("");
+  const liabRows = PFS_LIAB_LINES.map(line => line[0] === "sched" ?
+    gr(line[3], pfsSplitTotal(p, line[1], line[2])) : grEdit(line[2], line[1])).join("");
   const net = (aTot.purchaser + aTot.coPurchaser) - (lTot.purchaser + lTot.coPurchaser);
   return `<div class="pfssummary">
     <div class="pfsgrid">
@@ -3431,11 +3467,12 @@ const pfsOtherFlowRow = (prefix, obj) => { const o = obj.other || {};
     <label class="w1">Current year<input type="number" step="0.01" data-pf="${prefix}.other.current" value="${escHtml(o.current ?? "")}" placeholder="0.00"></label></div>`; };
 const pfsFlowTotalHtml = (prefix, obj, label) => `<div class="nrow pfstotrow" data-tot-for="${prefix}"><span class="nnote w3"><b>${label}</b></span>
   <span class="w1" data-f="prior"><b>${pfsMoney(pfsFlowTotal(obj, "prior"))}</b></span><span class="w1" data-f="current"><b>${pfsMoney(pfsFlowTotal(obj, "current"))}</b></span></div>`;
-const PFS_QS = [["guarantor", "Are you a guarantor or endorser of any third-party credit facilities?"],
-  ["defendant", "Are you a defendant in any legal action?"],
+const PFS_QS = [["defendant", "Are you a defendant in any legal action?"],
   ["judgments", "Are you presently subject to any unsatisfied judgments or tax liens?"],
-  ["audited", "Are any of your tax returns being audited or contested?"],
-  ["bankruptcy", "Have you filed for bankruptcy, guaranteed debt for third parties that went bankrupt, or settled any debts for less than the amount owed?"]];
+  ["bankruptcy", "Have you filed for bankruptcy, guaranteed debt for third parties that went bankrupt, or settled any debts for less than the amount owed?"],
+  // JPM-workbook extras, not on the REBNY sheet - trailing, not interleaved
+  ["guarantor", "Are you a guarantor or endorser of any third-party credit facilities?"],
+  ["audited", "Are any of your tax returns being audited or contested?"]];
 // Contingent-liability dollar amounts (Frans's REBNY-template screenshot): one combined figure each, not a
 // Purchaser/Co-Purchaser split - these are potential exposure, disclosed alongside the Yes/No questions but
 // deliberately left out of Total liabilities/Net worth above, same as the template's own layout.
