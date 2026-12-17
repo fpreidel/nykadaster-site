@@ -1065,8 +1065,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr { display:flex; align-items:baseline; gap:10px; padding:5px 12px; font-size:13px; color:var(--ink); border-bottom:1px solid var(--k8); }
   .pfs .pfsgr:nth-child(even) { background:var(--k9); }
   .pfs .pfsgr > *:first-child { flex:1; }
-  .pfs .pfsgr > *:not(:first-child) { flex:0 0 92px; text-align:right; font-variant-numeric:tabular-nums; }
-  .pfs .pfsgr input[type="number"] { flex:0 0 92px; text-align:right; padding-right:6px; }
+  .pfs .pfsgr > *:not(:first-child) { flex:0 0 112px; text-align:right; font-variant-numeric:tabular-nums; }
+  /* An editable amount must read exactly like a computed "$0" cell, not a form field dropped into a
+     spreadsheet (Frans 2026-12-16, re: a bare number input looking nothing like the bold shaded total
+     cells beside it) - same size/weight/alignment as the <b> cells, no border, no background of its own,
+     no native spinner arrows; a focus ring is the only sign it's editable. */
+  .pfs .pfsgr input[type="number"] { flex:0 0 112px; height:auto !important; padding:0; margin:0; border:none; background:transparent;
+    font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; -moz-appearance:textfield; }
+  .pfs .pfsgr input[type="number"]::-webkit-inner-spin-button, .pfs .pfsgr input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .pfs .pfsgr input[type="number"]:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
   .pfs .pfsgr.pfssub span { padding-left:18px; color:var(--k4); font-style:italic; }
   .pfs .pfsgr.pfsghead2 span { font-weight:700; }
   .pfs .pfsgr.pfsindent span { padding-left:18px; }
@@ -1074,7 +1081,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr input.pfsinline { display:inline-block; flex:none; width:52px; text-align:left; padding:2px 4px; margin:0 4px; }
   .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
   .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
-  .pfs .pfsgr.pfsgtot b.pfsspan2 { flex:0 0 184px; }
+  .pfs .pfsgr.pfsgtot b.pfsspan2 { flex:0 0 234px; }
   .pfs .pfsgnet { display:flex; justify-content:center; align-items:baseline; gap:16px; background:var(--k8); color:var(--ink); font-weight:700; font-size:14px; padding:10px 12px; border-top:2px solid var(--k2); }
   .pfs .pfsgnet b { border:2px solid var(--k1); padding:4px 14px; font-variant-numeric:tabular-nums; }
   .pfs details.pfssched { border:1px solid var(--k7); border-radius:6px; margin-bottom:10px; overflow:hidden; }
