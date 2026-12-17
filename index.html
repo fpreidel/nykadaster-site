@@ -3300,9 +3300,9 @@ const PFS_SCHED = [
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
     {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
-  // Make/model get real autocomplete off NHTSA's vPIC vehicle API (Frans 2026-12-17: "drop downs with
-  // autocomplete for all know car brands, and models") - "auto" marks which NHTSA-backed datalist each
-  // field uses; wired in wirePfs (pfsLoadCarMakes/pfsLoadCarModels), not invented from memory.
+  // Make/model get real autocomplete (Frans 2026-12-17: "drop downs with autocomplete for all know car
+  // brands, and models") - "auto" marks which datalist each field uses; see pfsLoadCarMakes/pfsLoadCarModels
+  // for the sourcing (a curated real-brand list for makes, NHTSA's vPIC API for models per make+year).
   {k:"automobiles", t:"Automobiles", owner:"owner", cols:[
     {k:"year", l:"Year", w:1}, {k:"make", l:"Make", w:1, auto:"makes"}, {k:"model", l:"Model", w:1, auto:"models"},
     {k:"owner", l:"Owner (if other than applicant)", w:2}, {k:"value", l:"Market value", m:1}], tot:["value"]},
@@ -3465,22 +3465,20 @@ async function pfsOpenStatement(path) {
   const {data} = await sbc.storage.from("pfs-statements").createSignedUrl(path, 3600);
   if (data && data.signedUrl) window.open(data.signedUrl, "_blank");
 }
-// Real makes/models, not invented from memory (Frans 2026-12-17: "all know car brands, and models") - NHTSA's
-// free, CORS-open vPIC API (no key, US DOT), car+truck+MPV so SUVs/pickups are covered, not just sedans.
-// Cached module-wide since the make list never changes mid-session; model lists are small, re-fetched per
-// row/year/make rather than cached (negligible either way, and avoids a growing cache key scheme).
-let pfsCarMakesCache = null;
-async function pfsLoadCarMakes() {
-  if (pfsCarMakesCache) return pfsCarMakesCache;
-  try {
-    const types = ["car", "truck", "multipurpose%20passenger%20vehicle%20(mpv)"];
-    const lists = await Promise.all(types.map(t => fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/${t}?format=json`).then(r => r.json())));
-    const names = new Set();
-    lists.forEach(l => (l.Results || []).forEach(m => names.add(m.MakeName)));
-    pfsCarMakesCache = [...names].sort();
-  } catch { pfsCarMakesCache = []; }
-  return pfsCarMakesCache;
-}
+// Make = a curated list of real consumer car brands. NHTSA's GetMakesForVehicleType (tried first) is a DOT
+// VIN-decoding registry, not a brand catalog - it returned real brands mixed with every registered trailer/
+// kit-car/industrial-equipment maker (e.g. "ATLANTA FABRICATING & EQUIPMENT CO"), which Frans flagged
+// 2026-12-17 as "those are not car companies." Model stays on NHTSA's GetModelsForMakeYear, scoped to one
+// selected real make + year - that endpoint returned only legitimate models in testing (e.g. 2020 Toyota ->
+// Camry, Corolla, RAV4...), so it's kept as the live, sourced per-row lookup.
+const PFS_CAR_MAKES = ["Acura", "Alfa Romeo", "AMC", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti",
+  "Buick", "Cadillac", "Chevrolet", "Chrysler", "Datsun", "Dodge", "Eagle", "Ferrari", "Fiat", "Fisker",
+  "Ford", "Genesis", "Geo", "GMC", "Honda", "Hummer", "Hyundai", "Infiniti", "Isuzu", "Jaguar", "Jeep", "Kia",
+  "Lamborghini", "Land Rover", "Lexus", "Lincoln", "Lotus", "Lucid", "Maserati", "Maybach", "Mazda",
+  "McLaren", "Mercedes-Benz", "Mercury", "MG", "Mini", "Mitsubishi", "Nissan", "Oldsmobile", "Plymouth",
+  "Polestar", "Pontiac", "Porsche", "Ram", "Rivian", "Rolls-Royce", "Saab", "Saturn", "Scion", "Smart",
+  "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo", "VinFast"].sort();
+async function pfsLoadCarMakes() { return PFS_CAR_MAKES; }
 async function pfsLoadCarModels(year, make) {
   if (!year || !make) return [];
   try {
