@@ -1132,7 +1132,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsfile { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; flex:1 1 220px; font-size:12px; }
   .pfs .pfsfiledrop { border:1px dashed var(--k5); border-radius:4px; padding:4px 8px; }
   .pfs .pfsfiledrop.dragover { border-color:var(--k2); background:var(--k8); }
-  .pfs .pfsfilehint { flex:1 1 100%; font-size:11px; font-style:italic; color:var(--k5); }
+  /* Frans 2026-12-17: light gray italic "won't necessarily be read" - needs to stand out, not blend in. */
+  .pfs .pfsfilehint { flex:1 1 100%; font-size:11px; font-weight:600; color:#1a5fb4; }
   /* 3-color documentation status (Frans 2026-12-17, replacing a single red dot): green = statement attached
      and current, amber = attached but over 90 days old, red = a number was entered with no statement at
      all. Same dot everywhere it appears - the summary line and each row inside its schedule. */
@@ -3898,11 +3899,17 @@ function wirePfs(d) {
       rowsEl.addEventListener("blur", e => { if (e.target.matches('[data-col="year"], [data-col="make"], [data-col="model"]')) {
         refreshModels(e.target.closest("[data-id]")); refreshValue(e.target.closest("[data-id]")); } }, true);
     }
-    det.querySelector(".pfsadd").onclick = () => {
+    const addRow = () => {
       const row = {_id: crypto.randomUUID()}; p.sched[sch.k].push(row);
       if (rowsEl.querySelector(".nnote")) rowsEl.innerHTML = "";
       rowsEl.insertAdjacentHTML("beforeend", pfsRowHtml(sch, row, p.co_borrower.name));
     };
+    det.querySelector(".pfsadd").onclick = addRow;
+    // Skip "No entries yet." plus the extra button press to get past it (Frans 2026-12-17: "this is an
+    // unnecessary extra button press... image 2 should be the default") - a blank schedule opens with one
+    // ready-to-fill row already showing. Nothing reaches the database until a field in it is actually
+    // edited (commit(), not this), so an untouched auto-row costs nothing if never filled in.
+    if (!p.sched[sch.k].length) addRow();
   });
 }
 
