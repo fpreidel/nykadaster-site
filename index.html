@@ -911,12 +911,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
   .nform .sug { top:40px; }
   .nform .sug div { text-align:left; }
-  /* Boxed nform (2026-12-16): a bordered, shaded card with a rule above each sub-section, used for any
-     .nform block that needs to stand apart from the plain flat deal-detail page instead of blending into
-     it - the buyer contact-information block and the Personal Financial Statement both use it. */
-  .boxform { margin-top:28px; padding:24px 28px 30px; border:1px solid var(--k7); border-radius:10px; background:var(--k9); box-shadow:0 1px 2px rgba(0,0,0,.05); }
-  .boxform .pfstitle { font-size:15px; letter-spacing:.05em; color:var(--k1); margin-bottom:22px; }
-  .boxform > h3:not(.pfstitle) { border-top:1px solid var(--k7); padding-top:20px; margin-top:4px; }
+  /* The PFS moved into the same collapsible .dcard/.dchead/.dcbody shell as Contact info and Contact log
+     (2026-12-16, Frans: "move the PFS up to below the contact info and above the contact log... make it
+     look like the rest"), so its own title/border is gone - .dcbody supplies the card chrome, and this
+     just draws a rule above each internal sub-section heading except the first. */
+  .pfs.nform > h3:not(:first-child) { border-top:1px solid var(--k7); padding-top:20px; margin-top:4px; }
   /* Contact card (2026-12-16, buyer deal page; redesigned 2026-12-16 after Frans held up TTE's own
      compact info card as "more coherent" than this one): name/role/e-mail/phone always visible, one row
      per contact, nothing collapsed and nothing repeated - the name already in the page's own h2 is not
@@ -3039,7 +3038,7 @@ async function renderDealDetail(side, dealId) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14c2.5.3 4.5 2.5 4.5 5.4"/></svg></button>` : ""}
     </div>
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
-    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + dealLogCardHtml() : dlineHtml}
+    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + pfsCardHtml(d) + dealLogCardHtml() : dlineHtml}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
       <div class="nb"><button type="button" class="btn" id="nudge_yes" disabled>Yes, text ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button><span class="tst" id="nudge_to">Looking up the number</span></div></div>`
@@ -3062,7 +3061,6 @@ async function renderDealDetail(side, dealId) {
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
-    ${side === "buyer" ? pfsSectionHtml(d) : ""}
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
@@ -3096,6 +3094,9 @@ async function renderDealDetail(side, dealId) {
     const slot = $("#dc_addslot"), anchor = $("#dc_addslot_anchor");
     if (slot && anchor) { if (b.hidden) b.before(slot); else anchor.after(slot); }
   }; }
+  // Same plain show/hide as the contact-info chevron above - the PFS came down whole with kad_deal_get too.
+  if ($("#pfs_toggle")) { const t = $("#pfs_toggle"), b = $("#pfs_body"); t.onclick = () => {
+    b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden)); }; }
   if (side === "buyer" && $("#dlog_root")) {
     const dlogRoot = $("#dlog_root"), toggle = $("#dlog_toggle"), body = $("#dlog_body");
     let mountedCid = null, st = null;
@@ -3380,8 +3381,7 @@ function pfsQuestionnaireHtml(p) {
 }
 function pfsSectionHtml(d) {
   const p = pfsNorm(d.pfs);
-  return `<div class="boxform pfs nform" id="pfs_root">
-      <h3 class="pfstitle">Personal financial statement</h3>
+  return `<div class="pfs nform" id="pfs_root">
       ${pfsNameDateHtml(p)}
       <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
       <h3>Contingent liabilities</h3>${pfsQuestionnaireHtml(p)}
@@ -3390,6 +3390,20 @@ function pfsSectionHtml(d) {
       <h3>Cash uses (expenses)</h3>${PFS_EXPENSE.map(([k, l]) => pfsFlowRow("expenses", k, l, p.expenses)).join("")}${pfsOtherFlowRow("expenses", p.expenses)}${pfsFlowTotalHtml("expenses", p.expenses, "Total expenses")}
       <p class="nnote" id="pfs_msg"></p>
     </div>`;
+}
+// Collapsible like Contact log, not a standalone box (Frans: "move the PFS up to below the contact info
+// and above the contact log... create a drop down button to show or collapse... make it look like the
+// rest"): same .dcard/.dchead/.dctoggle shell, same chevron, collapsed by default.
+function pfsCardHtml(d) {
+  return `<div class="dcard" id="pfs_card_root">
+    <div class="dchead">
+      <button type="button" class="dctoggle" id="pfs_toggle" aria-expanded="false" aria-controls="pfs_body">
+        <span>Personal financial statement</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="dcbody" id="pfs_body" hidden>${pfsSectionHtml(d)}</div>
+  </div>`;
 }
 // Saved by default, no save button (house rule): autosaves the whole pfs blob on blur/change, queued per
 // deal so two quick edits never race each other and overwrite one another's write.
