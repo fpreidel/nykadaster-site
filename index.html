@@ -1137,6 +1137,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* Submit a link (Frans 2026-12-17) - shares the dashed drop-zone look, just an inline URL field + button
      instead of the attach label. */
   .pfs .pfslinkin { flex:1 1 160px; font:inherit; border:1px solid var(--k7); border-radius:3px; padding:2px 6px; min-width:0; }
+  /* Attach/Link/Manual all sit on the row at once (Frans 2026-12-18) - without a label, that read as
+     "fill in all of these," not "pick one." pfssrc lays its two document options out in a row so the "or"
+     between them is obviously a divider, not stray text; pfsormanual's full flex-basis pushes it (and
+     everything after it) onto its own line, labeling the plain fields below as the alternative to both. */
+  .pfs .pfssrc { display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex:1 1 auto; }
+  .pfs .pfsor { font-size:11px; color:var(--muted); white-space:nowrap; }
+  .pfs .pfsormanual { flex-basis:100%; margin:2px 0 -4px; }
   /* 3-color documentation status (Frans 2026-12-17, replacing a single red dot): green = statement attached
      and current, amber = attached but over 90 days old, red = a number was entered with no statement at
      all. Same dot everywhere it appears - the summary line and each row inside its schedule. */
@@ -3806,7 +3813,11 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
   }).join("");
   // Attach and Submit-a-link both lead the row, same spot "attach statement" always had (Frans 2026-12-17:
   // "put the attach statement on top") - wrapped together so refreshFileUI below can redraw both at once.
-  const sourceHtml = `<span class="pfssrc">${pfsFileHtml(sch, r)}${pfsLinkHtml(sch, r)}</span>`;
+  // Frans 2026-12-18, after seeing all three sit on the row with nothing saying so: "I want to make sure
+  // that on all of them there is clarity that it's one or the other" - showing every way side by side
+  // (the point of this whole change) still has to read as alternatives, not three required steps. An
+  // explicit "or" divides the two document ways, and a second one marks where manual entry starts.
+  const sourceHtml = `<span class="pfssrc">${pfsFileHtml(sch, r)}<span class="pfsor">or</span>${pfsLinkHtml(sch, r)}</span><span class="pfsor pfsormanual">or enter the details manually</span>`;
   return `<div class="nrow" data-id="${escHtml(r._id)}">${sourceHtml}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows, coName, purchaserName) {
@@ -4059,7 +4070,7 @@ function wirePfs(d) {
   function wireSchedule(sch, det) {
     const rowsEl = det.querySelector(".pfsrows");
     const refreshFileUI = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`), span = nrow && nrow.querySelector(".pfssrc");
-      if (span) span.outerHTML = `<span class="pfssrc">${pfsFileHtml(sch, row)}${pfsLinkHtml(sch, row)}</span>`; };
+      if (span) span.outerHTML = `<span class="pfssrc">${pfsFileHtml(sch, row)}<span class="pfsor">or</span>${pfsLinkHtml(sch, row)}</span>`; };
     // After an AI reading fills in blanks (pfsVerifyStatement can now set the institution, date AND the
     // amount itself, not just the file span), the whole row needs redrawing, not just its attach/link widgets.
     const refreshRow = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`);
