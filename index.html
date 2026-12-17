@@ -1070,9 +1070,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr.pfssub span { padding-left:18px; color:var(--k4); font-style:italic; }
   .pfs .pfsgr.pfsghead2 span { font-weight:700; }
   .pfs .pfsgr.pfsindent span { padding-left:18px; }
+  .pfs .pfsgr span small { display:block; font-size:10px; font-weight:400; font-style:italic; color:var(--k4); }
   .pfs .pfsgr input.pfsinline { display:inline-block; flex:none; width:52px; text-align:left; padding:2px 4px; margin:0 4px; }
   .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
   .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
+  .pfs .pfsgr.pfsgtot b.pfsspan2 { flex:0 0 184px; }
   .pfs .pfsgnet { display:flex; justify-content:center; align-items:baseline; gap:16px; background:var(--k8); color:var(--ink); font-weight:700; font-size:14px; padding:10px 12px; border-top:2px solid var(--k2); }
   .pfs .pfsgnet b { border:2px solid var(--k1); padding:4px 14px; font-variant-numeric:tabular-nums; }
   .pfs details.pfssched { border:1px solid var(--k7); border-radius:6px; margin-bottom:10px; overflow:hidden; }
@@ -3262,10 +3264,10 @@ const PFS_ASSET_LINES = [
   ["sched", "cash", "value", "Cash in banks"],
   ["misc", "money_market", "Money market funds"],
   ["misc", "contract_deposit", "Contract deposit"],
-  ["sched", "securities", "value", "Stocks & bonds"],
+  ["sched", "securities", "value", "Stocks & bonds<small>- see schedule</small>"],
   ["misc", "investment_own_business", "Investment in own business"],
   ["misc", "accounts_receivable", "Accounts & notes receivable"],
-  ["sched", "res_re", "value", "Real estate owned"],
+  ["sched", "res_re", "value", "Real estate owned<small>- see schedule</small>"],
   ["header", "Automobiles:"],
   ["misc", "automobiles", "year / make"],
   ["misc", "personal_property", "Personal property & furniture"],
@@ -3284,11 +3286,11 @@ const PFS_LIAB_LINES = [
   ["misc", "installment_auto", "Automobile"],
   ["misc", "installment_other", "Other"],
   ["misc", "other_payable", "Other accounts payable"],
-  ["sched", "res_re", "mortgage", "Mortgages payable on real estate"],
+  ["sched", "res_re", "mortgage", "Mortgages payable on real estate<small>- see schedule</small>"],
   ["misc", "unpaid_re_tax", "Unpaid real estate taxes"],
   ["misc", "unpaid_income_tax", "Unpaid income taxes"],
   ["misc", "chattel_mortgages", "Chattel mortgages"],
-  ["sched", "life_ins", "loans", "Loans on life insurance policies"],
+  ["sched", "life_ins", "loans", "Loans on life insurance policies<small>(include premium advances)</small>"],
   ["misc", "credit_card", "Outstanding credit card loans"],
   ["misc", "other_debts", "Other debts - itemize"],
 ];
@@ -3430,10 +3432,14 @@ function pfsSummaryHtml(p) {
     return grEdit(lbl, k, (k === "installment_auto" || k === "installment_other") ? "pfsindent" : "");
   }).join("");
   const net = (aTot.purchaser + aTot.coPurchaser) - (lTot.purchaser + lTot.coPurchaser);
+  // His sheet shows two distinct total rows per side, not one: TOTAL ASSETS/LIABILITIES split by
+  // Applicant|Co-Applicant, then a separate COMBINED ASSETS/LIABILITIES row with the one summed figure -
+  // Net worth below is its own third figure, not a stand-in for the combined row.
+  const grCombined = (lbl, total) => `<div class="pfsgr pfsgtot"><span>${lbl}</span><b class="pfsspan2">${pfsMoney(total)}</b></div>`;
   return `<div class="pfssummary">
     <div class="pfsgrid">
-      <div class="pfscol"><div class="pfsgh">Assets</div>${hd}${assetRows}${gr("Total assets", aTot, "pfsgtot")}</div>
-      <div class="pfscol"><div class="pfsgh">Liabilities</div>${hd}${liabRows}${gr("Total liabilities", lTot, "pfsgtot")}</div>
+      <div class="pfscol"><div class="pfsgh">Assets</div>${hd}${assetRows}${gr("Total assets", aTot, "pfsgtot")}${grCombined("Combined assets", aTot.purchaser + aTot.coPurchaser)}</div>
+      <div class="pfscol"><div class="pfsgh">Liabilities</div>${hd}${liabRows}${gr("Total liabilities", lTot, "pfsgtot")}${grCombined("Combined liabilities", lTot.purchaser + lTot.coPurchaser)}</div>
     </div>
     <div class="pfsgnet"><span>Net worth</span><b>${pfsMoney(net)}</b></div>
   </div>`;
