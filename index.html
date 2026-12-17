@@ -3333,8 +3333,8 @@ const pfsFlatSched = (k, t) => ({k, t, cols:[
 // columns (Real estate/Mortgages, Life insurance/Loans) is listed once, where it first appears in Assets.
 const PFS_SCHED = [
   // Cash/Money markets/Securities are statement-backed (Frans 2026-12-17: drop the bank/brokerage statement
-  // itself onto the row) - every row's own "Attach a document"/"Enter manually" dropdown (pfsRowMode) picks
-  // which half of the row shows. A Purchaser-value/Co-Purchaser-value split (the old "split" flag) was tried
+  // itself onto the row) - every row offers Attach/Submit a link/Enter manually together (pfsFileHtml,
+  // pfsLinkHtml, the plain fields), not a toggle picking one. A Purchaser-value/Co-Purchaser-value split (the old "split" flag) was tried
   // and then dropped (Frans 2026-12-17: "it's really a moot point if it is a bank statement... it's all
   // about the complete net worth, not each individual's" - a bank statement is one account with one
   // balance, not two) - back to the single value + one "Assigned to" owner column every other schedule
@@ -3509,7 +3509,7 @@ function pfsMigrateFlatToSched(p) {
   const flat = [["cl_endorser", p.misc.cl_endorser], ["cl_alimony", p.misc.cl_alimony], ["cl_child_support", p.misc.cl_child_support],
     ...PFS_EXPENSE.map(([k]) => [k, p.expenses[k]])];
   for (const [k, v] of flat) {
-    if (pfsNum(v) && (!p.sched[k] || !p.sched[k].length)) p.sched[k] = [{_id: crypto.randomUUID(), mode: "manual", value: v}];
+    if (pfsNum(v) && (!p.sched[k] || !p.sched[k].length)) p.sched[k] = [{_id: crypto.randomUUID(), value: v}];
   }
   return p;
 }
@@ -3672,25 +3672,13 @@ function pfsLinkHtml(sch, r) {
     ? `<span class="pfsfile">${dot}<a href="${escHtml(r.source_url)}" target="_blank" rel="noopener" class="lnk pfslinkview">${escHtml(r.source_url.length > 44 ? r.source_url.slice(0, 41) + "…" : r.source_url)}</a><button type="button" class="lnk pfslinkremove">Remove link</button>${pfsAiNoteHtml(r, true, "Could not read this link automatically")}</span>`
     : `<span class="pfsfile pfsfiledrop">${dot}<input type="url" class="pfslinkin" placeholder="Paste a link to the statement"><button type="button" class="lnk pfslinksubmit">Read link</button></span>`;
 }
-// Every row picks its own mode (Frans 2026-12-17: "make every single line available the same way... a drop
-// box or drop-down menu" - a real dropdown, not both halves of the row shown at once; later: "not only
-// enter the manual data, but also submit a link" - a third option). Existing data never stored a mode, so
-// it's inferred: a file or link already there means Attach/Link, a typed value with neither means Manual;
-// only a brand-new row (addRow) sets it explicitly, to Manual (Frans 2026-12-18: typing a value shouldn't
-// need switching away from Attach's drop-zone first). The three columns an AI reading can fill - the "who"
-// column, the schedule's own total column, and the statement date - are the only ones the mode toggle
-// hides/shows; everything else (account type, pledged%, terms, policy type, csv/loans...) has nothing to do
-// with attach-vs-manual-vs-link and always renders.
-function pfsRowMode(r) { return r.mode || (r.file_path ? "attach" : r.source_url ? "link" : "manual"); }
+// Attach, Submit a link and Enter manually all sit on the row together, no toggle picking one (Frans
+// 2026-12-18, after trying the dropdown version: "I want to have both options available right there on the
+// card... no questions asked, boom, you just submit it" - reverting the Dec 17 single-mode dropdown. The
+// who/amount/statement-date columns (pfsModeCols) still matter for refreshFileUI below: editing any of them
+// can change the documentation dot the attach/link widgets show, so they still trigger that refresh - they
+// just no longer hide/show based on a chosen mode, since there isn't one any more.
 function pfsModeCols(sch) { return new Set([pfsWhoCol(sch), pfsAmountCol(sch), "statement_date"].filter(Boolean)); }
-function pfsModeHtml(r) {
-  const mode = pfsRowMode(r);
-  return `<label class="w1 pfsmodesel">Entry<select data-mode>
-    <option value="attach" ${mode === "attach" ? "selected" : ""}>Attach a document</option>
-    <option value="manual" ${mode === "manual" ? "selected" : ""}>Enter manually</option>
-    <option value="link" ${mode === "link" ? "selected" : ""}>Submit a link</option>
-  </select></label>`;
-}
 // A schedule's <details> is built fresh each time it's opened inline and thrown away on close (no more
 // permanent "Supporting schedules" copy at the bottom - Frans 2026-12-17: "we can remove all those schedules
 // on the bottom, they're not needed then") - this turns pfsScheduleHtml's markup string into a real node to
@@ -3789,15 +3777,8 @@ async function pfsLoadCarValue(year, make, model) {
   } catch { return null; }
 }
 function pfsRowHtml(sch, r, coName, purchaserName) {
-  const mode = pfsRowMode(r), modeCols = pfsModeCols(sch);
-  // In Attach/Link mode before a file's dropped or a link's submitted, the who/amount/date columns have
-  // nothing to show yet - hiding them (rather than rendering blank inputs) is what makes the dropdown
-  // actually mean something instead of just adding a label above the old always-both-visible layout. The
-  // moment a file lands or a link is read, they reappear (now AI-filled, still editable to correct a
-  // misread) exactly as Manual mode always shows them.
-  const showModeFields = mode === "manual" || !!r.file_path || !!r.source_url;
+  // Who/amount/statement-date always render now (Frans 2026-12-18) - there's no mode to hide them behind.
   const fields = sch.cols.map(c => {
-    if (modeCols.has(c.k) && !showModeFields) return "";
     const val = r[c.k] != null ? r[c.k] : "", wcls = "w" + (c.w || 1);
     // "makes" shares one page-wide datalist; "models" gets its own per-row list, since the options depend
     // on THIS row's own year+make (re-populated in wirePfs whenever either changes).
@@ -3823,11 +3804,10 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
       : `<input type="text" data-col="${c.k}" value="${escHtml(val)}">`;
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
-  // Mode dropdown leads the row, same as "attach statement" always has (Frans 2026-12-17: "put the attach
-  // statement on top"); only the mode's own half shows - Attach's file UI, Link's URL field, or Manual's
-  // plain fields alone.
-  const sourceHtml = mode === "attach" ? pfsFileHtml(sch, r) : mode === "link" ? pfsLinkHtml(sch, r) : "";
-  return `<div class="nrow" data-id="${escHtml(r._id)}">${pfsModeHtml(r)}${sourceHtml}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
+  // Attach and Submit-a-link both lead the row, same spot "attach statement" always had (Frans 2026-12-17:
+  // "put the attach statement on top") - wrapped together so refreshFileUI below can redraw both at once.
+  const sourceHtml = `<span class="pfssrc">${pfsFileHtml(sch, r)}${pfsLinkHtml(sch, r)}</span>`;
+  return `<div class="nrow" data-id="${escHtml(r._id)}">${sourceHtml}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows, coName, purchaserName) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
@@ -4078,11 +4058,10 @@ function wirePfs(d) {
   // on close, taking all of this wiring with it.
   function wireSchedule(sch, det) {
     const rowsEl = det.querySelector(".pfsrows");
-    const refreshFileUI = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`), span = nrow && nrow.querySelector(".pfsfile");
-      if (span) span.outerHTML = pfsRowMode(row) === "link" ? pfsLinkHtml(sch, row) : pfsFileHtml(sch, row); };
+    const refreshFileUI = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`), span = nrow && nrow.querySelector(".pfssrc");
+      if (span) span.outerHTML = `<span class="pfssrc">${pfsFileHtml(sch, row)}${pfsLinkHtml(sch, row)}</span>`; };
     // After an AI reading fills in blanks (pfsVerifyStatement can now set the institution, date AND the
-    // amount itself, not just the file span) or a mode/attachment change reveals or hides the who/amount/
-    // date fields (pfsRowHtml's showModeFields), the whole row needs redrawing, not just its file chip.
+    // amount itself, not just the file span), the whole row needs redrawing, not just its attach/link widgets.
     const refreshRow = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`);
       if (nrow) nrow.outerHTML = pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name); };
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
@@ -4106,11 +4085,6 @@ function wirePfs(d) {
     }
     rowsEl.addEventListener("blur", e => { if (e.target.matches("[data-col]") && e.target.tagName !== "SELECT") commit(e.target); }, true);
     rowsEl.addEventListener("change", e => { if (e.target.matches("[data-col]") && e.target.tagName === "SELECT") commit(e.target); });
-    // Attach-vs-manual (Frans 2026-12-17) - a row-level setting, not a [data-col] on the row's data itself,
-    // so it gets its own change listener rather than routing through commit().
-    rowsEl.addEventListener("change", e => { if (!e.target.matches("[data-mode]")) return;
-      const row = p.sched[sch.k].find(r => r._id === e.target.closest("[data-id]").dataset.id); if (!row) return;
-      row.mode = e.target.value; save(); refreshRow(row); refreshSummary(); });
     rowsEl.addEventListener("click", e => { const btn = e.target.closest(".pfsdel"); if (!btn) return;
       const id = btn.closest("[data-id]").dataset.id;
       p.sched[sch.k] = p.sched[sch.k].filter(r => r._id !== id);
@@ -4181,13 +4155,8 @@ function wirePfs(d) {
       rowsEl.addEventListener("blur", e => { if (e.target.matches('[data-col="year"], [data-col="make"], [data-col="model"]')) {
         refreshModels(e.target.closest("[data-id]")); refreshValue(e.target.closest("[data-id]")); } }, true);
     }
-    // Manual, not Attach, is the default for a brand-new row (Frans 2026-12-18: "what you have omitted is
-    // the fact that I might want to actually put something manually in there... I need that ability to put
-    // it in without attaching" - Attach's own drop-zone hid the plain fields until the dropdown was switched
-    // away from it, so a new row looked like it offered nothing but a file upload). Attach/Link are still
-    // one click away in the same dropdown - this only changes which option a fresh row opens on.
     const addRow = () => {
-      const row = {_id: crypto.randomUUID(), mode: "manual"}; p.sched[sch.k].push(row);
+      const row = {_id: crypto.randomUUID()}; p.sched[sch.k].push(row);
       if (rowsEl.querySelector(".nnote")) rowsEl.innerHTML = "";
       rowsEl.insertAdjacentHTML("beforeend", pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name));
     };
