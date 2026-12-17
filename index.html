@@ -1089,11 +1089,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* A single-column row (Projected expenses, Contingent liabilities, General information) uses the same
      merged 234px width the Combined/Total rows already use, instead of the 112px per-column width meant for
      a Purchaser/Co-Purchaser pair - one value, full width, same alignment rhythm as everything else. */
-  .pfs .pfsgr input.pfsval2, .pfs .pfsgr select.pfsval2 { flex:0 0 234px; }
+  .pfs .pfsgr input.pfsval2, .pfs .pfsgr select.pfsval2, .pfs .pfsgr span.pfsval2 { flex:0 0 234px; }
   .pfs .pfsgr select.pfsval2 { height:auto !important; padding:0; margin:0; border:none; background:transparent;
     font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; text-align-last:right; }
   .pfs .pfsgr select.pfsval2:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
-  .pfs .pfsgr input.pfstextval { text-align:left; font-weight:400; font-variant-numeric:normal; }
+  .pfs .pfsgr input.pfstextval, .pfs .pfsgr span.pfstextval { text-align:left; font-weight:400; font-variant-numeric:normal; }
+  /* Checking/Savings/Loan account(s) at are now read straight off the schedules (Frans 2026-12-17: "that
+     list needs to automatically update") - no longer typed, so shown as plain text, not an input. */
+  .pfs .pfsgr span.pfscomputed { color:var(--k4); font-style:italic; }
   .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
   .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
   .pfs .pfsgr.pfsgtot b.pfsspan2 { flex:0 0 234px; }
@@ -3329,8 +3332,13 @@ const PFS_SCHED = [
   // net worth, not each individual's" - a bank statement is one account with one balance, not two) - back to
   // the single value + one "Assigned to" owner column every other schedule already uses, totaled the same
   // name-matching way via pfsSplitTotal's non-split branch.
+  // Checking vs Savings (Frans 2026-12-17: "down at the bottom where it says checking accounts at, that
+  // list needs to automatically update" - routing a row into the right summary line needs this distinction,
+  // which Cash never had before) - defaults to Checking wherever acct_type isn't set yet (pfsAcctNames'
+  // fallback), so existing rows from before this column existed still roll up correctly with no backfill.
   {k:"cash", t:"Cash and other cash equivalents", owner:"owner", fileUpload:true, cols:[
-    {k:"held_with", l:"Held with (bank/institution name)", w:3, auto:"institutions"}, {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
+    {k:"held_with", l:"Held with (bank/institution name)", w:2, auto:"institutions"}, {k:"acct_type", l:"Account type", w:1, opts:["Checking", "Savings"]},
+    {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
     {k:"statement_date", l:"Statement date", dt:1}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
   {k:"money_market", t:"Money markets", owner:"owner", fileUpload:true, cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:3, auto:"institutions"}, {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
@@ -3380,6 +3388,16 @@ const PFS_SCHED = [
   pfsSimpleSched("chattel_mortgages", "Chattel mortgages", "Description / lender", "Balance owed"),
   pfsSimpleSched("credit_card", "Outstanding credit card loans", "Card issuer", "Balance owed"),
   pfsSimpleSched("other_debts", "Other debts - itemize", "Description", "Amount owed"),
+  // Sources of income used to be six flat single-amount fields (Frans 2026-12-17: "similar kind of
+  // drop-down list for base salary, overtime wages, bonuses and commission..." - full row-based schedules
+  // with attach, same as every Asset/Liability line above) - same pfsSimpleSched/fileUpload machinery,
+  // nothing new needed beyond these six entries and PFS_INCOME_LINES below driving their own summary rows.
+  pfsSimpleSched("income_salary", "Base salary", "Employer", "Amount", true),
+  pfsSimpleSched("income_overtime", "Overtime wages", "Employer", "Amount", true),
+  pfsSimpleSched("income_bonus", "Bonus & commissions", "Employer", "Amount", true),
+  pfsSimpleSched("income_dividends", "Dividends and interest income", "Source / institution", "Amount", true),
+  pfsSimpleSched("income_re", "Real estate income (net)", "Property / source", "Amount", true),
+  pfsSimpleSched("income_other", "Other income - itemize", "Description", "Amount", true),
 ];
 PFS_SCHED.forEach((s, i) => { s.no = i + 1; });
 // PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER, copied line for line from Frans's REBNY-template
@@ -3426,16 +3444,27 @@ const PFS_LIAB_LINES = [
 const PFS_ASSETS = PFS_ASSET_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl]) => [sk, c, lbl]);
 const PFS_LIAB = PFS_LIAB_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl]) => [sk, c, lbl]);
 // Income/expense order also follows his sheet first, JPM extras trailing.
-const PFS_INCOME = [["gross_salary", "Base salary"], ["overtime", "Overtime wages"], ["bonus_commissions", "Bonus & commissions"],
-  ["dividends_interest", "Dividends and interest income"], ["cf_re", "Real estate income (net)"], ["other_income", "Other income - itemize"]];
+// Sources of income is schedule-backed too now, same ["sched", key, column, label] shape as
+// PFS_ASSET_LINES/PFS_LIAB_LINES - PFS_INCOME is the [sk, col] pair list pfsSplitSum needs.
+const PFS_INCOME_LINES = [
+  ["sched", "income_salary", "value", "Base salary"],
+  ["sched", "income_overtime", "value", "Overtime wages"],
+  ["sched", "income_bonus", "value", "Bonus & commissions"],
+  ["sched", "income_dividends", "value", "Dividends and interest income"],
+  ["sched", "income_re", "value", "Real estate income (net)"],
+  ["sched", "income_other", "value", "Other income - itemize"],
+];
+const PFS_INCOME = PFS_INCOME_LINES.map(([, sk, c]) => [sk, c]);
 const PFS_EXPENSE = [["maintenance", "Maintenance"], ["mortgage_payments", "Apartment financing"],
   ["other_mortgages", "Other mortgages"], ["bank_loan", "Bank loan"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loans"]];
-// The three Contingent Liabilities dollar amounts and the four General Information fields are single
-// combined values, not split - the template shows only one $ column for each of those.
-const pfsEmptyMisc = () => ({cl_endorser:"", cl_alimony:"", cl_child_support:"", checking_at:"", savings_at:"", loan_account_at:"", loan_purpose:""});
+// The three Contingent Liabilities dollar amounts are single combined values, not split - the template
+// shows only one $ column for those. Checking/Savings/Loan account(s) at are no longer typed here at all
+// (Frans 2026-12-17: "that list needs to automatically update") - pfsGeneralInfoHtml computes them straight
+// off the Cash and lender schedules; only loan_purpose is still free text.
+const pfsEmptyMisc = () => ({cl_endorser:"", cl_alimony:"", cl_child_support:"", loan_purpose:""});
 const pfsEmpty = () => ({as_of:"", q:{judgments:"", bankruptcy:"", defendant:""},
   borrower:{name:""}, co_borrower:{name:"", contact_id:null}, misc:pfsEmptyMisc(),
-  sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), income:{}, expenses:{}});
+  sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), expenses:{}});
 function pfsNorm(d) {
   const p = d.pfs; const e = pfsEmpty();
   if (!p || typeof p !== "object") return pfsAutoFill(e, d);
@@ -3447,7 +3476,7 @@ function pfsNorm(d) {
   const misc = {...em, ...pm};
   const sched = pfsMigrateSplitRows({...e.sched, ...(p.sched || {})});
   return pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, misc,
-    sched, income:{...(p.income || {})}, expenses:{...(p.expenses || {})}}, d);
+    sched, expenses:{...(p.expenses || {})}}, d);
 }
 // Cash/Money markets/Securities rows saved while the Purchaser-value/Co-Purchaser-value split briefly
 // existed (2026-12-17) carry value_purchaser/value_coPurchaser instead of today's single value+owner -
@@ -3522,7 +3551,6 @@ function pfsEnsureInlineEscListener() {
 }
 const pfsNum = x => { const n = parseFloat(x); return isFinite(n) ? n : 0; };
 const pfsTotal = (rows, col) => (rows || []).reduce((s, r) => s + pfsNum(r[col]), 0);
-const pfsFlowTotal = (obj, field) => Object.values(obj || {}).reduce((s, o) => s + pfsNum(o && o[field]), 0);
 const pfsMoney = n => "$" + Math.round(n || 0).toLocaleString("en-US");
 const pfsNameMatch = (a, b) => !!(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
 // Owner is now a plain Purchaser/Co-Purchaser select (Frans 2026-12-17: "owner should onle select purchaser
@@ -3705,6 +3733,9 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
       : c.auto === "makes" ? `<input type="text" list="pfs_car_makes" data-col="${c.k}" value="${escHtml(val)}">`
       : c.auto === "models" ? `<input type="text" list="pfs_car_models_${escHtml(r._id)}" data-col="${c.k}" value="${escHtml(val)}"><datalist id="pfs_car_models_${escHtml(r._id)}"></datalist>`
       : c.auto === "institutions" ? `<input type="text" list="pfs_institutions" data-col="${c.k}" value="${escHtml(val)}">`
+      // A fixed short list of choices (so far just Cash's Checking/Savings) - unset defaults to the first
+      // option, so a row added before this column existed still routes somewhere sensible.
+      : c.opts ? `<select data-col="${c.k}">${c.opts.map(o => `<option value="${escHtml(o)}" ${(val || c.opts[0]) === o ? "selected" : ""}>${escHtml(o)}</option>`).join("")}</select>`
       : `<input type="text" data-col="${c.k}" value="${escHtml(val)}">`;
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
@@ -3725,32 +3756,36 @@ function pfsScheduleHtml(sch, rows, coName, purchaserName) {
 // it jumps to and opens its own Supporting schedule below (wired in wirePfs) - no row is directly editable
 // in the summary any more; editing happens in the schedule itself.
 const PFS_HD = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
+// Shared by the Assets/Liabilities summary AND Sources of income below it, now that income is
+// schedule-backed too - a plain top-level function (not a closure over one p) so both can call it.
+// Documentation status anywhere in the schedule flags the summary line too (Frans 2026-12-17: a red dot
+// first, now a 3-color system - see pfsDocStatus/pfsSchedDocStatus).
+// Dot sits BEFORE the label, in its own fixed-width slot, so every line's label starts at the same x
+// whether or not that row has a dot at all (Frans 2026-12-17: "I requested for it to be on the left
+// side... so that all of them are in a line").
+function pfsGrLine(p, lbl, x, cls, schedKey) {
+  const sch = schedKey && PFS_SCHED.find(s => s.k === schedKey);
+  const status = sch ? pfsSchedDocStatus(sch, p.sched[schedKey]) : null;
+  const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
+  return `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span><span class="pfsdotslot">${dot}</span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
+}
+// Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
+// "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
+function pfsGrHeader(lbl) { return `<div class="pfsgr pfsghead2"><span><span class="pfsdotslot"></span>${lbl}</span><b></b><b></b></div>`; }
 function pfsSummaryHtml(p) {
   const aTot = pfsSplitSum(p, PFS_ASSETS), lTot = pfsSplitSum(p, PFS_LIAB);
-  // Documentation status anywhere in the schedule flags the summary line too (Frans 2026-12-17: a red dot
-  // first, now a 3-color system - see pfsDocStatus/pfsSchedDocStatus).
-  // Dot sits BEFORE the label, in its own fixed-width slot, so every line's label starts at the same x
-  // whether or not that row has a dot at all (Frans 2026-12-17: "I requested for it to be on the left
-  // side... so that all of them are in a line").
-  const gr = (lbl, x, cls, schedKey) => {
-    const sch = schedKey && PFS_SCHED.find(s => s.k === schedKey);
-    const status = sch ? pfsSchedDocStatus(sch, p.sched[schedKey]) : null;
-    const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
-    return `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span><span class="pfsdotslot">${dot}</span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`; };
-  // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
-  // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
-  const grHeader = (lbl) => `<div class="pfsgr pfsghead2"><span><span class="pfsdotslot"></span>${lbl}</span><b></b><b></b></div>`;
+  const gr = (lbl, x, cls, schedKey) => pfsGrLine(p, lbl, x, cls, schedKey);
   const hd = PFS_HD;
   // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
   // trailing) - cash surrender value rides along under Life insurance, matching the template's nested row,
   // not summed a second time.
   const assetRows = PFS_ASSET_LINES.map(line => {
-    if (line[0] === "header") return grHeader(line[1]);
+    if (line[0] === "header") return pfsGrHeader(line[1]);
     const [, sk, c, lbl] = line; const row = gr(lbl, pfsSplitTotal(p, sk, c), "", sk);
     return sk === "life_ins" && c === "face" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub", sk) : row;
   }).join("");
   const liabRows = PFS_LIAB_LINES.map(line => {
-    if (line[0] === "header") return grHeader(line[1]);
+    if (line[0] === "header") return pfsGrHeader(line[1]);
     const [, sk, c, lbl] = line;
     return gr(lbl, pfsSplitTotal(p, sk, c), (sk === "installment_auto" || sk === "installment_other") ? "pfsindent" : "", sk);
   }).join("");
@@ -3766,19 +3801,17 @@ function pfsSummaryHtml(p) {
     </div>
   </div>`;
 }
-// 2026-12-16, "still missing so much": Sources of Income on his sheet is Applicant|Co-Applicant split, exactly
-// like Assets/Liabilities above it - NOT a Prior-year/Current-year pair, which is what this used to render.
-// Projected Expenses/Monthly is the opposite: one flat monthly $ figure per line, no split at all. Two
-// different structures; building both as "Prior year/Current year" matched neither.
-// Same .pfsgr row the Assets/Liabilities table uses, not the stacked label/input .nrow pattern (Frans
-// 2026-12-17: "look closely at table 1... make the second table match the entire style of the first").
-const pfsIncomeRow = (k, l, obj) => { const o = (obj && obj[k]) || {};
-  return `<div class="pfsgr"><span>${l}</span>
-    <input type="number" step="0.01" data-pf="income.${k}.purchaser" value="${escHtml(o.purchaser ?? "")}" placeholder="$0">
-    <input type="number" step="0.01" data-pf="income.${k}.coPurchaser" value="${escHtml(o.coPurchaser ?? "")}" placeholder="$0"></div>`; };
-const pfsIncomeTotalHtml = obj => { const pt = pfsFlowTotal(obj, "purchaser"), ct = pfsFlowTotal(obj, "coPurchaser");
-  return `<div class="pfsgr pfsgtot" data-tot-for="income"><span>Total income</span><b data-f="purchaser">${pfsMoney(pt)}</b><b data-f="coPurchaser">${pfsMoney(ct)}</b></div>
-    <div class="pfsgr pfsgtot" data-tot-for="income_combined"><span>Combined income</span><b class="pfsspan2" data-f="combined">${pfsMoney(pt + ct)}</b></div>`; };
+// Sources of Income is schedule-backed now too (Frans 2026-12-17: "similar kind of drop-down list for base
+// salary, overtime wages..." - full add-a-row-plus-attach schedules, same as every Assets/Liabilities line),
+// so it renders through the exact same pfsGrLine/click-to-open-schedule path as Assets/Liabilities, not its
+// own input row. Projected Expenses/Monthly stays the one place with a single flat $ figure per line, no
+// split and no schedule - a bank statement doesn't back a rent estimate the way it backs an account balance.
+function pfsIncomeHtml(p) {
+  const rows = PFS_INCOME_LINES.map(([, sk, c, lbl]) => pfsGrLine(p, lbl, pfsSplitTotal(p, sk, c), "", sk)).join("");
+  const tot = pfsSplitSum(p, PFS_INCOME);
+  return PFS_HD + rows + pfsGrLine(p, "Total income", tot, "pfsgtot")
+    + `<div class="pfsgr pfsgtot"><span>Combined income</span><b class="pfsspan2">${pfsMoney(tot.purchaser + tot.coPurchaser)}</b></div>`;
+}
 const pfsExpenseRow = (k, l, obj) => `<div class="pfsgr"><span>${l}</span>
   <input type="number" step="0.01" class="pfsval2" data-pf="expenses.${k}" value="${escHtml((obj && obj[k]) ?? "")}" placeholder="$0"></div>`;
 const pfsExpenseTotal = obj => Object.values(obj || {}).reduce((s, v) => s + pfsNum(v), 0);
@@ -3821,34 +3854,57 @@ function pfsQuestionnaireHtml(p) {
   const qRow = (k, l) => `<div class="pfsgr"><span>${l}</span><select class="pfsval2" data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></div>`;
   return PFS_CL_AMTS.map(([k, l]) => amtRow(k, l)).join("") + PFS_QS.map(([k, l]) => qRow(k, l)).join("");
 }
-// General information (Frans's REBNY-template screenshot): plain disclosure fields, no totals, no split -
-// just where accounts are held and what a loan (if any) is for. Same .pfsgr row shape as everywhere else,
-// left-aligned since these are addresses/bank names, not dollar figures.
+// Institution names a row names it after - held_with (Cash) or desc (every pfsSimpleSched-based lender
+// schedule) - deduped and comma-joined, in the order they first appear (Frans 2026-12-17: "if I say that
+// there's a checking account at Chase Manhattan... that list needs to automatically update and say Chase.
+// If I add Citibank for the co-purchaser, then it also needs to say Chase, Citibank").
+function pfsAcctNames(rows) { return [...new Set((rows || []).map(r => (r.held_with || r.desc || "").trim()).filter(Boolean))].join(", "); }
+// General information (Frans's REBNY-template screenshot): where accounts are held and what a loan (if
+// any) is for. Checking/Savings/Loan account(s) at are no longer typed - they're read straight off the
+// Cash schedule's new Account type column and off every lender schedule with a name field, so they can
+// never drift from what's actually entered in the schedules themselves. Only loan_purpose stays free text.
 function pfsGeneralInfoHtml(p) {
+  const dRow = (l, text) => `<div class="pfsgr"><span>${l}</span><span class="pfsval2 pfstextval pfscomputed">${escHtml(text || "—")}</span></div>`;
   const tRow = (k, l) => `<div class="pfsgr"><span>${l}</span><input type="text" class="pfsval2 pfstextval" data-pf="misc.${k}" value="${escHtml(p.misc[k])}"></div>`;
-  return tRow("checking_at", "Checking account(s) at") + tRow("savings_at", "Savings account(s) at")
-    + tRow("loan_account_at", "Loan account at") + tRow("loan_purpose", "Purpose of loan");
+  const cash = p.sched.cash || [];
+  const checking = pfsAcctNames(cash.filter(r => (r.acct_type || "Checking") === "Checking"));
+  const savings = pfsAcctNames(cash.filter(r => (r.acct_type || "Checking") === "Savings"));
+  // Loan account(s) at: every liability schedule with a real lender-name field, not notes to a relative/
+  // other individual (not a bank loan account) and not the real-estate mortgage (no lender-name field -
+  // just an address).
+  const loanAt = pfsAcctNames(["to_banks", "installment_auto", "installment_other", "other_payable"].flatMap(sk => p.sched[sk] || []));
+  return dRow("Checking account(s) at", checking) + dRow("Savings account(s) at", savings)
+    + dRow("Loan account at", loanAt) + tRow("loan_purpose", "Purpose of loan");
 }
 // His sheet's page is three side-by-side pairs, not six stacked sections (2026-12-16, "this still looks
 // nothing like the image... do we really have to go line by line"): Assets|Liabilities, then Sources of
 // income|Contingent liabilities, then General information|Projected expenses/monthly - each pair in its own
 // .pfsgrid, reusing the same dark .pfsgh header bar the first pair already uses. Supporting schedules has no
 // counterpart on his single-page sheet at all - it stays a trailing, full-width section of its own.
+// Income and General info each live in their own .pfssummary block so refreshSummary (wirePfs) can
+// re-render just that block - via outerHTML, same as the Assets/Liabilities block already did - whenever a
+// schedule it reads from (income schedules; Cash; the lender schedules behind Loan account(s) at) changes.
+function pfsIncomeSectionHtml(p) {
+  return `<div class="pfssummary"><div class="pfsgrid">
+    <div class="pfscol"><div class="pfsgh">Sources of income</div>${pfsIncomeHtml(p)}</div>
+    <div class="pfscol"><div class="pfsgh">Contingent liabilities</div>${pfsQuestionnaireHtml(p)}</div>
+  </div></div>`;
+}
+function pfsGeneralSectionHtml(p) {
+  return `<div class="pfssummary"><div class="pfsgrid">
+    <div class="pfscol"><div class="pfsgh">General information</div>${pfsGeneralInfoHtml(p)}</div>
+    <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${PFS_EXPENSE.map(([k, l]) => pfsExpenseRow(k, l, p.expenses)).join("")}${pfsExpenseTotalHtml(p.expenses)}</div>
+  </div></div>`;
+}
 function pfsSectionHtml(d) {
   const p = pfsNorm(d);
   return `<div class="pfs nform" id="pfs_root">
       ${pfsNameDateHtml(p)}
       ${pfsSummaryHtml(p)}
       <h3>Sources of income &amp; contingent liabilities</h3>
-      <div class="pfssummary"><div class="pfsgrid">
-        <div class="pfscol"><div class="pfsgh">Sources of income</div>${PFS_HD}${PFS_INCOME.map(([k, l]) => pfsIncomeRow(k, l, p.income)).join("")}${pfsIncomeTotalHtml(p.income)}</div>
-        <div class="pfscol"><div class="pfsgh">Contingent liabilities</div>${pfsQuestionnaireHtml(p)}</div>
-      </div></div>
+      ${pfsIncomeSectionHtml(p)}
       <h3>General information &amp; projected expenses</h3>
-      <div class="pfssummary"><div class="pfsgrid">
-        <div class="pfscol"><div class="pfsgh">General information</div>${pfsGeneralInfoHtml(p)}</div>
-        <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${PFS_EXPENSE.map(([k, l]) => pfsExpenseRow(k, l, p.expenses)).join("")}${pfsExpenseTotalHtml(p.expenses)}</div>
-      </div></div>
+      ${pfsGeneralSectionHtml(p)}
       <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k], p.co_borrower.name, p.borrower.name)).join("")}
       <datalist id="pfs_car_makes"></datalist>
       <datalist id="pfs_institutions"></datalist>
@@ -3880,35 +3936,35 @@ function wirePfs(d) {
   const wireDataPf = container => container.querySelectorAll("[data-pf]").forEach(el => {
     const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
-      const top = el.dataset.pf.split(".")[0]; if (top === "income" || top === "expenses") refreshFlowTotal(top);
+      const top = el.dataset.pf.split(".")[0]; if (top === "expenses") refreshFlowTotal(top);
       // The Purchaser/Co-Purchaser split in the summary is inferred by matching each schedule row's owner
       // text against this very name, so a name edit here must redraw it too, not just the schedules.
       if (el.dataset.pf === "co_borrower.name") refreshSummary(); });
   });
-  // Every row in .pfssummary is now a read-only computed total (Frans 2026-12-17: every row gets its own
-  // schedule, nothing left to edit inline there) - no listeners to re-wire on the swapped-in node. If a
-  // schedule is currently open inline, though, it's physically INSIDE this same .pfssummary right now (see
-  // pfsOpenInline) - park it outside first so outerHTML's parse-and-replace never tears down its listeners,
-  // then put it back after, right after its (freshly rendered) row.
+  // Assets/Liabilities, Sources of income, and General information are each their own .pfssummary block,
+  // all three now reading schedule data (income schedules; Cash's Account type; the lender schedules behind
+  // Loan account(s) at - Frans 2026-12-17) - any schedule-row edit anywhere re-renders all three via
+  // outerHTML, same as Assets/Liabilities alone used to. Contingent liabilities (in the income block) and
+  // Projected expenses (in the general-info block) still have real [data-pf] inputs, torn down by that
+  // outerHTML swap, so they're re-wired after. If a schedule is open inline, it's physically inside
+  // whichever block it belongs to (see pfsOpenInline) - park it outside first so outerHTML's parse-and-
+  // replace never tears down its listeners, then put it back after, right after its freshly rendered row.
   const refreshSummary = () => {
-    const el = root.querySelector(".pfssummary"); if (!el) return;
+    const els = [...root.querySelectorAll(".pfssummary")];
+    const blocks = [pfsSummaryHtml(p), pfsIncomeSectionHtml(p), pfsGeneralSectionHtml(p)];
     const openSk = pfsInlineSk;
-    const det = openSk ? el.querySelector(`details.pfssched[data-sk="${openSk}"]`) : null;
-    if (det) document.body.appendChild(det);
-    el.outerHTML = pfsSummaryHtml(p);
+    let det = null;
+    els.forEach(el => { const found = openSk && el.querySelector(`details.pfssched[data-sk="${openSk}"]`);
+      if (found) { det = found; document.body.appendChild(det); } });
+    els.forEach((el, i) => { if (blocks[i] != null) el.outerHTML = blocks[i]; });
+    [...root.querySelectorAll(".pfssummary")].forEach(el => wireDataPf(el));
     if (det) { const newRow = root.querySelector(`.pfsgr[data-sched="${openSk}"]`);
       if (newRow) newRow.insertAdjacentElement("afterend", det); }
   };
   const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
     if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
   const refreshFlowTotal = prefix => {
-    if (prefix === "income") {
-      const row = root.querySelector('.pfsgtot[data-tot-for="income"]');
-      if (row) { row.querySelector('b[data-f="purchaser"]').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser"));
-        row.querySelector('b[data-f="coPurchaser"]').textContent = pfsMoney(pfsFlowTotal(p.income, "coPurchaser")); }
-      const crow = root.querySelector('.pfsgtot[data-tot-for="income_combined"]');
-      if (crow) crow.querySelector('b[data-f="combined"]').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser") + pfsFlowTotal(p.income, "coPurchaser"));
-    } else if (prefix === "expenses") {
+    if (prefix === "expenses") {
       const row = root.querySelector('.pfsgtot[data-tot-for="expenses"]');
       if (row) row.querySelector('b[data-f="total"]').textContent = pfsMoney(pfsExpenseTotal(p.expenses));
     }
