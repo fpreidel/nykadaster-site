@@ -3320,14 +3320,14 @@ const PFS_SCHED = [
   // the single value + one "Assigned to" owner column every other schedule already uses, totaled the same
   // name-matching way via pfsSplitTotal's non-split branch.
   {k:"cash", t:"Cash and other cash equivalents", owner:"owner", fileUpload:true, cols:[
-    {k:"held_with", l:"Held with (bank/institution name)", w:3}, {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
+    {k:"held_with", l:"Held with (bank/institution name)", w:3, auto:"institutions"}, {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
     {k:"statement_date", l:"Statement date", dt:1}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
   {k:"money_market", t:"Money markets", owner:"owner", fileUpload:true, cols:[
-    {k:"held_with", l:"Held with (bank/institution name)", w:3}, {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
+    {k:"held_with", l:"Held with (bank/institution name)", w:3, auto:"institutions"}, {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
     {k:"statement_date", l:"Statement date", dt:1}], tot:["value"]},
   pfsSimpleSched("contract_deposit", "Contract deposit", "Held with / contract reference", "Deposit amount"),
   {k:"securities", t:"Liquid and publicly traded equities / mutual funds / fixed income", owner:"owner", fileUpload:true, cols:[
-    {k:"held_with", l:"Held with (bank/institution name)", w:2}, {k:"acct", l:"Account number", w:1}, {k:"owner", l:"Assigned to", w:1, party:1},
+    {k:"held_with", l:"Held with (bank/institution name)", w:2, auto:"institutions"}, {k:"acct", l:"Account number", w:1}, {k:"owner", l:"Assigned to", w:1, party:1},
     {k:"value", l:"Value", m:1}, {k:"statement_date", l:"Statement date", dt:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
   pfsSimpleSched("investment_own_business", "Investment in own business", "Business name", "Market value"),
@@ -3596,6 +3596,13 @@ const PFS_CAR_MAKES = ["Acura", "Alfa Romeo", "AMC", "Aston Martin", "Audi", "Be
   "Polestar", "Pontiac", "Porsche", "Ram", "Rivian", "Rolls-Royce", "Saab", "Saturn", "Scion", "Smart",
   "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo", "VinFast"].sort();
 async function pfsLoadCarMakes() { return PFS_CAR_MAKES; }
+// Self-completing list of financial institutions for "Held with" (Frans 2026-12-17: "an auto-completing
+// list of the main financial institutions in the US... if we find people adding financial institutions
+// that are not on the list, add that as a possibility to the list"). Backed by pfs_institution, shared
+// across every PFS, not loaded from a hardcoded const like PFS_CAR_MAKES - kad_pfs_institution_add below is
+// what makes it actually grow.
+async function pfsLoadInstitutions() { const r = await rpc("kad_pfs_institutions", {}); return Array.isArray(r) ? r : []; }
+async function pfsAddInstitution(name) { return rpc("kad_pfs_institution_add", {p_name: name}); }
 async function pfsLoadCarModels(year, make) {
   if (!year || !make) return [];
   try {
@@ -3636,6 +3643,7 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
       : c.dt ? `<input type="date" data-col="${c.k}" value="${escHtml(val)}">`
       : c.auto === "makes" ? `<input type="text" list="pfs_car_makes" data-col="${c.k}" value="${escHtml(val)}">`
       : c.auto === "models" ? `<input type="text" list="pfs_car_models_${escHtml(r._id)}" data-col="${c.k}" value="${escHtml(val)}"><datalist id="pfs_car_models_${escHtml(r._id)}"></datalist>`
+      : c.auto === "institutions" ? `<input type="text" list="pfs_institutions" data-col="${c.k}" value="${escHtml(val)}">`
       : `<input type="text" data-col="${c.k}" value="${escHtml(val)}">`;
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
@@ -3782,6 +3790,7 @@ function pfsSectionHtml(d) {
       </div></div>
       <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k], p.co_borrower.name, p.borrower.name)).join("")}
       <datalist id="pfs_car_makes"></datalist>
+      <datalist id="pfs_institutions"></datalist>
       <p class="nnote" id="pfs_msg"></p>
     </div>`;
 }
@@ -3867,6 +3876,20 @@ function wirePfs(d) {
       // The dot now also depends on whether a value was entered at all (pfsDocStatus: no file + a value =
       // red), not just the statement date, so a value edit must refresh it too.
       if (sch.fileUpload && ["statement_date", "value"].includes(el.dataset.col)) refreshFileUI(row); };
+    // "Self-completing": a bank/institution name typed that isn't already a known suggestion gets added to
+    // the shared list (kad_pfs_institution_add is itself idempotent) and dropped into the live datalist, so
+    // the NEXT row in this same session offers it too, with no reload needed.
+    const institutionCol = sch.cols.find(c => c.auto === "institutions");
+    if (institutionCol) {
+      rowsEl.addEventListener("blur", e => { if (e.target.dataset.col !== institutionCol.k) return;
+        const name = e.target.value.trim(); if (!name) return;
+        const dl = root.querySelector("#pfs_institutions");
+        if (dl && ![...dl.options].some(o => o.value.toLowerCase() === name.toLowerCase())) {
+          dl.insertAdjacentHTML("beforeend", `<option value="${escHtml(name)}">`);
+        }
+        pfsAddInstitution(name);
+      }, true);
+    }
     rowsEl.addEventListener("blur", e => { if (e.target.matches("[data-col]") && e.target.tagName !== "SELECT") commit(e.target); }, true);
     rowsEl.addEventListener("change", e => { if (e.target.matches("[data-col]") && e.target.tagName === "SELECT") commit(e.target); });
     rowsEl.addEventListener("click", e => { const btn = e.target.closest(".pfsdel"); if (!btn) return;
@@ -3924,6 +3947,12 @@ function wirePfs(d) {
       };
       rowsEl.addEventListener("blur", e => { if (e.target.matches('[data-col="year"], [data-col="make"], [data-col="model"]')) {
         refreshModels(e.target.closest("[data-id]")); refreshValue(e.target.closest("[data-id]")); } }, true);
+    }
+    // Financial institution autocomplete (Frans 2026-12-17) - one shared, page-wide list (#pfs_institutions
+    // in the template), loaded once; "cash" is as good a guard as any of the three held_with schedules since
+    // PFS_SCHED only visits each key once per card render.
+    if (sch.k === "cash") {
+      pfsLoadInstitutions().then(names => { root.querySelector("#pfs_institutions").innerHTML = names.map(n => `<option value="${escHtml(n)}">`).join(""); });
     }
     const addRow = () => {
       const row = {_id: crypto.randomUUID()}; p.sched[sch.k].push(row);
