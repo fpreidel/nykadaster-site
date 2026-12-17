@@ -3822,7 +3822,10 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
 }
 function pfsScheduleHtml(sch, rows, coName, purchaserName) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
-  return `<details class="pfssched" data-sk="${sch.k}"><summary>Schedule ${sch.no}: ${sch.t}</summary>
+  // No "Schedule N:" prefix (Frans 2026-12-18: "take that schedule 1, schedule 2, schedule 3 wording out of
+  // all the things. No point in that") - the title alone is enough; sch.no still exists for assigning each
+  // schedule its position (summary ordering, PFS_SCHED.forEach), just not shown.
+  return `<details class="pfssched" data-sk="${sch.k}"><summary>${sch.t}</summary>
     <div class="pfsrows">${rows.length ? rows.map(r => pfsRowHtml(sch, r, coName, purchaserName)).join("") : `<p class="nnote" style="padding:10px 0">No entries yet.</p>`}</div>
     <button type="button" class="btn ghost pfsadd">+ Add row</button>
     <p class="pfstot" data-tot-for="${sch.k}">${totLine}</p></details>`;
