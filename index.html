@@ -1119,6 +1119,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsdot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#c0392b; margin-left:6px; vertical-align:middle; }
   .pfs .pfsgr > span .pfsdot { margin-left:8px; }
   .pfs .pfscarhint { flex:1 1 220px; font-size:12px; color:var(--k5); align-self:center; }
+  /* Schedule-row money fields now read as a $ amount, not a bare number (Frans 2026-12-17: "the amount
+     should be styled as a $ amount") - the sign sits on the same underline as the input, one field. */
+  .pfs .pfsmoneyin { display:flex; align-items:center; gap:2px; height:30px; border-bottom:2px solid var(--k6); color:var(--k5); }
+  .pfs .pfsmoneyin:focus-within { border-bottom-color:var(--k2); }
+  .pfs .pfsmoneyin input { flex:1; min-width:0; border:0 !important; padding:6px 2px 6px 0 !important; }
   .pfs .pfstotrow { font-weight:700; background:var(--k9); border:1px solid var(--k7); border-radius:4px; padding:6px 10px !important; }
   /* where everyone is in the process (2026-12-11) */
   .drow .prog { flex:0 0 250px; font-size:13px; color:var(--k4); }
@@ -3305,8 +3310,8 @@ const PFS_SCHED = [
   // brands, and models") - "auto" marks which datalist each field uses; see pfsLoadCarMakes/pfsLoadCarModels
   // for the sourcing (a curated real-brand list for makes, NHTSA's vPIC API for models per make+year).
   {k:"automobiles", t:"Automobiles", owner:"owner", cols:[
-    {k:"year", l:"Year", w:1}, {k:"make", l:"Make", w:1, auto:"makes"}, {k:"model", l:"Model", w:1, auto:"models"},
-    {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:"Market value", m:1}], tot:["value"]},
+    {k:"year", l:"Year", w:1}, {k:"make", l:"Make", w:1, auto:"makes"}, {k:"model", l:"Model", w:2, auto:"models"},
+    {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1}], tot:["value"]},
   pfsSimpleSched("personal_property", "Personal property & furniture", "Description", "Market value"),
   {k:"life_ins", t:"Life insurance", owner:"owner", cols:[
     {k:"owner", l:"Owner", w:1, party:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
@@ -3513,7 +3518,7 @@ function pfsRowHtml(sch, r, coName) {
     const ctrl = c.party ? (() => { const isCo = pfsIsCoParty(val, coName);
         return `<select data-col="${c.k}"><option value="Purchaser" ${!isCo ? "selected" : ""}>Purchaser</option><option value="Co-Purchaser" ${isCo ? "selected" : ""}>Co-Purchaser</option></select>`; })()
       : c.y ? `<select data-col="${c.k}"><option value=""></option><option value="Yes" ${val === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${val === "No" ? "selected" : ""}>No</option></select>`
-      : c.m ? `<input type="number" step="0.01" data-col="${c.k}" value="${escHtml(val)}" placeholder="0.00">`
+      : c.m ? `<span class="pfsmoneyin">$<input type="number" step="0.01" data-col="${c.k}" value="${escHtml(val)}" placeholder="0.00"></span>`
       : c.p ? `<input type="number" step="0.01" min="0" max="100" data-col="${c.k}" value="${escHtml(val)}" placeholder="0">`
       : c.dt ? `<input type="date" data-col="${c.k}" value="${escHtml(val)}">`
       : c.auto === "makes" ? `<input type="text" list="pfs_car_makes" data-col="${c.k}" value="${escHtml(val)}">`
@@ -3764,7 +3769,9 @@ function wirePfs(d) {
       const refreshModels = nrow => { const id = nrow.dataset.id, row = p.sched[sch.k].find(r => r._id === id);
         const dl = rowsEl.querySelector(`#pfs_car_models_${CSS.escape(id)}`); if (!dl || !row) return;
         pfsLoadCarModels(row.year, row.make).then(models => { dl.innerHTML = models.map(m => `<option value="${escHtml(m)}">`).join(""); }); };
-      // Only fills Market value when it's still empty - never overwrites a value Frans already entered.
+      // Fills Market value when it's empty, OR still matches the last auto-filled estimate (row._autoValue) -
+      // so changing year/make/model refreshes the figure, but a value Frans typed himself is never touched
+      // (Frans 2026-12-17: changed Model on a row and the value stayed at the OLD model's estimate).
       const refreshValue = nrow => { const id = nrow.dataset.id, row = p.sched[sch.k].find(r => r._id === id);
         const hint = rowsEl.querySelector(`#pfs_car_hint_${CSS.escape(id)}`);
         if (!row || !hint) return;
@@ -3775,7 +3782,8 @@ function wirePfs(d) {
           if (!v.found) { hint.textContent = "No live listings found for this year/make/model."; return; }
           const est = v.mean != null ? v.mean : v.median;
           hint.textContent = `Avg market value: ${pfsMoney(est)} (${v.count} live listing${v.count === 1 ? "" : "s"}, via Visor)`;
-          if (!row.value && est != null) { row.value = Math.round(est);
+          const canFill = (!row.value || Number(row.value) === row._autoValue);
+          if (canFill && est != null) { row.value = row._autoValue = Math.round(est);
             const valInp = nrow.querySelector('[data-col="value"]'); if (valInp) valInp.value = row.value;
             save(); refreshSummary(); }
         });
