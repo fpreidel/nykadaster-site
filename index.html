@@ -1104,6 +1104,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs details.pfssched { border:1px solid var(--k7); border-radius:6px; margin-bottom:10px; overflow:hidden; }
   .pfs details.pfssched:last-of-type { margin-bottom:0; }
   .pfs details.pfssched > summary { cursor:pointer; font-weight:700; font-size:12px; letter-spacing:.05em; color:var(--k1); text-transform:uppercase; background:var(--k8); padding:7px 12px; border-bottom:1px solid var(--k7); }
+  /* Clicking a Cash in bank/etc row used to jump down to this schedule at the bottom of the page (Frans
+     2026-12-17: "inconvenient and not very comfortable... can you make a popover open up in place"). It's
+     the SAME details element, just re-homed with position:fixed next to the clicked row instead of moved
+     in the DOM - so its existing wiring (add row, blur/change commit, delete) keeps working untouched, and
+     refreshSummary's outerHTML swap of .pfssummary (elsewhere on the page) never touches it. */
+  .pfs details.pfssched.pfspop { position:fixed; z-index:950; margin:0; max-height:min(70vh, 560px); overflow:auto;
+    box-shadow:0 16px 44px rgba(0,0,0,.3); }
+  .pfs details.pfssched.pfspop > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; position:sticky; top:0; }
+  .pfs .pfspopclose { flex:none; width:24px; height:24px; border:0; border-radius:3px; background:none; color:var(--k2);
+    font-size:18px; line-height:1; cursor:pointer; text-transform:none; letter-spacing:normal; }
+  .pfs .pfspopclose:hover { background:rgba(0,0,0,.08); }
   .pfs .pfsrows { padding:2px 12px 0; }
   .pfs .pfsrows .nrow { margin-bottom:0; padding:8px 10px; border-bottom:1px solid var(--k8); border-radius:4px; }
   .pfs .pfsrows .nrow:nth-child(even) { background:var(--k9); }
@@ -3419,6 +3430,48 @@ function pfsAutoFill(p, d) {
 }
 function pfsSetPath(obj, path, val) { const parts = path.split("."); let o = obj;
   for (let i = 0; i < parts.length - 1; i++) { o[parts[i]] = o[parts[i]] || {}; o = o[parts[i]]; } o[parts[parts.length - 1]] = val; }
+// A Supporting schedule now opens as a fixed-position popover next to the summary row that was clicked,
+// instead of det.scrollIntoView-ing all the way down the page (Frans 2026-12-17). Module-level, not inside
+// wirePfs, so re-running wirePfs (navigating between deals) never attaches a second set of document
+// listeners - they look up the live #pfs_root each time rather than closing over a stale one.
+let pfsPopSk = null;
+function pfsClosePopover() {
+  if (!pfsPopSk) return;
+  const det = document.querySelector(`#pfs_root details.pfssched[data-sk="${pfsPopSk}"]`);
+  if (det) { det.classList.remove("pfspop"); det.open = false; det.style.top = det.style.left = det.style.width = "";
+    const btn = det.querySelector(".pfspopclose"); if (btn) btn.remove(); }
+  pfsPopSk = null;
+}
+function pfsOpenPopover(det, row) {
+  pfsClosePopover();
+  pfsPopSk = det.dataset.sk;
+  det.classList.add("pfspop"); det.open = true;
+  const r = row.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  const width = Math.min(640, vw - 32);
+  det.style.width = width + "px";
+  det.style.left = Math.max(16, Math.min(r.left, vw - 16 - width)) + "px";
+  det.style.top = Math.max(16, Math.min(r.bottom + 6, vh - 80)) + "px";
+  if (!det.querySelector(".pfspopclose")) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "pfspopclose"; btn.textContent = "×"; btn.setAttribute("aria-label", "Close");
+    btn.onclick = e => { e.stopPropagation(); pfsClosePopover(); };
+    det.querySelector("summary").appendChild(btn);
+  }
+}
+let pfsPopListenersAttached = false;
+function pfsEnsurePopListeners() {
+  if (pfsPopListenersAttached) return; pfsPopListenersAttached = true;
+  document.addEventListener("mousedown", e => { if (!pfsPopSk) return;
+    const det = document.querySelector(`#pfs_root details.pfssched[data-sk="${pfsPopSk}"]`);
+    if (det && !det.contains(e.target) && !e.target.closest(`.pfsgr[data-sched="${pfsPopSk}"]`)) pfsClosePopover(); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && pfsPopSk) pfsClosePopover(); });
+  // Scrolling the page closes it (a fixed-position popover can't track its anchor row); scrolling inside
+  // the popover's own rows must not - only real page scroll fires outside an open details.pfssched.
+  document.addEventListener("scroll", e => { if (!pfsPopSk) return;
+    const det = document.querySelector(`#pfs_root details.pfssched[data-sk="${pfsPopSk}"]`);
+    if (det && (e.target === det || det.contains(e.target))) return;
+    pfsClosePopover(); }, true);
+}
 const pfsNum = x => { const n = parseFloat(x); return isFinite(n) ? n : 0; };
 const pfsTotal = (rows, col) => (rows || []).reduce((s, r) => s + pfsNum(r[col]), 0);
 const pfsFlowTotal = (obj, field) => Object.values(obj || {}).reduce((s, o) => s + pfsNum(o && o[field]), 0);
@@ -3713,13 +3766,15 @@ function wirePfs(d) {
     }
   };
   wireDataPf(root);
-  // Clicking any Assets/Liabilities row jumps to and opens its own Supporting schedule below (Frans
-  // 2026-12-17: "if I hit... the cash in bank line, I need to automatically be relocated to... schedule 1...
-  // do the same for every row"). Delegated on root, not on .pfssummary itself, so it survives
-  // refreshSummary's outerHTML swap without being re-wired.
+  // Clicking any Assets/Liabilities row opens its own Supporting schedule as a popover right next to the
+  // row, not by jumping down the page to it (Frans 2026-12-17: scrolling all the way down was "inconvenient
+  // and not very comfortable" - "can you do this... a popover opens up in place"). Delegated on root, not on
+  // .pfssummary itself, so it survives refreshSummary's outerHTML swap without being re-wired.
   root.addEventListener("click", e => { const row = e.target.closest(".pfsgr[data-sched]"); if (!row) return;
     const det = root.querySelector(`details.pfssched[data-sk="${row.dataset.sched}"]`); if (!det) return;
-    det.open = true; det.scrollIntoView({behavior: "smooth", block: "start"}); });
+    if (pfsPopSk === row.dataset.sched) { pfsClosePopover(); return; }
+    pfsOpenPopover(det, row); });
+  pfsEnsurePopListeners();
   // Co-borrower name: search this agent's contacts, or create a new one inline - wirePerson stamps
   // co_borrower.contact_id on an actual pick/create; plain typing just clears it (no save) until the
   // generic [data-pf] blur handler above commits whatever text is left as a free-text fallback name.
