@@ -1141,6 +1141,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsdot-red { background:#c0392b; }
   .pfs .pfsdot-amber { background:#c88a00; }
   .pfs .pfsdot-green { background:#2e7d32; }
+  /* Frans 2026-12-17: "AI for company amounts and dates - it's the only way we can call it a verified" -
+     a fourth state for a file that's attached but the AI either hasn't confirmed it yet or found the
+     numbers don't match; distinct from red (nothing attached) and green (AI-confirmed match). */
+  .pfs .pfsdot-review { background:#6b4fbb; }
+  .pfs .pfsaichecking { flex:1 1 100%; font-size:11px; font-style:italic; color:var(--k5); }
+  .pfs .pfsaimismatch { flex:1 1 100%; font-size:11px; color:#6b4fbb; }
   /* Frans 2026-12-17: dot moved to the LEFT of the label, in its own fixed-width slot, so every summary
      line's label starts at the same x whether or not that line has a dot - "so that all of them are in a
      line." */
@@ -3304,8 +3310,12 @@ async function renderDealDetail(side, dealId) {
 // Generic 3-column itemization (description, owner, value) for the many simple schedules below - a bank
 // loan or an unpaid tax bill doesn't need its own bespoke column set the way Cash/Securities/Real estate/
 // Life insurance/Other assets do; description + owner + value covers every one of them.
-const pfsSimpleSched = (k, t, descLabel, valLabel) => ({k, t, owner:"owner", cols:[
-  {k:"desc", l:descLabel, w:3}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:valLabel, m:1}], tot:["value"]});
+// fileUpload is optional (Frans 2026-12-17: several more schedules need the same attach-a-document
+// ability as Cash/Securities) - every fileUpload schedule gets its own statement_date too, since the AI
+// read (pfsVerifyStatement) needs a date on the document to extract and compare, not just an amount.
+const pfsSimpleSched = (k, t, descLabel, valLabel, fileUpload) => ({k, t, owner:"owner", ...(fileUpload ? {fileUpload:true} : {}), cols:[
+  {k:"desc", l:descLabel, w:3}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:valLabel, m:1},
+  ...(fileUpload ? [{k:"statement_date", l:"Document date", dt:1}] : [])], tot:["value"]});
 // Every row on the summary now has its own Supporting schedule (Frans 2026-12-17: "if I hit... the cash in
 // bank line, I need to automatically be relocated to... schedule 1... do the same for every row" - confirmed:
 // every row, not just the five that already had one). Numbers are assigned by array position just below, in
@@ -3337,11 +3347,11 @@ const PFS_SCHED = [
   {k:"investment_own_business", t:"Investment in own business", owner:"owner", fileUpload:true, cols:[
     {k:"desc", l:"Business name", w:3}, {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1},
     {k:"statement_date", l:"Letter/valuation date", dt:1}], tot:["value"]},
-  pfsSimpleSched("accounts_receivable", "Accounts & notes receivable", "Debtor / description", "Amount receivable"),
-  {k:"res_re", t:"Real estate owned (residential or investment)", owner:"owner", cols:[
+  pfsSimpleSched("accounts_receivable", "Accounts & notes receivable", "Debtor / description", "Amount receivable", true),
+  {k:"res_re", t:"Real estate owned (residential or investment)", owner:"owner", fileUpload:true, cols:[
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
-    {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
+    {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}, {k:"statement_date", l:"Appraisal/deed/mortgage statement date", dt:1}], tot:["value", "mortgage"]},
   // Make/model get real autocomplete (Frans 2026-12-17: "drop downs with autocomplete for all know car
   // brands, and models") - "auto" marks which datalist each field uses; see pfsLoadCarMakes/pfsLoadCarModels
   // for the sourcing (a curated real-brand list for makes, NHTSA's vPIC API for models per make+year).
@@ -3349,21 +3359,22 @@ const PFS_SCHED = [
     {k:"year", l:"Year", w:1}, {k:"make", l:"Make", w:1, auto:"makes"}, {k:"model", l:"Model", w:2, auto:"models"},
     {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1}], tot:["value"]},
   pfsSimpleSched("personal_property", "Personal property & furniture", "Description", "Market value"),
-  {k:"life_ins", t:"Life insurance", owner:"owner", cols:[
+  {k:"life_ins", t:"Life insurance", owner:"owner", fileUpload:true, cols:[
     {k:"owner", l:"Owner", w:1, party:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
-    {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2}], tot:["face", "csv", "loans"]},
-  pfsSimpleSched("retirement_401k", "401(k)", "Plan / employer", "Market value"),
-  pfsSimpleSched("retirement_keogh", "KEOGH", "Plan / institution", "Market value"),
-  pfsSimpleSched("retirement_profit_share", "Profit sharing / pension plan", "Plan / institution", "Market value"),
-  {k:"other_assets", t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
+    {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2},
+    {k:"statement_date", l:"Statement date", dt:1}], tot:["face", "csv", "loans"]},
+  pfsSimpleSched("retirement_401k", "401(k)", "Plan / employer", "Market value", true),
+  pfsSimpleSched("retirement_keogh", "KEOGH", "Plan / institution", "Market value", true),
+  pfsSimpleSched("retirement_profit_share", "Profit sharing / pension plan", "Plan / institution", "Market value", true),
+  {k:"other_assets", t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", fileUpload:true, cols:[
     {k:"owner", l:"Owner", w:2, party:1}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
-    {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  pfsSimpleSched("to_banks", "Notes payable to banks", "Bank name", "Amount owed"),
+    {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}, {k:"statement_date", l:"Appraisal/document date", dt:1}], tot:["value"]},
+  pfsSimpleSched("to_banks", "Notes payable to banks", "Bank name", "Amount owed", true),
   pfsSimpleSched("to_relative", "Notes payable to relatives", "Relative's name", "Amount owed"),
   pfsSimpleSched("to_others", "Notes payable to others", "Creditor name", "Amount owed"),
-  pfsSimpleSched("installment_auto", "Installment account - automobile", "Lender", "Balance owed"),
-  pfsSimpleSched("installment_other", "Installment account - other", "Lender / description", "Balance owed"),
-  pfsSimpleSched("other_payable", "Other accounts payable", "Creditor name", "Amount owed"),
+  pfsSimpleSched("installment_auto", "Installment account - automobile", "Lender", "Balance owed", true),
+  pfsSimpleSched("installment_other", "Installment account - other", "Lender / description", "Balance owed", true),
+  pfsSimpleSched("other_payable", "Other accounts payable", "Creditor name", "Amount owed", true),
   pfsSimpleSched("unpaid_re_tax", "Unpaid real estate taxes", "Property / jurisdiction", "Amount owed"),
   pfsSimpleSched("unpaid_income_tax", "Unpaid income taxes", "Tax year / authority", "Amount owed"),
   pfsSimpleSched("chattel_mortgages", "Chattel mortgages", "Description / lender", "Balance owed"),
@@ -3528,16 +3539,27 @@ const pfsStale = dateStr => { if (!dateStr) return false; const d = new Date(dat
 // amount was entered with no statement at all; no dot: the row is still empty, nothing to flag yet. Only
 // meaningful on the three statement-backed (fileUpload) schedules - every other row has no file_path field
 // to judge, so it always falls through to null there, same as before this change.
-const PFS_DOC_TITLE = {red: "No supporting documentation attached", amber: "Statement attached is over 90 days old", green: "Verified: statement attached and current"};
-function pfsDocStatus(r) {
-  const hasValue = pfsNum(r.value) > 0;
+// "Verified" now means the AI actually read the attachment and its numbers match (Frans 2026-12-17: "AI
+// for company amounts and dates. It's the only way that we can check and call it a verified") - a file
+// sitting there with nobody having checked it, or one the AI read but that doesn't match what's entered,
+// is "review", a distinct color from green, not a silent pass. ai_status on the row is one of undefined
+// (never checked), "checking" (call in flight - rendered as a text hint, not a dot color), "match",
+// "mismatch" or "error" (see pfsVerifyStatement).
+const PFS_DOC_TITLE = {red: "No supporting documentation attached", review: "Attached, but not confirmed by the AI reading - check it",
+  amber: "AI-verified, but the statement is over 90 days old", green: "Verified: the AI read this document and it matches"};
+function pfsAmountCol(sch) { return sch.tot && sch.tot[0]; }
+function pfsDocStatus(sch, r) {
+  const amountCol = pfsAmountCol(sch);
+  const hasValue = amountCol ? pfsNum(r[amountCol]) > 0 : false;
   if (!r.file_path) return hasValue ? "red" : null;
+  if (r.ai_status !== "match") return "review";
   return pfsStale(r.statement_date) ? "amber" : "green";
 }
 function pfsSchedDocStatus(sch, rows) {
   if (!sch || !sch.fileUpload || !rows || !rows.length) return null;
-  const statuses = rows.map(pfsDocStatus).filter(Boolean);
+  const statuses = rows.map(r => pfsDocStatus(sch, r)).filter(Boolean);
   if (statuses.includes("red")) return "red";
+  if (statuses.includes("review")) return "review";
   if (statuses.includes("amber")) return "amber";
   if (statuses.includes("green")) return "green";
   return null;
@@ -3565,11 +3587,16 @@ function pfsSplitSum(p, list) {
 // the numbers... need to be recorded in the schedule... the schedule will also show the bank's name and
 // date of statement") - file_path/file_name live on the row alongside its other fields, set by upload, not
 // by a [data-col] input; the stale dot reads the same statement_date column every other field here can edit.
-function pfsFileHtml(r) {
-  const status = pfsDocStatus(r);
+function pfsFileHtml(sch, r) {
+  const status = pfsDocStatus(sch, r);
   const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
+  const checking = r.file_path && r.ai_status === "checking"
+    ? `<span class="pfsaichecking">Verifying with AI&hellip;</span>` : "";
+  const mismatchNote = r.file_path && r.ai_status === "mismatch"
+    ? `<span class="pfsaimismatch">AI read ${escHtml(r.ai_institution || "no institution")}${r.ai_amount != null ? `, ${pfsMoney(r.ai_amount)}` : ""}${r.ai_date ? `, ${escHtml(r.ai_date)}` : ""} - doesn't match what's entered</span>`
+    : r.file_path && r.ai_status === "error" ? `<span class="pfsaimismatch">${escHtml(r.ai_error || "Could not read this document automatically")}</span>` : "";
   return r.file_path
-    ? `<span class="pfsfile">${dot}<a href="#" class="lnk pfsfileview">${escHtml(r.file_name || "Statement")}</a><button type="button" class="lnk pfsfileremove">Remove file</button></span>`
+    ? `<span class="pfsfile">${dot}<a href="#" class="lnk pfsfileview">${escHtml(r.file_name || "Statement")}</a><button type="button" class="lnk pfsfileremove">Remove file</button>${checking}${mismatchNote}</span>`
     // Attach, or enter the amount manually below - disclosed plainly, since documentation isn't on hand at
     // intake (Frans 2026-12-17: "assets can be put in manually temporarily"); it drops out once a file's
     // attached, since the row is then either green or amber, not red, and the ask no longer applies.
@@ -3587,6 +3614,34 @@ async function pfsUploadStatement(dealId, sk, row, file) {
 async function pfsOpenStatement(path) {
   const {data} = await sbc.storage.from("pfs-statements").createSignedUrl(path, 3600);
   if (data && data.signedUrl) window.open(data.signedUrl, "_blank");
+}
+// The field that names who/what this row is about - the thing the AI reading should fill in when it's
+// blank. Only held_with/company/desc are ever used that way across the schedules.
+function pfsWhoCol(sch) { return sch.cols.find(c => ["held_with", "company", "desc"].includes(c.k))?.k; }
+// AI document verification (Frans 2026-12-17: "AI for company amounts and dates. It's the only way that
+// we can check and call it a verified") - calls the pfs-statement-read Edge Function, which reads the
+// actual PDF server-side. row is mutated in place; the caller still does save()/refreshFileUI/refreshSummary.
+async function pfsVerifyStatement(sch, row) {
+  row.ai_status = "checking"; delete row.ai_error;
+  try {
+    const {data, error} = await sbc.functions.invoke("pfs-statement-read", {body: {path: row.file_path}});
+    if (error || !data || !data.ok) {
+      row.ai_status = "error"; row.ai_error = (data && data.error) || (error && error.message) || "Could not read this document automatically";
+      return;
+    }
+    const whoCol = pfsWhoCol(sch);
+    if (whoCol && !row[whoCol] && data.institution) row[whoCol] = data.institution;
+    if (!row.statement_date && data.date) row.statement_date = data.date;
+    // Same self-completing list "Held with" already feeds (Frans 2026-12-17) - a name the AI read off a
+    // real statement is exactly the kind of real-use addition that list is for.
+    const instCol = sch.cols.find(c => c.auto === "institutions")?.k;
+    if (instCol && data.institution) pfsAddInstitution(data.institution);
+    row.ai_institution = data.institution; row.ai_date = data.date; row.ai_amount = data.amount;
+    const amountCol = pfsAmountCol(sch), entered = amountCol ? pfsNum(row[amountCol]) : 0;
+    row.ai_status = (data.amount != null && Math.abs(entered - data.amount) < 1) ? "match" : "mismatch";
+  } catch (e) {
+    row.ai_status = "error"; row.ai_error = String((e && e.message) || e);
+  }
 }
 // Make = a curated list of real consumer car brands. NHTSA's GetMakesForVehicleType (tried first) is a DOT
 // VIN-decoding registry, not a brand catalog - it returned real brands mixed with every registered trailer/
@@ -3654,7 +3709,7 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
   // Attach statement leads the row, not trails it (Frans 2026-12-17: "put the attach statement on top").
-  return `<div class="nrow" data-id="${escHtml(r._id)}">${sch.fileUpload ? pfsFileHtml(r) : ""}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
+  return `<div class="nrow" data-id="${escHtml(r._id)}">${sch.fileUpload ? pfsFileHtml(sch, r) : ""}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows, coName, purchaserName) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
@@ -3876,7 +3931,7 @@ function wirePfs(d) {
   PFS_SCHED.forEach(sch => {
     const det = root.querySelector(`details.pfssched[data-sk="${sch.k}"]`), rowsEl = det.querySelector(".pfsrows");
     const refreshFileUI = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`), span = nrow && nrow.querySelector(".pfsfile");
-      if (span) span.outerHTML = pfsFileHtml(row); };
+      if (span) span.outerHTML = pfsFileHtml(sch, row); };
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
       row[el.dataset.col] = el.value; save(); refreshSchedTotal(sch.k); refreshSummary();
       // The dot now also depends on whether a value was entered at all (pfsDocStatus: no file + a value =
@@ -3908,7 +3963,9 @@ function wirePfs(d) {
     if (sch.fileUpload) {
       rowsEl.addEventListener("change", e => { const inp = e.target.closest('input[type="file"]'); if (!inp || !inp.files[0]) return;
         const row = p.sched[sch.k].find(r => r._id === inp.closest("[data-id]").dataset.id); if (!row) return;
-        pfsUploadStatement(d.id, sch.k, row, inp.files[0]).then(ok => { if (ok) { save(); refreshFileUI(row); refreshSummary(); } }); });
+        pfsUploadStatement(d.id, sch.k, row, inp.files[0]).then(ok => { if (!ok) return;
+          save(); refreshFileUI(row); refreshSummary();
+          pfsVerifyStatement(sch, row).then(() => { save(); refreshFileUI(row); refreshSummary(); }); }); });
       rowsEl.addEventListener("click", e => {
         const viewLink = e.target.closest(".pfsfileview");
         if (viewLink) { e.preventDefault(); const row = p.sched[sch.k].find(r => r._id === viewLink.closest("[data-id]").dataset.id);
@@ -3923,7 +3980,9 @@ function wirePfs(d) {
       rowsEl.addEventListener("drop", e => { const dz = e.target.closest(".pfsfiledrop"); if (!dz) return; e.preventDefault(); dz.classList.remove("dragover");
         const file = e.dataTransfer.files[0]; if (!file) return;
         const row = p.sched[sch.k].find(r => r._id === dz.closest("[data-id]").dataset.id); if (!row) return;
-        pfsUploadStatement(d.id, sch.k, row, file).then(ok => { if (ok) { save(); refreshFileUI(row); refreshSummary(); } }); });
+        pfsUploadStatement(d.id, sch.k, row, file).then(ok => { if (!ok) return;
+          save(); refreshFileUI(row); refreshSummary();
+          pfsVerifyStatement(sch, row).then(() => { save(); refreshFileUI(row); refreshSummary(); }); }); });
     }
     // Car make/model autocomplete (Frans 2026-12-17) - one shared makes list for the whole card, a model
     // list per row that depends on THAT row's own year+make, refetched whenever either changes.
