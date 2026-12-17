@@ -3676,11 +3676,11 @@ function pfsLinkHtml(sch, r) {
 // box or drop-down menu" - a real dropdown, not both halves of the row shown at once; later: "not only
 // enter the manual data, but also submit a link" - a third option). Existing data never stored a mode, so
 // it's inferred: a file or link already there means Attach/Link, a typed value with neither means Manual;
-// only a brand-new row (addRow) sets it explicitly, to Attach, since that's the workflow this whole feature
-// is steering toward. The three columns an AI reading can fill - the "who" column, the schedule's own total
-// column, and the statement date - are the only ones the mode toggle hides/shows; everything else (account
-// type, pledged%, terms, policy type, csv/loans...) has nothing to do with attach-vs-manual-vs-link and
-// always renders.
+// only a brand-new row (addRow) sets it explicitly, to Manual (Frans 2026-12-18: typing a value shouldn't
+// need switching away from Attach's drop-zone first). The three columns an AI reading can fill - the "who"
+// column, the schedule's own total column, and the statement date - are the only ones the mode toggle
+// hides/shows; everything else (account type, pledged%, terms, policy type, csv/loans...) has nothing to do
+// with attach-vs-manual-vs-link and always renders.
 function pfsRowMode(r) { return r.mode || (r.file_path ? "attach" : r.source_url ? "link" : "manual"); }
 function pfsModeCols(sch) { return new Set([pfsWhoCol(sch), pfsAmountCol(sch), "statement_date"].filter(Boolean)); }
 function pfsModeHtml(r) {
@@ -4181,8 +4181,13 @@ function wirePfs(d) {
       rowsEl.addEventListener("blur", e => { if (e.target.matches('[data-col="year"], [data-col="make"], [data-col="model"]')) {
         refreshModels(e.target.closest("[data-id]")); refreshValue(e.target.closest("[data-id]")); } }, true);
     }
+    // Manual, not Attach, is the default for a brand-new row (Frans 2026-12-18: "what you have omitted is
+    // the fact that I might want to actually put something manually in there... I need that ability to put
+    // it in without attaching" - Attach's own drop-zone hid the plain fields until the dropdown was switched
+    // away from it, so a new row looked like it offered nothing but a file upload). Attach/Link are still
+    // one click away in the same dropdown - this only changes which option a fresh row opens on.
     const addRow = () => {
-      const row = {_id: crypto.randomUUID(), mode: "attach"}; p.sched[sch.k].push(row);
+      const row = {_id: crypto.randomUUID(), mode: "manual"}; p.sched[sch.k].push(row);
       if (rowsEl.querySelector(".nnote")) rowsEl.innerHTML = "";
       rowsEl.insertAdjacentHTML("beforeend", pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name));
     };
