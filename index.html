@@ -1083,6 +1083,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr.pfsindent span { padding-left:18px; }
   .pfs .pfsgr span small { display:block; font-size:10px; font-weight:400; font-style:italic; color:var(--k4); }
   .pfs .pfsgr input.pfsinline { display:inline-block; flex:none; width:52px; text-align:left; padding:2px 4px; margin:0 4px; }
+  /* A single-column row (Projected expenses, Contingent liabilities, General information) uses the same
+     merged 234px width the Combined/Total rows already use, instead of the 112px per-column width meant for
+     a Purchaser/Co-Purchaser pair - one value, full width, same alignment rhythm as everything else. */
+  .pfs .pfsgr input.pfsval2, .pfs .pfsgr select.pfsval2 { flex:0 0 234px; }
+  .pfs .pfsgr select.pfsval2 { height:auto !important; padding:0; margin:0; border:none; background:transparent;
+    font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; text-align-last:right; }
+  .pfs .pfsgr select.pfsval2:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
+  .pfs .pfsgr input.pfstextval { text-align:left; font-weight:400; font-variant-numeric:normal; }
   .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
   .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
   .pfs .pfsgr.pfsgtot b.pfsspan2 { flex:0 0 234px; }
@@ -3405,6 +3413,7 @@ function pfsScheduleHtml(sch, rows) {
 // not an itemized schedule, so each gets its own editable Purchaser/Co-Purchaser cells right in the summary
 // instead of a "+ Add row" schedule - still folding into Total assets/liabilities and Net worth exactly like
 // a schedule-derived line does, matching that template's own totals.
+const PFS_HD = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
 const pfsMiscSplit = (p, key) => { const m = p.misc[key] || {}; return {purchaser: pfsNum(m.purchaser), coPurchaser: pfsNum(m.coPurchaser)}; };
 const pfsMiscSplitSum = (p, list) => list.reduce((acc, [k]) => { const s = pfsMiscSplit(p, k);
   return {purchaser: acc.purchaser + s.purchaser, coPurchaser: acc.coPurchaser + s.coPurchaser}; }, {purchaser:0, coPurchaser:0});
@@ -3428,7 +3437,7 @@ function pfsSummaryHtml(p) {
     return `<div class="pfsgr"><span>year: <input type="text" class="pfsinline" data-pf="misc.automobile_year" value="${escHtml(p.misc.automobile_year)}"> make: <input type="text" class="pfsinline" data-pf="misc.automobile_make" value="${escHtml(p.misc.automobile_make)}"></span>
       <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="$0">
       <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="$0"></div>`; };
-  const hd = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
+  const hd = PFS_HD;
   // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
   // trailing) - cash surrender value rides along under Life insurance, matching the template's nested row,
   // not summed a second time.
@@ -3460,19 +3469,20 @@ function pfsSummaryHtml(p) {
 // like Assets/Liabilities above it - NOT a Prior-year/Current-year pair, which is what this used to render.
 // Projected Expenses/Monthly is the opposite: one flat monthly $ figure per line, no split at all. Two
 // different structures; building both as "Prior year/Current year" matched neither.
+// Same .pfsgr row the Assets/Liabilities table uses, not the stacked label/input .nrow pattern (Frans
+// 2026-12-17: "look closely at table 1... make the second table match the entire style of the first").
 const pfsIncomeRow = (k, l, obj) => { const o = (obj && obj[k]) || {};
-  return `<div class="nrow"><span class="nnote w3">${l}</span>
-    <label class="w1">Purchaser<input type="number" step="0.01" data-pf="income.${k}.purchaser" value="${escHtml(o.purchaser ?? "")}" placeholder="0.00"></label>
-    <label class="w1">Co-Purchaser<input type="number" step="0.01" data-pf="income.${k}.coPurchaser" value="${escHtml(o.coPurchaser ?? "")}" placeholder="0.00"></label></div>`; };
+  return `<div class="pfsgr"><span>${l}</span>
+    <input type="number" step="0.01" data-pf="income.${k}.purchaser" value="${escHtml(o.purchaser ?? "")}" placeholder="$0">
+    <input type="number" step="0.01" data-pf="income.${k}.coPurchaser" value="${escHtml(o.coPurchaser ?? "")}" placeholder="$0"></div>`; };
 const pfsIncomeTotalHtml = obj => { const pt = pfsFlowTotal(obj, "purchaser"), ct = pfsFlowTotal(obj, "coPurchaser");
-  return `<div class="nrow pfstotrow" data-tot-for="income"><span class="nnote w3"><b>Total income</b></span>
-    <span class="w1" data-f="purchaser"><b>${pfsMoney(pt)}</b></span><span class="w1" data-f="coPurchaser"><b>${pfsMoney(ct)}</b></span></div>
-    <div class="nrow pfstotrow" data-tot-for="income_combined"><span class="nnote w3"><b>Combined income</b></span><span class="w2" data-f="combined"><b>${pfsMoney(pt + ct)}</b></span></div>`; };
-const pfsExpenseRow = (k, l, obj) => `<div class="nrow"><span class="nnote w3">${l}</span>
-  <label class="w2">Monthly<input type="number" step="0.01" data-pf="expenses.${k}" value="${escHtml((obj && obj[k]) ?? "")}" placeholder="0.00"></label></div>`;
+  return `<div class="pfsgr pfsgtot" data-tot-for="income"><span>Total income</span><b data-f="purchaser">${pfsMoney(pt)}</b><b data-f="coPurchaser">${pfsMoney(ct)}</b></div>
+    <div class="pfsgr pfsgtot" data-tot-for="income_combined"><span>Combined income</span><b class="pfsspan2" data-f="combined">${pfsMoney(pt + ct)}</b></div>`; };
+const pfsExpenseRow = (k, l, obj) => `<div class="pfsgr"><span>${l}</span>
+  <input type="number" step="0.01" class="pfsval2" data-pf="expenses.${k}" value="${escHtml((obj && obj[k]) ?? "")}" placeholder="$0"></div>`;
 const pfsExpenseTotal = obj => Object.values(obj || {}).reduce((s, v) => s + pfsNum(v), 0);
-const pfsExpenseTotalHtml = obj => `<div class="nrow pfstotrow" data-tot-for="expenses"><span class="nnote w3"><b>Total expenses</b></span>
-  <span class="w2" data-f="total"><b>${pfsMoney(pfsExpenseTotal(obj))}</b></span></div>`;
+const pfsExpenseTotalHtml = obj => `<div class="pfsgr pfsgtot" data-tot-for="expenses"><span>Total expenses</span>
+  <b class="pfsspan2" data-f="total">${pfsMoney(pfsExpenseTotal(obj))}</b></div>`;
 const PFS_QS = [["defendant", "Are you a defendant in any legal action?"],
   ["judgments", "Are there any unsatisfied judgments against you?"],
   ["bankruptcy", "Have you ever taken bankruptcy? If yes, explain."]];
@@ -3502,17 +3512,21 @@ function pfsNameDateHtml(p) {
 }
 // Positioned right after the Assets/Liabilities summary, matching the REBNY PFS's own layout, where
 // Contingent Liabilities sits in the same row as Sources of Income - directly after the main ledger.
+// One .pfsgr row each, same as every row in the Assets/Liabilities table (Frans 2026-12-17: "make the
+// second table match the entire style of the first") - a single value column here, not Purchaser/
+// Co-Purchaser, so no header row above these the way Income's two columns need one.
 function pfsQuestionnaireHtml(p) {
-  const amtRow = (k, l) => `<div class="nrow"><span class="nnote w3">${l}</span><label class="w1">Amount<input type="number" step="0.01" data-pf="misc.${k}" value="${escHtml(p.misc[k])}" placeholder="0.00"></label></div>`;
-  const qRow = (k, l) => `<div class="nrow"><span class="nnote w3">${l}</span><label class="w1">Answer<select data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></label></div>`;
+  const amtRow = (k, l) => `<div class="pfsgr"><span>${l}</span><input type="number" step="0.01" class="pfsval2" data-pf="misc.${k}" value="${escHtml(p.misc[k])}" placeholder="$0"></div>`;
+  const qRow = (k, l) => `<div class="pfsgr"><span>${l}</span><select class="pfsval2" data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></div>`;
   return PFS_CL_AMTS.map(([k, l]) => amtRow(k, l)).join("") + PFS_QS.map(([k, l]) => qRow(k, l)).join("");
 }
 // General information (Frans's REBNY-template screenshot): plain disclosure fields, no totals, no split -
-// just where accounts are held and what a loan (if any) is for.
+// just where accounts are held and what a loan (if any) is for. Same .pfsgr row shape as everywhere else,
+// left-aligned since these are addresses/bank names, not dollar figures.
 function pfsGeneralInfoHtml(p) {
-  const tRow = (k, l) => `<label class="w2">${l}<input type="text" data-pf="misc.${k}" value="${escHtml(p.misc[k])}"></label>`;
-  return `<div class="nrow">${tRow("checking_at", "Checking account(s) at")}${tRow("savings_at", "Savings account(s) at")}</div>
-    <div class="nrow">${tRow("loan_account_at", "Loan account at")}${tRow("loan_purpose", "Purpose of loan")}</div>`;
+  const tRow = (k, l) => `<div class="pfsgr"><span>${l}</span><input type="text" class="pfsval2 pfstextval" data-pf="misc.${k}" value="${escHtml(p.misc[k])}"></div>`;
+  return tRow("checking_at", "Checking account(s) at") + tRow("savings_at", "Savings account(s) at")
+    + tRow("loan_account_at", "Loan account at") + tRow("loan_purpose", "Purpose of loan");
 }
 // His sheet's page is three side-by-side pairs, not six stacked sections (2026-12-16, "this still looks
 // nothing like the image... do we really have to go line by line"): Assets|Liabilities, then Sources of
@@ -3526,7 +3540,7 @@ function pfsSectionHtml(d) {
       ${pfsSummaryHtml(p)}
       <h3>Sources of income &amp; contingent liabilities</h3>
       <div class="pfssummary"><div class="pfsgrid">
-        <div class="pfscol"><div class="pfsgh">Sources of income</div>${PFS_INCOME.map(([k, l]) => pfsIncomeRow(k, l, p.income)).join("")}${pfsIncomeTotalHtml(p.income)}</div>
+        <div class="pfscol"><div class="pfsgh">Sources of income</div>${PFS_HD}${PFS_INCOME.map(([k, l]) => pfsIncomeRow(k, l, p.income)).join("")}${pfsIncomeTotalHtml(p.income)}</div>
         <div class="pfscol"><div class="pfsgh">Contingent liabilities</div>${pfsQuestionnaireHtml(p)}</div>
       </div></div>
       <h3>General information &amp; projected expenses</h3>
@@ -3578,14 +3592,14 @@ function wirePfs(d) {
     if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
   const refreshFlowTotal = prefix => {
     if (prefix === "income") {
-      const row = root.querySelector('.pfstotrow[data-tot-for="income"]');
-      if (row) { row.querySelector('[data-f="purchaser"] b').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser"));
-        row.querySelector('[data-f="coPurchaser"] b').textContent = pfsMoney(pfsFlowTotal(p.income, "coPurchaser")); }
-      const crow = root.querySelector('.pfstotrow[data-tot-for="income_combined"]');
-      if (crow) crow.querySelector('[data-f="combined"] b').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser") + pfsFlowTotal(p.income, "coPurchaser"));
+      const row = root.querySelector('.pfsgtot[data-tot-for="income"]');
+      if (row) { row.querySelector('b[data-f="purchaser"]').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser"));
+        row.querySelector('b[data-f="coPurchaser"]').textContent = pfsMoney(pfsFlowTotal(p.income, "coPurchaser")); }
+      const crow = root.querySelector('.pfsgtot[data-tot-for="income_combined"]');
+      if (crow) crow.querySelector('b[data-f="combined"]').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser") + pfsFlowTotal(p.income, "coPurchaser"));
     } else if (prefix === "expenses") {
-      const row = root.querySelector('.pfstotrow[data-tot-for="expenses"]');
-      if (row) row.querySelector('[data-f="total"] b').textContent = pfsMoney(pfsExpenseTotal(p.expenses));
+      const row = root.querySelector('.pfsgtot[data-tot-for="expenses"]');
+      if (row) row.querySelector('b[data-f="total"]').textContent = pfsMoney(pfsExpenseTotal(p.expenses));
     }
   };
   wireDataPf(root);
