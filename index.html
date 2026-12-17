@@ -1129,11 +1129,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* The dropped bank/brokerage statement itself (Frans 2026-12-17) - a plain file link once attached, a
      dashed drop target before that; the stale dot is a small red circle, not a banner, so it reads at a
      glance without crowding the row. */
-  .pfs .pfsfile { display:flex; align-items:center; gap:8px; flex:1 1 160px; font-size:12px; }
+  .pfs .pfsfile { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; flex:1 1 220px; font-size:12px; }
   .pfs .pfsfiledrop { border:1px dashed var(--k5); border-radius:4px; padding:4px 8px; }
   .pfs .pfsfiledrop.dragover { border-color:var(--k2); background:var(--k8); }
-  .pfs .pfsdot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#c0392b; margin-left:6px; vertical-align:middle; }
-  .pfs .pfsgr > span .pfsdot { margin-left:8px; }
+  .pfs .pfsfilehint { flex:1 1 100%; font-size:11px; font-style:italic; color:var(--k5); }
+  /* 3-color documentation status (Frans 2026-12-17, replacing a single red dot): green = statement attached
+     and current, amber = attached but over 90 days old, red = a number was entered with no statement at
+     all. Same dot everywhere it appears - the summary line and each row inside its schedule. */
+  .pfs .pfsdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:6px; vertical-align:middle; }
+  .pfs .pfsdot-red { background:#c0392b; }
+  .pfs .pfsdot-amber { background:#c88a00; }
+  .pfs .pfsdot-green { background:#2e7d32; }
+  /* Frans 2026-12-17: "nudge that over a little bit to the right" - more separation from the label text. */
+  .pfs .pfsgr > span .pfsdot { margin-left:14px; }
   .pfs .pfscarhint { flex:1 1 220px; font-size:12px; color:var(--k5); align-self:center; }
   /* Schedule-row money fields now read as a $ amount, not a bare number (Frans 2026-12-17: "the amount
      should be styled as a $ amount") - the sign sits on the same underline as the input, one field. */
@@ -3485,6 +3493,25 @@ const pfsIsCoParty = (val, coName) => val === "Co-Purchaser" || pfsNameMatch(val
 // will appear"); 30.44 is the average days/month, close enough for a staleness check, not an accounting figure.
 const pfsStale = dateStr => { if (!dateStr) return false; const d = new Date(dateStr);
   return !isNaN(d) && (Date.now() - d.getTime()) / 86400000 > 3 * 30.44; };
+// A plain red dot wasn't enough (Frans 2026-12-17: "I want to have a 3-color coded system") - green: a
+// statement is attached and it's current; amber: a statement is attached but over 90 days old; red: an
+// amount was entered with no statement at all; no dot: the row is still empty, nothing to flag yet. Only
+// meaningful on the three statement-backed (fileUpload) schedules - every other row has no file_path field
+// to judge, so it always falls through to null there, same as before this change.
+const PFS_DOC_TITLE = {red: "No supporting documentation attached", amber: "Statement attached is over 90 days old", green: "Verified: statement attached and current"};
+function pfsDocStatus(r) {
+  const hasValue = pfsNum(r.value_purchaser) + pfsNum(r.value_coPurchaser) > 0;
+  if (!r.file_path) return hasValue ? "red" : null;
+  return pfsStale(r.statement_date) ? "amber" : "green";
+}
+function pfsSchedDocStatus(sch, rows) {
+  if (!sch || !sch.fileUpload || !rows || !rows.length) return null;
+  const statuses = rows.map(pfsDocStatus).filter(Boolean);
+  if (statuses.includes("red")) return "red";
+  if (statuses.includes("amber")) return "amber";
+  if (statuses.includes("green")) return "green";
+  return null;
+}
 // A row counts toward Co-Purchaser only when its own owner/"in the name of" text matches the co-borrower's
 // name; everything else - blank, the purchaser's own name, or a schedule with no such column at all (e.g.
 // partnerships) - counts as Purchaser. Matches the real REBNY form's "if other than applicant" convention.
@@ -3510,11 +3537,15 @@ function pfsSplitSum(p, list) {
 // date of statement") - file_path/file_name live on the row alongside its other fields, set by upload, not
 // by a [data-col] input; the stale dot reads the same statement_date column every other field here can edit.
 function pfsFileHtml(r) {
-  const stale = pfsStale(r.statement_date);
-  const dot = stale ? `<span class="pfsdot" title="Statement over 3 months old"></span>` : "";
+  const status = pfsDocStatus(r);
+  const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
   return r.file_path
     ? `<span class="pfsfile">${dot}<a href="#" class="lnk pfsfileview">${escHtml(r.file_name || "Statement")}</a><button type="button" class="lnk pfsfileremove">Remove file</button></span>`
-    : `<span class="pfsfile pfsfiledrop">${dot}<label class="lnk pfsfileadd">Attach statement<input type="file" accept="application/pdf" hidden></label></span>`;
+    // Attach, or enter the amount manually below - disclosed plainly, since documentation isn't on hand at
+    // intake (Frans 2026-12-17: "assets can be put in manually temporarily"); it drops out once a file's
+    // attached, since the row is then either green or amber, not red, and the ask no longer applies.
+    : `<span class="pfsfile pfsfiledrop">${dot}<label class="lnk pfsfileadd">Attach statement<input type="file" accept="application/pdf" hidden></label>
+        <span class="pfsfilehint">or enter the amount manually below - supporting documentation will be required eventually.</span></span>`;
 }
 // Path convention <deal_id>/<schedule_key>/<row_id>-<filename> matches the "pfs-statements" storage policy
 // (supabase/migrations/20270229180000_pfs_statement_uploads.sql), which scopes access by the deal_id folder.
@@ -3578,7 +3609,8 @@ function pfsRowHtml(sch, r, coName) {
       : `<input type="text" data-col="${c.k}" value="${escHtml(val)}">`;
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
-  return `<div class="nrow" data-id="${escHtml(r._id)}">${fields}${sch.fileUpload ? pfsFileHtml(r) : ""}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
+  // Attach statement leads the row, not trails it (Frans 2026-12-17: "put the attach statement on top").
+  return `<div class="nrow" data-id="${escHtml(r._id)}">${sch.fileUpload ? pfsFileHtml(r) : ""}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows, coName) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
@@ -3596,10 +3628,13 @@ function pfsScheduleHtml(sch, rows, coName) {
 const PFS_HD = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
 function pfsSummaryHtml(p) {
   const aTot = pfsSplitSum(p, PFS_ASSETS), lTot = pfsSplitSum(p, PFS_LIAB);
-  // A stale statement anywhere in the schedule flags the summary line too (Frans 2026-12-17: "a red dot
-  // will appear next to the line in the schedule as well as on the PFS").
-  const gr = (lbl, x, cls, schedKey) => { const stale = schedKey && (p.sched[schedKey] || []).some(r => pfsStale(r.statement_date));
-    return `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span>${lbl}${stale ? `<span class="pfsdot" title="Statement over 3 months old"></span>` : ""}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`; };
+  // Documentation status anywhere in the schedule flags the summary line too (Frans 2026-12-17: a red dot
+  // first, now a 3-color system - see pfsDocStatus/pfsSchedDocStatus).
+  const gr = (lbl, x, cls, schedKey) => {
+    const sch = schedKey && PFS_SCHED.find(s => s.k === schedKey);
+    const status = sch ? pfsSchedDocStatus(sch, p.sched[schedKey]) : null;
+    const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
+    return `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span>${lbl}${dot}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`; };
   // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
   // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
   const grHeader = (lbl) => `<div class="pfsgr pfsghead2"><span>${lbl}</span><b></b><b></b></div>`;
