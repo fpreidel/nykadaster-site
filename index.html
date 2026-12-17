@@ -1068,6 +1068,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr > *:not(:first-child) { flex:0 0 92px; text-align:right; font-variant-numeric:tabular-nums; }
   .pfs .pfsgr input[type="number"] { flex:0 0 92px; text-align:right; padding-right:6px; }
   .pfs .pfsgr.pfssub span { padding-left:18px; color:var(--k4); font-style:italic; }
+  .pfs .pfsgr.pfsghead2 span { font-weight:700; }
+  .pfs .pfsgr.pfsindent span { padding-left:18px; }
+  .pfs .pfsgr input.pfsinline { display:inline-block; flex:none; width:52px; text-align:left; padding:2px 4px; margin:0 4px; }
   .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
   .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
   .pfs .pfsgnet { display:flex; justify-content:center; align-items:baseline; gap:16px; background:var(--k8); color:var(--ink); font-weight:700; font-size:14px; padding:10px 12px; border-top:2px solid var(--k2); }
@@ -3267,24 +3270,30 @@ const PFS_SCHED = [
     {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"lender", l:"Lender or name of institution/fund", w:2}, {k:"amount", l:"Contingent amount", m:1},
     {k:"desc", l:"Obligation description", w:2}], tot:["amount"]},
 ];
-// PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER, copied line for line from Frans's REBNY-template
-// screenshot (2026-12-16: "please pay close attention to what I shared and make it look as close as possible
-// to it, not what you remember"): each entry is ["sched", scheduleKey, column, label] for a row backed by a
-// Supporting-schedule total, or ["misc", key, label] for a single fact with its own Purchaser/Co-Purchaser
-// cells. His sheet's own rows come first, in his sheet's own sequence; rows that only exist because of the
-// earlier, more detailed JPM workbook (hedge funds, commercial real estate as its own line, partnerships,
-// derivatives, the broader tax/expense categories) are appended after, not interleaved into his sequence.
+// PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER AND STRUCTURE, copied line for line from Frans's
+// REBNY-template screenshot (2026-12-16: "can you just please for once pay actual attention and match what
+// you are sharing with what i ask you to do" - his sheet has bare group-header rows with no $ value of their
+// own, e.g. "Retirement Funds/IRA" above 401K/KEOGH/Profit Sharing, and "Installment Accounts Payable:" above
+// its Automobile/Other sub-rows - those headers were missing here entirely). Each entry is ["sched",
+// scheduleKey, column, label] for a row backed by a Supporting-schedule total, ["misc", key, label] for a
+// single fact with its own Purchaser/Co-Purchaser cells, or ["header", label] for a bare group label with no
+// value cells of its own. His sheet's own rows come first, in his sheet's own sequence and his own wording;
+// rows that only exist because of the earlier, more detailed JPM workbook (hedge funds, commercial real
+// estate as its own line, partnerships, derivatives, the broader tax/expense categories) are appended after,
+// not interleaved into his sequence.
 const PFS_ASSET_LINES = [
-  ["sched", "cash", "value", "Cash and cash equivalents"],
+  ["sched", "cash", "value", "Cash in banks"],
   ["misc", "money_market", "Money market funds"],
   ["misc", "contract_deposit", "Contract deposit"],
-  ["sched", "securities", "value", "Liquid and publicly traded equities / mutual funds / fixed income"],
+  ["sched", "securities", "value", "Stocks & bonds"],
   ["misc", "investment_own_business", "Investment in own business"],
   ["misc", "accounts_receivable", "Accounts & notes receivable"],
-  ["sched", "res_re", "value", "Personal residential real estate"],
-  ["misc", "automobiles", "Automobiles"],
+  ["sched", "res_re", "value", "Real estate owned"],
+  ["header", "Automobiles:"],
+  ["misc", "automobiles", "year / make"],
   ["misc", "personal_property", "Personal property & furniture"],
   ["sched", "life_ins", "face", "Life insurance"],
+  ["header", "Retirement Funds/IRA"],
   ["misc", "retirement_401k", "401(k)"],
   ["misc", "retirement_keogh", "KEOGH"],
   ["misc", "retirement_profit_share", "Profit sharing / pension plan"],
@@ -3299,10 +3308,11 @@ const PFS_LIAB_LINES = [
   ["misc", "to_banks", "To banks"],
   ["misc", "to_relative", "To relative"],
   ["misc", "to_others", "To others"],
-  ["misc", "installment_auto", "Installment accounts payable - automobile"],
-  ["misc", "installment_other", "Installment accounts payable - other"],
+  ["header", "Installment Accounts Payable:"],
+  ["misc", "installment_auto", "Automobile"],
+  ["misc", "installment_other", "Other"],
   ["misc", "other_payable", "Other accounts payable"],
-  ["sched", "res_re", "mortgage", "Personal residential real estate debt"],
+  ["sched", "res_re", "mortgage", "Mortgages payable on real estate"],
   ["misc", "unpaid_re_tax", "Unpaid real estate taxes"],
   ["misc", "unpaid_income_tax", "Unpaid income taxes"],
   ["misc", "chattel_mortgages", "Chattel mortgages"],
@@ -3428,26 +3438,36 @@ function pfsSummaryHtml(p) {
   const aTot = {purchaser: a.purchaser + am.purchaser, coPurchaser: a.coPurchaser + am.coPurchaser};
   const lTot = {purchaser: l.purchaser + lm.purchaser, coPurchaser: l.coPurchaser + lm.coPurchaser};
   const gr = (lbl, x, cls) => `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
-  const grEdit = (lbl, key) => { const v = p.misc[key] || {};
-    return `<div class="pfsgr"><span>${lbl}</span>
+  const grEdit = (lbl, key, cls) => { const v = p.misc[key] || {};
+    return `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span>
       <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="0.00">
       <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="0.00"></div>`; };
-  // Year/make rides along under Automobiles, matching the template's own "year: __ make: __" sub-prompt -
-  // one combined note, not split Purchaser/Co-Purchaser like the dollar amount above it.
-  const autoNote = `<div class="pfsgr pfssub"><span>Year / make</span>
-    <input type="text" data-pf="misc.automobile_year" value="${escHtml(p.misc.automobile_year)}" placeholder="Year">
-    <input type="text" data-pf="misc.automobile_make" value="${escHtml(p.misc.automobile_make)}" placeholder="Make"></div>`;
+  // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
+  // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
+  const grHeader = (lbl) => `<div class="pfsgr pfsghead2"><span>${lbl}</span><b></b><b></b></div>`;
+  // Automobiles' $ amount sits on the SAME row as the "year: __ make: __" sub-prompt in the template, with
+  // "Automobiles:" itself a bare header above it (see the "header" entry right before this one) - not a
+  // separate note below a value row.
+  const grAuto = (key) => { const v = p.misc[key] || {};
+    return `<div class="pfsgr"><span>year: <input type="text" class="pfsinline" data-pf="misc.automobile_year" value="${escHtml(p.misc.automobile_year)}"> make: <input type="text" class="pfsinline" data-pf="misc.automobile_make" value="${escHtml(p.misc.automobile_make)}"></span>
+      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="0.00">
+      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="0.00"></div>`; };
   const hd = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
   // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
-  // trailing) - cash surrender value rides along under Life insurance and year/make rides along under
-  // Automobiles, matching the template's own nested sub-rows, neither summed a second time.
+  // trailing) - cash surrender value rides along under Life insurance, matching the template's nested row,
+  // not summed a second time.
   const assetRows = PFS_ASSET_LINES.map(line => {
+    if (line[0] === "header") return grHeader(line[1]);
     if (line[0] === "sched") { const [, sk, c, lbl] = line; const row = gr(lbl, pfsSplitTotal(p, sk, c));
       return sk === "life_ins" && c === "face" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub") : row; }
-    const [, k, lbl] = line; return grEdit(lbl, k) + (k === "automobiles" ? autoNote : "");
+    const [, k, lbl] = line; return k === "automobiles" ? grAuto(k) : grEdit(lbl, k);
   }).join("");
-  const liabRows = PFS_LIAB_LINES.map(line => line[0] === "sched" ?
-    gr(line[3], pfsSplitTotal(p, line[1], line[2])) : grEdit(line[2], line[1])).join("");
+  const liabRows = PFS_LIAB_LINES.map(line => {
+    if (line[0] === "header") return grHeader(line[1]);
+    if (line[0] === "sched") return gr(line[3], pfsSplitTotal(p, line[1], line[2]));
+    const [, k, lbl] = line;
+    return grEdit(lbl, k, (k === "installment_auto" || k === "installment_other") ? "pfsindent" : "");
+  }).join("");
   const net = (aTot.purchaser + aTot.coPurchaser) - (lTot.purchaser + lTot.coPurchaser);
   return `<div class="pfssummary">
     <div class="pfsgrid">
