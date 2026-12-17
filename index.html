@@ -1056,22 +1056,27 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfssummary { border:2px solid var(--k2); border-radius:0; overflow:hidden; margin-bottom:6px; }
   .pfs .pfsgrid { display:grid; grid-template-columns:1fr 1fr; }
   .pfs .pfscol:first-child { border-right:2px solid var(--k2); }
-  .pfs .pfsgh { background:none; font-weight:700; font-size:15px; letter-spacing:.02em; text-transform:uppercase; color:var(--ink); text-align:center; padding:9px 12px 7px; border-bottom:2px solid var(--k2); }
+  .pfs .pfsgh { background:var(--k2); font-weight:700; font-size:15px; letter-spacing:.02em; text-transform:uppercase; color:#fff; text-align:center; padding:9px 12px 7px; border-bottom:2px solid var(--k2); }
   /* Purchaser | Co-Purchaser as two right-aligned value columns per row, not one combined figure (Frans:
      "we need two columns purchaser/co-purchaser for the assets and liabilities") - the label takes the
-     remaining space, each value cell is a fixed width so the two columns line up down the whole table. */
+     remaining space, each value cell is a fixed width so the two columns line up down the whole table.
+     Shades of grey, not a plain flat table (Frans 2026-12-16: "feel free to add some color....even if
+     the color is varieties for grey") - alternating row tint plus a darker band for the totals/net worth. */
   .pfs .pfsgr { display:flex; align-items:baseline; gap:10px; padding:5px 12px; font-size:13px; color:var(--ink); border-bottom:1px solid var(--k8); }
+  .pfs .pfsgr:nth-child(even) { background:var(--k9); }
   .pfs .pfsgr > *:first-child { flex:1; }
   .pfs .pfsgr > *:not(:first-child) { flex:0 0 92px; text-align:right; font-variant-numeric:tabular-nums; }
-  .pfs .pfsgr.pfsghd { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
-  .pfs .pfsgr.pfsgtot { border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
-  .pfs .pfsgnet { display:flex; justify-content:center; align-items:baseline; gap:16px; background:none; color:var(--ink); font-weight:700; font-size:14px; padding:10px 12px; border-top:2px solid var(--k2); }
+  .pfs .pfsgr input[type="number"] { flex:0 0 92px; text-align:right; padding-right:6px; }
+  .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
+  .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
+  .pfs .pfsgnet { display:flex; justify-content:center; align-items:baseline; gap:16px; background:var(--k8); color:var(--ink); font-weight:700; font-size:14px; padding:10px 12px; border-top:2px solid var(--k2); }
   .pfs .pfsgnet b { border:2px solid var(--k1); padding:4px 14px; font-variant-numeric:tabular-nums; }
   .pfs details.pfssched { border:1px solid var(--k7); border-radius:6px; margin-bottom:10px; overflow:hidden; }
   .pfs details.pfssched:last-of-type { margin-bottom:0; }
   .pfs details.pfssched > summary { cursor:pointer; font-weight:700; font-size:12px; letter-spacing:.05em; color:var(--k1); text-transform:uppercase; background:var(--k8); padding:7px 12px; border-bottom:1px solid var(--k7); }
   .pfs .pfsrows { padding:2px 12px 0; }
-  .pfs .pfsrows .nrow { margin-bottom:0; padding:8px 0; border-bottom:1px solid var(--k8); }
+  .pfs .pfsrows .nrow { margin-bottom:0; padding:8px 10px; border-bottom:1px solid var(--k8); border-radius:4px; }
+  .pfs .pfsrows .nrow:nth-child(even) { background:var(--k9); }
   .pfs .pfsrows .nrow:last-child { border-bottom:0; }
   .pfs .pfsadd { margin:8px 12px; }
   .pfs .pfstot { background:var(--k9); padding:6px 12px; border-top:1px solid var(--k7); font-weight:700; margin:0; font-size:13px; }
@@ -3220,7 +3225,7 @@ async function renderDealDetail(side, dealId) {
 // PFS's Applicant | Co-Applicant split; inferred from this field against co_borrower.name rather than typed
 // twice, so a schedule with no such column, like partnerships, has no `owner` key and falls to Purchaser).
 const PFS_SCHED = [
-  {k:"cash", no:1, t:"Cash and cash equivalents", owner:"owner", cols:[
+  {k:"cash", no:1, t:"Cash, money market funds, and other cash equivalents", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:3}, {k:"value", l:"Market value", m:1},
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
   {k:"securities", no:2, t:"Liquid and publicly traded equities / mutual funds / fixed income", owner:"owner", cols:[
@@ -3238,13 +3243,13 @@ const PFS_SCHED = [
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
     {k:"pct_owned", l:"% owned", p:1}, {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
-  {k:"partnerships", no:6, t:"Partnerships, private corporations, private investments", cols:[
+  {k:"partnerships", no:6, t:"Partnerships, private corporations, investment in own business", cols:[
     {k:"name", l:"Name of corporation / partnership", w:3}, {k:"pct_owned", l:"% owned", p:1}, {k:"contributed", l:"Amount contributed (at cost)", m:1},
     {k:"value", l:"Estimated current value", m:1}, {k:"other_info", l:"Other information (leverage, cash flow, dividend, etc.)", w:2}], tot:["contributed", "value"]},
   {k:"life_ins", no:7, t:"Life insurance", owner:"owner", cols:[
     {k:"owner", l:"Owner", w:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
     {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2}], tot:["face", "csv", "loans"]},
-  {k:"retirement", no:8, t:"Retirement assets (401(k), IRA, etc.)", owner:"owner", cols:[
+  {k:"retirement", no:8, t:"Retirement assets (401(k), IRA, KEOGH, profit sharing, etc.)", owner:"owner", cols:[
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
   {k:"other_assets", no:9, t:"Other assets (fine art, airplane, automobiles, yacht, accounts receivable, etc.)", owner:"owner", cols:[
@@ -3268,17 +3273,26 @@ const PFS_ASSETS = [["cash", "value", "Cash and cash equivalents"], ["securities
   ["comm_re", "value", "Investment / commercial real estate"], ["partnerships", "value", "Partnerships, private corporations, private investments"],
   ["life_ins", "csv", "Cash surrender value of life insurance"], ["retirement", "value", "Retirement assets"], ["other_assets", "value", "Other assets"]];
 const PFS_LIAB = [["res_re", "mortgage", "Personal residential real estate debt"], ["comm_re", "mortgage", "Investment / commercial real estate debt"],
-  ["debt", "balance", "Secured and unsecured debt"], ["derivatives", "mtm", "Derivative contracts (mark to market)"], ["contingent", "amount", "Contingent obligations"]];
-const PFS_INCOME = [["gross_salary", "Gross salary"], ["interest", "Interest income"], ["dividend", "Dividend income"], ["bonus_commissions", "Bonus / commissions"],
+  ["debt", "balance", "Secured and unsecured debt"], ["derivatives", "mtm", "Derivative contracts (mark to market)"], ["contingent", "amount", "Contingent obligations"],
+  ["life_ins", "loans", "Loans on life insurance policies"]];
+const PFS_INCOME = [["gross_salary", "Gross salary"], ["overtime", "Overtime wages"], ["interest", "Interest income"], ["dividend", "Dividend income"], ["bonus_commissions", "Bonus / commissions"],
   ["cf_re", "Cash flow from real estate investments"], ["cf_partnership", "Cash flow from partnership / other distribution"], ["sale_securities", "Sale of securities"],
   ["sale_re", "Sale of real estate"], ["sale_other_assets", "Sale of other assets"], ["stock_awards", "Stock / options awards"],
   ["trust_distribution", "Trust distribution / gifts / settlement proceeds"]];
 const PFS_EXPENSE = [["federal_tax", "Federal taxes"], ["state_local_tax", "State and local taxes"], ["re_tax", "Real estate taxes"],
-  ["mortgage_payments", "Mortgage payments"], ["interest_expense", "Interest expense"], ["living_expenses", "Living expenses"],
+  ["maintenance", "Maintenance / common charges"], ["mortgage_payments", "Apartment financing (this purchase)"], ["other_mortgages", "Other mortgage payments"],
+  ["bank_loan", "Bank loan payments"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loan payments"],
+  ["interest_expense", "Interest expense"], ["living_expenses", "Living expenses"],
   ["re_expenses", "Real estate expenses"], ["alimony", "Alimony / child support expense"]];
 
-const pfsEmpty = () => ({as_of:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:""},
-  borrower:{name:""}, co_borrower:{name:"", contact_id:null},
+// misc holds the handful of single-value fields that don't fit a repeating schedule (Frans's REBNY-template
+// screenshot, 2026-12-16: Contract Deposit, Unpaid Real Estate Taxes and Unpaid Income Taxes each carry their
+// own Purchaser/Co-Purchaser split same as a schedule total; the three Contingent Liabilities dollar amounts
+// and the four General Information fields are single combined values, not split).
+const pfsEmptyMisc = () => ({contract_deposit:{purchaser:"", coPurchaser:""}, unpaid_re_tax:{purchaser:"", coPurchaser:""}, unpaid_income_tax:{purchaser:"", coPurchaser:""},
+  cl_endorser:"", cl_alimony:"", cl_child_support:"", checking_at:"", savings_at:"", loan_account_at:"", loan_purpose:""});
+const pfsEmpty = () => ({as_of:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:"", defendant:""},
+  borrower:{name:""}, co_borrower:{name:"", contact_id:null}, misc:pfsEmptyMisc(),
   sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), income:{}, expenses:{}});
 function pfsNorm(d) {
   const p = d.pfs; const e = pfsEmpty();
@@ -3287,7 +3301,12 @@ function pfsNorm(d) {
   // Citizenship, and SSN are not allowed") must not carry those fields forward into the next autosave.
   const borrower = {name: (p.borrower && p.borrower.name) || ""};
   const co_borrower = {name: (p.co_borrower && p.co_borrower.name) || "", contact_id: (p.co_borrower && p.co_borrower.contact_id) || null};
-  return pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower,
+  const pm = p.misc || {}, em = e.misc;
+  const misc = {...em, ...pm,
+    contract_deposit: {...em.contract_deposit, ...(pm.contract_deposit || {})},
+    unpaid_re_tax: {...em.unpaid_re_tax, ...(pm.unpaid_re_tax || {})},
+    unpaid_income_tax: {...em.unpaid_income_tax, ...(pm.unpaid_income_tax || {})}};
+  return pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, misc,
     sched:{...e.sched, ...(p.sched || {})}, income:{...(p.income || {})}, expenses:{...(p.expenses || {})}}, d);
 }
 // "For" defaults from the deal's own Buyer/Guarantor roles up in Contact info, live, not a frozen copy
@@ -3350,17 +3369,30 @@ function pfsScheduleHtml(sch, rows) {
 // Purchaser | Co-Purchaser as two value columns per line (Frans: "we need two columns purchaser/co-purchaser
 // for the assets and liabilities... so it looks like it on screen as well") - the real REBNY PFS's own
 // Applicant | Co-Applicant split, not one combined figure; each row's two numbers come from pfsSplitTotal.
+// Contract Deposit / Unpaid Real Estate Taxes / Unpaid Income Taxes (Frans's REBNY-template screenshot,
+// 2026-12-16) are single facts, not itemized schedules, so they get their own editable Purchaser/Co-Purchaser
+// cells right in the summary instead of a "+ Add row" schedule - still folding into Total assets/liabilities
+// and Net worth exactly like a schedule-derived line does, matching that template's own totals.
+const pfsMiscSplit = (p, key) => { const m = p.misc[key] || {}; return {purchaser: pfsNum(m.purchaser), coPurchaser: pfsNum(m.coPurchaser)}; };
 function pfsSummaryHtml(p) {
   const a = pfsSplitSum(p, PFS_ASSETS), l = pfsSplitSum(p, PFS_LIAB);
+  const dep = pfsMiscSplit(p, "contract_deposit"), reTax = pfsMiscSplit(p, "unpaid_re_tax"), incTax = pfsMiscSplit(p, "unpaid_income_tax");
+  const aTot = {purchaser: a.purchaser + dep.purchaser, coPurchaser: a.coPurchaser + dep.coPurchaser};
+  const lTot = {purchaser: l.purchaser + reTax.purchaser + incTax.purchaser, coPurchaser: l.coPurchaser + reTax.coPurchaser + incTax.coPurchaser};
   const gr = (lbl, x, cls) => `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
+  const grEdit = (lbl, key) => { const v = p.misc[key] || {};
+    return `<div class="pfsgr"><span>${lbl}</span>
+      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="0.00">
+      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="0.00"></div>`; };
   const hd = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
-  const assetRows = PFS_ASSETS.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("");
-  const liabRows = PFS_LIAB.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("");
-  const net = (a.purchaser + a.coPurchaser) - (l.purchaser + l.coPurchaser);
+  const assetRows = PFS_ASSETS.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("") + grEdit("Contract deposit", "contract_deposit");
+  const liabRows = PFS_LIAB.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("")
+    + grEdit("Unpaid real estate taxes", "unpaid_re_tax") + grEdit("Unpaid income taxes", "unpaid_income_tax");
+  const net = (aTot.purchaser + aTot.coPurchaser) - (lTot.purchaser + lTot.coPurchaser);
   return `<div class="pfssummary">
     <div class="pfsgrid">
-      <div class="pfscol"><div class="pfsgh">Assets</div>${hd}${assetRows}${gr("Total assets", a, "pfsgtot")}</div>
-      <div class="pfscol"><div class="pfsgh">Liabilities</div>${hd}${liabRows}${gr("Total liabilities", l, "pfsgtot")}</div>
+      <div class="pfscol"><div class="pfsgh">Assets</div>${hd}${assetRows}${gr("Total assets", aTot, "pfsgtot")}</div>
+      <div class="pfscol"><div class="pfsgh">Liabilities</div>${hd}${liabRows}${gr("Total liabilities", lTot, "pfsgtot")}</div>
     </div>
     <div class="pfsgnet"><span>Net worth</span><b>${pfsMoney(net)}</b></div>
   </div>`;
@@ -3376,9 +3408,14 @@ const pfsOtherFlowRow = (prefix, obj) => { const o = obj.other || {};
 const pfsFlowTotalHtml = (prefix, obj, label) => `<div class="nrow pfstotrow" data-tot-for="${prefix}"><span class="nnote w3"><b>${label}</b></span>
   <span class="w1" data-f="prior"><b>${pfsMoney(pfsFlowTotal(obj, "prior"))}</b></span><span class="w1" data-f="current"><b>${pfsMoney(pfsFlowTotal(obj, "current"))}</b></span></div>`;
 const PFS_QS = [["guarantor", "Are you a guarantor or endorser of any third-party credit facilities?"],
+  ["defendant", "Are you a defendant in any legal action?"],
   ["judgments", "Are you presently subject to any unsatisfied judgments or tax liens?"],
   ["audited", "Are any of your tax returns being audited or contested?"],
   ["bankruptcy", "Have you filed for bankruptcy, guaranteed debt for third parties that went bankrupt, or settled any debts for less than the amount owed?"]];
+// Contingent-liability dollar amounts (Frans's REBNY-template screenshot): one combined figure each, not a
+// Purchaser/Co-Purchaser split - these are potential exposure, disclosed alongside the Yes/No questions but
+// deliberately left out of Total liabilities/Net worth above, same as the template's own layout.
+const PFS_CL_AMTS = [["cl_endorser", "As endorser or co-maker on notes"], ["cl_alimony", "Alimony"], ["cl_child_support", "Child support"]];
 // One compact row, no "Name(s)"/"Statement as of" headers (Frans: "these should be a single row, and [no]
 // need for the NAMES, or the STATEMENT AS OF lines"), with a For: Buyer/Guarantor field leading the names -
 // see pfsAutoFill for how For and the two names default from Contact info above.
@@ -3402,8 +3439,16 @@ function pfsNameDateHtml(p) {
 // Positioned right after the Assets/Liabilities summary, matching the REBNY PFS's own layout, where
 // Contingent Liabilities sits in the same row as Sources of Income - directly after the main ledger.
 function pfsQuestionnaireHtml(p) {
+  const amtRow = (k, l) => `<div class="nrow"><span class="nnote w3">${l}</span><label class="w1">Amount<input type="number" step="0.01" data-pf="misc.${k}" value="${escHtml(p.misc[k])}" placeholder="0.00"></label></div>`;
   const qRow = (k, l) => `<div class="nrow"><span class="nnote w3">${l}</span><label class="w1">Answer<select data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></label></div>`;
-  return PFS_QS.map(([k, l]) => qRow(k, l)).join("");
+  return PFS_CL_AMTS.map(([k, l]) => amtRow(k, l)).join("") + PFS_QS.map(([k, l]) => qRow(k, l)).join("");
+}
+// General information (Frans's REBNY-template screenshot): plain disclosure fields, no totals, no split -
+// just where accounts are held and what a loan (if any) is for.
+function pfsGeneralInfoHtml(p) {
+  const tRow = (k, l) => `<label class="w2">${l}<input type="text" data-pf="misc.${k}" value="${escHtml(p.misc[k])}"></label>`;
+  return `<div class="nrow">${tRow("checking_at", "Checking account(s) at")}${tRow("savings_at", "Savings account(s) at")}</div>
+    <div class="nrow">${tRow("loan_account_at", "Loan account at")}${tRow("loan_purpose", "Purpose of loan")}</div>`;
 }
 function pfsSectionHtml(d) {
   const p = pfsNorm(d);
@@ -3411,6 +3456,7 @@ function pfsSectionHtml(d) {
       ${pfsNameDateHtml(p)}
       <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
       <h3>Contingent liabilities</h3>${pfsQuestionnaireHtml(p)}
+      <h3>General information</h3>${pfsGeneralInfoHtml(p)}
       <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k])).join("")}
       <h3>Cash sources (income)</h3>${PFS_INCOME.map(([k, l]) => pfsFlowRow("income", k, l, p.income)).join("")}${pfsOtherFlowRow("income", p.income)}${pfsFlowTotalHtml("income", p.income, "Total income")}
       <h3>Cash uses (expenses)</h3>${PFS_EXPENSE.map(([k, l]) => pfsFlowRow("expenses", k, l, p.expenses)).join("")}${pfsOtherFlowRow("expenses", p.expenses)}${pfsFlowTotalHtml("expenses", p.expenses, "Total expenses")}
@@ -3439,20 +3485,26 @@ function wirePfs(d) {
   const msg = $("#pfs_msg");
   const save = () => { if (msg) msg.textContent = "Saving…";
     queueSave("pfs_" + d.id, () => rpc("kad_deal_pfs_save", {p_id: d.id, p_pfs: p})).then(r => { if (msg) msg.textContent = (r && r.ok) ? "" : "Not saved - check your connection."; }); };
-  const refreshSummary = () => { const el = root.querySelector(".pfssummary"); if (el) el.outerHTML = pfsSummaryHtml(p); };
-  const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
-    if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
-  const refreshFlowTotal = prefix => { const row = root.querySelector(`.pfstotrow[data-tot-for="${prefix}"]`); if (!row) return;
-    row.querySelector('[data-f="prior"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "prior"));
-    row.querySelector('[data-f="current"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "current")); };
-  root.querySelectorAll("[data-pf]").forEach(el => {
+  // Contract deposit / unpaid taxes now live as editable inputs INSIDE .pfssummary itself (unlike every
+  // other field here, which sits outside it) - refreshSummary's outerHTML swap throws away their listeners
+  // along with the stale markup, so wireDataPf has to be re-run on the fresh node, not just attached once.
+  const PFS_SUMMARY_MISC_PATHS = new Set(["misc.contract_deposit.purchaser", "misc.contract_deposit.coPurchaser",
+    "misc.unpaid_re_tax.purchaser", "misc.unpaid_re_tax.coPurchaser", "misc.unpaid_income_tax.purchaser", "misc.unpaid_income_tax.coPurchaser"]);
+  const wireDataPf = container => container.querySelectorAll("[data-pf]").forEach(el => {
     const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
       const top = el.dataset.pf.split(".")[0]; if (top === "income" || top === "expenses") refreshFlowTotal(top);
       // The Purchaser/Co-Purchaser split in the summary is inferred by matching each schedule row's owner
       // text against this very name, so a name edit here must redraw it too, not just the schedules.
-      if (el.dataset.pf === "co_borrower.name") refreshSummary(); });
+      if (el.dataset.pf === "co_borrower.name" || PFS_SUMMARY_MISC_PATHS.has(el.dataset.pf)) refreshSummary(); });
   });
+  const refreshSummary = () => { const el = root.querySelector(".pfssummary"); if (el) { el.outerHTML = pfsSummaryHtml(p); wireDataPf(root.querySelector(".pfssummary")); } };
+  const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
+    if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
+  const refreshFlowTotal = prefix => { const row = root.querySelector(`.pfstotrow[data-tot-for="${prefix}"]`); if (!row) return;
+    row.querySelector('[data-f="prior"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "prior"));
+    row.querySelector('[data-f="current"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "current")); };
+  wireDataPf(root);
   // Co-borrower name: search this agent's contacts, or create a new one inline - wirePerson stamps
   // co_borrower.contact_id on an actual pick/create; plain typing just clears it (no save) until the
   // generic [data-pf] blur handler above commits whatever text is left as a free-text fallback name.
