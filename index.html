@@ -1110,12 +1110,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   /* Clicking a Cash in bank/etc row used to jump down to this schedule at the bottom of the page (Frans
      2026-12-17: "inconvenient... can you do this" - first tried as a floating popover, which Frans then
      flagged as transparent/overlapping and "not what I meant... a slide down... a gap in between in which
-     the information could be added"). It's the SAME details element, just physically MOVED to sit right
-     after the clicked row (in normal flow, so it genuinely pushes the rows below it down - no position:
-     fixed), then moved back to its original spot in Supporting schedules on close. Existing wiring (add
-     row, blur/change commit, delete, drag-drop statement upload) keeps working untouched since the node
-     itself is never destroyed, only relocated; refreshSummary parks it outside .pfssummary for the moment
-     of its outerHTML swap and reinserts it after, so that swap never tears it down either. */
+     the information could be added"). The schedule is built fresh and inserted right after the clicked row
+     (in normal flow, so it genuinely pushes the rows below it down - no position:fixed), then discarded on
+     close (no permanent copy to move back to any more); refreshSummary parks the open one outside
+     .pfssummary for the moment of its outerHTML swap and reinserts it after, so that swap never tears it
+     down. */
   .pfs details.pfssched.pfsinline { margin:8px 0; background:#fff; border:1px solid var(--k2); box-shadow:0 2px 10px rgba(0,0,0,.08);
     animation:pfsSlideDown .18s ease-out; }
   .pfs details.pfssched.pfsinline > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; }
@@ -1135,8 +1134,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsfile { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; flex:1 1 220px; font-size:12px; }
   .pfs .pfsfiledrop { border:1px dashed var(--k5); border-radius:4px; padding:4px 8px; }
   .pfs .pfsfiledrop.dragover { border-color:var(--k2); background:var(--k8); }
-  /* Frans 2026-12-17: light gray italic "won't necessarily be read" - needs to stand out, not blend in. */
-  .pfs .pfsfilehint { flex:1 1 100%; font-size:11px; font-weight:600; color:#1a5fb4; }
   /* 3-color documentation status (Frans 2026-12-17, replacing a single red dot): green = statement attached
      and current, amber = attached but over 90 days old, red = a number was entered with no statement at
      all. Same dot everywhere it appears - the summary line and each row inside its schedule. */
@@ -3313,12 +3310,13 @@ async function renderDealDetail(side, dealId) {
 // Generic 3-column itemization (description, owner, value) for the many simple schedules below - a bank
 // loan or an unpaid tax bill doesn't need its own bespoke column set the way Cash/Securities/Real estate/
 // Life insurance/Other assets do; description + owner + value covers every one of them.
-// fileUpload is optional (Frans 2026-12-17: several more schedules need the same attach-a-document
-// ability as Cash/Securities) - every fileUpload schedule gets its own statement_date too, since the AI
-// read (pfsVerifyStatement) needs a date on the document to extract and compare, not just an amount.
-const pfsSimpleSched = (k, t, descLabel, valLabel, fileUpload) => ({k, t, owner:"owner", ...(fileUpload ? {fileUpload:true} : {}), cols:[
+// Every schedule now carries the same attach-a-document capability (Frans 2026-12-17: "make every single
+// line available the same way... drop a record or input something manually" - no more picking which
+// schedules got it) - so every pfsSimpleSched gets its own statement_date column unconditionally, since the
+// AI read (pfsVerifyStatement) needs a date on the document to extract and compare, not just an amount.
+const pfsSimpleSched = (k, t, descLabel, valLabel) => ({k, t, owner:"owner", cols:[
   {k:"desc", l:descLabel, w:3}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:valLabel, m:1},
-  ...(fileUpload ? [{k:"statement_date", l:"Document date", dt:1}] : [])], tot:["value"]});
+  {k:"statement_date", l:"Document date", dt:1}], tot:["value"]});
 // Every row on the summary now has its own Supporting schedule (Frans 2026-12-17: "if I hit... the cash in
 // bank line, I need to automatically be relocated to... schedule 1... do the same for every row" - confirmed:
 // every row, not just the five that already had one). Numbers are assigned by array position just below, in
@@ -3326,37 +3324,37 @@ const pfsSimpleSched = (k, t, descLabel, valLabel, fileUpload) => ({k, t, owner:
 // columns (Real estate/Mortgages, Life insurance/Loans) is listed once, where it first appears in Assets.
 const PFS_SCHED = [
   // Cash/Money markets/Securities are statement-backed (Frans 2026-12-17: drop the bank/brokerage statement
-  // itself onto the row) - "fileUpload" turns on the drop-a-PDF/statement-date/staleness-dot UI (wired in
-  // wirePfs). A Purchaser-value/Co-Purchaser-value split (the old "split" flag) was tried and then dropped
-  // (Frans 2026-12-17: "it's really a moot point if it is a bank statement... it's all about the complete
-  // net worth, not each individual's" - a bank statement is one account with one balance, not two) - back to
-  // the single value + one "Assigned to" owner column every other schedule already uses, totaled the same
-  // name-matching way via pfsSplitTotal's non-split branch.
+  // itself onto the row) - every row's own "Attach a document"/"Enter manually" dropdown (pfsRowMode) picks
+  // which half of the row shows. A Purchaser-value/Co-Purchaser-value split (the old "split" flag) was tried
+  // and then dropped (Frans 2026-12-17: "it's really a moot point if it is a bank statement... it's all
+  // about the complete net worth, not each individual's" - a bank statement is one account with one
+  // balance, not two) - back to the single value + one "Assigned to" owner column every other schedule
+  // already uses, totaled the same name-matching way via pfsSplitTotal's non-split branch.
   // Checking vs Savings (Frans 2026-12-17: "down at the bottom where it says checking accounts at, that
   // list needs to automatically update" - routing a row into the right summary line needs this distinction,
   // which Cash never had before) - defaults to Checking wherever acct_type isn't set yet (pfsAcctNames'
   // fallback), so existing rows from before this column existed still roll up correctly with no backfill.
-  {k:"cash", t:"Cash and other cash equivalents", owner:"owner", fileUpload:true, cols:[
+  {k:"cash", t:"Cash and other cash equivalents", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:2, auto:"institutions"}, {k:"acct_type", l:"Account type", w:1, opts:["Checking", "Savings"]},
     {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
     {k:"statement_date", l:"Statement date", dt:1}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"money_market", t:"Money markets", owner:"owner", fileUpload:true, cols:[
+  {k:"money_market", t:"Money markets", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:3, auto:"institutions"}, {k:"owner", l:"Assigned to", w:1, party:1}, {k:"value", l:"Value", m:1},
     {k:"statement_date", l:"Statement date", dt:1}], tot:["value"]},
   pfsSimpleSched("contract_deposit", "Contract deposit", "Held with / contract reference", "Deposit amount"),
-  {k:"securities", t:"Liquid and publicly traded equities / mutual funds / fixed income", owner:"owner", fileUpload:true, cols:[
+  {k:"securities", t:"Liquid and publicly traded equities / mutual funds / fixed income", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:2, auto:"institutions"}, {k:"acct", l:"Account number", w:1}, {k:"owner", l:"Assigned to", w:1, party:1},
     {k:"value", l:"Value", m:1}, {k:"statement_date", l:"Statement date", dt:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
   // Own-business holdings aren't statement-backed like a bank account, but Frans still wants to attach
   // supporting evidence (Frans 2026-12-17: "I want to have the ability to add a CPA letter or something
-  // along those lines") - same fileUpload drop-zone/dot UI as Cash/Money markets/Securities, with the date
-  // column relabeled since a CPA letter/valuation isn't a monthly statement.
-  {k:"investment_own_business", t:"Investment in own business", owner:"owner", fileUpload:true, cols:[
+  // along those lines") - same attach-or-manual row as Cash/Money markets/Securities, with the date column
+  // relabeled since a CPA letter/valuation isn't a monthly statement.
+  {k:"investment_own_business", t:"Investment in own business", owner:"owner", cols:[
     {k:"desc", l:"Business name", w:3}, {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1},
     {k:"statement_date", l:"Letter/valuation date", dt:1}], tot:["value"]},
-  pfsSimpleSched("accounts_receivable", "Accounts & notes receivable", "Debtor / description", "Amount receivable", true),
-  {k:"res_re", t:"Real estate owned (residential or investment)", owner:"owner", fileUpload:true, cols:[
+  pfsSimpleSched("accounts_receivable", "Accounts & notes receivable", "Debtor / description", "Amount receivable"),
+  {k:"res_re", t:"Real estate owned (residential or investment)", owner:"owner", cols:[
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
     {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}, {k:"statement_date", l:"Appraisal/deed/mortgage statement date", dt:1}], tot:["value", "mortgage"]},
@@ -3365,24 +3363,24 @@ const PFS_SCHED = [
   // for the sourcing (a curated real-brand list for makes, NHTSA's vPIC API for models per make+year).
   {k:"automobiles", t:"Automobiles", owner:"owner", cols:[
     {k:"year", l:"Year", w:1}, {k:"make", l:"Make", w:1, auto:"makes"}, {k:"model", l:"Model", w:2, auto:"models"},
-    {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1}], tot:["value"]},
+    {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1}, {k:"statement_date", l:"Document date", dt:1}], tot:["value"]},
   pfsSimpleSched("personal_property", "Personal property & furniture", "Description", "Market value"),
-  {k:"life_ins", t:"Life insurance", owner:"owner", fileUpload:true, cols:[
+  {k:"life_ins", t:"Life insurance", owner:"owner", cols:[
     {k:"owner", l:"Owner", w:1, party:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
     {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2},
     {k:"statement_date", l:"Statement date", dt:1}], tot:["face", "csv", "loans"]},
-  pfsSimpleSched("retirement_401k", "401(k)", "Plan / employer", "Market value", true),
-  pfsSimpleSched("retirement_keogh", "KEOGH", "Plan / institution", "Market value", true),
-  pfsSimpleSched("retirement_profit_share", "Profit sharing / pension plan", "Plan / institution", "Market value", true),
-  {k:"other_assets", t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", fileUpload:true, cols:[
+  pfsSimpleSched("retirement_401k", "401(k)", "Plan / employer", "Market value"),
+  pfsSimpleSched("retirement_keogh", "KEOGH", "Plan / institution", "Market value"),
+  pfsSimpleSched("retirement_profit_share", "Profit sharing / pension plan", "Plan / institution", "Market value"),
+  {k:"other_assets", t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
     {k:"owner", l:"Owner", w:2, party:1}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}, {k:"statement_date", l:"Appraisal/document date", dt:1}], tot:["value"]},
-  pfsSimpleSched("to_banks", "Notes payable to banks", "Bank name", "Amount owed", true),
+  pfsSimpleSched("to_banks", "Notes payable to banks", "Bank name", "Amount owed"),
   pfsSimpleSched("to_relative", "Notes payable to relatives", "Relative's name", "Amount owed"),
   pfsSimpleSched("to_others", "Notes payable to others", "Creditor name", "Amount owed"),
-  pfsSimpleSched("installment_auto", "Installment account - automobile", "Lender", "Balance owed", true),
-  pfsSimpleSched("installment_other", "Installment account - other", "Lender / description", "Balance owed", true),
-  pfsSimpleSched("other_payable", "Other accounts payable", "Creditor name", "Amount owed", true),
+  pfsSimpleSched("installment_auto", "Installment account - automobile", "Lender", "Balance owed"),
+  pfsSimpleSched("installment_other", "Installment account - other", "Lender / description", "Balance owed"),
+  pfsSimpleSched("other_payable", "Other accounts payable", "Creditor name", "Amount owed"),
   pfsSimpleSched("unpaid_re_tax", "Unpaid real estate taxes", "Property / jurisdiction", "Amount owed"),
   pfsSimpleSched("unpaid_income_tax", "Unpaid income taxes", "Tax year / authority", "Amount owed"),
   pfsSimpleSched("chattel_mortgages", "Chattel mortgages", "Description / lender", "Balance owed"),
@@ -3390,14 +3388,14 @@ const PFS_SCHED = [
   pfsSimpleSched("other_debts", "Other debts - itemize", "Description", "Amount owed"),
   // Sources of income used to be six flat single-amount fields (Frans 2026-12-17: "similar kind of
   // drop-down list for base salary, overtime wages, bonuses and commission..." - full row-based schedules
-  // with attach, same as every Asset/Liability line above) - same pfsSimpleSched/fileUpload machinery,
-  // nothing new needed beyond these six entries and PFS_INCOME_LINES below driving their own summary rows.
-  pfsSimpleSched("income_salary", "Base salary", "Employer", "Amount", true),
-  pfsSimpleSched("income_overtime", "Overtime wages", "Employer", "Amount", true),
-  pfsSimpleSched("income_bonus", "Bonus & commissions", "Employer", "Amount", true),
-  pfsSimpleSched("income_dividends", "Dividends and interest income", "Source / institution", "Amount", true),
-  pfsSimpleSched("income_re", "Real estate income (net)", "Property / source", "Amount", true),
-  pfsSimpleSched("income_other", "Other income - itemize", "Description", "Amount", true),
+  // with attach, same as every Asset/Liability line above) - same pfsSimpleSched machinery, nothing new
+  // needed beyond these six entries and PFS_INCOME_LINES below driving their own summary rows.
+  pfsSimpleSched("income_salary", "Base salary", "Employer", "Amount"),
+  pfsSimpleSched("income_overtime", "Overtime wages", "Employer", "Amount"),
+  pfsSimpleSched("income_bonus", "Bonus & commissions", "Employer", "Amount"),
+  pfsSimpleSched("income_dividends", "Dividends and interest income", "Source / institution", "Amount"),
+  pfsSimpleSched("income_re", "Real estate income (net)", "Property / source", "Amount"),
+  pfsSimpleSched("income_other", "Other income - itemize", "Description", "Amount"),
 ];
 PFS_SCHED.forEach((s, i) => { s.no = i + 1; });
 // PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER, copied line for line from Frans's REBNY-template
@@ -3513,36 +3511,29 @@ function pfsAutoFill(p, d) {
 }
 function pfsSetPath(obj, path, val) { const parts = path.split("."); let o = obj;
   for (let i = 0; i < parts.length - 1; i++) { o[parts[i]] = o[parts[i]] || {}; o = o[parts[i]]; } o[parts[parts.length - 1]] = val; }
-// A Supporting schedule now opens inline, right after the summary row that was clicked, genuinely pushing
-// the rows below it down (Frans 2026-12-17; a first attempt used a floating position:fixed popover, which
-// Frans caught as transparent/overlapping and asked instead for "a slide down... a gap in between in which
-// the information could be added"). This moves the SAME already-wired <details> node out of its normal
-// trailing "Supporting schedules" slot and back again - never destroys or rebuilds it - so its existing
-// wiring (add row, blur/change commit, delete, drag-drop statement upload) keeps working untouched. A
-// comment node left behind marks exactly where to put it back on close. Module-level, not inside wirePfs,
-// so re-running wirePfs (navigating between deals) never leaves stale state behind.
-let pfsInlineSk = null, pfsInlinePlaceholder = null;
+// A Supporting schedule opens inline, right after the summary row that was clicked, genuinely pushing the
+// rows below it down (Frans 2026-12-17; a first attempt used a floating position:fixed popover, which Frans
+// caught as transparent/overlapping and asked instead for "a slide down... a gap in between in which the
+// information could be added"). There's no permanent trailing copy of each schedule to move in and out of
+// place any more (Frans 2026-12-17: "we can remove all those schedules on the bottom, they're not needed
+// then") - a schedule's <details> is built fresh (pfsHtmlToNode(pfsScheduleHtml(...))) and wired
+// (wireSchedule, inside wirePfs) each time it's opened, and simply discarded on close. Module-level, not
+// inside wirePfs, so re-running wirePfs (navigating between deals) never leaves stale state behind.
+let pfsInlineSk = null, pfsInlineDet = null;
 function pfsCloseInline() {
   if (!pfsInlineSk) return;
-  const det = document.querySelector(`#pfs_root details.pfssched[data-sk="${pfsInlineSk}"]`);
-  if (det) { det.classList.remove("pfsinline"); det.open = false;
-    const btn = det.querySelector(".pfspopclose"); if (btn) btn.remove();
-    if (pfsInlinePlaceholder && pfsInlinePlaceholder.parentNode) pfsInlinePlaceholder.replaceWith(det); }
-  pfsInlineSk = null; pfsInlinePlaceholder = null;
+  if (pfsInlineDet) pfsInlineDet.remove();
+  pfsInlineSk = null; pfsInlineDet = null;
 }
-function pfsOpenInline(det, row) {
+function pfsOpenInline(sch, det, row) {
   pfsCloseInline();
-  pfsInlineSk = det.dataset.sk;
-  pfsInlinePlaceholder = document.createComment("pfs-inline-slot-" + pfsInlineSk);
-  det.replaceWith(pfsInlinePlaceholder);
+  pfsInlineSk = sch.k; pfsInlineDet = det;
   det.classList.add("pfsinline"); det.open = true;
   row.insertAdjacentElement("afterend", det);
-  if (!det.querySelector(".pfspopclose")) {
-    const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "pfspopclose"; btn.textContent = "×"; btn.setAttribute("aria-label", "Close");
-    btn.onclick = e => { e.stopPropagation(); pfsCloseInline(); };
-    det.querySelector("summary").appendChild(btn);
-  }
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "pfspopclose"; btn.textContent = "×"; btn.setAttribute("aria-label", "Close");
+  btn.onclick = e => { e.stopPropagation(); pfsCloseInline(); };
+  det.querySelector("summary").appendChild(btn);
 }
 let pfsInlineEscAttached = false;
 function pfsEnsureInlineEscListener() {
@@ -3564,9 +3555,8 @@ const pfsStale = dateStr => { if (!dateStr) return false; const d = new Date(dat
   return !isNaN(d) && (Date.now() - d.getTime()) / 86400000 > 3 * 30.44; };
 // A plain red dot wasn't enough (Frans 2026-12-17: "I want to have a 3-color coded system") - green: a
 // statement is attached and it's current; amber: a statement is attached but over 90 days old; red: an
-// amount was entered with no statement at all; no dot: the row is still empty, nothing to flag yet. Only
-// meaningful on the three statement-backed (fileUpload) schedules - every other row has no file_path field
-// to judge, so it always falls through to null there, same as before this change.
+// amount was entered with no statement at all; no dot: the row is still empty, nothing to flag yet. Every
+// schedule can show this now, since every row can carry a file_path.
 // "Verified" now means the AI actually read the attachment and its numbers match (Frans 2026-12-17: "AI
 // for company amounts and dates. It's the only way that we can check and call it a verified") - a file
 // sitting there with nobody having checked it, or one the AI read but that doesn't match what's entered,
@@ -3584,7 +3574,7 @@ function pfsDocStatus(sch, r) {
   return pfsStale(r.statement_date) ? "amber" : "green";
 }
 function pfsSchedDocStatus(sch, rows) {
-  if (!sch || !sch.fileUpload || !rows || !rows.length) return null;
+  if (!sch || !rows || !rows.length) return null;
   const statuses = rows.map(r => pfsDocStatus(sch, r)).filter(Boolean);
   if (statuses.includes("red")) return "red";
   if (statuses.includes("review")) return "review";
@@ -3625,12 +3615,27 @@ function pfsFileHtml(sch, r) {
     : r.file_path && r.ai_status === "error" ? `<span class="pfsaimismatch">${escHtml(r.ai_error || "Could not read this document automatically")}</span>` : "";
   return r.file_path
     ? `<span class="pfsfile">${dot}<a href="#" class="lnk pfsfileview">${escHtml(r.file_name || "Statement")}</a><button type="button" class="lnk pfsfileremove">Remove file</button>${checking}${mismatchNote}</span>`
-    // Attach, or enter the amount manually below - disclosed plainly, since documentation isn't on hand at
-    // intake (Frans 2026-12-17: "assets can be put in manually temporarily"); it drops out once a file's
-    // attached, since the row is then either green or amber, not red, and the ask no longer applies.
-    : `<span class="pfsfile pfsfiledrop">${dot}<label class="lnk pfsfileadd">Attach statement<input type="file" accept="application/pdf" hidden></label>
-        <span class="pfsfilehint">or enter the amount manually below - supporting documentation will be required eventually.</span></span>`;
+    : `<span class="pfsfile pfsfiledrop">${dot}<label class="lnk pfsfileadd">Attach statement<input type="file" accept="application/pdf" hidden></label></span>`;
 }
+// Every row picks its own mode (Frans 2026-12-17: "make every single line available the same way... a drop
+// box or drop-down menu" - a real dropdown, not both halves of the row shown at once). Existing data never
+// stored a mode, so it's inferred: a file already there means Attach, a typed value with no file means
+// Manual; only a brand-new row (addRow) sets it explicitly, to Attach, since that's the workflow this whole
+// feature is steering toward. The three columns an AI reading can fill - the "who" column, the schedule's
+// own total column, and the statement date - are the only ones the mode toggle hides/shows; everything else
+// (account type, pledged%, terms, policy type, csv/loans...) has nothing to do with attach-vs-manual and
+// always renders.
+function pfsRowMode(r) { return r.mode || (r.file_path ? "attach" : "manual"); }
+function pfsModeCols(sch) { return new Set([pfsWhoCol(sch), pfsAmountCol(sch), "statement_date"].filter(Boolean)); }
+function pfsModeHtml(r) {
+  const mode = pfsRowMode(r);
+  return `<label class="w1 pfsmodesel">Entry<select data-mode><option value="attach" ${mode === "attach" ? "selected" : ""}>Attach a document</option><option value="manual" ${mode === "manual" ? "selected" : ""}>Enter manually</option></select></label>`;
+}
+// A schedule's <details> is built fresh each time it's opened inline and thrown away on close (no more
+// permanent "Supporting schedules" copy at the bottom - Frans 2026-12-17: "we can remove all those schedules
+// on the bottom, they're not needed then") - this turns pfsScheduleHtml's markup string into a real node to
+// insert, since there's no longer a template already sitting in the DOM to find and reuse.
+function pfsHtmlToNode(html) { const tmp = document.createElement("div"); tmp.innerHTML = html.trim(); return tmp.firstElementChild; }
 // Path convention <deal_id>/<schedule_key>/<row_id>-<filename> matches the "pfs-statements" storage policy
 // (supabase/migrations/20270229180000_pfs_statement_uploads.sql), which scopes access by the deal_id folder.
 async function pfsUploadStatement(dealId, sk, row, file) {
@@ -3721,7 +3726,14 @@ async function pfsLoadCarValue(year, make, model) {
   } catch { return null; }
 }
 function pfsRowHtml(sch, r, coName, purchaserName) {
+  const mode = pfsRowMode(r), modeCols = pfsModeCols(sch);
+  // In Attach mode before a file's dropped, the who/amount/date columns have nothing to show yet - hiding
+  // them (rather than rendering blank inputs) is what makes the dropdown actually mean something instead of
+  // just adding a label above the old always-both-visible layout. The moment a file lands, they reappear
+  // (now AI-filled, still editable to correct a misread) exactly as Manual mode always shows them.
+  const showModeFields = mode === "manual" || !!r.file_path;
   const fields = sch.cols.map(c => {
+    if (modeCols.has(c.k) && !showModeFields) return "";
     const val = r[c.k] != null ? r[c.k] : "", wcls = "w" + (c.w || 1);
     // "makes" shares one page-wide datalist; "models" gets its own per-row list, since the options depend
     // on THIS row's own year+make (re-populated in wirePfs whenever either changes).
@@ -3747,8 +3759,9 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
       : `<input type="text" data-col="${c.k}" value="${escHtml(val)}">`;
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
-  // Attach statement leads the row, not trails it (Frans 2026-12-17: "put the attach statement on top").
-  return `<div class="nrow" data-id="${escHtml(r._id)}">${sch.fileUpload ? pfsFileHtml(sch, r) : ""}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
+  // Mode dropdown leads the row, same as "attach statement" always has (Frans 2026-12-17: "put the attach
+  // statement on top"); the file UI only shows in Attach mode now, Manual mode shows just the plain fields.
+  return `<div class="nrow" data-id="${escHtml(r._id)}">${pfsModeHtml(r)}${mode === "attach" ? pfsFileHtml(sch, r) : ""}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows, coName, purchaserName) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
@@ -3887,8 +3900,7 @@ function pfsGeneralInfoHtml(p) {
 // His sheet's page is three side-by-side pairs, not six stacked sections (2026-12-16, "this still looks
 // nothing like the image... do we really have to go line by line"): Assets|Liabilities, then Sources of
 // income|Contingent liabilities, then General information|Projected expenses/monthly - each pair in its own
-// .pfsgrid, reusing the same dark .pfsgh header bar the first pair already uses. Supporting schedules has no
-// counterpart on his single-page sheet at all - it stays a trailing, full-width section of its own.
+// .pfsgrid, reusing the same dark .pfsgh header bar the first pair already uses.
 // Income and General info each live in their own .pfssummary block so refreshSummary (wirePfs) can
 // re-render just that block - via outerHTML, same as the Assets/Liabilities block already did - whenever a
 // schedule it reads from (income schedules; Cash; the lender schedules behind Loan account(s) at) changes.
@@ -3913,7 +3925,6 @@ function pfsSectionHtml(d) {
       ${pfsIncomeSectionHtml(p)}
       <h3>General information &amp; projected expenses</h3>
       ${pfsGeneralSectionHtml(p)}
-      <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k], p.co_borrower.name, p.borrower.name)).join("")}
       <datalist id="pfs_car_makes"></datalist>
       <datalist id="pfs_institutions"></datalist>
       <p class="nnote" id="pfs_msg"></p>
@@ -3960,13 +3971,11 @@ function wirePfs(d) {
   const refreshSummary = () => {
     const els = [...root.querySelectorAll(".pfssummary")];
     const blocks = [pfsSummaryHtml(p), pfsIncomeSectionHtml(p), pfsGeneralSectionHtml(p)];
-    const openSk = pfsInlineSk;
-    let det = null;
-    els.forEach(el => { const found = openSk && el.querySelector(`details.pfssched[data-sk="${openSk}"]`);
-      if (found) { det = found; document.body.appendChild(det); } });
+    const det = pfsInlineDet;
+    if (det) document.body.appendChild(det);
     els.forEach((el, i) => { if (blocks[i] != null) el.outerHTML = blocks[i]; });
     [...root.querySelectorAll(".pfssummary")].forEach(el => wireDataPf(el));
-    if (det) { const newRow = root.querySelector(`.pfsgr[data-sched="${openSk}"]`);
+    if (det) { const newRow = root.querySelector(`.pfsgr[data-sched="${pfsInlineSk}"]`);
       if (newRow) newRow.insertAdjacentElement("afterend", det); }
   };
   const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
@@ -3978,13 +3987,22 @@ function wirePfs(d) {
     }
   };
   wireDataPf(root);
+  // Page-level, shared across every schedule's rows (not tied to any one schedule's own wiring any more,
+  // now that schedules are built/discarded on open/close rather than sitting permanently in the DOM) -
+  // populate once per card-open so the datalist is ready whichever schedule happens to be opened first.
+  pfsLoadCarMakes().then(makes => { const dl = root.querySelector("#pfs_car_makes"); if (dl) dl.innerHTML = makes.map(m => `<option value="${escHtml(m)}">`).join(""); });
+  pfsLoadInstitutions().then(names => { const dl = root.querySelector("#pfs_institutions"); if (dl) dl.innerHTML = names.map(n => `<option value="${escHtml(n)}">`).join(""); });
   // Clicking any Assets/Liabilities row opens its own Supporting schedule right after that row, pushing the
   // rows below it down, instead of jumping down the page to it (Frans 2026-12-17). Delegated on root, not
-  // on .pfssummary itself, so it survives refreshSummary's outerHTML swap without being re-wired.
+  // on .pfssummary itself, so it survives refreshSummary's outerHTML swap without being re-wired. The
+  // schedule no longer sits ready-made in the DOM (no permanent "Supporting schedules" copy any more) - it's
+  // built and wired fresh on every open.
   root.addEventListener("click", e => { const row = e.target.closest(".pfsgr[data-sched]"); if (!row) return;
-    const det = root.querySelector(`details.pfssched[data-sk="${row.dataset.sched}"]`); if (!det) return;
+    const sch = PFS_SCHED.find(s => s.k === row.dataset.sched); if (!sch) return;
     if (pfsInlineSk === row.dataset.sched) { pfsCloseInline(); return; }
-    pfsOpenInline(det, row); });
+    const det = pfsHtmlToNode(pfsScheduleHtml(sch, p.sched[sch.k], p.co_borrower.name, p.borrower.name));
+    pfsOpenInline(sch, det, row);
+    wireSchedule(sch, det); });
   pfsEnsureInlineEscListener();
   // Co-borrower name: search this agent's contacts, or create a new one inline - wirePerson stamps
   // co_borrower.contact_id on an actual pick/create; plain typing just clears it (no save) until the
@@ -3992,20 +4010,25 @@ function wirePfs(d) {
   const coInp = root.querySelector("#pfs_coborrower_name");
   if (coInp) wirePerson(coInp, r => { p.co_borrower.contact_id = r ? r.id : null;
     if (r) { p.co_borrower.name = r.name; save(); refreshSummary(); } }, {allowCreate: true});
-  PFS_SCHED.forEach(sch => {
-    const det = root.querySelector(`details.pfssched[data-sk="${sch.k}"]`), rowsEl = det.querySelector(".pfsrows");
+  // Wires one schedule's just-created <details> (pfsHtmlToNode(pfsScheduleHtml(...))) - called from the
+  // click handler above every time a schedule opens, since there's no permanent copy to wire once at
+  // page-load any more. Every row-level listener is delegated on rowsEl, so there's nothing to re-wire
+  // after a row's outerHTML gets replaced (refreshRow/addRow/delete) - only det itself is ever discarded,
+  // on close, taking all of this wiring with it.
+  function wireSchedule(sch, det) {
+    const rowsEl = det.querySelector(".pfsrows");
     const refreshFileUI = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`), span = nrow && nrow.querySelector(".pfsfile");
       if (span) span.outerHTML = pfsFileHtml(sch, row); };
     // After an AI reading fills in blanks (pfsVerifyStatement can now set the institution, date AND the
-    // amount itself, not just the file span) the whole row needs redrawing, not just its file chip - every
-    // listener on a row is delegated on rowsEl, so replacing a row's outerHTML never loses any wiring.
+    // amount itself, not just the file span) or a mode/attachment change reveals or hides the who/amount/
+    // date fields (pfsRowHtml's showModeFields), the whole row needs redrawing, not just its file chip.
     const refreshRow = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`);
       if (nrow) nrow.outerHTML = pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name); };
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
       row[el.dataset.col] = el.value; save(); refreshSchedTotal(sch.k); refreshSummary();
       // The dot now also depends on whether a value was entered at all (pfsDocStatus: no file + a value =
-      // red), not just the statement date, so a value edit must refresh it too.
-      if (sch.fileUpload && ["statement_date", "value"].includes(el.dataset.col)) refreshFileUI(row); };
+      // red), not just the statement date, so editing any of the three AI-relevant columns refreshes it too.
+      if (pfsModeCols(sch).has(el.dataset.col)) refreshFileUI(row); };
     // "Self-completing": a bank/institution name typed that isn't already a known suggestion gets added to
     // the shared list (kad_pfs_institution_add is itself idempotent) and dropped into the live datalist, so
     // the NEXT row in this same session offers it too, with no reload needed.
@@ -4022,41 +4045,43 @@ function wirePfs(d) {
     }
     rowsEl.addEventListener("blur", e => { if (e.target.matches("[data-col]") && e.target.tagName !== "SELECT") commit(e.target); }, true);
     rowsEl.addEventListener("change", e => { if (e.target.matches("[data-col]") && e.target.tagName === "SELECT") commit(e.target); });
+    // Attach-vs-manual (Frans 2026-12-17) - a row-level setting, not a [data-col] on the row's data itself,
+    // so it gets its own change listener rather than routing through commit().
+    rowsEl.addEventListener("change", e => { if (!e.target.matches("[data-mode]")) return;
+      const row = p.sched[sch.k].find(r => r._id === e.target.closest("[data-id]").dataset.id); if (!row) return;
+      row.mode = e.target.value; save(); refreshRow(row); refreshSummary(); });
     rowsEl.addEventListener("click", e => { const btn = e.target.closest(".pfsdel"); if (!btn) return;
       const id = btn.closest("[data-id]").dataset.id;
       p.sched[sch.k] = p.sched[sch.k].filter(r => r._id !== id);
       rowsEl.innerHTML = p.sched[sch.k].length ? p.sched[sch.k].map(r => pfsRowHtml(sch, r, p.co_borrower.name, p.borrower.name)).join("") : `<p class="nnote">No entries yet.</p>`;
       save(); refreshSchedTotal(sch.k); refreshSummary(); });
-    // Statement attach/view/remove, and a drop target on the "Attach statement" slot itself - any schedule
-    // with fileUpload:true (Frans 2026-12-17; see pfsFileHtml/pfsUploadStatement above).
-    if (sch.fileUpload) {
-      rowsEl.addEventListener("change", e => { const inp = e.target.closest('input[type="file"]'); if (!inp || !inp.files[0]) return;
-        const row = p.sched[sch.k].find(r => r._id === inp.closest("[data-id]").dataset.id); if (!row) return;
-        pfsUploadStatement(d.id, sch.k, row, inp.files[0]).then(ok => { if (!ok) return;
-          save(); refreshFileUI(row); refreshSummary();
-          pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); }); });
-      rowsEl.addEventListener("click", e => {
-        const viewLink = e.target.closest(".pfsfileview");
-        if (viewLink) { e.preventDefault(); const row = p.sched[sch.k].find(r => r._id === viewLink.closest("[data-id]").dataset.id);
-          if (row && row.file_path) pfsOpenStatement(row.file_path); return; }
-        const rmBtn = e.target.closest(".pfsfileremove");
-        if (rmBtn) { const row = p.sched[sch.k].find(r => r._id === rmBtn.closest("[data-id]").dataset.id); if (!row) return;
-          sbc.storage.from("pfs-statements").remove([row.file_path]);
-          row.file_path = null; row.file_name = null; save(); refreshFileUI(row); refreshSummary(); return; }
-      });
-      rowsEl.addEventListener("dragover", e => { const dz = e.target.closest(".pfsfiledrop"); if (!dz) return; e.preventDefault(); dz.classList.add("dragover"); });
-      rowsEl.addEventListener("dragleave", e => { const dz = e.target.closest(".pfsfiledrop"); if (dz) dz.classList.remove("dragover"); });
-      rowsEl.addEventListener("drop", e => { const dz = e.target.closest(".pfsfiledrop"); if (!dz) return; e.preventDefault(); dz.classList.remove("dragover");
-        const file = e.dataTransfer.files[0]; if (!file) return;
-        const row = p.sched[sch.k].find(r => r._id === dz.closest("[data-id]").dataset.id); if (!row) return;
-        pfsUploadStatement(d.id, sch.k, row, file).then(ok => { if (!ok) return;
-          save(); refreshFileUI(row); refreshSummary();
-          pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); }); });
-    }
-    // Car make/model autocomplete (Frans 2026-12-17) - one shared makes list for the whole card, a model
-    // list per row that depends on THAT row's own year+make, refetched whenever either changes.
+    // Statement attach/view/remove, and a drop target on the "Attach statement" slot itself - every schedule
+    // now (Frans 2026-12-17; see pfsFileHtml/pfsUploadStatement above), not just the ones picked out before.
+    rowsEl.addEventListener("change", e => { const inp = e.target.closest('input[type="file"]'); if (!inp || !inp.files[0]) return;
+      const row = p.sched[sch.k].find(r => r._id === inp.closest("[data-id]").dataset.id); if (!row) return;
+      pfsUploadStatement(d.id, sch.k, row, inp.files[0]).then(ok => { if (!ok) return;
+        save(); refreshRow(row); refreshSummary();
+        pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); }); });
+    rowsEl.addEventListener("click", e => {
+      const viewLink = e.target.closest(".pfsfileview");
+      if (viewLink) { e.preventDefault(); const row = p.sched[sch.k].find(r => r._id === viewLink.closest("[data-id]").dataset.id);
+        if (row && row.file_path) pfsOpenStatement(row.file_path); return; }
+      const rmBtn = e.target.closest(".pfsfileremove");
+      if (rmBtn) { const row = p.sched[sch.k].find(r => r._id === rmBtn.closest("[data-id]").dataset.id); if (!row) return;
+        sbc.storage.from("pfs-statements").remove([row.file_path]);
+        row.file_path = null; row.file_name = null; save(); refreshRow(row); refreshSummary(); return; }
+    });
+    rowsEl.addEventListener("dragover", e => { const dz = e.target.closest(".pfsfiledrop"); if (!dz) return; e.preventDefault(); dz.classList.add("dragover"); });
+    rowsEl.addEventListener("dragleave", e => { const dz = e.target.closest(".pfsfiledrop"); if (dz) dz.classList.remove("dragover"); });
+    rowsEl.addEventListener("drop", e => { const dz = e.target.closest(".pfsfiledrop"); if (!dz) return; e.preventDefault(); dz.classList.remove("dragover");
+      const file = e.dataTransfer.files[0]; if (!file) return;
+      const row = p.sched[sch.k].find(r => r._id === dz.closest("[data-id]").dataset.id); if (!row) return;
+      pfsUploadStatement(d.id, sch.k, row, file).then(ok => { if (!ok) return;
+        save(); refreshRow(row); refreshSummary();
+        pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); }); });
+    // Car make/model autocomplete (Frans 2026-12-17) - the shared makes list is populated once per card-open
+    // (above); a model list per row depends on THAT row's own year+make, refetched whenever either changes.
     if (sch.k === "automobiles") {
-      pfsLoadCarMakes().then(makes => { root.querySelector("#pfs_car_makes").innerHTML = makes.map(m => `<option value="${escHtml(m)}">`).join(""); });
       const refreshModels = nrow => { const id = nrow.dataset.id, row = p.sched[sch.k].find(r => r._id === id);
         const dl = rowsEl.querySelector(`#pfs_car_models_${CSS.escape(id)}`); if (!dl || !row) return;
         pfsLoadCarModels(row.year, row.make).then(models => { dl.innerHTML = models.map(m => `<option value="${escHtml(m)}">`).join(""); }); };
@@ -4082,14 +4107,8 @@ function wirePfs(d) {
       rowsEl.addEventListener("blur", e => { if (e.target.matches('[data-col="year"], [data-col="make"], [data-col="model"]')) {
         refreshModels(e.target.closest("[data-id]")); refreshValue(e.target.closest("[data-id]")); } }, true);
     }
-    // Financial institution autocomplete (Frans 2026-12-17) - one shared, page-wide list (#pfs_institutions
-    // in the template), loaded once; "cash" is as good a guard as any of the three held_with schedules since
-    // PFS_SCHED only visits each key once per card render.
-    if (sch.k === "cash") {
-      pfsLoadInstitutions().then(names => { root.querySelector("#pfs_institutions").innerHTML = names.map(n => `<option value="${escHtml(n)}">`).join(""); });
-    }
     const addRow = () => {
-      const row = {_id: crypto.randomUUID()}; p.sched[sch.k].push(row);
+      const row = {_id: crypto.randomUUID(), mode: "attach"}; p.sched[sch.k].push(row);
       if (rowsEl.querySelector(".nnote")) rowsEl.innerHTML = "";
       rowsEl.insertAdjacentHTML("beforeend", pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name));
     };
@@ -4099,7 +4118,7 @@ function wirePfs(d) {
     // ready-to-fill row already showing. Nothing reaches the database until a field in it is actually
     // edited (commit(), not this), so an untouched auto-row costs nothing if never filled in.
     if (!p.sched[sch.k].length) addRow();
-  });
+  }
 }
 
 // Saved/recent searches (V9) removed entirely (Frans 2026-12-11: "I had asked to remove all these, I do
