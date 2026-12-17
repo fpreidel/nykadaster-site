@@ -3648,7 +3648,7 @@ async function pfsOpenStatement(path) {
 function pfsWhoCol(sch) { return sch.cols.find(c => ["held_with", "company", "desc"].includes(c.k))?.k; }
 // AI document verification (Frans 2026-12-17: "AI for company amounts and dates. It's the only way that
 // we can check and call it a verified") - calls the pfs-statement-read Edge Function, which reads the
-// actual PDF server-side. row is mutated in place; the caller still does save()/refreshFileUI/refreshSummary.
+// actual PDF server-side. row is mutated in place; the caller still does save()/refreshRow/refreshSummary.
 async function pfsVerifyStatement(sch, row) {
   row.ai_status = "checking"; delete row.ai_error;
   try {
@@ -3665,8 +3665,16 @@ async function pfsVerifyStatement(sch, row) {
     const instCol = sch.cols.find(c => c.auto === "institutions")?.k;
     if (instCol && data.institution) pfsAddInstitution(data.institution);
     row.ai_institution = data.institution; row.ai_date = data.date; row.ai_amount = data.amount;
-    const amountCol = pfsAmountCol(sch), entered = amountCol ? pfsNum(row[amountCol]) : 0;
-    row.ai_status = (data.amount != null && Math.abs(entered - data.amount) < 1) ? "match" : "mismatch";
+    const amountCol = pfsAmountCol(sch), raw = amountCol ? row[amountCol] : undefined;
+    // Frans 2026-12-17: "if I don't put the information in but I scan... update the records immediately and
+    // accordingly" - nothing typed yet means the scan IS the entry, not a check against one; fill it in and
+    // call it verified, rather than comparing the real figure against a blank (which read as a mismatch).
+    if ((raw === undefined || raw === null || raw === "") && data.amount != null) {
+      row[amountCol] = data.amount; row.ai_status = "match";
+    } else {
+      const entered = amountCol ? pfsNum(row[amountCol]) : 0;
+      row.ai_status = (data.amount != null && Math.abs(entered - data.amount) < 1) ? "match" : "mismatch";
+    }
   } catch (e) {
     row.ai_status = "error"; row.ai_error = String((e && e.message) || e);
   }
@@ -3988,6 +3996,11 @@ function wirePfs(d) {
     const det = root.querySelector(`details.pfssched[data-sk="${sch.k}"]`), rowsEl = det.querySelector(".pfsrows");
     const refreshFileUI = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`), span = nrow && nrow.querySelector(".pfsfile");
       if (span) span.outerHTML = pfsFileHtml(sch, row); };
+    // After an AI reading fills in blanks (pfsVerifyStatement can now set the institution, date AND the
+    // amount itself, not just the file span) the whole row needs redrawing, not just its file chip - every
+    // listener on a row is delegated on rowsEl, so replacing a row's outerHTML never loses any wiring.
+    const refreshRow = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`);
+      if (nrow) nrow.outerHTML = pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name); };
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
       row[el.dataset.col] = el.value; save(); refreshSchedTotal(sch.k); refreshSummary();
       // The dot now also depends on whether a value was entered at all (pfsDocStatus: no file + a value =
@@ -4021,7 +4034,7 @@ function wirePfs(d) {
         const row = p.sched[sch.k].find(r => r._id === inp.closest("[data-id]").dataset.id); if (!row) return;
         pfsUploadStatement(d.id, sch.k, row, inp.files[0]).then(ok => { if (!ok) return;
           save(); refreshFileUI(row); refreshSummary();
-          pfsVerifyStatement(sch, row).then(() => { save(); refreshFileUI(row); refreshSummary(); }); }); });
+          pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); }); });
       rowsEl.addEventListener("click", e => {
         const viewLink = e.target.closest(".pfsfileview");
         if (viewLink) { e.preventDefault(); const row = p.sched[sch.k].find(r => r._id === viewLink.closest("[data-id]").dataset.id);
@@ -4038,7 +4051,7 @@ function wirePfs(d) {
         const row = p.sched[sch.k].find(r => r._id === dz.closest("[data-id]").dataset.id); if (!row) return;
         pfsUploadStatement(d.id, sch.k, row, file).then(ok => { if (!ok) return;
           save(); refreshFileUI(row); refreshSummary();
-          pfsVerifyStatement(sch, row).then(() => { save(); refreshFileUI(row); refreshSummary(); }); }); });
+          pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); }); });
     }
     // Car make/model autocomplete (Frans 2026-12-17) - one shared makes list for the whole card, a model
     // list per row that depends on THAT row's own year+make, refetched whenever either changes.
