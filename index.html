@@ -1082,7 +1082,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr.pfsghead2 span { font-weight:700; }
   .pfs .pfsgr.pfsindent span { padding-left:18px; }
   .pfs .pfsgr span small { display:block; font-size:10px; font-weight:400; font-style:italic; color:var(--k4); }
-  .pfs .pfsgr input.pfsinline { display:inline-block; flex:none; width:52px; text-align:left; padding:2px 4px; margin:0 4px; }
+  /* Every Assets/Liabilities row now jumps to its own Supporting schedule on click (Frans 2026-12-17) -
+     cursor and a hover tint are the only cue it's clickable, since the row itself still just reads "$0". */
+  .pfs .pfsgr[data-sched] { cursor:pointer; }
+  .pfs .pfsgr[data-sched]:hover { background:var(--k8) !important; }
   /* A single-column row (Projected expenses, Contingent liabilities, General information) uses the same
      merged 234px width the Combined/Total rows already use, instead of the 112px per-column width meant for
      a Purchaser/Co-Purchaser pair - one value, full width, same alignment rhythm as everything else. */
@@ -3256,83 +3259,107 @@ async function renderDealDetail(side, dealId) {
 // such lines at all, and trailing them after his sheet's own rows still left the summary table visibly longer
 // than his sheet, with Total assets/liabilities landing several rows after where his sheet puts them. Removed
 // outright rather than hidden, so nothing is left to silently fall out of a total a developer might still fill in.
+// Generic 3-column itemization (description, owner, value) for the many simple schedules below - a bank
+// loan or an unpaid tax bill doesn't need its own bespoke column set the way Cash/Securities/Real estate/
+// Life insurance/Other assets do; description + owner + value covers every one of them.
+const pfsSimpleSched = (k, t, descLabel, valLabel) => ({k, t, owner:"owner", cols:[
+  {k:"desc", l:descLabel, w:3}, {k:"owner", l:"Owner (if other than applicant)", w:2}, {k:"value", l:valLabel, m:1}], tot:["value"]});
+// Every row on the summary now has its own Supporting schedule (Frans 2026-12-17: "if I hit... the cash in
+// bank line, I need to automatically be relocated to... schedule 1... do the same for every row" - confirmed:
+// every row, not just the five that already had one). Numbers are assigned by array position just below, in
+// the same order the summary itself reads top to bottom: Assets, then Liabilities; a schedule shared by both
+// columns (Real estate/Mortgages, Life insurance/Loans) is listed once, where it first appears in Assets.
 const PFS_SCHED = [
-  {k:"cash", no:1, t:"Cash, money market funds, and other cash equivalents", owner:"owner", cols:[
+  {k:"cash", t:"Cash and other cash equivalents", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:3}, {k:"value", l:"Market value", m:1},
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"securities", no:2, t:"Liquid and publicly traded equities / mutual funds / fixed income", owner:"owner", cols:[
+  pfsSimpleSched("money_market", "Money markets", "Held with (bank/institution name)", "Market value"),
+  pfsSimpleSched("contract_deposit", "Contract deposit", "Held with / contract reference", "Deposit amount"),
+  {k:"securities", t:"Liquid and publicly traded equities / mutual funds / fixed income", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:2}, {k:"acct", l:"Account number", w:1}, {k:"value", l:"Market value", m:1},
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"res_re", no:3, t:"Real estate owned (residential or investment)", owner:"owner", cols:[
+  pfsSimpleSched("investment_own_business", "Investment in own business", "Business name", "Market value"),
+  pfsSimpleSched("accounts_receivable", "Accounts & notes receivable", "Debtor / description", "Amount receivable"),
+  {k:"res_re", t:"Real estate owned (residential or investment)", owner:"owner", cols:[
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
     {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
-  {k:"life_ins", no:4, t:"Life insurance", owner:"owner", cols:[
+  {k:"automobiles", t:"Automobiles", owner:"owner", cols:[
+    {k:"year", l:"Year", w:1}, {k:"make", l:"Make / model", w:2}, {k:"owner", l:"Owner (if other than applicant)", w:2}, {k:"value", l:"Market value", m:1}], tot:["value"]},
+  pfsSimpleSched("personal_property", "Personal property & furniture", "Description", "Market value"),
+  {k:"life_ins", t:"Life insurance", owner:"owner", cols:[
     {k:"owner", l:"Owner", w:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
     {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2}], tot:["face", "csv", "loans"]},
-  {k:"other_assets", no:5, t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
+  pfsSimpleSched("retirement_401k", "401(k)", "Plan / employer", "Market value"),
+  pfsSimpleSched("retirement_keogh", "KEOGH", "Plan / institution", "Market value"),
+  pfsSimpleSched("retirement_profit_share", "Profit sharing / pension plan", "Plan / institution", "Market value"),
+  {k:"other_assets", t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
+  pfsSimpleSched("to_banks", "Notes payable to banks", "Bank name", "Amount owed"),
+  pfsSimpleSched("to_relative", "Notes payable to relatives", "Relative's name", "Amount owed"),
+  pfsSimpleSched("to_others", "Notes payable to others", "Creditor name", "Amount owed"),
+  pfsSimpleSched("installment_auto", "Installment account - automobile", "Lender", "Balance owed"),
+  pfsSimpleSched("installment_other", "Installment account - other", "Lender / description", "Balance owed"),
+  pfsSimpleSched("other_payable", "Other accounts payable", "Creditor name", "Amount owed"),
+  pfsSimpleSched("unpaid_re_tax", "Unpaid real estate taxes", "Property / jurisdiction", "Amount owed"),
+  pfsSimpleSched("unpaid_income_tax", "Unpaid income taxes", "Tax year / authority", "Amount owed"),
+  pfsSimpleSched("chattel_mortgages", "Chattel mortgages", "Description / lender", "Balance owed"),
+  pfsSimpleSched("credit_card", "Outstanding credit card loans", "Card issuer", "Balance owed"),
+  pfsSimpleSched("other_debts", "Other debts - itemize", "Description", "Amount owed"),
 ];
-// PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER AND STRUCTURE, copied line for line from Frans's
-// REBNY-template screenshot, nothing else (2026-12-16, "still way off" after trailing extras from the
-// earlier JPM workbook were still landing after his sheet's own rows and before Total assets/liabilities:
-// removed entirely rather than trailed - his sheet has none of those lines at all). Each entry is ["sched",
-// scheduleKey, column, label] for a row backed by a Supporting-schedule total, ["misc", key, label] for a
-// single fact with its own Purchaser/Co-Purchaser cells, or ["header", label] for a bare group label with no
-// value cells of its own (his sheet's "Retirement Funds/IRA" and "Installment Accounts Payable:").
+PFS_SCHED.forEach((s, i) => { s.no = i + 1; });
+// PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER, copied line for line from Frans's REBNY-template
+// screenshot (2026-12-16). Every row is now schedule-backed (Frans 2026-12-17: every row gets its own
+// Supporting schedule, clicking one jumps to and opens it) - each entry is ["sched", scheduleKey, column,
+// label] for a row backed by a Supporting-schedule total, or ["header", label] for a bare group label with
+// no value cells of its own (his sheet's "Retirement Funds/IRA" and "Installment Accounts Payable:").
 const PFS_ASSET_LINES = [
   ["sched", "cash", "value", "Cash in banks"],
-  ["misc", "money_market", "Money market funds"],
-  ["misc", "contract_deposit", "Contract deposit"],
+  ["sched", "money_market", "value", "Money market funds"],
+  ["sched", "contract_deposit", "value", "Contract deposit"],
   ["sched", "securities", "value", "Stocks & bonds<small>- see schedule</small>"],
-  ["misc", "investment_own_business", "Investment in own business"],
-  ["misc", "accounts_receivable", "Accounts & notes receivable"],
+  ["sched", "investment_own_business", "value", "Investment in own business"],
+  ["sched", "accounts_receivable", "value", "Accounts & notes receivable"],
   ["sched", "res_re", "value", "Real estate owned<small>- see schedule</small>"],
   ["header", "Automobiles:"],
-  ["misc", "automobiles", "year / make"],
-  ["misc", "personal_property", "Personal property & furniture"],
+  ["sched", "automobiles", "value", "year / make"],
+  ["sched", "personal_property", "value", "Personal property & furniture"],
   ["sched", "life_ins", "face", "Life insurance"],
   ["header", "Retirement Funds/IRA"],
-  ["misc", "retirement_401k", "401(k)"],
-  ["misc", "retirement_keogh", "KEOGH"],
-  ["misc", "retirement_profit_share", "Profit sharing / pension plan"],
+  ["sched", "retirement_401k", "value", "401(k)"],
+  ["sched", "retirement_keogh", "value", "KEOGH"],
+  ["sched", "retirement_profit_share", "value", "Profit sharing / pension plan"],
   ["sched", "other_assets", "value", "Other assets not itemized above"],
 ];
 const PFS_LIAB_LINES = [
-  ["misc", "to_banks", "To banks"],
-  ["misc", "to_relative", "To relative"],
-  ["misc", "to_others", "To others"],
+  ["sched", "to_banks", "value", "To banks"],
+  ["sched", "to_relative", "value", "To relative"],
+  ["sched", "to_others", "value", "To others"],
   ["header", "Installment Accounts Payable:"],
-  ["misc", "installment_auto", "Automobile"],
-  ["misc", "installment_other", "Other"],
-  ["misc", "other_payable", "Other accounts payable"],
+  ["sched", "installment_auto", "value", "Automobile"],
+  ["sched", "installment_other", "value", "Other"],
+  ["sched", "other_payable", "value", "Other accounts payable"],
   ["sched", "res_re", "mortgage", "Mortgages payable on real estate<small>- see schedule</small>"],
-  ["misc", "unpaid_re_tax", "Unpaid real estate taxes"],
-  ["misc", "unpaid_income_tax", "Unpaid income taxes"],
-  ["misc", "chattel_mortgages", "Chattel mortgages"],
+  ["sched", "unpaid_re_tax", "value", "Unpaid real estate taxes"],
+  ["sched", "unpaid_income_tax", "value", "Unpaid income taxes"],
+  ["sched", "chattel_mortgages", "value", "Chattel mortgages"],
   ["sched", "life_ins", "loans", "Loans on life insurance policies<small>(include premium advances)</small>"],
-  ["misc", "credit_card", "Outstanding credit card loans"],
-  ["misc", "other_debts", "Other debts - itemize"],
+  ["sched", "credit_card", "value", "Outstanding credit card loans"],
+  ["sched", "other_debts", "value", "Other debts - itemize"],
 ];
-// Derived, not hand-maintained twice: PFS_ASSETS/PFS_LIAB (sched rows, for the split/total math) and
-// PFS_ASSET_MISC/PFS_LIAB_MISC (misc rows, for pfsEmptyMisc and pfsNorm's merge) read straight off the
-// ordered lists above, so the order only ever needs to change in one place.
+// Derived, not hand-maintained twice: read straight off the ordered lists above, so the order only ever
+// needs to change in one place.
 const PFS_ASSETS = PFS_ASSET_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl]) => [sk, c, lbl]);
-const PFS_ASSET_MISC = PFS_ASSET_LINES.filter(l => l[0] === "misc").map(([, k, lbl]) => [k, lbl]);
 const PFS_LIAB = PFS_LIAB_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl]) => [sk, c, lbl]);
-const PFS_LIAB_MISC = PFS_LIAB_LINES.filter(l => l[0] === "misc").map(([, k, lbl]) => [k, lbl]);
 // Income/expense order also follows his sheet first, JPM extras trailing.
 const PFS_INCOME = [["gross_salary", "Base salary"], ["overtime", "Overtime wages"], ["bonus_commissions", "Bonus & commissions"],
   ["dividends_interest", "Dividends and interest income"], ["cf_re", "Real estate income (net)"], ["other_income", "Other income - itemize"]];
 const PFS_EXPENSE = [["maintenance", "Maintenance"], ["mortgage_payments", "Apartment financing"],
   ["other_mortgages", "Other mortgages"], ["bank_loan", "Bank loan"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loans"]];
-const PFS_MISC_SPLIT_KEYS = [...PFS_ASSET_MISC, ...PFS_LIAB_MISC].map(([k]) => k);
-// The rest of misc: the three Contingent Liabilities dollar amounts and the four General Information fields
-// are single combined values, not split - the template shows only one $ column for each of those.
-const pfsEmptyMisc = () => ({...Object.fromEntries(PFS_MISC_SPLIT_KEYS.map(k => [k, {purchaser:"", coPurchaser:""}])),
-  automobile_year:"", automobile_make:"",
-  cl_endorser:"", cl_alimony:"", cl_child_support:"", checking_at:"", savings_at:"", loan_account_at:"", loan_purpose:""});
+// The three Contingent Liabilities dollar amounts and the four General Information fields are single
+// combined values, not split - the template shows only one $ column for each of those.
+const pfsEmptyMisc = () => ({cl_endorser:"", cl_alimony:"", cl_child_support:"", checking_at:"", savings_at:"", loan_account_at:"", loan_purpose:""});
 const pfsEmpty = () => ({as_of:"", q:{judgments:"", bankruptcy:"", defendant:""},
   borrower:{name:""}, co_borrower:{name:"", contact_id:null}, misc:pfsEmptyMisc(),
   sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), income:{}, expenses:{}});
@@ -3345,7 +3372,6 @@ function pfsNorm(d) {
   const co_borrower = {name: (p.co_borrower && p.co_borrower.name) || "", contact_id: (p.co_borrower && p.co_borrower.contact_id) || null};
   const pm = p.misc || {}, em = e.misc;
   const misc = {...em, ...pm};
-  PFS_MISC_SPLIT_KEYS.forEach(k => { misc[k] = {...em[k], ...(pm[k] || {})}; });
   return pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, misc,
     sched:{...e.sched, ...(p.sched || {})}, income:{...(p.income || {})}, expenses:{...(p.expenses || {})}}, d);
 }
@@ -3409,49 +3435,29 @@ function pfsScheduleHtml(sch, rows) {
 // Purchaser | Co-Purchaser as two value columns per line (Frans: "we need two columns purchaser/co-purchaser
 // for the assets and liabilities... so it looks like it on screen as well") - the real REBNY PFS's own
 // Applicant | Co-Applicant split, not one combined figure; each row's two numbers come from pfsSplitTotal.
-// Every PFS_ASSET_MISC/PFS_LIAB_MISC line (Frans's REBNY-template screenshot, 2026-12-16) is a single fact,
-// not an itemized schedule, so each gets its own editable Purchaser/Co-Purchaser cells right in the summary
-// instead of a "+ Add row" schedule - still folding into Total assets/liabilities and Net worth exactly like
-// a schedule-derived line does, matching that template's own totals.
+// Every row is schedule-backed (Frans 2026-12-17), so every row is a read-only computed total here, clicking
+// it jumps to and opens its own Supporting schedule below (wired in wirePfs) - no row is directly editable
+// in the summary any more; editing happens in the schedule itself.
 const PFS_HD = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
-const pfsMiscSplit = (p, key) => { const m = p.misc[key] || {}; return {purchaser: pfsNum(m.purchaser), coPurchaser: pfsNum(m.coPurchaser)}; };
-const pfsMiscSplitSum = (p, list) => list.reduce((acc, [k]) => { const s = pfsMiscSplit(p, k);
-  return {purchaser: acc.purchaser + s.purchaser, coPurchaser: acc.coPurchaser + s.coPurchaser}; }, {purchaser:0, coPurchaser:0});
 function pfsSummaryHtml(p) {
-  const a = pfsSplitSum(p, PFS_ASSETS), l = pfsSplitSum(p, PFS_LIAB);
-  const am = pfsMiscSplitSum(p, PFS_ASSET_MISC), lm = pfsMiscSplitSum(p, PFS_LIAB_MISC);
-  const aTot = {purchaser: a.purchaser + am.purchaser, coPurchaser: a.coPurchaser + am.coPurchaser};
-  const lTot = {purchaser: l.purchaser + lm.purchaser, coPurchaser: l.coPurchaser + lm.coPurchaser};
-  const gr = (lbl, x, cls) => `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
-  const grEdit = (lbl, key, cls) => { const v = p.misc[key] || {};
-    return `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span>
-      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="$0">
-      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="$0"></div>`; };
+  const aTot = pfsSplitSum(p, PFS_ASSETS), lTot = pfsSplitSum(p, PFS_LIAB);
+  const gr = (lbl, x, cls, schedKey) => `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
   // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
   // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
   const grHeader = (lbl) => `<div class="pfsgr pfsghead2"><span>${lbl}</span><b></b><b></b></div>`;
-  // Automobiles' $ amount sits on the SAME row as the "year: __ make: __" sub-prompt in the template, with
-  // "Automobiles:" itself a bare header above it (see the "header" entry right before this one) - not a
-  // separate note below a value row.
-  const grAuto = (key) => { const v = p.misc[key] || {};
-    return `<div class="pfsgr"><span>year: <input type="text" class="pfsinline" data-pf="misc.automobile_year" value="${escHtml(p.misc.automobile_year)}"> make: <input type="text" class="pfsinline" data-pf="misc.automobile_make" value="${escHtml(p.misc.automobile_make)}"></span>
-      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="$0">
-      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="$0"></div>`; };
   const hd = PFS_HD;
   // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
   // trailing) - cash surrender value rides along under Life insurance, matching the template's nested row,
   // not summed a second time.
   const assetRows = PFS_ASSET_LINES.map(line => {
     if (line[0] === "header") return grHeader(line[1]);
-    if (line[0] === "sched") { const [, sk, c, lbl] = line; const row = gr(lbl, pfsSplitTotal(p, sk, c));
-      return sk === "life_ins" && c === "face" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub") : row; }
-    const [, k, lbl] = line; return k === "automobiles" ? grAuto(k) : grEdit(lbl, k);
+    const [, sk, c, lbl] = line; const row = gr(lbl, pfsSplitTotal(p, sk, c), "", sk);
+    return sk === "life_ins" && c === "face" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub", sk) : row;
   }).join("");
   const liabRows = PFS_LIAB_LINES.map(line => {
     if (line[0] === "header") return grHeader(line[1]);
-    if (line[0] === "sched") return gr(line[3], pfsSplitTotal(p, line[1], line[2]));
-    const [, k, lbl] = line;
-    return grEdit(lbl, k, (k === "installment_auto" || k === "installment_other") ? "pfsindent" : "");
+    const [, sk, c, lbl] = line;
+    return gr(lbl, pfsSplitTotal(p, sk, c), (sk === "installment_auto" || sk === "installment_other") ? "pfsindent" : "", sk);
   }).join("");
   const net = (aTot.purchaser + aTot.coPurchaser) - (lTot.purchaser + lTot.coPurchaser);
   // His sheet shows two distinct total rows per side, not one: TOTAL ASSETS/LIABILITIES split by
@@ -3574,20 +3580,17 @@ function wirePfs(d) {
   const msg = $("#pfs_msg");
   const save = () => { if (msg) msg.textContent = "Saving…";
     queueSave("pfs_" + d.id, () => rpc("kad_deal_pfs_save", {p_id: d.id, p_pfs: p})).then(r => { if (msg) msg.textContent = (r && r.ok) ? "" : "Not saved - check your connection."; }); };
-  // Every PFS_ASSET_MISC/PFS_LIAB_MISC field now lives as an editable input INSIDE .pfssummary itself
-  // (unlike every other field here, which sits outside it) - refreshSummary's outerHTML swap throws away
-  // their listeners along with the stale markup, so wireDataPf has to be re-run on the fresh node, not just
-  // attached once.
-  const PFS_SUMMARY_MISC_PATHS = new Set(PFS_MISC_SPLIT_KEYS.flatMap(k => [`misc.${k}.purchaser`, `misc.${k}.coPurchaser`]));
   const wireDataPf = container => container.querySelectorAll("[data-pf]").forEach(el => {
     const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
       const top = el.dataset.pf.split(".")[0]; if (top === "income" || top === "expenses") refreshFlowTotal(top);
       // The Purchaser/Co-Purchaser split in the summary is inferred by matching each schedule row's owner
       // text against this very name, so a name edit here must redraw it too, not just the schedules.
-      if (el.dataset.pf === "co_borrower.name" || PFS_SUMMARY_MISC_PATHS.has(el.dataset.pf)) refreshSummary(); });
+      if (el.dataset.pf === "co_borrower.name") refreshSummary(); });
   });
-  const refreshSummary = () => { const el = root.querySelector(".pfssummary"); if (el) { el.outerHTML = pfsSummaryHtml(p); wireDataPf(root.querySelector(".pfssummary")); } };
+  // Every row in .pfssummary is now a read-only computed total (Frans 2026-12-17: every row gets its own
+  // schedule, nothing left to edit inline there) - no listeners to re-wire on the swapped-in node.
+  const refreshSummary = () => { const el = root.querySelector(".pfssummary"); if (el) el.outerHTML = pfsSummaryHtml(p); };
   const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
     if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
   const refreshFlowTotal = prefix => {
@@ -3603,6 +3606,13 @@ function wirePfs(d) {
     }
   };
   wireDataPf(root);
+  // Clicking any Assets/Liabilities row jumps to and opens its own Supporting schedule below (Frans
+  // 2026-12-17: "if I hit... the cash in bank line, I need to automatically be relocated to... schedule 1...
+  // do the same for every row"). Delegated on root, not on .pfssummary itself, so it survives
+  // refreshSummary's outerHTML swap without being re-wired.
+  root.addEventListener("click", e => { const row = e.target.closest(".pfsgr[data-sched]"); if (!row) return;
+    const det = root.querySelector(`details.pfssched[data-sk="${row.dataset.sched}"]`); if (!det) return;
+    det.open = true; det.scrollIntoView({behavior: "smooth", block: "start"}); });
   // Co-borrower name: search this agent's contacts, or create a new one inline - wirePerson stamps
   // co_borrower.contact_id on an actual pick/create; plain typing just clears it (no save) until the
   // generic [data-pf] blur handler above commits whatever text is left as a free-text fallback name.
