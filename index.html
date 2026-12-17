@@ -1134,6 +1134,9 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsfile { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; flex:1 1 220px; font-size:12px; }
   .pfs .pfsfiledrop { border:1px dashed var(--k5); border-radius:4px; padding:4px 8px; }
   .pfs .pfsfiledrop.dragover { border-color:var(--k2); background:var(--k8); }
+  /* Submit a link (Frans 2026-12-17) - shares the dashed drop-zone look, just an inline URL field + button
+     instead of the attach label. */
+  .pfs .pfslinkin { flex:1 1 160px; font:inherit; border:1px solid var(--k7); border-radius:3px; padding:2px 6px; min-width:0; }
   /* 3-color documentation status (Frans 2026-12-17, replacing a single red dot): green = statement attached
      and current, amber = attached but over 90 days old, red = a number was entered with no statement at
      all. Same dot everywhere it appears - the summary line and each row inside its schedule. */
@@ -3317,6 +3320,12 @@ async function renderDealDetail(side, dealId) {
 const pfsSimpleSched = (k, t, descLabel, valLabel) => ({k, t, owner:"owner", cols:[
   {k:"desc", l:descLabel, w:3}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:valLabel, m:1},
   {k:"statement_date", l:"Document date", dt:1}], tot:["value"]});
+// Contingent liabilities and Projected expenses (Frans 2026-12-17) - same shape minus the Owner/"Assigned
+// to" column, since neither has anyone to split the figure by; no `owner` key at all, so pfsSplitTotal's
+// non-split branch is never reached for these (they're summed with pfsGrLine1/pfsTotal instead).
+const pfsFlatSched = (k, t) => ({k, t, cols:[
+  {k:"desc", l:"Description", w:3}, {k:"value", l:"Amount", m:1},
+  {k:"statement_date", l:"Document date", dt:1}], tot:["value"]});
 // Every row on the summary now has its own Supporting schedule (Frans 2026-12-17: "if I hit... the cash in
 // bank line, I need to automatically be relocated to... schedule 1... do the same for every row" - confirmed:
 // every row, not just the five that already had one). Numbers are assigned by array position just below, in
@@ -3396,6 +3405,21 @@ const PFS_SCHED = [
   pfsSimpleSched("income_dividends", "Dividends and interest income", "Source / institution", "Amount"),
   pfsSimpleSched("income_re", "Real estate income (net)", "Property / source", "Amount"),
   pfsSimpleSched("income_other", "Other income - itemize", "Description", "Amount"),
+  // Contingent liabilities and Projected expenses were the last two flat, single-input sections left (Frans
+  // 2026-12-17: "every individual line should be its own schedule... not only enter the manual data, but
+  // also submit a link"). Same machinery as every line above, but with no Owner/"Assigned to" column - each
+  // one is a single shared figure, not split Purchaser/Co-Purchaser (Frans's own earlier call on Contingent
+  // liabilities: "these are potential exposure... not split", and Projected expenses is a household cost
+  // with nobody to split it by either) - rendered via pfsGrLine1, not pfsGrLine/pfsSplitTotal.
+  pfsFlatSched("cl_endorser", "As endorser or co-maker on notes"),
+  pfsFlatSched("cl_alimony", "Alimony"),
+  pfsFlatSched("cl_child_support", "Child support"),
+  pfsFlatSched("maintenance", "Maintenance"),
+  pfsFlatSched("mortgage_payments", "Apartment financing"),
+  pfsFlatSched("other_mortgages", "Other mortgages"),
+  pfsFlatSched("bank_loan", "Bank loan"),
+  pfsFlatSched("auto_lease", "Auto lease payments"),
+  pfsFlatSched("other_loans", "Other loans"),
 ];
 PFS_SCHED.forEach((s, i) => { s.no = i + 1; });
 // PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER, copied line for line from Frans's REBNY-template
@@ -3465,7 +3489,7 @@ const pfsEmpty = () => ({as_of:"", q:{judgments:"", bankruptcy:"", defendant:""}
   sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), expenses:{}});
 function pfsNorm(d) {
   const p = d.pfs; const e = pfsEmpty();
-  if (!p || typeof p !== "object") return pfsAutoFill(e, d);
+  if (!p || typeof p !== "object") return pfsMigrateFlatToSched(pfsAutoFill(e, d));
   // Whitelisted, not merged-over: a record saved before DOB/citizenship/SSN were dropped (Frans: "the DoB,
   // Citizenship, and SSN are not allowed") must not carry those fields forward into the next autosave.
   const borrower = {name: (p.borrower && p.borrower.name) || ""};
@@ -3473,8 +3497,21 @@ function pfsNorm(d) {
   const pm = p.misc || {}, em = e.misc;
   const misc = {...em, ...pm};
   const sched = pfsMigrateSplitRows({...e.sched, ...(p.sched || {})});
-  return pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, misc,
-    sched, expenses:{...(p.expenses || {})}}, d);
+  return pfsMigrateFlatToSched(pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, misc,
+    sched, expenses:{...(p.expenses || {})}}, d));
+}
+// Contingent liabilities (misc.cl_*) and Projected expenses (expenses.*) used to be flat scalars; both are
+// schedule-backed now (Frans 2026-12-17: "every individual line should be its own schedule"). Folds any
+// already-entered figure into a single seeded manual-mode row, once - only when that schedule is still
+// empty, so a deal already edited under the new shape is never touched twice. The old scalar is left alone
+// in misc/expenses (nothing reads it any more, but nothing deletes it either).
+function pfsMigrateFlatToSched(p) {
+  const flat = [["cl_endorser", p.misc.cl_endorser], ["cl_alimony", p.misc.cl_alimony], ["cl_child_support", p.misc.cl_child_support],
+    ...PFS_EXPENSE.map(([k]) => [k, p.expenses[k]])];
+  for (const [k, v] of flat) {
+    if (pfsNum(v) && (!p.sched[k] || !p.sched[k].length)) p.sched[k] = [{_id: crypto.randomUUID(), mode: "manual", value: v}];
+  }
+  return p;
 }
 // Cash/Money markets/Securities rows saved while the Purchaser-value/Co-Purchaser-value split briefly
 // existed (2026-12-17) carry value_purchaser/value_coPurchaser instead of today's single value+owner -
@@ -3569,7 +3606,9 @@ function pfsAmountCol(sch) { return sch.tot && sch.tot[0]; }
 function pfsDocStatus(sch, r) {
   const amountCol = pfsAmountCol(sch);
   const hasValue = amountCol ? pfsNum(r[amountCol]) > 0 : false;
-  if (!r.file_path) return hasValue ? "red" : null;
+  // A submitted link counts as documentation the same way an attached file does (Frans 2026-12-17: "submit
+  // a link" as a third, equally-valid source) - both get read by the same AI pipeline (pfsVerifyStatement).
+  if (!r.file_path && !r.source_url) return hasValue ? "red" : null;
   if (r.ai_status !== "match") return "review";
   return pfsStale(r.statement_date) ? "amber" : "green";
 }
@@ -3605,31 +3644,52 @@ function pfsSplitSum(p, list) {
 // the numbers... need to be recorded in the schedule... the schedule will also show the bank's name and
 // date of statement") - file_path/file_name live on the row alongside its other fields, set by upload, not
 // by a [data-col] input; the stale dot reads the same statement_date column every other field here can edit.
+// Shared by pfsFileHtml and pfsLinkHtml - the "checking"/"doesn't match" hints read the same ai_* fields
+// regardless of whether the source was an uploaded file or a submitted link (pfsVerifyStatement sets them
+// identically either way).
+function pfsAiNoteHtml(r, hasSource, notReadMsg) {
+  const checking = hasSource && r.ai_status === "checking" ? `<span class="pfsaichecking">${notReadMsg ? "Reading the link" : "Verifying with AI"}&hellip;</span>` : "";
+  const mismatchNote = hasSource && r.ai_status === "mismatch"
+    ? `<span class="pfsaimismatch">AI read ${escHtml(r.ai_institution || "no institution")}${r.ai_amount != null ? `, ${pfsMoney(r.ai_amount)}` : ""}${r.ai_date ? `, ${escHtml(r.ai_date)}` : ""} - doesn't match what's entered</span>`
+    : hasSource && r.ai_status === "error" ? `<span class="pfsaimismatch">${escHtml(r.ai_error || notReadMsg || "Could not read this document automatically")}</span>` : "";
+  return checking + mismatchNote;
+}
 function pfsFileHtml(sch, r) {
   const status = pfsDocStatus(sch, r);
   const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
-  const checking = r.file_path && r.ai_status === "checking"
-    ? `<span class="pfsaichecking">Verifying with AI&hellip;</span>` : "";
-  const mismatchNote = r.file_path && r.ai_status === "mismatch"
-    ? `<span class="pfsaimismatch">AI read ${escHtml(r.ai_institution || "no institution")}${r.ai_amount != null ? `, ${pfsMoney(r.ai_amount)}` : ""}${r.ai_date ? `, ${escHtml(r.ai_date)}` : ""} - doesn't match what's entered</span>`
-    : r.file_path && r.ai_status === "error" ? `<span class="pfsaimismatch">${escHtml(r.ai_error || "Could not read this document automatically")}</span>` : "";
   return r.file_path
-    ? `<span class="pfsfile">${dot}<a href="#" class="lnk pfsfileview">${escHtml(r.file_name || "Statement")}</a><button type="button" class="lnk pfsfileremove">Remove file</button>${checking}${mismatchNote}</span>`
+    ? `<span class="pfsfile">${dot}<a href="#" class="lnk pfsfileview">${escHtml(r.file_name || "Statement")}</a><button type="button" class="lnk pfsfileremove">Remove file</button>${pfsAiNoteHtml(r, true)}</span>`
     : `<span class="pfsfile pfsfiledrop">${dot}<label class="lnk pfsfileadd">Attach statement<input type="file" accept="application/pdf" hidden></label></span>`;
 }
+// Submit a link (Frans 2026-12-17: "not only enter the manual data, but also submit a link") - a third,
+// equally-valid source alongside an uploaded file: a URL is read server-side the same way an uploaded PDF
+// is (pfsVerifyStatement passes {url} instead of {path}), filling the same who/amount/date columns and
+// setting the same ai_* fields, so pfsFileHtml's checking/mismatch hints apply unchanged via pfsAiNoteHtml.
+function pfsLinkHtml(sch, r) {
+  const status = pfsDocStatus(sch, r);
+  const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
+  return r.source_url
+    ? `<span class="pfsfile">${dot}<a href="${escHtml(r.source_url)}" target="_blank" rel="noopener" class="lnk pfslinkview">${escHtml(r.source_url.length > 44 ? r.source_url.slice(0, 41) + "…" : r.source_url)}</a><button type="button" class="lnk pfslinkremove">Remove link</button>${pfsAiNoteHtml(r, true, "Could not read this link automatically")}</span>`
+    : `<span class="pfsfile pfsfiledrop">${dot}<input type="url" class="pfslinkin" placeholder="Paste a link to the statement"><button type="button" class="lnk pfslinksubmit">Read link</button></span>`;
+}
 // Every row picks its own mode (Frans 2026-12-17: "make every single line available the same way... a drop
-// box or drop-down menu" - a real dropdown, not both halves of the row shown at once). Existing data never
-// stored a mode, so it's inferred: a file already there means Attach, a typed value with no file means
-// Manual; only a brand-new row (addRow) sets it explicitly, to Attach, since that's the workflow this whole
-// feature is steering toward. The three columns an AI reading can fill - the "who" column, the schedule's
-// own total column, and the statement date - are the only ones the mode toggle hides/shows; everything else
-// (account type, pledged%, terms, policy type, csv/loans...) has nothing to do with attach-vs-manual and
+// box or drop-down menu" - a real dropdown, not both halves of the row shown at once; later: "not only
+// enter the manual data, but also submit a link" - a third option). Existing data never stored a mode, so
+// it's inferred: a file or link already there means Attach/Link, a typed value with neither means Manual;
+// only a brand-new row (addRow) sets it explicitly, to Attach, since that's the workflow this whole feature
+// is steering toward. The three columns an AI reading can fill - the "who" column, the schedule's own total
+// column, and the statement date - are the only ones the mode toggle hides/shows; everything else (account
+// type, pledged%, terms, policy type, csv/loans...) has nothing to do with attach-vs-manual-vs-link and
 // always renders.
-function pfsRowMode(r) { return r.mode || (r.file_path ? "attach" : "manual"); }
+function pfsRowMode(r) { return r.mode || (r.file_path ? "attach" : r.source_url ? "link" : "manual"); }
 function pfsModeCols(sch) { return new Set([pfsWhoCol(sch), pfsAmountCol(sch), "statement_date"].filter(Boolean)); }
 function pfsModeHtml(r) {
   const mode = pfsRowMode(r);
-  return `<label class="w1 pfsmodesel">Entry<select data-mode><option value="attach" ${mode === "attach" ? "selected" : ""}>Attach a document</option><option value="manual" ${mode === "manual" ? "selected" : ""}>Enter manually</option></select></label>`;
+  return `<label class="w1 pfsmodesel">Entry<select data-mode>
+    <option value="attach" ${mode === "attach" ? "selected" : ""}>Attach a document</option>
+    <option value="manual" ${mode === "manual" ? "selected" : ""}>Enter manually</option>
+    <option value="link" ${mode === "link" ? "selected" : ""}>Submit a link</option>
+  </select></label>`;
 }
 // A schedule's <details> is built fresh each time it's opened inline and thrown away on close (no more
 // permanent "Supporting schedules" copy at the bottom - Frans 2026-12-17: "we can remove all those schedules
@@ -3653,11 +3713,14 @@ async function pfsOpenStatement(path) {
 function pfsWhoCol(sch) { return sch.cols.find(c => ["held_with", "company", "desc"].includes(c.k))?.k; }
 // AI document verification (Frans 2026-12-17: "AI for company amounts and dates. It's the only way that
 // we can check and call it a verified") - calls the pfs-statement-read Edge Function, which reads the
-// actual PDF server-side. row is mutated in place; the caller still does save()/refreshRow/refreshSummary.
+// actual PDF server-side (or, for a submitted link, fetches and reads the URL server-side - 2026-12-17:
+// "submit a link" - same function, same response shape, just a different source). row is mutated in place;
+// the caller still does save()/refreshRow/refreshSummary.
 async function pfsVerifyStatement(sch, row) {
   row.ai_status = "checking"; delete row.ai_error;
   try {
-    const {data, error} = await sbc.functions.invoke("pfs-statement-read", {body: {path: row.file_path}});
+    const body = row.file_path ? {path: row.file_path} : {url: row.source_url};
+    const {data, error} = await sbc.functions.invoke("pfs-statement-read", {body});
     if (error || !data || !data.ok) {
       row.ai_status = "error"; row.ai_error = (data && data.error) || (error && error.message) || "Could not read this document automatically";
       return;
@@ -3727,11 +3790,12 @@ async function pfsLoadCarValue(year, make, model) {
 }
 function pfsRowHtml(sch, r, coName, purchaserName) {
   const mode = pfsRowMode(r), modeCols = pfsModeCols(sch);
-  // In Attach mode before a file's dropped, the who/amount/date columns have nothing to show yet - hiding
-  // them (rather than rendering blank inputs) is what makes the dropdown actually mean something instead of
-  // just adding a label above the old always-both-visible layout. The moment a file lands, they reappear
-  // (now AI-filled, still editable to correct a misread) exactly as Manual mode always shows them.
-  const showModeFields = mode === "manual" || !!r.file_path;
+  // In Attach/Link mode before a file's dropped or a link's submitted, the who/amount/date columns have
+  // nothing to show yet - hiding them (rather than rendering blank inputs) is what makes the dropdown
+  // actually mean something instead of just adding a label above the old always-both-visible layout. The
+  // moment a file lands or a link is read, they reappear (now AI-filled, still editable to correct a
+  // misread) exactly as Manual mode always shows them.
+  const showModeFields = mode === "manual" || !!r.file_path || !!r.source_url;
   const fields = sch.cols.map(c => {
     if (modeCols.has(c.k) && !showModeFields) return "";
     const val = r[c.k] != null ? r[c.k] : "", wcls = "w" + (c.w || 1);
@@ -3760,8 +3824,10 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
   // Mode dropdown leads the row, same as "attach statement" always has (Frans 2026-12-17: "put the attach
-  // statement on top"); the file UI only shows in Attach mode now, Manual mode shows just the plain fields.
-  return `<div class="nrow" data-id="${escHtml(r._id)}">${pfsModeHtml(r)}${mode === "attach" ? pfsFileHtml(sch, r) : ""}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
+  // statement on top"); only the mode's own half shows - Attach's file UI, Link's URL field, or Manual's
+  // plain fields alone.
+  const sourceHtml = mode === "attach" ? pfsFileHtml(sch, r) : mode === "link" ? pfsLinkHtml(sch, r) : "";
+  return `<div class="nrow" data-id="${escHtml(r._id)}">${pfsModeHtml(r)}${sourceHtml}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows, coName, purchaserName) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
@@ -3789,6 +3855,15 @@ function pfsGrLine(p, lbl, x, cls, schedKey) {
   const status = sch ? pfsSchedDocStatus(sch, p.sched[schedKey]) : null;
   const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
   return `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span><span class="pfsdotslot">${dot}</span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
+}
+// Same click-to-open mechanism as pfsGrLine, for a schedule with no Owner column to split by (Contingent
+// liabilities, Projected expenses) - one combined $ column spanning both of pfsGrLine's, same as the
+// existing "Combined assets"/"Combined liabilities" total rows already use (.pfsspan2).
+function pfsGrLine1(p, lbl, schedKey) {
+  const sch = PFS_SCHED.find(s => s.k === schedKey), rows = p.sched[schedKey] || [];
+  const status = pfsSchedDocStatus(sch, rows);
+  const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
+  return `<div class="pfsgr" data-sched="${schedKey}"><span><span class="pfsdotslot">${dot}</span>${lbl}</span><b class="pfsspan2">${pfsMoney(pfsTotal(rows, pfsAmountCol(sch)))}</b></div>`;
 }
 // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
 // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
@@ -3833,11 +3908,6 @@ function pfsIncomeHtml(p) {
   return PFS_HD + rows + pfsGrLine(p, "Total income", tot, "pfsgtot")
     + `<div class="pfsgr pfsgtot"><span>Combined income</span><b class="pfsspan2">${pfsMoney(tot.purchaser + tot.coPurchaser)}</b></div>`;
 }
-const pfsExpenseRow = (k, l, obj) => `<div class="pfsgr"><span>${l}</span>
-  <input type="number" step="0.01" class="pfsval2" data-pf="expenses.${k}" value="${escHtml((obj && obj[k]) ?? "")}" placeholder="$0"></div>`;
-const pfsExpenseTotal = obj => Object.values(obj || {}).reduce((s, v) => s + pfsNum(v), 0);
-const pfsExpenseTotalHtml = obj => `<div class="pfsgr pfsgtot" data-tot-for="expenses"><span>Total expenses</span>
-  <b class="pfsspan2" data-f="total">${pfsMoney(pfsExpenseTotal(obj))}</b></div>`;
 const PFS_QS = [["defendant", "Are you a defendant in any legal action?"],
   ["judgments", "Are there any unsatisfied judgments against you?"],
   ["bankruptcy", "Have you ever taken bankruptcy? If yes, explain."]];
@@ -3871,9 +3941,8 @@ function pfsNameDateHtml(p) {
 // second table match the entire style of the first") - a single value column here, not Purchaser/
 // Co-Purchaser, so no header row above these the way Income's two columns need one.
 function pfsQuestionnaireHtml(p) {
-  const amtRow = (k, l) => `<div class="pfsgr"><span>${l}</span><input type="number" step="0.01" class="pfsval2" data-pf="misc.${k}" value="${escHtml(p.misc[k])}" placeholder="$0"></div>`;
   const qRow = (k, l) => `<div class="pfsgr"><span>${l}</span><select class="pfsval2" data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></div>`;
-  return PFS_CL_AMTS.map(([k, l]) => amtRow(k, l)).join("") + PFS_QS.map(([k, l]) => qRow(k, l)).join("");
+  return PFS_CL_AMTS.map(([k, l]) => pfsGrLine1(p, l, k)).join("") + PFS_QS.map(([k, l]) => qRow(k, l)).join("");
 }
 // Institution names a row names it after - held_with (Cash) or desc (every pfsSimpleSched-based lender
 // schedule) - deduped and comma-joined, in the order they first appear (Frans 2026-12-17: "if I say that
@@ -3913,7 +3982,7 @@ function pfsIncomeSectionHtml(p) {
 function pfsGeneralSectionHtml(p) {
   return `<div class="pfssummary"><div class="pfsgrid">
     <div class="pfscol"><div class="pfsgh">General information</div>${pfsGeneralInfoHtml(p)}</div>
-    <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${PFS_EXPENSE.map(([k, l]) => pfsExpenseRow(k, l, p.expenses)).join("")}${pfsExpenseTotalHtml(p.expenses)}</div>
+    <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${PFS_EXPENSE.map(([k, l]) => pfsGrLine1(p, l, k)).join("")}<div class="pfsgr pfsgtot"><span>Total expenses</span><b class="pfsspan2">${pfsMoney(PFS_EXPENSE.reduce((s, [k]) => s + pfsTotal(p.sched[k], "value"), 0))}</b></div></div>
   </div></div>`;
 }
 function pfsSectionHtml(d) {
@@ -3955,19 +4024,17 @@ function wirePfs(d) {
   const wireDataPf = container => container.querySelectorAll("[data-pf]").forEach(el => {
     const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
-      const top = el.dataset.pf.split(".")[0]; if (top === "expenses") refreshFlowTotal(top);
       // The Purchaser/Co-Purchaser split in the summary is inferred by matching each schedule row's owner
       // text against this very name, so a name edit here must redraw it too, not just the schedules.
       if (el.dataset.pf === "co_borrower.name") refreshSummary(); });
   });
-  // Assets/Liabilities, Sources of income, and General information are each their own .pfssummary block,
-  // all three now reading schedule data (income schedules; Cash's Account type; the lender schedules behind
-  // Loan account(s) at - Frans 2026-12-17) - any schedule-row edit anywhere re-renders all three via
-  // outerHTML, same as Assets/Liabilities alone used to. Contingent liabilities (in the income block) and
-  // Projected expenses (in the general-info block) still have real [data-pf] inputs, torn down by that
-  // outerHTML swap, so they're re-wired after. If a schedule is open inline, it's physically inside
-  // whichever block it belongs to (see pfsOpenInline) - park it outside first so outerHTML's parse-and-
-  // replace never tears down its listeners, then put it back after, right after its freshly rendered row.
+  // Assets/Liabilities, Sources of income, and General information are each their own .pfssummary block, all
+  // three now reading schedule data throughout (income schedules; Cash's Account type; the lender schedules
+  // behind Loan account(s) at; and, since 2026-12-17, Contingent liabilities and Projected expenses too, the
+  // last two sections that were still flat [data-pf] inputs) - any schedule-row edit anywhere re-renders all
+  // three via outerHTML. If a schedule is open inline, it's physically inside whichever block it belongs to
+  // (see pfsOpenInline) - park it outside first so outerHTML's parse-and-replace never tears down its
+  // listeners, then put it back after, right after its freshly rendered row.
   const refreshSummary = () => {
     const els = [...root.querySelectorAll(".pfssummary")];
     const blocks = [pfsSummaryHtml(p), pfsIncomeSectionHtml(p), pfsGeneralSectionHtml(p)];
@@ -3980,12 +4047,6 @@ function wirePfs(d) {
   };
   const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
     if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
-  const refreshFlowTotal = prefix => {
-    if (prefix === "expenses") {
-      const row = root.querySelector('.pfsgtot[data-tot-for="expenses"]');
-      if (row) row.querySelector('b[data-f="total"]').textContent = pfsMoney(pfsExpenseTotal(p.expenses));
-    }
-  };
   wireDataPf(root);
   // Page-level, shared across every schedule's rows (not tied to any one schedule's own wiring any more,
   // now that schedules are built/discarded on open/close rather than sitting permanently in the DOM) -
@@ -4018,7 +4079,7 @@ function wirePfs(d) {
   function wireSchedule(sch, det) {
     const rowsEl = det.querySelector(".pfsrows");
     const refreshFileUI = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`), span = nrow && nrow.querySelector(".pfsfile");
-      if (span) span.outerHTML = pfsFileHtml(sch, row); };
+      if (span) span.outerHTML = pfsRowMode(row) === "link" ? pfsLinkHtml(sch, row) : pfsFileHtml(sch, row); };
     // After an AI reading fills in blanks (pfsVerifyStatement can now set the institution, date AND the
     // amount itself, not just the file span) or a mode/attachment change reveals or hides the who/amount/
     // date fields (pfsRowHtml's showModeFields), the whole row needs redrawing, not just its file chip.
@@ -4070,7 +4131,20 @@ function wirePfs(d) {
       if (rmBtn) { const row = p.sched[sch.k].find(r => r._id === rmBtn.closest("[data-id]").dataset.id); if (!row) return;
         sbc.storage.from("pfs-statements").remove([row.file_path]);
         row.file_path = null; row.file_name = null; save(); refreshRow(row); refreshSummary(); return; }
+      // Submit a link (Frans 2026-12-17) - stores the URL on the row and reads it the same way an uploaded
+      // file is read; nothing was uploaded to our own storage, so removing one is just clearing the field.
+      const linkSubmit = e.target.closest(".pfslinksubmit");
+      if (linkSubmit) { const inp = linkSubmit.closest(".pfsfiledrop").querySelector(".pfslinkin"), url = inp.value.trim();
+        if (!url) return;
+        const row = p.sched[sch.k].find(r => r._id === linkSubmit.closest("[data-id]").dataset.id); if (!row) return;
+        row.source_url = url; save(); refreshRow(row); refreshSummary();
+        pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); return; }
+      const linkRmBtn = e.target.closest(".pfslinkremove");
+      if (linkRmBtn) { const row = p.sched[sch.k].find(r => r._id === linkRmBtn.closest("[data-id]").dataset.id); if (!row) return;
+        row.source_url = null; save(); refreshRow(row); refreshSummary(); return; }
     });
+    rowsEl.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".pfslinkin")) {
+      e.preventDefault(); e.target.closest(".pfsfiledrop").querySelector(".pfslinksubmit")?.click(); } });
     rowsEl.addEventListener("dragover", e => { const dz = e.target.closest(".pfsfiledrop"); if (!dz) return; e.preventDefault(); dz.classList.add("dragover"); });
     rowsEl.addEventListener("dragleave", e => { const dz = e.target.closest(".pfsfiledrop"); if (dz) dz.classList.remove("dragover"); });
     rowsEl.addEventListener("drop", e => { const dz = e.target.closest(".pfsfiledrop"); if (!dz) return; e.preventDefault(); dz.classList.remove("dragover");
