@@ -1140,8 +1140,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsdot-red { background:#c0392b; }
   .pfs .pfsdot-amber { background:#c88a00; }
   .pfs .pfsdot-green { background:#2e7d32; }
-  /* Frans 2026-12-17: "nudge that over a little bit to the right" - more separation from the label text. */
-  .pfs .pfsgr > span .pfsdot { margin-left:14px; }
+  /* Frans 2026-12-17: dot moved to the LEFT of the label, in its own fixed-width slot, so every summary
+     line's label starts at the same x whether or not that line has a dot - "so that all of them are in a
+     line." */
+  .pfs .pfsgr > span .pfsdotslot { display:inline-block; width:16px; vertical-align:middle; }
+  .pfs .pfsgr > span .pfsdotslot .pfsdot { margin-left:0; }
   .pfs .pfscarhint { flex:1 1 220px; font-size:12px; color:var(--k5); align-self:center; }
   /* Schedule-row money fields now read as a $ amount, not a bare number (Frans 2026-12-17: "the amount
      should be styled as a $ amount") - the sign sits on the same underline as the input, one field. */
@@ -3630,14 +3633,17 @@ function pfsSummaryHtml(p) {
   const aTot = pfsSplitSum(p, PFS_ASSETS), lTot = pfsSplitSum(p, PFS_LIAB);
   // Documentation status anywhere in the schedule flags the summary line too (Frans 2026-12-17: a red dot
   // first, now a 3-color system - see pfsDocStatus/pfsSchedDocStatus).
+  // Dot sits BEFORE the label, in its own fixed-width slot, so every line's label starts at the same x
+  // whether or not that row has a dot at all (Frans 2026-12-17: "I requested for it to be on the left
+  // side... so that all of them are in a line").
   const gr = (lbl, x, cls, schedKey) => {
     const sch = schedKey && PFS_SCHED.find(s => s.k === schedKey);
     const status = sch ? pfsSchedDocStatus(sch, p.sched[schedKey]) : null;
     const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
-    return `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span>${lbl}${dot}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`; };
+    return `<div class="pfsgr${cls ? " " + cls : ""}"${schedKey ? ` data-sched="${schedKey}"` : ""}><span><span class="pfsdotslot">${dot}</span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`; };
   // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
   // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
-  const grHeader = (lbl) => `<div class="pfsgr pfsghead2"><span>${lbl}</span><b></b><b></b></div>`;
+  const grHeader = (lbl) => `<div class="pfsgr pfsghead2"><span><span class="pfsdotslot"></span>${lbl}</span><b></b><b></b></div>`;
   const hd = PFS_HD;
   // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
   // trailing) - cash surrender value rides along under Life insurance, matching the template's nested row,
