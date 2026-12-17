@@ -3502,16 +3502,27 @@ function pfsGeneralInfoHtml(p) {
   return `<div class="nrow">${tRow("checking_at", "Checking account(s) at")}${tRow("savings_at", "Savings account(s) at")}</div>
     <div class="nrow">${tRow("loan_account_at", "Loan account at")}${tRow("loan_purpose", "Purpose of loan")}</div>`;
 }
+// His sheet's page is three side-by-side pairs, not six stacked sections (2026-12-16, "this still looks
+// nothing like the image... do we really have to go line by line"): Assets|Liabilities, then Sources of
+// income|Contingent liabilities, then General information|Projected expenses/monthly - each pair in its own
+// .pfsgrid, reusing the same dark .pfsgh header bar the first pair already uses. Supporting schedules has no
+// counterpart on his single-page sheet at all - it stays a trailing, full-width section of its own.
 function pfsSectionHtml(d) {
   const p = pfsNorm(d);
   return `<div class="pfs nform" id="pfs_root">
       ${pfsNameDateHtml(p)}
       <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
-      <h3>Contingent liabilities</h3>${pfsQuestionnaireHtml(p)}
-      <h3>General information</h3>${pfsGeneralInfoHtml(p)}
+      <h3>Sources of income &amp; contingent liabilities</h3>
+      <div class="pfssummary"><div class="pfsgrid">
+        <div class="pfscol"><div class="pfsgh">Sources of income</div>${PFS_INCOME.map(([k, l]) => pfsIncomeRow(k, l, p.income)).join("")}${pfsIncomeTotalHtml(p.income)}</div>
+        <div class="pfscol"><div class="pfsgh">Contingent liabilities</div>${pfsQuestionnaireHtml(p)}</div>
+      </div></div>
+      <h3>General information &amp; projected expenses</h3>
+      <div class="pfssummary"><div class="pfsgrid">
+        <div class="pfscol"><div class="pfsgh">General information</div>${pfsGeneralInfoHtml(p)}</div>
+        <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${PFS_EXPENSE.map(([k, l]) => pfsExpenseRow(k, l, p.expenses)).join("")}${pfsExpenseTotalHtml(p.expenses)}</div>
+      </div></div>
       <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k])).join("")}
-      <h3>Sources of income</h3>${PFS_INCOME.map(([k, l]) => pfsIncomeRow(k, l, p.income)).join("")}${pfsIncomeTotalHtml(p.income)}
-      <h3>Projected expenses/monthly</h3>${PFS_EXPENSE.map(([k, l]) => pfsExpenseRow(k, l, p.expenses)).join("")}${pfsExpenseTotalHtml(p.expenses)}
       <p class="nnote" id="pfs_msg"></p>
     </div>`;
 }
