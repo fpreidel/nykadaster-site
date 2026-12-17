@@ -3303,7 +3303,7 @@ const PFS_LIAB = PFS_LIAB_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl
 const PFS_LIAB_MISC = PFS_LIAB_LINES.filter(l => l[0] === "misc").map(([, k, lbl]) => [k, lbl]);
 // Income/expense order also follows his sheet first, JPM extras trailing.
 const PFS_INCOME = [["gross_salary", "Base salary"], ["overtime", "Overtime wages"], ["bonus_commissions", "Bonus & commissions"],
-  ["dividends_interest", "Dividends and interest income"], ["cf_re", "Real estate income (net)"]];
+  ["dividends_interest", "Dividends and interest income"], ["cf_re", "Real estate income (net)"], ["other_income", "Other income - itemize"]];
 const PFS_EXPENSE = [["maintenance", "Maintenance"], ["mortgage_payments", "Apartment financing"],
   ["other_mortgages", "Other mortgages"], ["bank_loan", "Bank loan"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loans"]];
 const PFS_MISC_SPLIT_KEYS = [...PFS_ASSET_MISC, ...PFS_LIAB_MISC].map(([k]) => k);
@@ -3444,16 +3444,23 @@ function pfsSummaryHtml(p) {
     <div class="pfsgnet"><span>Net worth</span><b>${pfsMoney(net)}</b></div>
   </div>`;
 }
-const pfsFlowRow = (prefix, k, l, obj) => { const o = (obj && obj[k]) || {};
+// 2026-12-16, "still missing so much": Sources of Income on his sheet is Applicant|Co-Applicant split, exactly
+// like Assets/Liabilities above it - NOT a Prior-year/Current-year pair, which is what this used to render.
+// Projected Expenses/Monthly is the opposite: one flat monthly $ figure per line, no split at all. Two
+// different structures; building both as "Prior year/Current year" matched neither.
+const pfsIncomeRow = (k, l, obj) => { const o = (obj && obj[k]) || {};
   return `<div class="nrow"><span class="nnote w3">${l}</span>
-    <label class="w1">Prior year<input type="number" step="0.01" data-pf="${prefix}.${k}.prior" value="${escHtml(o.prior ?? "")}" placeholder="0.00"></label>
-    <label class="w1">Current year<input type="number" step="0.01" data-pf="${prefix}.${k}.current" value="${escHtml(o.current ?? "")}" placeholder="0.00"></label></div>`; };
-const pfsOtherFlowRow = (prefix, obj) => { const o = obj.other || {};
-  return `<div class="nrow"><label class="w3">Other, please specify<input type="text" data-pf="${prefix}.other.label" value="${escHtml(o.label || "")}"></label>
-    <label class="w1">Prior year<input type="number" step="0.01" data-pf="${prefix}.other.prior" value="${escHtml(o.prior ?? "")}" placeholder="0.00"></label>
-    <label class="w1">Current year<input type="number" step="0.01" data-pf="${prefix}.other.current" value="${escHtml(o.current ?? "")}" placeholder="0.00"></label></div>`; };
-const pfsFlowTotalHtml = (prefix, obj, label) => `<div class="nrow pfstotrow" data-tot-for="${prefix}"><span class="nnote w3"><b>${label}</b></span>
-  <span class="w1" data-f="prior"><b>${pfsMoney(pfsFlowTotal(obj, "prior"))}</b></span><span class="w1" data-f="current"><b>${pfsMoney(pfsFlowTotal(obj, "current"))}</b></span></div>`;
+    <label class="w1">Purchaser<input type="number" step="0.01" data-pf="income.${k}.purchaser" value="${escHtml(o.purchaser ?? "")}" placeholder="0.00"></label>
+    <label class="w1">Co-Purchaser<input type="number" step="0.01" data-pf="income.${k}.coPurchaser" value="${escHtml(o.coPurchaser ?? "")}" placeholder="0.00"></label></div>`; };
+const pfsIncomeTotalHtml = obj => { const pt = pfsFlowTotal(obj, "purchaser"), ct = pfsFlowTotal(obj, "coPurchaser");
+  return `<div class="nrow pfstotrow" data-tot-for="income"><span class="nnote w3"><b>Total income</b></span>
+    <span class="w1" data-f="purchaser"><b>${pfsMoney(pt)}</b></span><span class="w1" data-f="coPurchaser"><b>${pfsMoney(ct)}</b></span></div>
+    <div class="nrow pfstotrow" data-tot-for="income_combined"><span class="nnote w3"><b>Combined income</b></span><span class="w2" data-f="combined"><b>${pfsMoney(pt + ct)}</b></span></div>`; };
+const pfsExpenseRow = (k, l, obj) => `<div class="nrow"><span class="nnote w3">${l}</span>
+  <label class="w2">Monthly<input type="number" step="0.01" data-pf="expenses.${k}" value="${escHtml((obj && obj[k]) ?? "")}" placeholder="0.00"></label></div>`;
+const pfsExpenseTotal = obj => Object.values(obj || {}).reduce((s, v) => s + pfsNum(v), 0);
+const pfsExpenseTotalHtml = obj => `<div class="nrow pfstotrow" data-tot-for="expenses"><span class="nnote w3"><b>Total expenses</b></span>
+  <span class="w2" data-f="total"><b>${pfsMoney(pfsExpenseTotal(obj))}</b></span></div>`;
 const PFS_QS = [["defendant", "Are you a defendant in any legal action?"],
   ["judgments", "Are there any unsatisfied judgments against you?"],
   ["bankruptcy", "Have you ever taken bankruptcy? If yes, explain."]];
@@ -3503,8 +3510,8 @@ function pfsSectionHtml(d) {
       <h3>Contingent liabilities</h3>${pfsQuestionnaireHtml(p)}
       <h3>General information</h3>${pfsGeneralInfoHtml(p)}
       <h3>Supporting schedules</h3>${PFS_SCHED.map(s => pfsScheduleHtml(s, p.sched[s.k])).join("")}
-      <h3>Cash sources (income)</h3>${PFS_INCOME.map(([k, l]) => pfsFlowRow("income", k, l, p.income)).join("")}${pfsOtherFlowRow("income", p.income)}${pfsFlowTotalHtml("income", p.income, "Total income")}
-      <h3>Cash uses (expenses)</h3>${PFS_EXPENSE.map(([k, l]) => pfsFlowRow("expenses", k, l, p.expenses)).join("")}${pfsOtherFlowRow("expenses", p.expenses)}${pfsFlowTotalHtml("expenses", p.expenses, "Total expenses")}
+      <h3>Sources of income</h3>${PFS_INCOME.map(([k, l]) => pfsIncomeRow(k, l, p.income)).join("")}${pfsIncomeTotalHtml(p.income)}
+      <h3>Projected expenses/monthly</h3>${PFS_EXPENSE.map(([k, l]) => pfsExpenseRow(k, l, p.expenses)).join("")}${pfsExpenseTotalHtml(p.expenses)}
       <p class="nnote" id="pfs_msg"></p>
     </div>`;
 }
@@ -3546,9 +3553,18 @@ function wirePfs(d) {
   const refreshSummary = () => { const el = root.querySelector(".pfssummary"); if (el) { el.outerHTML = pfsSummaryHtml(p); wireDataPf(root.querySelector(".pfssummary")); } };
   const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
     if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
-  const refreshFlowTotal = prefix => { const row = root.querySelector(`.pfstotrow[data-tot-for="${prefix}"]`); if (!row) return;
-    row.querySelector('[data-f="prior"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "prior"));
-    row.querySelector('[data-f="current"] b').textContent = pfsMoney(pfsFlowTotal(p[prefix], "current")); };
+  const refreshFlowTotal = prefix => {
+    if (prefix === "income") {
+      const row = root.querySelector('.pfstotrow[data-tot-for="income"]');
+      if (row) { row.querySelector('[data-f="purchaser"] b').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser"));
+        row.querySelector('[data-f="coPurchaser"] b').textContent = pfsMoney(pfsFlowTotal(p.income, "coPurchaser")); }
+      const crow = root.querySelector('.pfstotrow[data-tot-for="income_combined"]');
+      if (crow) crow.querySelector('[data-f="combined"] b').textContent = pfsMoney(pfsFlowTotal(p.income, "purchaser") + pfsFlowTotal(p.income, "coPurchaser"));
+    } else if (prefix === "expenses") {
+      const row = root.querySelector('.pfstotrow[data-tot-for="expenses"]');
+      if (row) row.querySelector('[data-f="total"] b').textContent = pfsMoney(pfsExpenseTotal(p.expenses));
+    }
+  };
   wireDataPf(root);
   // Co-borrower name: search this agent's contacts, or create a new one inline - wirePerson stamps
   // co_borrower.contact_id on an actual pick/create; plain typing just clears it (no save) until the
