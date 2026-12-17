@@ -1034,7 +1034,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      sent straight to kad_contact_thread so a long history doesn't have to be paged through by hand. */
   .thsearch { display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 14px; margin-bottom:14px; }
   .thsearch label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
-  .thsearch input[type="search"] { flex:1 1 160px; min-width:120px; border:0; border-bottom:1px solid var(--k6); background:none; padding:5px 2px; font:inherit; font-size:14px; color:var(--ink); }
+  /* Search/Keyword/From/To/Clear as one normal-height row (2026-12-16): Frans - "lets look at the search
+     criteria, and make sure it becomes one row, with normal height, similar to ... role prefix first name
+     row." Root cause traced live, not guessed: "flex:1 1 160px" was meant to size the INPUT's width inside
+     the horizontal .thsearch row, but the input sits in a label that is itself flex-direction:column, so
+     the 160px flex-basis applied to the input's HEIGHT (column's main axis) instead - rendering it 160px
+     tall, which blew up the whole row (align-items:flex-end bottom-aligns every label to the tallest one).
+     The flex-grow/basis moves to the label itself (a direct child of the row), the input just fills it. */
+  .thsearch .qbox { flex:1 1 160px; }
+  .thsearch input[type="search"] { min-width:120px; border:0; border-bottom:1px solid var(--k6); background:none; padding:5px 2px; font:inherit; font-size:14px; color:var(--ink); -webkit-appearance:none; appearance:none; }
   .thsearch input[type="date"] { border:0; border-bottom:1px solid var(--k6); background:none; padding:5px 2px; font:inherit; font-size:13px; color:var(--ink); }
   .thsearch .lnk { white-space:nowrap; padding-bottom:6px; }
   /* Personal Financial Statement (2026-12-16, restyled 2026-12-16 to look like the REBNY Financial
@@ -2988,7 +2996,7 @@ function dealLogCardHtml() {
     </div>
     <div class="dcbody" id="dlog_body" hidden>
       <div class="thsearch">
-        <label>Search<input type="search" id="dlog_q" placeholder="Keyword" autocomplete="off"></label>
+        <label class="qbox">Search<input type="search" id="dlog_q" placeholder="Keyword" autocomplete="off"></label>
         <label>From<input type="date" id="dlog_from"></label>
         <label>To<input type="date" id="dlog_to"></label>
         <button type="button" class="lnk" id="dlog_clear">Clear</button>
