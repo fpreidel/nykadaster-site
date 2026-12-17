@@ -3252,10 +3252,10 @@ const PFS_SCHED = [
   {k:"retirement", no:8, t:"Retirement assets (401(k), IRA, KEOGH, profit sharing, etc.)", owner:"owner", cols:[
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"other_assets", no:9, t:"Other assets (fine art, airplane, automobiles, yacht, accounts receivable, etc.)", owner:"owner", cols:[
+  {k:"other_assets", no:9, t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"debt", no:10, t:"Secured and unsecured debt", owner:"in_name_of", cols:[
+  {k:"debt", no:10, t:"Other secured and unsecured debt, itemized (not the categories listed above)", owner:"in_name_of", cols:[
     {k:"lender", l:"Name of lender", w:2}, {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"secured", l:"Is this secured?", y:1},
     {k:"collateral", l:"If secured, describe collateral", w:2}, {k:"limit", l:"Obligation limit", m:1}, {k:"balance", l:"Current balance", m:1},
     {k:"rate", l:"Interest rate", w:1}, {k:"maturity", l:"Maturity date", w:1}, {k:"amort", l:"Amortization schedule", w:1}], tot:["limit", "balance"]},
@@ -3270,10 +3270,10 @@ const PFS_SCHED = [
 // workbook's own cell references, e.g. Assets!C17 = Schedule 7's cash-surrender-value total, not its face amount).
 const PFS_ASSETS = [["cash", "value", "Cash and cash equivalents"], ["securities", "value", "Liquid and publicly traded equities / mutual funds / fixed income"],
   ["hedge_pe", "value", "Hedge funds and private equity"], ["res_re", "value", "Personal residential real estate"],
-  ["comm_re", "value", "Investment / commercial real estate"], ["partnerships", "value", "Partnerships, private corporations, private investments"],
-  ["life_ins", "csv", "Cash surrender value of life insurance"], ["retirement", "value", "Retirement assets"], ["other_assets", "value", "Other assets"]];
+  ["comm_re", "value", "Investment / commercial real estate"], ["partnerships", "value", "Partnerships, private corporations, investment in own business"],
+  ["life_ins", "csv", "Cash surrender value of life insurance"], ["retirement", "value", "Retirement assets"], ["other_assets", "value", "Other assets not itemized above"]];
 const PFS_LIAB = [["res_re", "mortgage", "Personal residential real estate debt"], ["comm_re", "mortgage", "Investment / commercial real estate debt"],
-  ["debt", "balance", "Secured and unsecured debt"], ["derivatives", "mtm", "Derivative contracts (mark to market)"], ["contingent", "amount", "Contingent obligations"],
+  ["debt", "balance", "Other secured and unsecured debt"], ["derivatives", "mtm", "Derivative contracts (mark to market)"], ["contingent", "amount", "Contingent obligations"],
   ["life_ins", "loans", "Loans on life insurance policies"]];
 const PFS_INCOME = [["gross_salary", "Gross salary"], ["overtime", "Overtime wages"], ["interest", "Interest income"], ["dividend", "Dividend income"], ["bonus_commissions", "Bonus / commissions"],
   ["cf_re", "Cash flow from real estate investments"], ["cf_partnership", "Cash flow from partnership / other distribution"], ["sale_securities", "Sale of securities"],
@@ -3285,11 +3285,21 @@ const PFS_EXPENSE = [["federal_tax", "Federal taxes"], ["state_local_tax", "Stat
   ["interest_expense", "Interest expense"], ["living_expenses", "Living expenses"],
   ["re_expenses", "Real estate expenses"], ["alimony", "Alimony / child support expense"]];
 
-// misc holds the handful of single-value fields that don't fit a repeating schedule (Frans's REBNY-template
-// screenshot, 2026-12-16: Contract Deposit, Unpaid Real Estate Taxes and Unpaid Income Taxes each carry their
-// own Purchaser/Co-Purchaser split same as a schedule total; the three Contingent Liabilities dollar amounts
-// and the four General Information fields are single combined values, not split).
-const pfsEmptyMisc = () => ({contract_deposit:{purchaser:"", coPurchaser:""}, unpaid_re_tax:{purchaser:"", coPurchaser:""}, unpaid_income_tax:{purchaser:"", coPurchaser:""},
+// Every asset/liability line in Frans's REBNY-template screenshot that is a single fact, not a repeating
+// schedule, gets its own Purchaser/Co-Purchaser pair here instead of a "+ Add row" schedule - Money market
+// funds, Accounts & notes receivable, Automobiles, and Personal property & furniture were each buried only as
+// examples in a schedule's title before (2026-12-16: "they are too many to name 1-by-1" - so every one of the
+// template's named rows now has its own visible line, not just a mention in a broader schedule's parenthetical).
+const PFS_ASSET_MISC = [["contract_deposit", "Contract deposit"], ["money_market", "Money market funds"],
+  ["accounts_receivable", "Accounts & notes receivable"], ["automobiles", "Automobiles"], ["personal_property", "Personal property & furniture"]];
+const PFS_LIAB_MISC = [["to_banks", "To banks"], ["to_relative", "To relative"], ["to_others", "To others"],
+  ["installment_auto", "Installment accounts payable - automobile"], ["installment_other", "Installment accounts payable - other"],
+  ["other_payable", "Other accounts payable"], ["chattel_mortgages", "Chattel mortgages"], ["credit_card", "Outstanding credit card loans"],
+  ["other_debts", "Other debts - itemize"], ["unpaid_re_tax", "Unpaid real estate taxes"], ["unpaid_income_tax", "Unpaid income taxes"]];
+const PFS_MISC_SPLIT_KEYS = [...PFS_ASSET_MISC, ...PFS_LIAB_MISC].map(([k]) => k);
+// The rest of misc: the three Contingent Liabilities dollar amounts and the four General Information fields
+// are single combined values, not split - the template shows only one $ column for each of those.
+const pfsEmptyMisc = () => ({...Object.fromEntries(PFS_MISC_SPLIT_KEYS.map(k => [k, {purchaser:"", coPurchaser:""}])),
   cl_endorser:"", cl_alimony:"", cl_child_support:"", checking_at:"", savings_at:"", loan_account_at:"", loan_purpose:""});
 const pfsEmpty = () => ({as_of:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:"", defendant:""},
   borrower:{name:""}, co_borrower:{name:"", contact_id:null}, misc:pfsEmptyMisc(),
@@ -3302,10 +3312,8 @@ function pfsNorm(d) {
   const borrower = {name: (p.borrower && p.borrower.name) || ""};
   const co_borrower = {name: (p.co_borrower && p.co_borrower.name) || "", contact_id: (p.co_borrower && p.co_borrower.contact_id) || null};
   const pm = p.misc || {}, em = e.misc;
-  const misc = {...em, ...pm,
-    contract_deposit: {...em.contract_deposit, ...(pm.contract_deposit || {})},
-    unpaid_re_tax: {...em.unpaid_re_tax, ...(pm.unpaid_re_tax || {})},
-    unpaid_income_tax: {...em.unpaid_income_tax, ...(pm.unpaid_income_tax || {})}};
+  const misc = {...em, ...pm};
+  PFS_MISC_SPLIT_KEYS.forEach(k => { misc[k] = {...em[k], ...(pm[k] || {})}; });
   return pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, misc,
     sched:{...e.sched, ...(p.sched || {})}, income:{...(p.income || {})}, expenses:{...(p.expenses || {})}}, d);
 }
@@ -3369,25 +3377,26 @@ function pfsScheduleHtml(sch, rows) {
 // Purchaser | Co-Purchaser as two value columns per line (Frans: "we need two columns purchaser/co-purchaser
 // for the assets and liabilities... so it looks like it on screen as well") - the real REBNY PFS's own
 // Applicant | Co-Applicant split, not one combined figure; each row's two numbers come from pfsSplitTotal.
-// Contract Deposit / Unpaid Real Estate Taxes / Unpaid Income Taxes (Frans's REBNY-template screenshot,
-// 2026-12-16) are single facts, not itemized schedules, so they get their own editable Purchaser/Co-Purchaser
-// cells right in the summary instead of a "+ Add row" schedule - still folding into Total assets/liabilities
-// and Net worth exactly like a schedule-derived line does, matching that template's own totals.
+// Every PFS_ASSET_MISC/PFS_LIAB_MISC line (Frans's REBNY-template screenshot, 2026-12-16) is a single fact,
+// not an itemized schedule, so each gets its own editable Purchaser/Co-Purchaser cells right in the summary
+// instead of a "+ Add row" schedule - still folding into Total assets/liabilities and Net worth exactly like
+// a schedule-derived line does, matching that template's own totals.
 const pfsMiscSplit = (p, key) => { const m = p.misc[key] || {}; return {purchaser: pfsNum(m.purchaser), coPurchaser: pfsNum(m.coPurchaser)}; };
+const pfsMiscSplitSum = (p, list) => list.reduce((acc, [k]) => { const s = pfsMiscSplit(p, k);
+  return {purchaser: acc.purchaser + s.purchaser, coPurchaser: acc.coPurchaser + s.coPurchaser}; }, {purchaser:0, coPurchaser:0});
 function pfsSummaryHtml(p) {
   const a = pfsSplitSum(p, PFS_ASSETS), l = pfsSplitSum(p, PFS_LIAB);
-  const dep = pfsMiscSplit(p, "contract_deposit"), reTax = pfsMiscSplit(p, "unpaid_re_tax"), incTax = pfsMiscSplit(p, "unpaid_income_tax");
-  const aTot = {purchaser: a.purchaser + dep.purchaser, coPurchaser: a.coPurchaser + dep.coPurchaser};
-  const lTot = {purchaser: l.purchaser + reTax.purchaser + incTax.purchaser, coPurchaser: l.coPurchaser + reTax.coPurchaser + incTax.coPurchaser};
+  const am = pfsMiscSplitSum(p, PFS_ASSET_MISC), lm = pfsMiscSplitSum(p, PFS_LIAB_MISC);
+  const aTot = {purchaser: a.purchaser + am.purchaser, coPurchaser: a.coPurchaser + am.coPurchaser};
+  const lTot = {purchaser: l.purchaser + lm.purchaser, coPurchaser: l.coPurchaser + lm.coPurchaser};
   const gr = (lbl, x, cls) => `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
   const grEdit = (lbl, key) => { const v = p.misc[key] || {};
     return `<div class="pfsgr"><span>${lbl}</span>
       <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="0.00">
       <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="0.00"></div>`; };
   const hd = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
-  const assetRows = PFS_ASSETS.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("") + grEdit("Contract deposit", "contract_deposit");
-  const liabRows = PFS_LIAB.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("")
-    + grEdit("Unpaid real estate taxes", "unpaid_re_tax") + grEdit("Unpaid income taxes", "unpaid_income_tax");
+  const assetRows = PFS_ASSETS.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("") + PFS_ASSET_MISC.map(([k, lbl]) => grEdit(lbl, k)).join("");
+  const liabRows = PFS_LIAB.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("") + PFS_LIAB_MISC.map(([k, lbl]) => grEdit(lbl, k)).join("");
   const net = (aTot.purchaser + aTot.coPurchaser) - (lTot.purchaser + lTot.coPurchaser);
   return `<div class="pfssummary">
     <div class="pfsgrid">
@@ -3485,11 +3494,11 @@ function wirePfs(d) {
   const msg = $("#pfs_msg");
   const save = () => { if (msg) msg.textContent = "Saving…";
     queueSave("pfs_" + d.id, () => rpc("kad_deal_pfs_save", {p_id: d.id, p_pfs: p})).then(r => { if (msg) msg.textContent = (r && r.ok) ? "" : "Not saved - check your connection."; }); };
-  // Contract deposit / unpaid taxes now live as editable inputs INSIDE .pfssummary itself (unlike every
-  // other field here, which sits outside it) - refreshSummary's outerHTML swap throws away their listeners
-  // along with the stale markup, so wireDataPf has to be re-run on the fresh node, not just attached once.
-  const PFS_SUMMARY_MISC_PATHS = new Set(["misc.contract_deposit.purchaser", "misc.contract_deposit.coPurchaser",
-    "misc.unpaid_re_tax.purchaser", "misc.unpaid_re_tax.coPurchaser", "misc.unpaid_income_tax.purchaser", "misc.unpaid_income_tax.coPurchaser"]);
+  // Every PFS_ASSET_MISC/PFS_LIAB_MISC field now lives as an editable input INSIDE .pfssummary itself
+  // (unlike every other field here, which sits outside it) - refreshSummary's outerHTML swap throws away
+  // their listeners along with the stale markup, so wireDataPf has to be re-run on the fresh node, not just
+  // attached once.
+  const PFS_SUMMARY_MISC_PATHS = new Set(PFS_MISC_SPLIT_KEYS.flatMap(k => [`misc.${k}.purchaser`, `misc.${k}.coPurchaser`]));
   const wireDataPf = container => container.querySelectorAll("[data-pf]").forEach(el => {
     const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
