@@ -1074,6 +1074,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; -moz-appearance:textfield; }
   .pfs .pfsgr input[type="number"]::-webkit-inner-spin-button, .pfs .pfsgr input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
   .pfs .pfsgr input[type="number"]:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
+  /* An unfilled cell reads "$0" bold, not a faded native "0.00" placeholder (Frans 2026-12-16: "pick $0 or
+     0.00 but all need to look the same") - the placeholder itself is "$0" now, and must render exactly
+     like a typed value: full opacity, same weight and color, not the browser's dimmed placeholder look. */
+  .pfs .pfsgr input[type="number"]::placeholder { color:var(--ink); opacity:1; font-weight:700; }
   .pfs .pfsgr.pfssub span { padding-left:18px; color:var(--k4); font-style:italic; }
   .pfs .pfsgr.pfsghead2 span { font-weight:700; }
   .pfs .pfsgr.pfsindent span { padding-left:18px; }
@@ -3410,8 +3414,8 @@ function pfsSummaryHtml(p) {
   const gr = (lbl, x, cls) => `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span><b>${pfsMoney(x.purchaser)}</b><b>${pfsMoney(x.coPurchaser)}</b></div>`;
   const grEdit = (lbl, key, cls) => { const v = p.misc[key] || {};
     return `<div class="pfsgr${cls ? " " + cls : ""}"><span>${lbl}</span>
-      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="0.00">
-      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="0.00"></div>`; };
+      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="$0">
+      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="$0"></div>`; };
   // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
   // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
   const grHeader = (lbl) => `<div class="pfsgr pfsghead2"><span>${lbl}</span><b></b><b></b></div>`;
@@ -3420,8 +3424,8 @@ function pfsSummaryHtml(p) {
   // separate note below a value row.
   const grAuto = (key) => { const v = p.misc[key] || {};
     return `<div class="pfsgr"><span>year: <input type="text" class="pfsinline" data-pf="misc.automobile_year" value="${escHtml(p.misc.automobile_year)}"> make: <input type="text" class="pfsinline" data-pf="misc.automobile_make" value="${escHtml(p.misc.automobile_make)}"></span>
-      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="0.00">
-      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="0.00"></div>`; };
+      <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="$0">
+      <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="$0"></div>`; };
   const hd = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
   // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
   // trailing) - cash surrender value rides along under Life insurance, matching the template's nested row,
@@ -3518,7 +3522,7 @@ function pfsSectionHtml(d) {
   const p = pfsNorm(d);
   return `<div class="pfs nform" id="pfs_root">
       ${pfsNameDateHtml(p)}
-      <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
+      ${pfsSummaryHtml(p)}
       <h3>Sources of income &amp; contingent liabilities</h3>
       <div class="pfssummary"><div class="pfsgrid">
         <div class="pfscol"><div class="pfsgh">Sources of income</div>${PFS_INCOME.map(([k, l]) => pfsIncomeRow(k, l, p.income)).join("")}${pfsIncomeTotalHtml(p.income)}</div>
