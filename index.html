@@ -3831,7 +3831,9 @@ function wirePfs(d) {
       if (span) span.outerHTML = pfsFileHtml(row); };
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
       row[el.dataset.col] = el.value; save(); refreshSchedTotal(sch.k); refreshSummary();
-      if (sch.fileUpload && el.dataset.col === "statement_date") refreshFileUI(row); };
+      // The dot now also depends on whether a value was entered at all (pfsDocStatus: no file + a value =
+      // red), not just the statement date, so a value edit must refresh it too.
+      if (sch.fileUpload && ["statement_date", "value_purchaser", "value_coPurchaser"].includes(el.dataset.col)) refreshFileUI(row); };
     rowsEl.addEventListener("blur", e => { if (e.target.matches("[data-col]") && e.target.tagName !== "SELECT") commit(e.target); }, true);
     rowsEl.addEventListener("change", e => { if (e.target.matches("[data-col]") && e.target.tagName === "SELECT") commit(e.target); });
     rowsEl.addEventListener("click", e => { const btn = e.target.closest(".pfsdel"); if (!btn) return;
