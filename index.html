@@ -1056,14 +1056,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfssummary { border:2px solid var(--k2); border-radius:0; overflow:hidden; margin-bottom:6px; }
   .pfs .pfsgrid { display:grid; grid-template-columns:1fr 1fr; }
   .pfs .pfscol:first-child { border-right:2px solid var(--k2); }
-  .pfs .pfscol { display:flex; flex-direction:column; }
   .pfs .pfsgh { background:var(--k2); font-weight:700; font-size:15px; letter-spacing:.02em; text-transform:uppercase; color:#fff; text-align:center; padding:9px 12px 7px; border-bottom:2px solid var(--k2); }
   /* Purchaser | Co-Purchaser as two right-aligned value columns per row, not one combined figure (Frans:
      "we need two columns purchaser/co-purchaser for the assets and liabilities") - the label takes the
      remaining space, each value cell is a fixed width so the two columns line up down the whole table.
      Shades of grey, not a plain flat table (Frans 2026-12-16: "feel free to add some color....even if
      the color is varieties for grey") - alternating row tint plus a darker band for the totals/net worth. */
-  .pfs .pfsgr { display:flex; align-items:baseline; gap:10px; padding:3px 12px; font-size:13px; color:var(--ink); border-bottom:1px solid var(--k8); }
+  .pfs .pfsgr { display:flex; align-items:baseline; gap:10px; padding:8px 12px; font-size:13px; color:var(--ink); border-bottom:1px solid var(--k8); }
   .pfs .pfsgr:nth-child(even) { background:var(--k9); }
   .pfs .pfsgr > *:first-child { flex:1; }
   .pfs .pfsgr > *:not(:first-child) { flex:0 0 112px; text-align:right; font-variant-numeric:tabular-nums; }
@@ -1087,12 +1086,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
   .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
   .pfs .pfsgr.pfsgtot b.pfsspan2 { flex:0 0 234px; }
-  /* Sits in the Liabilities column's own leftover space below Combined liabilities - the grid stretches
-     both columns to equal height, so whatever Assets' extra rows leave blank here is this box's to fill
-     (Frans 2026-12-17: "goes in the space under combined liabilities... make it stand out"). Dark instead
-     of the grey every other row uses, so it reads as the one figure on the page, not another total line. */
-  .pfs .pfsgnet { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:10px; background:var(--k2); color:#fff; font-weight:700; font-size:13px; letter-spacing:.08em; text-transform:uppercase; padding:14px 12px; }
-  .pfs .pfsgnet b { font-size:28px; font-weight:900; letter-spacing:0; text-transform:none; border:3px solid #fff; padding:6px 22px; font-variant-numeric:tabular-nums; }
+  /* One line like every other row, not a separate boxed/centered element (Frans 2026-12-17, walking back
+     the first attempt: "may have gone overboard... do the same NET WORTH. $0 on one line like all the
+     others, just make it a deeper grey") - reuses .pfsgtot's exact layout, only the background differs. */
+  .pfs .pfsgr.pfsnet { background:var(--k6) !important; }
   .pfs details.pfssched { border:1px solid var(--k7); border-radius:6px; margin-bottom:10px; overflow:hidden; }
   .pfs details.pfssched:last-of-type { margin-bottom:0; }
   .pfs details.pfssched > summary { cursor:pointer; font-weight:700; font-size:12px; letter-spacing:.05em; color:var(--k1); text-transform:uppercase; background:var(--k8); padding:7px 12px; border-bottom:1px solid var(--k7); }
@@ -3451,13 +3448,11 @@ function pfsSummaryHtml(p) {
   // His sheet shows two distinct total rows per side, not one: TOTAL ASSETS/LIABILITIES split by
   // Applicant|Co-Applicant, then a separate COMBINED ASSETS/LIABILITIES row with the one summed figure -
   // Net worth below is its own third figure, not a stand-in for the combined row.
-  const grCombined = (lbl, total) => `<div class="pfsgr pfsgtot"><span>${lbl}</span><b class="pfsspan2">${pfsMoney(total)}</b></div>`;
+  const grCombined = (lbl, total, cls) => `<div class="pfsgr pfsgtot${cls ? " " + cls : ""}"><span>${lbl}</span><b class="pfsspan2">${pfsMoney(total)}</b></div>`;
   return `<div class="pfssummary">
     <div class="pfsgrid">
       <div class="pfscol"><div class="pfsgh">Assets</div>${hd}${assetRows}${gr("Total assets", aTot, "pfsgtot")}${grCombined("Combined assets", aTot.purchaser + aTot.coPurchaser)}</div>
-      <div class="pfscol"><div class="pfsgh">Liabilities</div>${hd}${liabRows}${gr("Total liabilities", lTot, "pfsgtot")}${grCombined("Combined liabilities", lTot.purchaser + lTot.coPurchaser)}
-        <div class="pfsgnet"><span>Net worth</span><b>${pfsMoney(net)}</b></div>
-      </div>
+      <div class="pfscol"><div class="pfsgh">Liabilities</div>${hd}${liabRows}${gr("Total liabilities", lTot, "pfsgtot")}${grCombined("Combined liabilities", lTot.purchaser + lTot.coPurchaser)}${grCombined("Net worth", net, "pfsnet")}</div>
     </div>
   </div>`;
 }
