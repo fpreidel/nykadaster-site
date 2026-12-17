@@ -3228,6 +3228,11 @@ async function renderDealDetail(side, dealId) {
 // "we need two columns purchaser/co-purchaser for the assets and liabilities" - matched to the real REBNY
 // PFS's Applicant | Co-Applicant split; inferred from this field against co_borrower.name rather than typed
 // twice, so a schedule with no such column, like partnerships, has no `owner` key and falls to Purchaser).
+// 2026-12-16, after "still way off": hedge_pe/comm_re/partnerships/derivatives/contingent/debt/retirement were
+// all schedules for concepts that only exist in the earlier, separate JPM workbook - his REBNY sheet has no
+// such lines at all, and trailing them after his sheet's own rows still left the summary table visibly longer
+// than his sheet, with Total assets/liabilities landing several rows after where his sheet puts them. Removed
+// outright rather than hidden, so nothing is left to silently fall out of a total a developer might still fill in.
 const PFS_SCHED = [
   {k:"cash", no:1, t:"Cash, money market funds, and other cash equivalents", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:3}, {k:"value", l:"Market value", m:1},
@@ -3235,52 +3240,24 @@ const PFS_SCHED = [
   {k:"securities", no:2, t:"Liquid and publicly traded equities / mutual funds / fixed income", owner:"owner", cols:[
     {k:"held_with", l:"Held with (bank/institution name)", w:2}, {k:"acct", l:"Account number", w:1}, {k:"value", l:"Market value", m:1},
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"hedge_pe", no:3, t:"Hedge funds and private equity", owner:"owner", cols:[
-    {k:"held_with", l:"Held with (bank/institution name)", w:2}, {k:"fund", l:"Name of fund", w:2}, {k:"kind", l:"Hedge fund or private equity", w:1},
-    {k:"value", l:"Market value", m:1}, {k:"unfunded", l:"Unfunded commitment amount", m:1},
-    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value", "unfunded"]},
-  {k:"res_re", no:4, t:"Personal residential real estate", owner:"owner", cols:[
+  {k:"res_re", no:3, t:"Real estate owned (residential or investment)", owner:"owner", cols:[
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
     {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
-  {k:"comm_re", no:5, t:"Investment / commercial real estate", owner:"owner", cols:[
-    {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
-    {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
-    {k:"pct_owned", l:"% owned", p:1}, {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
-  {k:"partnerships", no:6, t:"Partnerships, private corporations, private investments", cols:[
-    {k:"name", l:"Name of corporation / partnership", w:3}, {k:"pct_owned", l:"% owned", p:1}, {k:"contributed", l:"Amount contributed (at cost)", m:1},
-    {k:"value", l:"Estimated current value", m:1}, {k:"other_info", l:"Other information (leverage, cash flow, dividend, etc.)", w:2}], tot:["contributed", "value"]},
-  {k:"life_ins", no:7, t:"Life insurance", owner:"owner", cols:[
+  {k:"life_ins", no:4, t:"Life insurance", owner:"owner", cols:[
     {k:"owner", l:"Owner", w:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
     {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2}], tot:["face", "csv", "loans"]},
-  {k:"retirement", no:8, t:"Other retirement assets, itemized (IRA, deferred comp, etc. - not 401(k)/KEOGH/profit sharing, listed above)", owner:"owner", cols:[
+  {k:"other_assets", no:5, t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"other_assets", no:9, t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
-    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
-    {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  {k:"debt", no:10, t:"Other secured and unsecured debt, itemized (not the categories listed above)", owner:"in_name_of", cols:[
-    {k:"lender", l:"Name of lender", w:2}, {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"secured", l:"Is this secured?", y:1},
-    {k:"collateral", l:"If secured, describe collateral", w:2}, {k:"limit", l:"Obligation limit", m:1}, {k:"balance", l:"Current balance", m:1},
-    {k:"rate", l:"Interest rate", w:1}, {k:"maturity", l:"Maturity date", w:1}, {k:"amort", l:"Amortization schedule", w:1}], tot:["limit", "balance"]},
-  {k:"derivatives", no:11, t:"Derivative contracts (options, interest rate swaps, etc.)", owner:"owner", cols:[
-    {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"counterparty", l:"Counterparty bank or entity", w:2}, {k:"mtm", l:"Mark to market", m:1},
-    {k:"underlying", l:"Underlying asset", w:1}, {k:"product", l:"Product (type of derivative)", w:1}], tot:["mtm"]},
-  {k:"contingent", no:12, t:"Contingent obligations (guarantees, unfunded PE commitments)", owner:"in_name_of", cols:[
-    {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"lender", l:"Lender or name of institution/fund", w:2}, {k:"amount", l:"Contingent amount", m:1},
-    {k:"desc", l:"Obligation description", w:2}], tot:["amount"]},
 ];
 // PFS_ASSET_LINES/PFS_LIAB_LINES are the row ORDER AND STRUCTURE, copied line for line from Frans's
-// REBNY-template screenshot (2026-12-16: "can you just please for once pay actual attention and match what
-// you are sharing with what i ask you to do" - his sheet has bare group-header rows with no $ value of their
-// own, e.g. "Retirement Funds/IRA" above 401K/KEOGH/Profit Sharing, and "Installment Accounts Payable:" above
-// its Automobile/Other sub-rows - those headers were missing here entirely). Each entry is ["sched",
+// REBNY-template screenshot, nothing else (2026-12-16, "still way off" after trailing extras from the
+// earlier JPM workbook were still landing after his sheet's own rows and before Total assets/liabilities:
+// removed entirely rather than trailed - his sheet has none of those lines at all). Each entry is ["sched",
 // scheduleKey, column, label] for a row backed by a Supporting-schedule total, ["misc", key, label] for a
 // single fact with its own Purchaser/Co-Purchaser cells, or ["header", label] for a bare group label with no
-// value cells of its own. His sheet's own rows come first, in his sheet's own sequence and his own wording;
-// rows that only exist because of the earlier, more detailed JPM workbook (hedge funds, commercial real
-// estate as its own line, partnerships, derivatives, the broader tax/expense categories) are appended after,
-// not interleaved into his sequence.
+// value cells of its own (his sheet's "Retirement Funds/IRA" and "Installment Accounts Payable:").
 const PFS_ASSET_LINES = [
   ["sched", "cash", "value", "Cash in banks"],
   ["misc", "money_market", "Money market funds"],
@@ -3298,11 +3275,6 @@ const PFS_ASSET_LINES = [
   ["misc", "retirement_keogh", "KEOGH"],
   ["misc", "retirement_profit_share", "Profit sharing / pension plan"],
   ["sched", "other_assets", "value", "Other assets not itemized above"],
-  // JPM-workbook extras, not on the REBNY sheet - trailing, not interleaved
-  ["sched", "comm_re", "value", "Investment / commercial real estate"],
-  ["sched", "hedge_pe", "value", "Hedge funds and private equity"],
-  ["sched", "partnerships", "value", "Partnerships, private corporations, private investments"],
-  ["sched", "retirement", "value", "Other retirement assets not itemized above"],
 ];
 const PFS_LIAB_LINES = [
   ["misc", "to_banks", "To banks"],
@@ -3319,11 +3291,6 @@ const PFS_LIAB_LINES = [
   ["sched", "life_ins", "loans", "Loans on life insurance policies"],
   ["misc", "credit_card", "Outstanding credit card loans"],
   ["misc", "other_debts", "Other debts - itemize"],
-  // JPM-workbook extras, not on the REBNY sheet - trailing, not interleaved
-  ["sched", "comm_re", "mortgage", "Investment / commercial real estate debt"],
-  ["sched", "debt", "balance", "Other secured and unsecured debt"],
-  ["sched", "derivatives", "mtm", "Derivative contracts (mark to market)"],
-  ["sched", "contingent", "amount", "Contingent obligations"],
 ];
 // Derived, not hand-maintained twice: PFS_ASSETS/PFS_LIAB (sched rows, for the split/total math) and
 // PFS_ASSET_MISC/PFS_LIAB_MISC (misc rows, for pfsEmptyMisc and pfsNorm's merge) read straight off the
@@ -3333,23 +3300,17 @@ const PFS_ASSET_MISC = PFS_ASSET_LINES.filter(l => l[0] === "misc").map(([, k, l
 const PFS_LIAB = PFS_LIAB_LINES.filter(l => l[0] === "sched").map(([, sk, c, lbl]) => [sk, c, lbl]);
 const PFS_LIAB_MISC = PFS_LIAB_LINES.filter(l => l[0] === "misc").map(([, k, lbl]) => [k, lbl]);
 // Income/expense order also follows his sheet first, JPM extras trailing.
-const PFS_INCOME = [["gross_salary", "Gross salary"], ["overtime", "Overtime wages"], ["bonus_commissions", "Bonus / commissions"],
-  ["interest", "Interest income"], ["dividend", "Dividend income"], ["cf_re", "Cash flow from real estate investments"],
-  ["cf_partnership", "Cash flow from partnership / other distribution"], ["sale_securities", "Sale of securities"],
-  ["sale_re", "Sale of real estate"], ["sale_other_assets", "Sale of other assets"], ["stock_awards", "Stock / options awards"],
-  ["trust_distribution", "Trust distribution / gifts / settlement proceeds"]];
-const PFS_EXPENSE = [["maintenance", "Maintenance / common charges"], ["mortgage_payments", "Apartment financing (this purchase)"],
-  ["other_mortgages", "Other mortgage payments"], ["bank_loan", "Bank loan payments"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loan payments"],
-  ["federal_tax", "Federal taxes"], ["state_local_tax", "State and local taxes"], ["re_tax", "Real estate taxes"],
-  ["interest_expense", "Interest expense"], ["living_expenses", "Living expenses"],
-  ["re_expenses", "Real estate expenses"], ["alimony", "Alimony / child support expense"]];
+const PFS_INCOME = [["gross_salary", "Base salary"], ["overtime", "Overtime wages"], ["bonus_commissions", "Bonus & commissions"],
+  ["dividends_interest", "Dividends and interest income"], ["cf_re", "Real estate income (net)"]];
+const PFS_EXPENSE = [["maintenance", "Maintenance"], ["mortgage_payments", "Apartment financing"],
+  ["other_mortgages", "Other mortgages"], ["bank_loan", "Bank loan"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loans"]];
 const PFS_MISC_SPLIT_KEYS = [...PFS_ASSET_MISC, ...PFS_LIAB_MISC].map(([k]) => k);
 // The rest of misc: the three Contingent Liabilities dollar amounts and the four General Information fields
 // are single combined values, not split - the template shows only one $ column for each of those.
 const pfsEmptyMisc = () => ({...Object.fromEntries(PFS_MISC_SPLIT_KEYS.map(k => [k, {purchaser:"", coPurchaser:""}])),
   automobile_year:"", automobile_make:"",
   cl_endorser:"", cl_alimony:"", cl_child_support:"", checking_at:"", savings_at:"", loan_account_at:"", loan_purpose:""});
-const pfsEmpty = () => ({as_of:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:"", defendant:""},
+const pfsEmpty = () => ({as_of:"", q:{judgments:"", bankruptcy:"", defendant:""},
   borrower:{name:""}, co_borrower:{name:"", contact_id:null}, misc:pfsEmptyMisc(),
   sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), income:{}, expenses:{}});
 function pfsNorm(d) {
@@ -3488,11 +3449,8 @@ const pfsOtherFlowRow = (prefix, obj) => { const o = obj.other || {};
 const pfsFlowTotalHtml = (prefix, obj, label) => `<div class="nrow pfstotrow" data-tot-for="${prefix}"><span class="nnote w3"><b>${label}</b></span>
   <span class="w1" data-f="prior"><b>${pfsMoney(pfsFlowTotal(obj, "prior"))}</b></span><span class="w1" data-f="current"><b>${pfsMoney(pfsFlowTotal(obj, "current"))}</b></span></div>`;
 const PFS_QS = [["defendant", "Are you a defendant in any legal action?"],
-  ["judgments", "Are you presently subject to any unsatisfied judgments or tax liens?"],
-  ["bankruptcy", "Have you filed for bankruptcy, guaranteed debt for third parties that went bankrupt, or settled any debts for less than the amount owed?"],
-  // JPM-workbook extras, not on the REBNY sheet - trailing, not interleaved
-  ["guarantor", "Are you a guarantor or endorser of any third-party credit facilities?"],
-  ["audited", "Are any of your tax returns being audited or contested?"]];
+  ["judgments", "Are there any unsatisfied judgments against you?"],
+  ["bankruptcy", "Have you ever taken bankruptcy? If yes, explain."]];
 // Contingent-liability dollar amounts (Frans's REBNY-template screenshot): one combined figure each, not a
 // Purchaser/Co-Purchaser split - these are potential exposure, disclosed alongside the Yes/No questions but
 // deliberately left out of Total liabilities/Net worth above, same as the template's own layout.
