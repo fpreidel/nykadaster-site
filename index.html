@@ -3280,13 +3280,31 @@ const PFS_EXPENSE = [["federal_tax", "Federal taxes"], ["state_local_tax", "Stat
 const pfsEmpty = () => ({as_of:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:""},
   borrower:{name:""}, co_borrower:{name:"", contact_id:null},
   sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), income:{}, expenses:{}});
-function pfsNorm(p) {
-  const e = pfsEmpty(); if (!p || typeof p !== "object") return e;
+function pfsNorm(d) {
+  const p = d.pfs; const e = pfsEmpty();
+  if (!p || typeof p !== "object") return pfsAutoFill(e, d);
   // Whitelisted, not merged-over: a record saved before DOB/citizenship/SSN were dropped (Frans: "the DoB,
   // Citizenship, and SSN are not allowed") must not carry those fields forward into the next autosave.
   const borrower = {name: (p.borrower && p.borrower.name) || ""};
   const co_borrower = {name: (p.co_borrower && p.co_borrower.name) || "", contact_id: (p.co_borrower && p.co_borrower.contact_id) || null};
-  return {...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, sched:{...e.sched, ...(p.sched || {})}, income:{...(p.income || {})}, expenses:{...(p.expenses || {})}};
+  return pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower,
+    sched:{...e.sched, ...(p.sched || {})}, income:{...(p.income || {})}, expenses:{...(p.expenses || {})}}, d);
+}
+// "For" defaults from the deal's own Buyer/Guarantor roles up in Contact info, live, not a frozen copy
+// (Frans: "in front of the names should be another field FOR, and the drop down option should be
+// buyer/guarantor, if no guarantor is up top, that field is automatically set to BUYER and the names are
+// those of the buyer"). Only a still-blank name field keeps tracking Contact info - once either is typed
+// (or auto-filled and then saved by any other edit), it's recorded like any other PFS field.
+function pfsAutoFill(p, d) {
+  const isBuyer = r => r !== "guarantor";
+  const buyerName = isBuyer(d.contact_role) ? d.contact_name : (isBuyer(d.co_contact_role) ? d.co_contact_name : "");
+  const coBuyerName = (isBuyer(d.contact_role) && isBuyer(d.co_contact_role)) ? d.co_contact_name : "";
+  const guarantorName = d.contact_role === "guarantor" ? d.contact_name : (d.co_contact_role === "guarantor" ? d.co_contact_name : "");
+  const hasGuarantor = d.contact_role === "guarantor" || d.co_contact_role === "guarantor";
+  p.for = p.for || (hasGuarantor ? "guarantor" : "buyer");
+  if (!p.borrower.name) p.borrower.name = (p.for === "guarantor" ? guarantorName : buyerName) || "";
+  if (!p.co_borrower.name) p.co_borrower.name = (p.for === "guarantor" ? "" : coBuyerName) || "";
+  return p;
 }
 function pfsSetPath(obj, path, val) { const parts = path.split("."); let o = obj;
   for (let i = 0; i < parts.length - 1; i++) { o[parts[i]] = o[parts[i]] || {}; o = o[parts[i]]; } o[parts[parts.length - 1]] = val; }
@@ -3361,8 +3379,9 @@ const PFS_QS = [["guarantor", "Are you a guarantor or endorser of any third-part
   ["judgments", "Are you presently subject to any unsatisfied judgments or tax liens?"],
   ["audited", "Are any of your tax returns being audited or contested?"],
   ["bankruptcy", "Have you filed for bankruptcy, guaranteed debt for third parties that went bankrupt, or settled any debts for less than the amount owed?"]];
-// Name(s) at the very top, no DOB/citizenship/SSN (Frans: "the names on top, the DoB, Citizenship, and SSN
-// are not allowed") - matches the real REBNY PFS, which asks only for Name(s)/Address up front, nothing more.
+// One compact row, no "Name(s)"/"Statement as of" headers (Frans: "these should be a single row, and [no]
+// need for the NAMES, or the STATEMENT AS OF lines"), with a For: Buyer/Guarantor field leading the names -
+// see pfsAutoFill for how For and the two names default from Contact info above.
 function pfsNameDateHtml(p) {
   // Co-borrower's name is a contact search-or-create (wirePfs wires #pfs_coborrower_name), not free text:
   // Frans wants the second person on a joint PFS to be a real contact, picked or created inline, same as
@@ -3370,8 +3389,15 @@ function pfsNameDateHtml(p) {
   const nameField = (prefix, obj, lbl) => prefix === "co_borrower"
     ? `<label class="w2">${lbl}<span class="nfield"><input type="text" id="pfs_coborrower_name" data-pf="${prefix}.name" autocomplete="off" value="${escHtml(obj.name)}"><span class="sug" hidden></span></span></label>`
     : `<label class="w2">${lbl}<input type="text" data-pf="${prefix}.name" value="${escHtml(obj.name)}"></label>`;
-  return `<h3>Name(s)</h3><div class="nrow">${nameField("borrower", p.borrower, "Purchaser")}${nameField("co_borrower", p.co_borrower, "Co-Purchaser")}</div>
-    <h3>Statement as of</h3><div class="nrow"><label class="pfsdate">Date<input type="date" data-pf="as_of" value="${escHtml(p.as_of)}"></label></div>`;
+  return `<div class="nrow">
+    <label class="w1">For<select data-pf="for">
+      <option value="buyer" ${p.for !== "guarantor" ? "selected" : ""}>Buyer</option>
+      <option value="guarantor" ${p.for === "guarantor" ? "selected" : ""}>Guarantor</option>
+    </select></label>
+    ${nameField("borrower", p.borrower, "Purchaser")}
+    ${nameField("co_borrower", p.co_borrower, "Co-Purchaser")}
+    <label class="pfsdate">Date<input type="date" data-pf="as_of" value="${escHtml(p.as_of)}"></label>
+  </div>`;
 }
 // Positioned right after the Assets/Liabilities summary, matching the REBNY PFS's own layout, where
 // Contingent Liabilities sits in the same row as Sources of Income - directly after the main ledger.
@@ -3380,7 +3406,7 @@ function pfsQuestionnaireHtml(p) {
   return PFS_QS.map(([k, l]) => qRow(k, l)).join("");
 }
 function pfsSectionHtml(d) {
-  const p = pfsNorm(d.pfs);
+  const p = pfsNorm(d);
   return `<div class="pfs nform" id="pfs_root">
       ${pfsNameDateHtml(p)}
       <h3>Statement of financial condition</h3>${pfsSummaryHtml(p)}
@@ -3408,7 +3434,7 @@ function pfsCardHtml(d) {
 // Saved by default, no save button (house rule): autosaves the whole pfs blob on blur/change, queued per
 // deal so two quick edits never race each other and overwrite one another's write.
 function wirePfs(d) {
-  const p = pfsNorm(d.pfs);
+  const p = pfsNorm(d);
   const root = $("#pfs_root"); if (!root) return;
   const msg = $("#pfs_msg");
   const save = () => { if (msg) msg.textContent = "Saving…";
