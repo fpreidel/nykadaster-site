@@ -1118,6 +1118,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsfiledrop.dragover { border-color:var(--k2); background:var(--k8); }
   .pfs .pfsdot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#c0392b; margin-left:6px; vertical-align:middle; }
   .pfs .pfsgr > span .pfsdot { margin-left:8px; }
+  .pfs .pfscarhint { flex:1 1 220px; font-size:12px; color:var(--k5); align-self:center; }
   .pfs .pfstotrow { font-weight:700; background:var(--k9); border:1px solid var(--k7); border-radius:4px; padding:6px 10px !important; }
   /* where everyone is in the process (2026-12-11) */
   .drow .prog { flex:0 0 250px; font-size:13px; color:var(--k4); }
@@ -3487,6 +3488,18 @@ async function pfsLoadCarModels(year, make) {
     return [...new Set((j.Results || []).map(m => m.Model_Name))].sort();
   } catch { return []; }
 }
+// Average market value (Frans 2026-12-17: "add the average market value using a real valuation API") - the
+// mean/median asking price across live US dealer listings for this exact year/make/model, via the
+// pfs-car-value Edge Function (Firecrawl's Alexandria/Visor data, key kept server-side). Real, sourced
+// figures from current listings, never invented; returns found:false rather than guessing when Visor has
+// none.
+async function pfsLoadCarValue(year, make, model) {
+  try {
+    const {data, error} = await sbc.functions.invoke("pfs-car-value", {body: {year, make, model}});
+    if (error) return null;
+    return data;
+  } catch { return null; }
+}
 function pfsRowHtml(sch, r) {
   const fields = sch.cols.map(c => {
     const val = r[c.k] != null ? r[c.k] : "", wcls = "w" + (c.w || 1);
@@ -3501,7 +3514,7 @@ function pfsRowHtml(sch, r) {
       : `<input type="text" data-col="${c.k}" value="${escHtml(val)}">`;
     return `<label class="${wcls}">${c.l}${ctrl}</label>`;
   }).join("");
-  return `<div class="nrow" data-id="${escHtml(r._id)}">${fields}${sch.fileUpload ? pfsFileHtml(r) : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
+  return `<div class="nrow" data-id="${escHtml(r._id)}">${fields}${sch.fileUpload ? pfsFileHtml(r) : ""}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows) {
   const totLine = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(rows, tk))}`).join(" &middot; ");
@@ -3744,7 +3757,24 @@ function wirePfs(d) {
       const refreshModels = nrow => { const id = nrow.dataset.id, row = p.sched[sch.k].find(r => r._id === id);
         const dl = rowsEl.querySelector(`#pfs_car_models_${CSS.escape(id)}`); if (!dl || !row) return;
         pfsLoadCarModels(row.year, row.make).then(models => { dl.innerHTML = models.map(m => `<option value="${escHtml(m)}">`).join(""); }); };
-      rowsEl.addEventListener("blur", e => { if (e.target.matches('[data-col="year"], [data-col="make"]')) refreshModels(e.target.closest("[data-id]")); }, true);
+      // Only fills Market value when it's still empty - never overwrites a value Frans already entered.
+      const refreshValue = nrow => { const id = nrow.dataset.id, row = p.sched[sch.k].find(r => r._id === id);
+        const hint = rowsEl.querySelector(`#pfs_car_hint_${CSS.escape(id)}`);
+        if (!row || !hint) return;
+        if (!row.year || !row.make || !row.model) { hint.textContent = ""; return; }
+        hint.textContent = "Checking live listings…";
+        pfsLoadCarValue(row.year, row.make, row.model).then(v => {
+          if (!v || !v.ok) { hint.textContent = ""; return; }
+          if (!v.found) { hint.textContent = "No live listings found for this year/make/model."; return; }
+          const est = v.mean != null ? v.mean : v.median;
+          hint.textContent = `Avg market value: ${pfsMoney(est)} (${v.count} live listing${v.count === 1 ? "" : "s"}, via Visor)`;
+          if (!row.value && est != null) { row.value = Math.round(est);
+            const valInp = nrow.querySelector('[data-col="value"]'); if (valInp) valInp.value = row.value;
+            save(); refreshSummary(); }
+        });
+      };
+      rowsEl.addEventListener("blur", e => { if (e.target.matches('[data-col="year"], [data-col="make"], [data-col="model"]')) {
+        refreshModels(e.target.closest("[data-id]")); refreshValue(e.target.closest("[data-id]")); } }, true);
     }
     det.querySelector(".pfsadd").onclick = () => {
       const row = {_id: crypto.randomUUID()}; p.sched[sch.k].push(row);
