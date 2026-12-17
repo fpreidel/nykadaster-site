@@ -1067,6 +1067,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .pfs .pfsgr > *:first-child { flex:1; }
   .pfs .pfsgr > *:not(:first-child) { flex:0 0 92px; text-align:right; font-variant-numeric:tabular-nums; }
   .pfs .pfsgr input[type="number"] { flex:0 0 92px; text-align:right; padding-right:6px; }
+  .pfs .pfsgr.pfssub span { padding-left:18px; color:var(--k4); font-style:italic; }
   .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
   .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
   .pfs .pfsgnet { display:flex; justify-content:center; align-items:baseline; gap:16px; background:var(--k8); color:var(--ink); font-weight:700; font-size:14px; padding:10px 12px; border-top:2px solid var(--k2); }
@@ -3243,13 +3244,13 @@ const PFS_SCHED = [
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Asset owner", w:2}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
     {k:"pct_owned", l:"% owned", p:1}, {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}], tot:["value", "mortgage"]},
-  {k:"partnerships", no:6, t:"Partnerships, private corporations, investment in own business", cols:[
+  {k:"partnerships", no:6, t:"Partnerships, private corporations, private investments", cols:[
     {k:"name", l:"Name of corporation / partnership", w:3}, {k:"pct_owned", l:"% owned", p:1}, {k:"contributed", l:"Amount contributed (at cost)", m:1},
     {k:"value", l:"Estimated current value", m:1}, {k:"other_info", l:"Other information (leverage, cash flow, dividend, etc.)", w:2}], tot:["contributed", "value"]},
   {k:"life_ins", no:7, t:"Life insurance", owner:"owner", cols:[
     {k:"owner", l:"Owner", w:1}, {k:"company", l:"Insurance company", w:2}, {k:"policy_type", l:"Type of policy", w:1}, {k:"face", l:"Face amount of policy", m:1},
     {k:"csv", l:"Cash surrender value", m:1}, {k:"loans", l:"Total loans against policy", m:1}, {k:"assigned", l:"If assigned, indicate to whom", w:2}], tot:["face", "csv", "loans"]},
-  {k:"retirement", no:8, t:"Retirement assets (401(k), IRA, KEOGH, profit sharing, etc.)", owner:"owner", cols:[
+  {k:"retirement", no:8, t:"Other retirement assets, itemized (IRA, deferred comp, etc. - not 401(k)/KEOGH/profit sharing, listed above)", owner:"owner", cols:[
     {k:"owner", l:"Asset owner (if other than applicant)", w:2}, {k:"desc", l:"Asset description", w:2}, {k:"value", l:"Market value", m:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
   {k:"other_assets", no:9, t:"Other assets not itemized above (fine art, airplane, yacht, etc.)", owner:"owner", cols:[
@@ -3266,12 +3267,13 @@ const PFS_SCHED = [
     {k:"in_name_of", l:"Obligation in the name of", w:2}, {k:"lender", l:"Lender or name of institution/fund", w:2}, {k:"amount", l:"Contingent amount", m:1},
     {k:"desc", l:"Obligation description", w:2}], tot:["amount"]},
 ];
-// Financial Condition summary: which schedule, and which of its total columns, backs each line (matches the
-// workbook's own cell references, e.g. Assets!C17 = Schedule 7's cash-surrender-value total, not its face amount).
+// Financial Condition summary: which schedule, and which of its total columns, backs each line. Life
+// insurance counts by face amount here (Frans's REBNY-template screenshot totals it that way); cash surrender
+// value is shown as its own disclosure line right below, not summed a second time - see pfsSummaryHtml.
 const PFS_ASSETS = [["cash", "value", "Cash and cash equivalents"], ["securities", "value", "Liquid and publicly traded equities / mutual funds / fixed income"],
   ["hedge_pe", "value", "Hedge funds and private equity"], ["res_re", "value", "Personal residential real estate"],
-  ["comm_re", "value", "Investment / commercial real estate"], ["partnerships", "value", "Partnerships, private corporations, investment in own business"],
-  ["life_ins", "csv", "Cash surrender value of life insurance"], ["retirement", "value", "Retirement assets"], ["other_assets", "value", "Other assets not itemized above"]];
+  ["comm_re", "value", "Investment / commercial real estate"], ["partnerships", "value", "Partnerships, private corporations, private investments"],
+  ["life_ins", "face", "Life insurance"], ["retirement", "value", "Other retirement assets not itemized above"], ["other_assets", "value", "Other assets not itemized above"]];
 const PFS_LIAB = [["res_re", "mortgage", "Personal residential real estate debt"], ["comm_re", "mortgage", "Investment / commercial real estate debt"],
   ["debt", "balance", "Other secured and unsecured debt"], ["derivatives", "mtm", "Derivative contracts (mark to market)"], ["contingent", "amount", "Contingent obligations"],
   ["life_ins", "loans", "Loans on life insurance policies"]];
@@ -3291,7 +3293,9 @@ const PFS_EXPENSE = [["federal_tax", "Federal taxes"], ["state_local_tax", "Stat
 // examples in a schedule's title before (2026-12-16: "they are too many to name 1-by-1" - so every one of the
 // template's named rows now has its own visible line, not just a mention in a broader schedule's parenthetical).
 const PFS_ASSET_MISC = [["contract_deposit", "Contract deposit"], ["money_market", "Money market funds"],
-  ["accounts_receivable", "Accounts & notes receivable"], ["automobiles", "Automobiles"], ["personal_property", "Personal property & furniture"]];
+  ["investment_own_business", "Investment in own business"], ["accounts_receivable", "Accounts & notes receivable"],
+  ["automobiles", "Automobiles"], ["personal_property", "Personal property & furniture"],
+  ["retirement_401k", "401(k)"], ["retirement_keogh", "KEOGH"], ["retirement_profit_share", "Profit sharing / pension plan"]];
 const PFS_LIAB_MISC = [["to_banks", "To banks"], ["to_relative", "To relative"], ["to_others", "To others"],
   ["installment_auto", "Installment accounts payable - automobile"], ["installment_other", "Installment accounts payable - other"],
   ["other_payable", "Other accounts payable"], ["chattel_mortgages", "Chattel mortgages"], ["credit_card", "Outstanding credit card loans"],
@@ -3300,6 +3304,7 @@ const PFS_MISC_SPLIT_KEYS = [...PFS_ASSET_MISC, ...PFS_LIAB_MISC].map(([k]) => k
 // The rest of misc: the three Contingent Liabilities dollar amounts and the four General Information fields
 // are single combined values, not split - the template shows only one $ column for each of those.
 const pfsEmptyMisc = () => ({...Object.fromEntries(PFS_MISC_SPLIT_KEYS.map(k => [k, {purchaser:"", coPurchaser:""}])),
+  automobile_year:"", automobile_make:"",
   cl_endorser:"", cl_alimony:"", cl_child_support:"", checking_at:"", savings_at:"", loan_account_at:"", loan_purpose:""});
 const pfsEmpty = () => ({as_of:"", q:{guarantor:"", judgments:"", audited:"", bankruptcy:"", defendant:""},
   borrower:{name:""}, co_borrower:{name:"", contact_id:null}, misc:pfsEmptyMisc(),
@@ -3394,8 +3399,18 @@ function pfsSummaryHtml(p) {
     return `<div class="pfsgr"><span>${lbl}</span>
       <input type="number" step="0.01" data-pf="misc.${key}.purchaser" value="${escHtml(v.purchaser)}" placeholder="0.00">
       <input type="number" step="0.01" data-pf="misc.${key}.coPurchaser" value="${escHtml(v.coPurchaser)}" placeholder="0.00"></div>`; };
+  // Year/make rides along under Automobiles, matching the template's own "year: __ make: __" sub-prompt -
+  // one combined note, not split Purchaser/Co-Purchaser like the dollar amount above it.
+  const autoNote = `<div class="pfsgr pfssub"><span>Year / make</span>
+    <input type="text" data-pf="misc.automobile_year" value="${escHtml(p.misc.automobile_year)}" placeholder="Year">
+    <input type="text" data-pf="misc.automobile_make" value="${escHtml(p.misc.automobile_make)}" placeholder="Make"></div>`;
   const hd = `<div class="pfsgr pfsghd"><span></span><b>Purchaser</b><b>Co-Purchaser</b></div>`;
-  const assetRows = PFS_ASSETS.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("") + PFS_ASSET_MISC.map(([k, lbl]) => grEdit(lbl, k)).join("");
+  // Cash surrender value rides along as its own disclosure line right under Life insurance, matching the
+  // template's nested row - not summed a second time, since the face amount above already covers it.
+  const assetRows = PFS_ASSETS.map(([sk, c, lbl]) => {
+    const row = gr(lbl, pfsSplitTotal(p, sk, c));
+    return sk === "life_ins" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub") : row;
+  }).join("") + PFS_ASSET_MISC.map(([k, lbl]) => grEdit(lbl, k) + (k === "automobiles" ? autoNote : "")).join("");
   const liabRows = PFS_LIAB.map(([sk, c, lbl]) => gr(lbl, pfsSplitTotal(p, sk, c))).join("") + PFS_LIAB_MISC.map(([k, lbl]) => grEdit(lbl, k)).join("");
   const net = (aTot.purchaser + aTot.coPurchaser) - (lTot.purchaser + lTot.coPurchaser);
   return `<div class="pfssummary">
