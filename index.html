@@ -3330,7 +3330,13 @@ const PFS_SCHED = [
     {k:"held_with", l:"Held with (bank/institution name)", w:2, auto:"institutions"}, {k:"acct", l:"Account number", w:1}, {k:"owner", l:"Assigned to", w:1, party:1},
     {k:"value", l:"Value", m:1}, {k:"statement_date", l:"Statement date", dt:1},
     {k:"pledged", l:"Pledged?", y:1}, {k:"pledged_pct", l:"% of asset pledged", p:1}], tot:["value"]},
-  pfsSimpleSched("investment_own_business", "Investment in own business", "Business name", "Market value"),
+  // Own-business holdings aren't statement-backed like a bank account, but Frans still wants to attach
+  // supporting evidence (Frans 2026-12-17: "I want to have the ability to add a CPA letter or something
+  // along those lines") - same fileUpload drop-zone/dot UI as Cash/Money markets/Securities, with the date
+  // column relabeled since a CPA letter/valuation isn't a monthly statement.
+  {k:"investment_own_business", t:"Investment in own business", owner:"owner", fileUpload:true, cols:[
+    {k:"desc", l:"Business name", w:3}, {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1},
+    {k:"statement_date", l:"Letter/valuation date", dt:1}], tot:["value"]},
   pfsSimpleSched("accounts_receivable", "Accounts & notes receivable", "Debtor / description", "Amount receivable"),
   {k:"res_re", t:"Real estate owned (residential or investment)", owner:"owner", cols:[
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:"Estimated market value", m:1},
@@ -3897,8 +3903,8 @@ function wirePfs(d) {
       p.sched[sch.k] = p.sched[sch.k].filter(r => r._id !== id);
       rowsEl.innerHTML = p.sched[sch.k].length ? p.sched[sch.k].map(r => pfsRowHtml(sch, r, p.co_borrower.name, p.borrower.name)).join("") : `<p class="nnote">No entries yet.</p>`;
       save(); refreshSchedTotal(sch.k); refreshSummary(); });
-    // Statement attach/view/remove, and a drop target on the "Attach statement" slot itself - only for the
-    // three statement-backed schedules (Frans 2026-12-17; see pfsFileHtml/pfsUploadStatement above).
+    // Statement attach/view/remove, and a drop target on the "Attach statement" slot itself - any schedule
+    // with fileUpload:true (Frans 2026-12-17; see pfsFileHtml/pfsUploadStatement above).
     if (sch.fileUpload) {
       rowsEl.addEventListener("change", e => { const inp = e.target.closest('input[type="file"]'); if (!inp || !inp.files[0]) return;
         const row = p.sched[sch.k].find(r => r._id === inp.closest("[data-id]").dataset.id); if (!row) return;
