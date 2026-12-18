@@ -525,6 +525,16 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .panelbar { margin-left:auto; flex:none; }
   .panelbar .btn.ghost { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
   @media (max-width:760px) { .panelbar { margin-left:0; } }
+  /* ONE HEIGHT for everything on the search line - box, Reset, Residential pill, Expand search (Frans 2026-12-18: "These are three
+     different heights; can we clean it up?"). --bar is the only place that height is set. */
+  .qrow { --bar:52px; }
+  .qrow .qbox, .qrow .pill, .panelbar .btn.ghost { height:var(--bar); margin-top:0; margin-bottom:0; }
+  .panel .qrow .qbox input#f_q, .panel .qrow .qbox #q_go { height:100%; margin:0; }
+  .panel .qrow .qbox #q_go { padding-top:0; padding-bottom:0; }
+  .qrow .qreset { width:var(--bar); height:var(--bar); }
+  .pill .pill-opt { display:flex; margin:0; } .pill .pill-opt span { display:flex; align-items:center; height:100%; padding:0 20px; font-size:15px; }
+  .panelbar .btn.ghost { padding-top:0; padding-bottom:0; }
+  @media (max-width:760px) { .qrow { --bar:46px; } .qrow .qreset { width:var(--bar); height:var(--bar); } }
   /* V22: Dashboard and Settings, top right */
   .band .top { align-items:center; }
   .nav { display:flex; align-items:center; gap:10px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
