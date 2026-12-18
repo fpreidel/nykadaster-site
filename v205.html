@@ -1427,7 +1427,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .mgx { margin-top:3px; font-size:14px; line-height:1.4; color:var(--k2); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; } .mgr1:not(.wait) .mgx { -webkit-line-clamp:1; color:var(--muted); }
   #cx_msgs .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .mgr1 .lnk { flex:none; align-self:center; padding:8px 8px 8px 14px !important; font-size:13px !important; }
   .mgh { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; margin:12px 0 0; } .mgh h2 { margin:0; font-size:24px; font-weight:400; } .mgh .sub { flex:1 1 auto; margin:0; } .mgw { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin-top:12px; padding:9px 14px; background:#fff; border-left:3px solid var(--yel); font-size:14px; }
-  #cx_msgs .thread .thsearch { margin-top:0; } .mgfind { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); margin-bottom:0 !important; } .mgfind + .thread { border-top:0; margin-top:0; }
+  .mgq { flex:1 1 100%; margin-top:4px; max-height:190px; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.45; } .mgq b { display:block; font-weight:500; margin-bottom:3px; } #cx_msgs .compose { border-top:0; padding-top:0; } .mgfind { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); margin-bottom:0 !important; } .mgfind + .thread { border-top:0; margin-top:0; }
   .tile.mgtile { cursor:pointer; }
   @media (max-width:760px) { .mgt i { display:none; } .mgt b { flex:1 1 0; } .mgr1 { flex-wrap:wrap; } .mgo { flex-basis:100%; } .mgr1 .lnk { padding:0 12px 12px !important; } .cxwords { gap:26px; } }
   /* V199: six tabs in two groups - the market, and his own business - and one search box in the band (Frans 2026-12-18) */
@@ -5774,7 +5774,8 @@ function msgCount(r) {
 async function msgLoad(p) { const r = await rpc("kad_message_people", {p}); if (r && Array.isArray(r.rows)) msgCount(r); return r; }
 const msgWhen = x => { const d = new Date(x), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"})
   : d.toLocaleDateString("en-US", {month: "short", day: "numeric", ...(d.getFullYear() === n.getFullYear() ? {} : {year: "numeric"})}); };
-const msgSays = m => { const b = ((m.kind === "email" ? stripSignature(m.body || "") || m.body : m.body) || "").replace(/\[(cid|https?):[^\]]*\]|<https?:[^>]*>/gi, " ").replace(/\s+/g, " ").trim(); return (m.direction === "out" ? "You: " : "") + (m.kind === "email" && m.subject ? m.subject + (b ? " - " : "") : "") + (b || (m.subject ? "" : "(a picture or a file)")); };
+const msgText = m => ((m.kind === "email" ? stripSignature(m.body || "") || m.body : m.body) || "").replace(/\[(cid|https?):[^\]]*\]|<https?:[^>]*>/gi, " ").replace(/[ \t]+/g, " ").replace(/\s*\n\s*\n\s*/g, "\n\n").trim();
+const msgSays = m => { const b = msgText(m).replace(/\s+/g, " "); return (m.direction === "out" ? "You: " : "") + (m.kind === "email" && m.subject ? m.subject + (b ? " - " : "") : "") + (b || (m.subject ? "" : "(a picture or a file)")); };
 async function msgList(more) {
   const ask = ++MSG.ask, box = $("#cx_msgs"), q = MSG.q, r = await msgLoad({q, limit: 50, offset: more ? MSG.rows.length : 0});
   if (ask !== MSG.ask || !onMsgs() || MSG.open) return;
@@ -5816,7 +5817,7 @@ async function msgOpen(id) {
     <div class="thread"><div class="loading">Loading</div></div>`;
   const g = x => box.querySelector(x), th = g(".thread"), cw = g(".compose"), wait = g(".mgw");
   g("[data-card]").onclick = () => openContactCard(c.id, c.name);
-  const drawWait = () => { wait.hidden = !(m && m.waiting); if (wait.hidden) return; wait.innerHTML = `<span>${m.did ? "No answer needed." : `Waiting for your answer since ${escHtml(when(m.occurred_at))}`}</span><button type="button" class="lnk">${m.did ? "Undo" : "No answer needed"}</button>`;
+  const drawWait = () => { wait.hidden = !(m && m.waiting); if (wait.hidden) return; wait.innerHTML = `<span>${m.did ? "No answer needed." : `Waiting for your answer since ${escHtml(when(m.occurred_at))}`}</span><button type="button" class="lnk">${m.did ? "Undo" : "No answer needed"}</button>${m.did ? "" : `<div class="mgq">${m.kind === "email" && m.subject ? `<b>${escHtml(m.subject)}</b>` : ""}${escHtml(msgText(m) || "(a picture or a file)")}</div>`}`;
     wait.querySelector("button").onclick = async e => { e.target.disabled = true; if (await msgDone(m, !m.did)) { m.did = !m.did; drawWait(); } else { e.target.disabled = false; e.target.textContent = "Not saved. Try again"; } }; }; drawWait();
   const fresh = () => ({kind: "all", rows: [], open: new Set(), q: g("[data-q]").value.trim(), from: g("[data-from]").value, to: g("[data-to]").value}), thread = () => { const st = fresh(); return drawThread(th, id, st).then(() => st); };
   let t; const again = () => { clearTimeout(t); t = setTimeout(() => { if (th.isConnected) thread(); }, 250); };
