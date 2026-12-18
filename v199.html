@@ -1384,6 +1384,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .findbox { position:fixed; z-index:1200; overflow:auto; background:#fff; color:var(--ink); border:1px solid var(--k6); box-shadow:0 14px 40px rgba(0,0,0,.28); box-sizing:border-box; padding-bottom:8px; }
   .findbox .fg { padding:14px 18px 5px; font-size:12px; font-weight:600; color:var(--k4); } .findbox .fr { padding:8px 18px; cursor:pointer; border-left:4px solid transparent; }
   .findbox .fr b { display:block; font-weight:500; font-size:16px; } .findbox .fr small { display:block; color:var(--muted); font-size:13px; margin-top:1px; }
+  .findbox .ft { display:flex; justify-content:space-between; gap:14px; align-items:baseline; } .findbox .ft em { font-style:normal; font-size:14px; font-weight:500; text-align:right; } .findbox .fr i { font-style:normal; } .findbox .fr .one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .findbox .fr:hover { background:var(--k9); } .findbox .fr.hi { background:var(--k8); border-left-color:var(--brass); } .findbox .fnone { padding:18px; color:var(--muted); }
   .ddetail .lnk.lead { padding:0; font-size:16px; color:var(--ink); } .ddetail .txend { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:30px; }
   .txask { display:inline-flex; gap:10px; align-items:center; padding:0; } .txask > input { width:150px; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; } .txask .btn { padding:8px 18px; } .txask .nfield { width:230px; }
@@ -1395,7 +1396,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
 <body>
 <div class="band">
   <div class="top"><div class="name"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><span class="tag">Every fact, on solid ground</span></div>
-    <div class="find" id="find" hidden><input type="search" id="find_q" placeholder="Find a person, address or transaction" aria-label="Find a person, address or transaction" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find_box"></div><div class="nav">
+    <div class="find" id="find" hidden><input type="search" id="find_q" placeholder="Find a client: name, address, phone, anything" aria-label="Find a client: name, address, phone, anything" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find_box"></div><div class="nav">
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
@@ -3829,38 +3830,52 @@ function clientTransactions(d, side, txs) {
   if ($("#offer_go")) $("#offer_go").onclick = () => offerForm(box, {[side]: d.id}, () => clientTransactions(d, side, txs));
 }
 
-// ---- ONE SEARCH BOX, on every page (Frans 2026-12-18: "a personal search up top could get me quickly to that"): his own
-// records first - transactions, listings, clients, contacts - then the building itself. kad_suggest finds the buildings; kad_find
-// takes them and answers with what he has there.
+// ---- ONE SEARCH BOX, on every page. It answers a phone call (Frans 2026-12-18: "if I get a phone call from one of my clients, I do
+// not have to look too far to see where they are"): his clients first, by any part of their file or anybody connected to it, then
+// other contacts, then the building. Clicking it empty lists the clients he is working with, the last one touched first.
 const openContactCard = async (id, name) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); CX_Q = name; CX_OPEN = id; cxSwitchTo("filter:all"); };
 { const inp = $("#find_q"), box = $("#find_box"); let timer, ask = 0, hits = [], hi = -1;
   const close = () => { box.hidden = true; hits = []; hi = -1; inp.setAttribute("aria-expanded", "false"); };
-  const place = () => { const r = inp.getBoundingClientRect(), w = Math.min(Math.max(r.width, 460), innerWidth - 24);
+  const place = () => { const r = inp.getBoundingClientRect(), w = Math.min(Math.max(r.width, 520), innerWidth - 24);
     box.style.width = w + "px"; box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px"; box.style.top = r.bottom + 6 + "px"; box.style.maxHeight = innerHeight - r.bottom - 24 + "px"; };
   const mark = () => box.querySelectorAll("[data-h]").forEach((e, i) => { e.classList.toggle("hi", i === hi); e.setAttribute("aria-selected", i === hi); if (i === hi) e.scrollIntoView({block: "nearest"}); });
   const take = i => { const h = hits[i]; if (!h) return; close(); inp.value = ""; inp.blur(); if (!$("#setview").hidden) showSettings(false); if (!h.contact) showContacts(false); h.go(); };
-  const draw = (f, b) => { hits = []; const sec = (title, rows) => rows.length ? `<div class="fg">${title}</div>` + rows.map(([main, sub, go, contact]) => { hits.push({go, contact});
-        return `<div class="fr" role="option" data-h="${hits.length - 1}"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}</div>`; }).join("") : "";
-    const client = d => [d.side === "seller" ? escHtml(d.headline) : escHtml(d.contact_name || d.headline), [d.side === "seller" ? escHtml(d.contact_name || "") : "Buyer", escHtml(d.step_label)].filter(Boolean).join(" &middot; "), () => openClient(d.side, d.id)];
-    const many = f.contact_count > f.contacts.length ? `, first ${f.contacts.length} of ${f.contact_count}` : "";
-    box.innerHTML = sec("Transactions", f.transactions.map(t => [txTitle(t), [t.ended_on ? TX_ENDED[t.ended_reason] : escHtml(t.step_label), txSides(t)].join(" &middot; "), () => openTransaction(t.id)]))
-      + sec("Your listings", f.clients.filter(d => d.listing).map(client)) + sec("Sellers and buyers", f.clients.filter(d => !d.listing).map(client))
-      + sec((f.near ? "No exact match. Closest names" : "Contacts") + many, f.contacts.map(c => [escHtml(c.name), [c.address, c.company, c.phone].filter(Boolean).map(escHtml).join(" &middot; "), () => openContactCard(c.id, c.name), true]))
-      + sec("Buildings", b.slice(0, 5).map(r => [escHtml(r.label), [r.kind === "name" ? r.address : r.city_range ? "City lists it as " + r.city_range : "", BORO[r.bbl[0]]].filter(Boolean).map(escHtml).join(" &middot; "), () => { setTab("buildings", true); showBuilding(r.bbl, r.kind === "name" ? "" : r.label); }]))
-      || `<div class="fnone">Nothing found.</div>`;
-    hi = hits.length ? 0 : -1; place(); box.hidden = false; inp.setAttribute("aria-expanded", "true"); mark();
+  // WHERE HE LEFT OFF, in one look: who, where it stands, what is next, when they were last in touch, and - when it was not the
+  // name - why this client came up. A client in a transaction opens on the transaction.
+  const LAST = {email: "E-mail", text: "Text", call: "Call", in_person: "Met", meeting: "Met", evaluation: "Evaluation", other: "In touch"};
+  const lastLine = (l, who) => !l ? "" : `${LAST[l.kind] || "In touch"}${l.dir === "in" ? " from " + escHtml(firstName(who)) : l.dir === "out" ? " from you" : ""} ${dayOf(l.on)}${l.text ? `: <i>${escHtml(l.text)}</i>` : ""}`;
+  const clientRow = d => { const t = d.tx, name = combinedBuyerName(d.contact_name || "No name", d.co_name), home = t ? t.address + (t.unit ? " #" + t.unit : "") : d.side === "seller" ? d.headline : "";
+    return {html: `<div class="ft"><b>${escHtml(name)}</b><em>${escHtml(t ? t.step_label : d.step_label)}${t && t.step_on ? ", " + dayOf(t.step_on) : ""}</em></div>
+      <small>${[d.side === "seller" ? "Seller" : "Buyer", escHtml(home), d.mine ? "" : "shared with you"].filter(Boolean).join(" &middot; ")}</small>
+      ${d.follow_up ? `<small>Next: ${followLine(d.follow_up)}${d.follow_up.notes ? ", " + escHtml(d.follow_up.notes) : ""}</small>` : ""}${d.last ? `<small class="one">Last: ${lastLine(d.last, d.contact_name)}</small>` : ""}${d.why ? `<small class="one">${escHtml(d.why.label)}: ${escHtml(d.why.text)}</small>` : ""}`,
+      go: () => t ? openTransaction(t.id) : openClient(d.side, d.id)}; };
+  const line = (main, sub, go, contact) => ({html: `<b>${main}</b>${sub ? `<small>${sub}</small>` : ""}`, go, contact});
+  const draw = (f, b, all) => { hits = []; const sec = (title, rows) => rows.length ? `<div class="fg">${title}</div>` + rows.map(r => { hits.push(r); return `<div class="fr" role="option" data-h="${hits.length - 1}">${r.html}</div>`; }).join("") : "";
+    const some = (n, l) => n > l.length ? `, first ${l.length} of ${n}` : "";
+    box.innerHTML = sec((all ? "Where you left off" : f.near && f.clients.length ? "No exact match. Closest clients" : "Your clients") + some(f.client_count, f.clients), f.clients.map(clientRow))
+      + sec(f.clients.length ? "Other transactions" : "Transactions", f.transactions.map(t => line(txTitle(t), [t.ended_on ? TX_ENDED[t.ended_reason] + ", " + dayOf(t.ended_on) : escHtml(t.step_label), txSides(t)].join(" &middot; "), () => openTransaction(t.id))))
+      + sec((f.near ? (f.clients.length ? "Closest contacts" : "No exact match. Closest names") : f.clients.length ? "Other contacts" : "Contacts") + some(f.contact_count, f.contacts), f.contacts.map(c => line(escHtml(c.name), [c.address, c.company, c.phone].filter(Boolean).map(escHtml).join(" &middot; "), () => openContactCard(c.id, c.name), true)))
+      + sec("Buildings", b.slice(0, 5).map(r => line(escHtml(r.label), [r.kind === "name" ? r.address : r.city_range ? "City lists it as " + r.city_range : "", BORO[r.bbl[0]]].filter(Boolean).map(escHtml).join(" &middot; "), () => { setTab("buildings", true); showBuilding(r.bbl, r.kind === "name" ? "" : r.label); })))
+      || `<div class="fnone">${all ? "No clients yet." : "Nothing found."}</div>`;
+    hi = hits.length && !all ? 0 : -1; place(); box.hidden = false; box.scrollTop = 0; inp.setAttribute("aria-expanded", "true"); mark();
     box.querySelectorAll("[data-h]").forEach(e => e.onmousedown = ev => { ev.preventDefault(); take(+e.dataset.h); }); };
-  const run = async () => { const q = inp.value.trim(), me = ++ask; if (q.length < 2) return close();
-    const typed = /^\d/.test(q) ? norm(q) : q, s = await rpc("kad_suggest", {q: typed}), b = Array.isArray(s) ? s : []; if (me !== ask) return;
-    // an address means the building; a name that merely occurs in a building's name ("Davis") must not bring in everybody who lives there
-    const at = /^\d/.test(q) ? b : b.filter(r => r.label.toUpperCase().replace(/^THE /, "") === q.toUpperCase().replace(/^THE /, ""));
-    const f = await rpc("kad_find", {q: typed, p_bbls: [...new Set(at.map(r => r.bbl))]}); if (me !== ask || inp.value.trim() !== q) return;
+  // an address waits for the buildings, because who lives there depends on them; a name or a telephone number does not wait
+  const run = async () => { const q = inp.value.trim(), me = ++ask; if (q.length === 1) return close();
+    const typed = /^\d/.test(q) ? norm(q) : q, tel = !/[a-z]/i.test(q) && q.replace(/\D/g, "").length > 4, here = () => me === ask && inp.value.trim() === q && document.activeElement === inp;
+    const list = s => Array.isArray(s) ? s : [], bbls = l => [...new Set(l.map(r => r.bbl))], find = p => rpc("kad_find", {q: typed, p_bbls: p});
+    let b = [], f;
+    if (!q || tel) f = await find([]);
+    else if (/^\d/.test(q)) { b = list(await rpc("kad_suggest", {q: typed})); if (!here()) return; f = await find(bbls(b)); }
+    else { const s = rpc("kad_suggest", {q: typed}); f = await find([]); if (here() && f && !f.code && f.clients.length) draw(f, []); b = list(await s);
+      // a building by its whole name means the people in it; a name that merely occurs in a building's name ("Davis") does not
+      const bare = x => x.toUpperCase().replace(/^THE /, ""), at = b.filter(r => bare(r.label) === bare(q)); if (at.length && here()) f = await find(bbls(at)); }
+    if (!here()) return;
     if (!f || f.code) { box.innerHTML = `<div class="fnone">The search did not answer. Try again.</div>`; place(); box.hidden = false; return; }
-    draw(f, b); };
+    draw(f, b, !q); };
   inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 220); });
-  inp.addEventListener("focus", () => { if (inp.value.trim().length > 1) run(); });
-  inp.addEventListener("keydown", e => { if (e.key === "Escape") { close(); inp.value = ""; return; } if (box.hidden) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(0, Math.min(hits.length - 1, hi + (e.key === "ArrowDown" ? 1 : -1))); mark(); } else if (e.key === "Enter") { e.preventDefault(); take(hi); } });
+  inp.addEventListener("focus", run);
+  inp.addEventListener("keydown", e => { if (e.key === "Escape") { ask++; close(); inp.value = ""; return; } if (box.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(0, Math.min(hits.length - 1, hi + (e.key === "ArrowDown" ? 1 : -1))); mark(); } else if (e.key === "Enter") { e.preventDefault(); if (hi >= 0) take(hi); } });
   inp.addEventListener("blur", () => { ask++; setTimeout(close, 150); }); window.addEventListener("resize", () => { if (!box.hidden) place(); });
 }
 
