@@ -924,15 +924,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .dcard { margin-top:22px; border:1px solid var(--k7); border-radius:10px; background:var(--k9); overflow:hidden; }
   .dchead { display:flex; align-items:center; gap:10px; padding:16px 20px; }
   .dchead h3 { flex:1 1 auto; margin:0; font:600 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
-  .dcedit { flex:none; border:1px solid var(--k6); border-radius:7px; background:#fff; color:var(--k2); font:500 13px "Helvetica Neue", Arial, sans-serif; padding:6px 14px; cursor:pointer; }
-  .dcedit:hover, .dcedit:focus-visible, .dcedit[aria-expanded="true"] { background:var(--k7); color:var(--ink); }
   .dctoggle { display:flex; align-items:center; gap:8px; flex:1 1 auto; min-width:0; border:0; background:none; padding:0; font:600 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; text-align:left; }
   .dctoggle svg { flex:none; color:var(--k3); transition:transform .15s; }
   .dctoggle[aria-expanded="true"] svg { transform:rotate(180deg); }
   .dcirow { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 20px; padding:12px 20px; border-top:1px solid var(--k7); }
   .dciname { min-width:0; }
-  .dciname .dciopen { display:inline-flex; align-items:center; gap:3px; border:0; background:none; padding:0; font:600 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; text-align:left; }
-  .dciname .dciopen:hover, .dciname .dciopen:focus-visible { text-decoration:underline; }
+  /* The name IS the way into Edit now (Frans 2026-12-17: "having the name twice makes no sense... I would
+     like the big name to become the button to get to the edit") - the separate .dcedit pill is gone, and
+     this button (already wired to the same toggle, see .dciopen wiring below) is sized up to read as the
+     card's one primary control instead of a quiet label. */
+  .dciname .dciopen { display:inline-flex; align-items:center; gap:3px; border:0; background:none; padding:0; font:600 19px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; text-align:left; }
+  .dciname .dciopen:hover, .dciname .dciopen:focus-visible, .dciname .dciopen[aria-expanded="true"] { text-decoration:underline; }
   .dciname .dciopen svg { flex:none; color:var(--k4); }
   .dcirole { font-size:12px; color:var(--muted); margin-top:1px; }
   .dciside { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--ink); }
@@ -3033,7 +3035,7 @@ function dealContactCardHtml(d, dlineHtml) {
     </div>`;
   const infoRow = (name, email, phone, cid, role, mentions) => `<div class="dcirow">
       <div class="dciname">
-        <button type="button" class="dciopen">${escHtml(name)}${CX_ARROW}</button>
+        <button type="button" class="dciopen" aria-expanded="false" aria-controls="dc_body" title="Edit contact info">${escHtml(name)}${CX_ARROW}</button>
         ${role && roleWord[role] ? `<div class="dcirole">${roleWord[role]}</div>` : ""}
         ${(mentions || []).map(mentionHtml).join("")}
       </div>
@@ -3049,7 +3051,7 @@ function dealContactCardHtml(d, dlineHtml) {
   // beside it - this slot IS the entry point now, so the old "Second contact" field lower in Edit is gone.
   // id="dc_addslot" (2026-12-16): Frans - "right underneath [Sam], attached to it so that frame around it
   // sort of like continues... If you expand it, Andrea moves down below. If you collapse Sam, it moves to
-  // right underneath Sam." One element, repositioned by #dc_toggle (not duplicated/hidden-when-collapsed) -
+  // right underneath Sam." One element, repositioned by the dcToggle wiring (not duplicated/hidden-when-collapsed) -
   // default position below is top-level, right under Sam's row, visible whether collapsed or expanded;
   // toggle moves it to #dc_addslot_anchor (below the e-mail/phone fields) only while expanded.
   const emptySlotRow = mentions => `<div class="dcirow" id="dc_addslot">
@@ -3062,7 +3064,6 @@ function dealContactCardHtml(d, dlineHtml) {
   return `<div class="dcard" id="dcard_root">
     <div class="dchead">
       <h3>Contact info</h3>
-      <button type="button" class="dcedit" id="dc_toggle" aria-expanded="false" aria-controls="dc_body">Edit</button>
     </div>
     ${infoRow(d.contact_name, d.contact_email, d.contact_phone, d.contact_id, null, null)}
     ${d.co_contact_id ? infoRow(d.co_contact_name, d.co_contact_email, d.co_contact_phone, d.co_contact_id, d.co_contact_role, d.mentions) : ""}
@@ -3159,7 +3160,7 @@ async function renderDealDetail(side, dealId) {
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
-    if ($("#dcard_root")) $("#dcard_root").querySelectorAll("input, select, textarea, button:not(#dc_toggle)").forEach(el => el.disabled = true);
+    if ($("#dcard_root")) $("#dcard_root").querySelectorAll("input, select, textarea, button:not(.dciopen)").forEach(el => el.disabled = true);
     if ($("#dlog_root")) $("#dlog_root").querySelectorAll("input, select, textarea, button:not(#dlog_toggle)").forEach(el => el.disabled = true); }       // reading only (but a chevron still opens); the database refuses the rest anyway
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
     renderDealDetail(side, dealId); };
@@ -3182,11 +3183,15 @@ async function renderDealDetail(side, dealId) {
   // kad_deal_get, no fetch needed. It works for a shared read-only viewer too (dline/notes were already
   // promised to a team); the log chevron mounts the message thread (and, owner-only, compose) lazily, on
   // first expand or on a write-click.
-  if ($("#dc_toggle")) { const t = $("#dc_toggle"), b = $("#dc_body"); t.onclick = () => {
-    b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden));
+  // Every name (.dciopen - Sam's and, once there is one, the co-contact's) opens the SAME #dc_body, there
+  // being only one (2026-12-17, replacing the separate "Edit" pill .dcedit#dc_toggle used to open it - see
+  // .dciopen wiring below for why there's no button left with that id to click).
+  if ($("#dc_body")) { const b = $("#dc_body"); const dcToggle = () => {
+    b.hidden = !b.hidden;
+    document.querySelectorAll(".dciopen").forEach(n => n.setAttribute("aria-expanded", String(!b.hidden)));
     const slot = $("#dc_addslot"), anchor = $("#dc_addslot_anchor");
     if (slot && anchor) { if (b.hidden) b.before(slot); else anchor.after(slot); }
-  }; }
+  }; document.querySelectorAll(".dciopen").forEach(n => n.onclick = dcToggle); }
   // Same plain show/hide as the contact-info chevron above - the PFS came down whole with kad_deal_get too.
   if ($("#pfs_toggle")) { const t = $("#pfs_toggle"), b = $("#pfs_body"); t.onclick = () => {
     b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden)); }; }
@@ -3266,11 +3271,12 @@ async function renderDealDetail(side, dealId) {
     if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
     if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
     document.querySelectorAll(".dciadd").forEach(b => b.onclick = () => { const f = b.nextElementSibling; f.hidden = false; b.hidden = true; f.querySelector("input").focus(); });
-    // Opens the SAME in-place body #dc_toggle opens, not the Contacts tab (2026-12-16, after Frans saw the
+    // .dciopen already opens the SAME in-place body, not the Contacts tab (2026-12-16, after Frans saw the
     // name-click land on the Contacts panel): "their main card and main input place for a buyer needs to
     // be right here... do not drive me to the other card, just expand the detail card right here in place."
     // A duplicate of the contact still lives in Contacts (via CX_Q/CX_OPEN) - that's fine, just not from here.
-    document.querySelectorAll(".dciopen").forEach(b => b.onclick = () => $("#dc_toggle").click());
+    // (wired above, right after #dc_body is found, now that .dciopen IS the toggle rather than relaying to
+    // a separate "Edit" button)
     document.querySelectorAll(".dcmbadge").forEach(b => b.onclick = () => { const q = b.nextElementSibling, open = !q.hidden;
       document.querySelectorAll(".dcmq").forEach(x => { x.hidden = true; x.previousElementSibling.setAttribute("aria-expanded", "false"); });
       if (!open) { q.hidden = false; b.setAttribute("aria-expanded", "true"); } });
