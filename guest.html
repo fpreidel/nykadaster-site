@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New York Kadaster</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.png">
+<meta name="theme-color" content="#0a0b0d">
+<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --k0:#0a0b0d; --k1:#15171a; --k4:#666b71; --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df;
+    --ink:#16191c; --muted:#4f555b; --brass:#FFD400;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:400 15px/1.55 "Helvetica Neue", -apple-system, "SF Pro Text", Arial, sans-serif;
+         color:var(--ink); background:var(--k8); -webkit-font-smoothing:antialiased; }
+  .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:500; }
+  .sub { color:var(--muted); font-size:14px; letter-spacing:.03em; }
+  .btn { background:var(--brass); color:#15171a; border:0; padding:11px 24px; font:600 13px "Helvetica Neue", Arial, sans-serif;
+         letter-spacing:.03em; cursor:pointer; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--ink); font-weight:500; padding:9px 18px; }
+  .wrap { max-width:720px; margin:0 auto; padding:24px 20px 80px; }
+  header.top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+  header.top .word { font-size:18px; letter-spacing:.01em; }
+  header.top .word b { font-weight:600; }
+  .card { background:var(--k9); border:1px solid var(--line); padding:20px 22px; margin-bottom:16px; }
+  .card h3 { margin:0 0 4px; font-weight:400; font-size:19px; }
+  .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .list-item { padding:14px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .list-item:last-child { border-bottom:0; }
+  .list-item:hover { background:#fff; }
+  .back { color:var(--muted); cursor:pointer; font-size:13px; margin-bottom:14px; display:inline-block; }
+  .signin { max-width:440px; margin:70px auto; background:var(--k9); border:1px solid var(--line); padding:28px 30px; }
+  .signin h2 { margin:6px 0 8px; font-weight:400; font-size:26px; }
+  .signin input { width:100%; padding:11px 2px; font:400 18px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k4);
+                  background:transparent; margin:14px 0 18px; outline:0; color:var(--ink); }
+  .signin input:focus { border-bottom-color:var(--brass); }
+  .signin .msg { margin-top:14px; font-size:15px; }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px; }
+  .field input, .field select, .field textarea { width:100%; padding:9px 10px; font:400 15px "Helvetica Neue", Arial, sans-serif;
+    border:1px solid var(--line); background:#fff; color:var(--ink); }
+  .field textarea { resize:vertical; min-height:60px; }
+  .grant { display:inline-block; font-size:11.5px; padding:2px 8px; border:1px solid var(--line); color:var(--muted); margin-left:8px; }
+  .placeholder { color:var(--muted); font-style:italic; font-size:14px; }
+  .msgs { max-height:320px; overflow-y:auto; padding:10px 0; }
+  .msg-row { margin-bottom:10px; max-width:80%; }
+  .msg-row.mine { margin-left:auto; text-align:right; }
+  .msg-bubble { display:inline-block; padding:8px 12px; background:#fff; border:1px solid var(--line); text-align:left; }
+  .msg-row.mine .msg-bubble { background:var(--brass); border-color:var(--brass); }
+  .msg-time { font-size:11px; color:var(--muted); margin-top:2px; }
+  .unread { background:#c0392b; color:#fff; border-radius:9px; font-size:11px; padding:1px 7px; margin-left:6px; }
+  .tabs2 { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .tabs2 button { background:transparent; border:1px solid var(--line); padding:6px 12px; font-size:13px; cursor:pointer; color:var(--ink); }
+  .tabs2 button.on { background:var(--k1); color:#fff; border-color:var(--k1); }
+</style>
+</head>
+<body>
+<header class="top"><div class="word">New York <b>Kadaster</b></div><div class="sub" id="whoami"></div></header>
+<div class="wrap" id="view"></div>
+<script>
+const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
+// Same anon key as site/index.html (Frans 2026-12-06's own comment there applies here too): RLS, not this
+// key, is what gates access - kad_guest/kad_maintainer policies answer only a signed-in vendor account,
+// scoped to exactly their own invites and grants (docs/deal-guest-portal-design.md).
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits: 0});
+const $ = s => document.querySelector(s);
+const view = $("#view");
+
+async function rpc(fn, body) {
+  const {data: {session}} = await sbc.auth.getSession();
+  if (!session) { showSignIn(); return null; }
+  const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method: "POST",
+    headers: {apikey: KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+  const d = await r.json().catch(() => null);
+  if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
+  if (!r.ok) { alert((d && (d.message || d.error)) || "Something went wrong."); return null; }
+  return d;
+}
+
+function showSignIn(note) {
+  $("#whoami").textContent = "";
+  view.innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
+    <div class="sub">This page is for attorneys, mortgage brokers, building managers and others an agent has
+    given access to. Enter your e-mail address and a sign-in link is sent to it.</div>
+    <input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
+    <button class="btn" id="si_go">E-mail me a sign-in link</button>
+    <div class="msg" id="si_msg">${note || ""}</div></div>`;
+  const go = async () => {
+    const email = $("#si_email").value.trim(); if (!email) return;
+    $("#si_go").disabled = true; $("#si_msg").textContent = "Sending…";
+    const {error} = await sbc.auth.signInWithOtp({email, options: {shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname}});
+    $("#si_go").disabled = false;
+    $("#si_msg").textContent = error ? "Not sent: " + error.message
+      : `A sign-in link is on its way to ${esc(email)}. Open it on this device; you stay signed in afterwards.`;
+  };
+  $("#si_go").onclick = go;
+  $("#si_email").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+
+// ---- Dashboard: whatever this vendor has - deals they're a guest on, buildings they maintain ----
+async function dashboard() {
+  const {data: {user}} = await sbc.auth.getUser();
+  $("#whoami").textContent = user ? user.email : "";
+  view.innerHTML = `<div class="sub">Loading…</div>`;
+  const [deals, maint] = await Promise.all([
+    rpc("kad_guest_my_deals", {}),
+    rpc("kad_maintainer_my_buildings", {}),
+  ]);
+  if (deals === null || maint === null) return;   // showSignIn already took over
+  if (!deals.length && !maint.length) {
+    view.innerHTML = `<div class="card"><h3>Nothing here yet</h3>
+      <div class="sub">This account has no active deal or building access right now. If you were expecting
+      to see something, ask the agent who invited you.</div></div>`;
+    return;
+  }
+  let html = "";
+  if (deals.length) {
+    html += `<div class="card"><h3>Your deals</h3>` + deals.map(d => `
+      <div class="list-item" data-deal="${d.deal_id}"><div class="row"><div>${esc(d.headline || "Untitled")}</div>
+      <div class="sub">${esc(d.side || "")}</div></div></div>`).join("") + `</div>`;
+  }
+  if (maint.length) {
+    html += `<div class="card"><h3>Buildings you manage</h3>` + maint.map(m => `
+      <div class="list-item" data-building="${m.building_id}" data-can-write='${JSON.stringify(m.can_write || [])}'>
+        <div class="row"><div>${esc(m.address || m.kad_code || m.building_id)}</div><div class="sub">${esc(m.kad_code || "")}</div></div></div>`
+    ).join("") + `</div>`;
+  }
+  view.innerHTML = html;
+  view.querySelectorAll("[data-deal]").forEach(el => el.onclick = () => dealView(el.dataset.deal));
+  view.querySelectorAll("[data-building]").forEach(el => el.onclick = () => buildingView(el.dataset.building, JSON.parse(el.dataset.canWrite)));
+}
+
+// ---- A single deal: status, PFS, documents (placeholders - not built yet), messaging ----
+async function dealView(dealId) {
+  view.innerHTML = `<div class="sub">Loading…</div>`;
+  const [d, participants] = await Promise.all([rpc("kad_guest_deal_view", {p_deal_id: dealId}), rpc("kad_deal_participants", {p_deal_id: dealId})]);
+  if (d === null) return;
+  const docRow = (label, v) => v === undefined ? "" :
+    `<div class="row" style="margin:10px 0"><div>${label}</div><div class="placeholder">${v ? "Shared with you - document storage not built yet" : "Not shared"}</div></div>`;
+  let html = `<span class="back" id="back">&larr; Your deals</span>
+    <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(d.side || "")}</div>
+    ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(d.status.stage || "")}</div></div>` : ""}
+    </div>`;
+  if (d.pfs_full !== undefined || d.pfs_client !== undefined) {
+    html += `<div class="card"><h3>Personal financial statement</h3>
+      ${d.pfs_full ? `<div class="sub">The agent's own PFS for this deal has been shared with you.</div>` : ""}
+      ${d.pfs_client ? `<div class="sub" style="margin-top:8px">You submitted your own financial information on ${new Date(d.pfs_client_updated_at || Date.now()).toLocaleDateString("en-US")}.</div>` : ""}
+      ${d.can_write_pfs ? `<div style="margin-top:12px">
+        <div class="field"><label>Annual income</label><input type="number" id="pfs_income" value="${d.pfs_client?.annual_income ?? ""}"></div>
+        <div class="field"><label>Total liquid assets</label><input type="number" id="pfs_assets" value="${d.pfs_client?.liquid_assets ?? ""}"></div>
+        <div class="field"><label>Notes for the agent</label><textarea id="pfs_notes">${esc(d.pfs_client?.notes ?? "")}</textarea></div>
+        <button class="btn" id="pfs_save">Submit</button>
+        <div class="sub" id="pfs_msg" style="margin-top:8px"></div></div>` :
+        (!d.pfs_full ? `<div class="placeholder">Nothing shared yet.</div>` : "")}
+      </div>`;
+  }
+  const docs = docRow("Contract (draft)", d.contract_draft) + docRow("Contract (executed)", d.contract_executed) + docRow("Building application", d.building_application);
+  if (docs) html += `<div class="card"><h3>Documents</h3>${docs}</div>`;
+  if (participants && participants.length) {
+    html += `<div class="card"><h3>Messages</h3><div class="tabs2" id="msg_tabs">` +
+      participants.map((p, i) => `<button data-kind="${p.kind}" data-id="${p.id}" class="${i === 0 ? "on" : ""}">${esc(p.name)}</button>`).join("") +
+      `</div><div class="msgs" id="msgs"></div>
+      <textarea id="msg_body" placeholder="Write a message…" style="width:100%;padding:9px 10px;border:1px solid var(--line);min-height:50px"></textarea>
+      <button class="btn" id="msg_send" style="margin-top:8px">Send</button></div>`;
+  }
+  view.innerHTML = html;
+  $("#back").onclick = dashboard;
+  if (d.can_write_pfs) $("#pfs_save").onclick = async () => {
+    $("#pfs_save").disabled = true; $("#pfs_msg").textContent = "Saving…";
+    const r = await rpc("kad_guest_pfs_submit", {p_deal_id: dealId, p_pfs: {
+      annual_income: $("#pfs_income").value ? Number($("#pfs_income").value) : null,
+      liquid_assets: $("#pfs_assets").value ? Number($("#pfs_assets").value) : null,
+      notes: $("#pfs_notes").value || null}});
+    $("#pfs_save").disabled = false;
+    if (r !== null) { $("#pfs_msg").textContent = "Submitted."; }
+  };
+  if (participants && participants.length) {
+    let current = participants[0];
+    const loadThread = async () => {
+      const msgs = await rpc("kad_messages_for", {p_deal_id: dealId, p_other_kind: current.kind, p_other_id: current.id});
+      if (msgs === null) return;
+      $("#msgs").innerHTML = msgs.length ? msgs.map(m => `<div class="msg-row ${m.from_me ? "mine" : ""}">
+        <div class="msg-bubble">${esc(m.body)}</div><div class="msg-time">${new Date(m.sent_at).toLocaleString("en-US")}</div></div>`).join("")
+        : `<div class="placeholder">No messages yet.</div>`;
+      $("#msgs").scrollTop = $("#msgs").scrollHeight;
+    };
+    $("#msg_tabs").querySelectorAll("button").forEach(b => b.onclick = () => {
+      $("#msg_tabs").querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+      current = {kind: b.dataset.kind, id: b.dataset.id}; loadThread();
+    });
+    $("#msg_send").onclick = async () => {
+      const body = $("#msg_body").value.trim(); if (!body) return;
+      $("#msg_send").disabled = true;
+      const r = await rpc("kad_message_send", {p_deal_id: dealId, p_to_kind: current.kind, p_to_id: current.id, p_body: body});
+      $("#msg_send").disabled = false;
+      if (r !== null) { $("#msg_body").value = ""; loadThread(); }
+    };
+    loadThread();
+  }
+}
+
+// ---- A single building: current insurance/financials, and a write form if granted ----
+async function buildingView(buildingId, canWrite) {
+  view.innerHTML = `<div class="sub">Loading…</div>`;
+  const v = await rpc("kad_maintainer_building_view", {p_building_id: buildingId});
+  if (v === null) return;
+  const ins = v.insurance || [], f = v.financials;
+  let html = `<span class="back" id="back">&larr; Buildings you manage</span>
+    <div class="card"><h3>Insurance</h3>` +
+    (ins.length ? ins.map(p => `<div class="row" style="margin:10px 0"><div>${esc(p.policy_type.replace(/_/g, " "))}</div>
+      <div class="sub">${esc(p.carrier || "—")} · ${money(p.coverage_amount)} · expires ${p.expiration_date || "—"}</div></div>`).join("")
+      : `<div class="placeholder">No policy on file yet.</div>`) +
+    (canWrite.includes("master_insurance") ? `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+      <div class="lbl" style="margin-bottom:10px">Submit a policy</div>
+      <div class="field"><label>Policy type</label><select id="ins_type">
+        ${["master_hazard", "liability", "flood", "umbrella", "fidelity_bond", "directors_officers"].map(t => `<option value="${t}">${t.replace(/_/g, " ")}</option>`).join("")}
+      </select></div>
+      <div class="field"><label>Carrier</label><input id="ins_carrier"></div>
+      <div class="field"><label>Policy number</label><input id="ins_number"></div>
+      <div class="field"><label>Coverage amount</label><input type="number" id="ins_amount"></div>
+      <div class="field"><label>Deductible</label><input type="number" id="ins_deductible"></div>
+      <div class="field"><label>Effective date</label><input type="date" id="ins_eff"></div>
+      <div class="field"><label>Expiration date</label><input type="date" id="ins_exp"></div>
+      <button class="btn" id="ins_save">Submit</button><div class="sub" id="ins_msg" style="margin-top:8px"></div></div>` : "") +
+    `</div>`;
+  html += `<div class="card"><h3>Financials</h3>` +
+    (f ? `<div class="row" style="margin:6px 0"><div>Fiscal year end</div><div>${f.fiscal_year_end || "—"}</div></div>
+      <div class="row" style="margin:6px 0"><div>Operating budget</div><div>${money(f.operating_budget)}</div></div>
+      <div class="row" style="margin:6px 0"><div>Reserve fund balance</div><div>${money(f.reserve_fund_balance)}</div></div>
+      <div class="row" style="margin:6px 0"><div>Underlying mortgage balance</div><div>${money(f.underlying_mortgage_balance)}</div></div>
+      ${f.special_assessment_amount ? `<div class="row" style="margin:6px 0"><div>Special assessment</div><div>${money(f.special_assessment_amount)} - ${esc(f.special_assessment_note || "")}</div></div>` : ""}`
+      : `<div class="placeholder">Nothing on file yet.</div>`) +
+    (canWrite.includes("financials") ? `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+      <div class="lbl" style="margin-bottom:10px">Submit financials</div>
+      <div class="field"><label>Fiscal year end</label><input type="date" id="fin_fye"></div>
+      <div class="field"><label>Operating budget</label><input type="number" id="fin_budget"></div>
+      <div class="field"><label>Reserve fund balance</label><input type="number" id="fin_reserve"></div>
+      <div class="field"><label>Underlying mortgage balance</label><input type="number" id="fin_mortgage"></div>
+      <div class="field"><label>Special assessment amount</label><input type="number" id="fin_special"></div>
+      <div class="field"><label>Special assessment note</label><input id="fin_special_note"></div>
+      <button class="btn" id="fin_save">Submit</button><div class="sub" id="fin_msg" style="margin-top:8px"></div></div>` : "") +
+    `</div>`;
+  view.innerHTML = html;
+  $("#back").onclick = dashboard;
+  if (canWrite.includes("master_insurance")) $("#ins_save").onclick = async () => {
+    $("#ins_save").disabled = true; $("#ins_msg").textContent = "Saving…";
+    const r = await rpc("kad_building_insurance_set", {p_building_id: buildingId, p_policy_type: $("#ins_type").value,
+      p_carrier: $("#ins_carrier").value || null, p_policy_number: $("#ins_number").value || null,
+      p_coverage_amount: $("#ins_amount").value ? Number($("#ins_amount").value) : null,
+      p_deductible: $("#ins_deductible").value ? Number($("#ins_deductible").value) : null,
+      p_effective_date: $("#ins_eff").value || null, p_expiration_date: $("#ins_exp").value || null});
+    $("#ins_save").disabled = false;
+    if (r !== null) buildingView(buildingId, canWrite);
+  };
+  if (canWrite.includes("financials")) $("#fin_save").onclick = async () => {
+    $("#fin_save").disabled = true; $("#fin_msg").textContent = "Saving…";
+    const r = await rpc("kad_building_financials_set", {p_building_id: buildingId,
+      p_fiscal_year_end: $("#fin_fye").value || null,
+      p_operating_budget: $("#fin_budget").value ? Number($("#fin_budget").value) : null,
+      p_reserve_fund_balance: $("#fin_reserve").value ? Number($("#fin_reserve").value) : null,
+      p_underlying_mortgage_balance: $("#fin_mortgage").value ? Number($("#fin_mortgage").value) : null,
+      p_special_assessment_amount: $("#fin_special").value ? Number($("#fin_special").value) : null,
+      p_special_assessment_note: $("#fin_special_note").value || null});
+    $("#fin_save").disabled = false;
+    if (r !== null) buildingView(buildingId, canWrite);
+  };
+}
+
+(async () => {
+  const {data: {session}} = await sbc.auth.getSession();
+  if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
+  if (session) dashboard(); else showSignIn();
+  sbc.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN") dashboard(); });
+})();
+</script>
+</body>
+</html>
