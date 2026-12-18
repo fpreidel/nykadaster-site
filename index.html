@@ -20,6 +20,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
     --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#16191c; --muted:#4f555b; --brass:#FFD400; --brass2:#e2c983;
+    --good:#2f7d47; --bad:#a5301f;
   }
   * { box-sizing:border-box; }
   /* Frans, 2026-12-09: a 2-finger trackpad swipe triggered Chrome's own back/forward navigation, which
@@ -1055,6 +1056,46 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .sharepop > .l { display:block; font-size:12px; color:var(--muted); margin-bottom:8px; }
   .sharepop label { display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; }
   .sharepop .nnote { margin-top:10px; font-size:12px; }
+  /* Guest invites (2026-12-18, site/versions/v2.html, the approved mockup - v1 superseded): attorney, mortgage
+     broker, building management or the client's own access to THIS deal - a locked-door icon next to the
+     team-share people-icon above, same popover-on-click shape, for the same reason (used rarely, shouldn't
+     cost permanent space). */
+  .guestpop { position:absolute; left:0; top:calc(100% + 6px); z-index:31; width:400px; background:#fff; border:1px solid var(--k5);
+    box-shadow:0 10px 28px rgba(0,0,0,.2); padding:14px 16px 12px; font-size:14px; max-height:72vh; overflow-y:auto; }
+  .guestpop > .l { display:block; font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .addguest-top { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+  .addguest-top input[type="email"] { flex:1 1 170px; min-width:0; border:0; border-bottom:1px solid var(--k6); background:none;
+    padding:6px 2px; font:inherit; font-size:13.5px; color:var(--ink); }
+  .addguest-top input[type="email"]:focus { border-bottom-color:var(--ink); outline:none; }
+  .addguest-top select { flex:1 1 150px; min-width:0; font:400 13.5px "Helvetica Neue", Arial, sans-serif; color:var(--ink);
+    background:#fff; border:1px solid var(--k6); border-radius:0; padding:6px 7px; }
+  .vendorhint { font-size:12px; color:var(--k3); margin:6px 0 2px; min-height:15px; }
+  .vendorhint b { color:var(--ink); font-weight:500; }
+  .catgrid { display:flex; flex-wrap:wrap; gap:4px 14px; margin:10px 0 2px; padding:10px 0; border-top:1px solid var(--k8); border-bottom:1px solid var(--k8); }
+  .catgrid label { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink); cursor:pointer; flex:0 0 auto; white-space:nowrap; }
+  .catgrid input[type=checkbox] { margin:0; width:14px; height:14px; accent-color:var(--ink); cursor:pointer; }
+  .catgrid .auto { font-size:12.5px; color:var(--k4); white-space:nowrap; }
+  .addguest-send { display:flex; justify-content:flex-end; margin-top:10px; }
+  .addguest-send .btn { padding:7px 16px; font-size:12px; }
+  .guestlist { border-top:1px solid var(--k7); margin-top:12px; padding-top:4px; }
+  .guestrow { border-bottom:1px solid var(--k8); }
+  .guestrow:last-child { border-bottom:0; }
+  .grow-main { display:flex; align-items:center; gap:8px; padding:8px 0; cursor:pointer; }
+  .guestrow.revoked .grow-main { opacity:.5; }
+  .gtag { flex:none; font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; font-weight:600; color:var(--k3);
+    background:var(--k8); border:1px solid var(--k7); border-radius:3px; padding:2px 6px; white-space:nowrap; }
+  .gwho { flex:1 1 auto; min-width:0; overflow:hidden; }
+  .gwho .nm { font-size:13.5px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gwho .em { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gstat { flex:none; display:flex; align-items:center; gap:5px; font-size:12px; color:var(--k3); white-space:nowrap; }
+  .gdot { width:7px; height:7px; border-radius:50%; background:var(--k5); flex:none; }
+  .gdot.active { background:var(--good); } .gdot.invited { background:var(--k5); } .gdot.revoked { background:var(--bad); }
+  .gcaret { flex:none; font-size:10px; color:var(--k4); transition:transform .12s; }
+  .guestrow.open .gcaret { transform:rotate(90deg); }
+  .gaccess { display:none; padding:2px 0 10px 2px; }
+  .guestrow.open .gaccess { display:block; }
+  .gaccess .catgrid { border-top:0; padding-top:0; }
+  .guestpop .seeNote { margin-top:12px; font-size:12px; line-height:1.5; }
   /* The contact log's own search (2026-12-16): Frans - "that log can get pretty long... I need to be able
      to quickly go to some place." Keyword (subject+body for e-mail, body for text) and a date range, both
      sent straight to kad_contact_thread so a long history doesn't have to be paged through by hand. */
@@ -1586,6 +1627,14 @@ async function rpc(fn, body) {
   const d = await r.json();
   if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
   return d;
+}
+// The vendor-invite edge function (supabase/functions/vendor-invite) - the one thing an RPC can't do
+// (auth.admin calls), see guest-invite wiring below.
+async function callEdge(fn, body) {
+  const {data: {session}} = await sbc.auth.getSession();
+  if (!session) { showSignIn(); return null; }
+  const r = await fetch(SB + "/functions/v1/" + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + session.access_token, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  return r.json();
 }
 const norm = s => s.trim().toUpperCase().replace(/\s+/g, " ")
   .replace(/^(\S+) W /, "$1 WEST ").replace(/^(\S+) E /, "$1 EAST ").replace(/^(\S+) N /, "$1 NORTH ").replace(/^(\S+) S /, "$1 SOUTH ")
@@ -3217,6 +3266,112 @@ function dealLogCardHtml() {
     </div>
   </div>`;
 }
+// Guest invites (2026-12-18, Frans: "Wire up the agent-side UI for guest invites next"; site/versions/v2.html,
+// the approved mockup). The five categories and their per-party-type defaults are deliberately a straight copy
+// of kad_guest_invite_db's own hard-coded VALUES table (20270229220000_guest_portal.sql) - these checkboxes
+// have to match what that function actually grants, not invent a second set of defaults that could drift from it.
+const GUEST_CATS = [
+  {key: "status", label: "Timeline"}, {key: "contract_draft", label: "Contract draft"},
+  {key: "contract_executed", label: "Signed contract"}, {key: "pfs_full", label: "Financial statement"},
+  {key: "building_application", label: "Board package"},
+];
+const GUEST_PARTY_LABEL = {attorney: "Attorney", mortgage_broker: "Mortgage broker", building_management: "Building management", client: "Client"};
+function guestDefaults(partyType, side) {
+  const z = {}; GUEST_CATS.forEach(c => z[c.key] = {r: false, w: false});
+  if (partyType === "attorney") { z.status.r = z.contract_draft.r = z.contract_executed.r = true; }
+  else if (partyType === "mortgage_broker") { z.status.r = z.contract_executed.r = z.pfs_full.r = true; }
+  else if (partyType === "client") { z.status.r = z.contract_draft.r = z.contract_executed.r = z.building_application.r = true;
+    if (side === "buyer") { z.building_application.w = true; z.pfs_full.r = z.pfs_full.w = true; } }
+  else if (partyType === "building_management") { z.contract_executed.r = z.pfs_full.r = z.building_application.r = true; }
+  return z;
+}
+function guestStatusLabel(g) { return {invited: "Invited", active: "Active", expired: "Expired", revoked: "Revoked"}[g.status] || g.status; }
+function guestCatGridHtml(idPrefix, byKey, disabled) {
+  return `<div class="catgrid">` + GUEST_CATS.map(c =>
+    `<label><input type="checkbox" data-cat="${c.key}" id="${idPrefix}_${c.key}" ${byKey[c.key] && byKey[c.key].r ? "checked" : ""} ${disabled ? "disabled" : ""}> ${c.label}</label>`
+  ).join("") + `</div>`;
+}
+function renderGuestRows(guests, openId) {
+  return guests.map(g => {
+    const open = g.id === openId, byKey = {}; (g.grants || []).forEach(x => byKey[x.category] = {r: x.can_read, w: x.can_write});
+    const who = g.display_name || g.email;
+    return `<div class="guestrow${g.status === "revoked" ? " revoked" : ""}${open ? " open" : ""}" data-id="${g.id}">
+      <div class="grow-main" data-toggle="${g.id}">
+        <span class="gcaret">&rsaquo;</span>
+        <span class="gtag">${escHtml(GUEST_PARTY_LABEL[g.party_type] || g.party_type)}</span>
+        <span class="gwho"><span class="nm">${escHtml(who)}</span><span class="em">${escHtml(g.email)}</span></span>
+        <span class="gstat"><span class="gdot ${g.status}"></span>${guestStatusLabel(g)}</span>
+        ${g.status !== "revoked" ? `<button type="button" class="lnk" data-revoke="${g.id}">Revoke</button>` : ""}
+      </div>
+      <div class="gaccess">
+        ${guestCatGridHtml("g" + g.id, byKey, g.status === "revoked")}
+        <p class="nnote" style="margin:0">${g.status === "revoked" ? "Revoked - can no longer see this deal." : "Checked boxes are what " + escHtml(who.split(" ")[0]) + " can see right now - toggle any time."}</p>
+      </div>
+    </div>`;
+  }).join("");
+}
+function guestPopoverHtml(guests, side) {
+  return `<span class="l">Guests on this deal</span>
+    <div class="addguest-top">
+      <input type="email" id="gi_email" placeholder="name@example.com" aria-label="Guest e-mail">
+      <select id="gi_type" aria-label="Role">
+        <option value="attorney">Attorney</option>
+        <option value="mortgage_broker">Mortgage broker</option>
+        <option value="building_management">Building management</option>
+        <option value="client">Client (${side === "buyer" ? "buyer" : "seller"})</option>
+      </select>
+    </div>
+    <p class="vendorhint" id="gi_hint"></p>
+    ${guestCatGridHtml("gi_new", {}, false)}
+    <div class="addguest-send"><button type="button" class="btn" id="gi_send">Send invite</button></div>
+    <div class="guestlist" id="gi_list">${renderGuestRows(guests, null)}</div>
+    <p class="nnote seeNote">An attorney sees the timeline and contract. A mortgage broker also sees the financial
+      statement. Building management sees the signed contract, financial statement and board package. Never your
+      e-mails or texts. Each can be revoked any time.</p>`;
+}
+function wireGuestPopover(pop, dealId, side, initialGuests) {
+  let openId = null;
+  const emailEl = pop.querySelector("#gi_email"), typeEl = pop.querySelector("#gi_type"), hintEl = pop.querySelector("#gi_hint");
+  const applyDefaults = () => { const def = guestDefaults(typeEl.value, side);
+    GUEST_CATS.forEach(c => { const box = pop.querySelector("#gi_new_" + c.key); if (box) box.checked = !!(def[c.key] && def[c.key].r); }); };
+  applyDefaults();
+  typeEl.onchange = applyDefaults;
+  let hintT;
+  emailEl.oninput = () => { clearTimeout(hintT); const email = emailEl.value.trim();
+    if (!email) { hintEl.innerHTML = ""; return; }
+    hintT = setTimeout(async () => { const v = await rpc("kad_vendor_lookup", {p_email: email}); if (emailEl.value.trim() !== email) return;
+      hintEl.innerHTML = v ? `<b>${escHtml(v.display_name || email)}</b> &mdash; already used on ${v.deal_count} other deal${v.deal_count === 1 ? "" : "s"}` +
+        (v.building_count ? `, manages ${v.building_count} building${v.building_count === 1 ? "" : "s"}` : "") : ""; }, 300); };
+  const wireRows = fresh => {
+    pop.querySelectorAll("[data-toggle]").forEach(el => el.onclick = () => { openId = openId === el.dataset.toggle ? null : el.dataset.toggle; refresh(); });
+    pop.querySelectorAll("[data-revoke]").forEach(b => b.onclick = async e => { e.stopPropagation();
+      if (!confirm("Revoke this guest's access to the deal?")) return;
+      await rpc("kad_guest_revoke", {p_deal_guest_id: b.dataset.revoke, p_reason: "revoked from deal page"}); refresh(); });
+    if (openId) { const g = fresh.find(x => x.id === openId); if (g) {
+      GUEST_CATS.forEach(c => { const box = pop.querySelector("#g" + g.id + "_" + c.key); if (!box) return;
+        box.onchange = async () => { const def = guestDefaults(g.party_type, side), write = box.checked ? !!(def[c.key] && def[c.key].w) : false;
+          await rpc("kad_guest_grant_set", {p_deal_guest_id: g.id, p_category: c.key, p_can_read: box.checked, p_can_write: write, p_reason: "agent toggled on deal page"});
+          refresh(); }; }); } }
+  };
+  const refresh = async () => { const fresh = (await rpc("kad_deal_guests_list", {p_deal_id: dealId})) || [];
+    pop.querySelector("#gi_list").innerHTML = renderGuestRows(fresh, openId); wireRows(fresh); };
+  wireRows(initialGuests);
+  pop.querySelector("#gi_send").onclick = async () => {
+    const email = emailEl.value.trim(); if (!email) { emailEl.focus(); return; }
+    const sendBtn = pop.querySelector("#gi_send"); sendBtn.disabled = true; sendBtn.textContent = "Sending\u2026";
+    const partyType = typeEl.value;
+    const inv = await rpc("kad_guest_invite_db", {p_deal_id: dealId, p_email: email, p_party_type: partyType, p_display_name: null});
+    if (!inv || !inv.vendor_id) { sendBtn.disabled = false; sendBtn.textContent = "Send invite"; alert("Not sent: " + ((inv && inv.message) || "no answer")); return; }
+    // reconcile any category the agent changed away from kad_guest_invite_db's own hard-coded defaults
+    const def = guestDefaults(partyType, side);
+    for (const c of GUEST_CATS) { const box = pop.querySelector("#gi_new_" + c.key), want = !!(box && box.checked), d2 = def[c.key] || {r: false, w: false};
+      if (want !== d2.r) await rpc("kad_guest_grant_set", {p_deal_guest_id: inv.deal_guest_id, p_category: c.key, p_can_read: want, p_can_write: want && d2.w, p_reason: "agent changed at invite"}); }
+    const edge = await callEdge("vendor-invite", {vendor_id: inv.vendor_id});
+    if (!edge || !edge.ok) alert("Invited, but the sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer"));
+    emailEl.value = ""; hintEl.innerHTML = ""; sendBtn.disabled = false; sendBtn.textContent = "Send invite"; applyDefaults();
+    refresh();
+  };
+}
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -3224,6 +3379,11 @@ async function renderDealDetail(side, dealId) {
   const LEAD_SOURCE_LABEL = {past_client:"Past client", personal_connection:"Personal connection", referral:"Referral",
     marketing_campaign:"Marketing campaign", cold_outreach:"Cold outreach", website_lead:"Website lead", other:"Other"};
   const teams = d.mine ? ((await rpc("kad_teams", {})) || []).filter(t => t.mine) : [], on = new Set(d.shared_teams || []);
+  // Guests, same own-deal gate as the share icon above - kad_guest_invite_db/kad_guest_grant_set/kad_guest_revoke
+  // all check agent_id = kad_uid() or a shared deal, but the rest of this page already treats a shared-not-owned
+  // deal as read-only (the "if (!d.mine)" block below strips every .lnk/.del), so this follows that, not the RPC's
+  // own slightly wider rule.
+  const guests = d.mine ? ((await rpc("kad_deal_guests_list", {p_deal_id: d.id})) || []) : [];
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
@@ -3243,6 +3403,10 @@ async function renderDealDetail(side, dealId) {
     <div class="h2row"><h2>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : d.headline)}</h2>
       ${d.mine && teams.length ? `<button type="button" class="sharebtn${on.size ? " on" : ""}" id="share_btn" aria-haspopup="true" aria-expanded="false" aria-label="${on.size ? "Shared with your team" : "Only you can see this deal"}" title="Who can see this deal">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14c2.5.3 4.5 2.5 4.5 5.4"/></svg></button>` : ""}
+      ${d.mine ? `<button type="button" class="sharebtn${guests.some(g => g.status !== "revoked") ? " on" : ""}" id="guest_btn" aria-haspopup="true" aria-expanded="false"
+        title="Attorney, mortgage broker, building management, or the client's own access to this deal"
+        aria-label="${guests.filter(g => g.status !== "revoked").length} guest(s) on this deal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.6"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></button>` : ""}
     </div>
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
     ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + pfsCardHtml(d) + dealLogCardHtml() : dlineHtml}
@@ -3291,6 +3455,16 @@ async function renderDealDetail(side, dealId) {
       btn.parentElement.appendChild(pop);
       pop.querySelectorAll("[data-share]").forEach(c => c.onchange = () => act("kad_share_set", {p_kind: "deal", p_id: d.id, p_team: c.dataset.share, p_on: c.checked}));
       btn.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDoc, true), 0); };
+  }
+  if ($("#guest_btn")) { const btn = $("#guest_btn");
+    const closePop = () => { const p = document.querySelector(".guestpop"); if (p) p.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", onDocG, true); };
+    var onDocG = e => { if (!e.target.closest(".guestpop, #guest_btn")) closePop(); };
+    btn.onclick = () => { if (document.querySelector(".guestpop")) { closePop(); return; }
+      const pop = document.createElement("div"); pop.className = "guestpop"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Guests on this deal");
+      pop.innerHTML = guestPopoverHtml(guests, side);
+      btn.parentElement.appendChild(pop);
+      wireGuestPopover(pop, d.id, side, guests);
+      btn.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDocG, true), 0); };
   }
   // The contact-info chevron is a plain show/hide - everything inside it already came down with
   // kad_deal_get, no fetch needed. It works for a shared read-only viewer too (dline/notes were already
