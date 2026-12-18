@@ -5774,7 +5774,7 @@ function msgCount(r) {
 async function msgLoad(p) { const r = await rpc("kad_message_people", {p}); if (r && Array.isArray(r.rows)) msgCount(r); return r; }
 const msgWhen = x => { const d = new Date(x), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"})
   : d.toLocaleDateString("en-US", {month: "short", day: "numeric", ...(d.getFullYear() === n.getFullYear() ? {} : {year: "numeric"})}); };
-const msgSays = m => { const b = ((m.kind === "email" ? stripSignature(m.body || "") || m.body : m.body) || "").replace(/\s+/g, " ").trim(); return (m.direction === "out" ? "You: " : "") + (m.kind === "email" && m.subject ? m.subject + (b ? " - " : "") : "") + (b || (m.subject ? "" : "(a picture or a file)")); };
+const msgSays = m => { const b = ((m.kind === "email" ? stripSignature(m.body || "") || m.body : m.body) || "").replace(/\[(cid|https?):[^\]]*\]|<https?:[^>]*>/gi, " ").replace(/\s+/g, " ").trim(); return (m.direction === "out" ? "You: " : "") + (m.kind === "email" && m.subject ? m.subject + (b ? " - " : "") : "") + (b || (m.subject ? "" : "(a picture or a file)")); };
 async function msgList(more) {
   const ask = ++MSG.ask, box = $("#cx_msgs"), q = MSG.q, r = await msgLoad({q, limit: 50, offset: more ? MSG.rows.length : 0});
   if (ask !== MSG.ask || !onMsgs() || MSG.open) return;
@@ -5792,7 +5792,7 @@ function msgDraw() {
   box.innerHTML = (w.length ? `<h3>Waiting for your answer</h3><div class="mgl">${w.map(line).join("")}</div>` : MSG.q ? "" : `<p class="sub" style="margin:0 0 24px">Nobody is waiting for your answer.</p>`)
     + (o.length ? `<h3>${w.length ? "Earlier" : "Conversations"}</h3><div class="mgl">${o.map(line).join("")}</div>` : "")
     + (MSG.rows.length < MSG.total ? `<p><button type="button" class="lnk" data-more50>Show 50 more</button></p>` : "")
-    + (MSG.none && MSG.none.length ? `<h3 style="margin-top:30px">No messages yet</h3><div class="mgl">${MSG.none.map(c => `<div class="mgr1"><button type="button" class="mgo" data-mg="${c.id}"><span class="mgt"><b>${escHtml(c.name)}</b><i>${escHtml(tagNames(c))}</i></span></button></div>`).join("")}</div>` : "")
+    + (MSG.none && MSG.none.length ? `<h3 style="margin-top:30px">Write to</h3><div class="mgl">${MSG.none.map(c => `<div class="mgr1"><button type="button" class="mgo" data-mg="${c.id}"><span class="mgt"><b>${escHtml(c.name)}</b><i>${escHtml(tagNames(c))}</i></span></button></div>`).join("")}</div>` : "")
     + (MSG.q && !MSG.rows.length && !MSG.none.length ? `<p class="nodata">Nobody by that name.</p>` : "");
   box.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => msgOpen(b.dataset.mg));
   box.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => { const m = MSG.rows.find(x => x.id === b.dataset.done); b.disabled = true; if (await msgDone(m, !m.did)) { m.did = !m.did; if (!MSG.open && onMsgs()) msgDraw(); } else { b.disabled = false; b.textContent = "Not saved. Try again"; } });
@@ -5825,7 +5825,7 @@ async function msgOpen(id) {
   const sent = () => { thread(); if (m && m.waiting && !m.did) msgDone(m, true).then(ok => { if (ok) { m.did = true; if (wait.isConnected) wait.hidden = true; } }); };
   const [st] = await Promise.all([thread(), c.mine ? drawCompose(cw, c, sent) : cw.remove()]); if (MSG.open !== id || !c.mine || !cw.isConnected) return;
   // the box is ready in the way they last wrote: a text for a text, an answer for an e-mail. What he was already writing to them stays as it is.
-  const d = DRAFTS[id], last = st.rows.find(x => !x.in_group); if (d && !d.kind && last) { const still = cw.scrollIntoView; cw.scrollIntoView = () => {};
+  const d = DRAFTS[id], last = m ? st.rows.find(x => x.kind === m.kind && +new Date(x.occurred_at) === +new Date(m.occurred_at)) || {kind: m.kind} : st.rows.find(x => !x.in_group); if (d && !d.kind && last) { const still = cw.scrollIntoView; cw.scrollIntoView = () => {};
     if (last.kind === "email" && last.addr && !d.email.trim()) cw.dispatchEvent(new CustomEvent("reply", {detail: last})); else { const b = cw.querySelector(`[data-w="${last.kind}"]`); if (b) b.click(); } cw.scrollIntoView = still; $("#contactsview").scrollTop = 0; }
 }
 function syncCxTiles() {
