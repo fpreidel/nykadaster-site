@@ -1015,20 +1015,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      their sum; measured live to confirm. dline itself had no bottom margin, so above it was ~0. Matching
      it here, not by inflating the shared .nform .nrow rule every other form on the site also uses. */
   .dcbody .nform > .dcnamerow { margin-top:34px; }
-  /* Documents card (2026-12-18): contract_draft/contract_executed/building_application, agent-upload-only
-     (see the migration comment for why) - View has its OWN class, not .lnk, because the "!d.mine" sweep in
-     renderDealDetail removes every ".ddetail .lnk" wholesale; Delete and Upload stay plain .lnk (and are
-     simply never rendered at all for a shared, non-owning viewer - see docCatHtml's own canWrite guard),
-     so View is the one row action a shared viewer keeps. */
-  .doccat { padding:10px 0; border-bottom:1px solid var(--k8); }
-  .doccat:last-child { border-bottom:0; }
-  .doccat > .l { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
-  .docrow { display:flex; align-items:center; gap:10px; padding:4px 0; }
-  .docrow .docfn { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; color:var(--ink); }
-  .docrow .docdt { flex:none; font-size:12px; color:var(--muted); }
-  .docview { flex:none; border:0; background:none; padding:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-  .docview:hover { color:var(--k0); }
-  .doc-upload { display:inline-block; margin-top:6px; }
   /* Name fields: filled data stands out, blanks recede (2026-12-16): Frans - "Sam and Tetlow is lost a
      little bit between the Mr., Mrs., the junior and the third... currently you can't see the trees through
      the forest." :placeholder-shown tracks filled-vs-empty live, no JS needed - the moment a blank field
@@ -1782,82 +1768,18 @@ function askedAddress(asked, b) {
   }
   return null;
 }
-// BUILDING-MAINTAINER INVITES (2026-12-18, Frans: "Wire up the building-maintainer invite UI next";
-// site/versions/v3.html). Same popover shape as the deal-guest icon above (#share_btn/#guest_btn) - write
-// access, not read visibility (every signed-in agent already sees this building); no expiry; and the real
-// can_write values, which the mockup's own simplified "insurance" key didn't use - kad_maintainer_can_write
-// checks for 'financials' and 'master_insurance' (20270229220000_guest_portal.sql).
+// WHO MAY UPDATE THIS BUILDING (Frans 2026-12-18: "A building manager can update a building. I cannot... Neither can the other broker", and "Close both").
+// Brokers see who the building's manager is and what they may update; they no longer appoint, change or remove one. The unit owner will name the manager,
+// then it is tested and locked in (docs/contact-plan.md, section 6). Without a manager there is nothing to show, so no icon.
 const MAINT_CATS = [{key: "financials", label: "Financials"}, {key: "master_insurance", label: "Master insurance"}];
-function maintCatGridHtml(idPrefix, canWrite, disabled) {
-  return `<div class="catgrid">` + MAINT_CATS.map(c =>
-    `<label><input type="checkbox" data-cat="${c.key}" id="${idPrefix}_${c.key}" ${(canWrite || []).includes(c.key) ? "checked" : ""} ${disabled ? "disabled" : ""}> ${c.label}</label>`
-  ).join("") + `</div>`;
-}
-function renderMaintRows(maints, openId) {
-  return maints.map(m => {
-    const open = m.id === openId, active = !m.revoked_at, who = m.display_name || m.email;
-    return `<div class="maintrow${active ? "" : " revoked"}${open ? " open" : ""}" data-id="${m.id}">
-      <div class="mrow-main" data-toggle="${m.id}">
-        <span class="mcaret">&rsaquo;</span>
-        <span class="mwho"><span class="nm">${escHtml(who)}</span><span class="em">${escHtml(m.email)}</span></span>
-        <span class="mstat"><span class="mdot ${active ? "active" : "revoked"}"></span>${active ? "Active since " + dayOf(m.granted_at) : "Revoked " + dayOf(m.revoked_at)}</span>
-        ${active ? `<button type="button" class="lnk" data-revoke="${m.vendor_id}">Revoke</button>` : ""}
-      </div>
-      <div class="maccess">
-        ${maintCatGridHtml("m" + m.id, m.can_write, !active)}
-        <p class="nnote" style="margin:0">${active ? "Checked boxes are what " + escHtml(who.split(" ")[0]) + " can update right now - toggle any time." : "Past submissions stay on file, attributed to them, even though they can no longer write."}</p>
-      </div>
-    </div>`;
-  }).join("");
-}
-function maintPopoverHtml(maints) {
-  return `<span class="l">Building managers</span>
-    <span class="l2">Not who can see this building - everyone signed in already can. Who can submit updates to it.</span>
-    <div class="addmaint-top">
-      <input type="email" id="m_email" placeholder="name@example.com" aria-label="Building manager e-mail">
-    </div>
-    <p class="vendorhint" id="m_hint"></p>
-    ${maintCatGridHtml("m_new", ["financials", "master_insurance"], false)}
-    <div class="addmaint-send"><button type="button" class="btn" id="m_send">Send invite</button></div>
-    <div class="maintlist" id="m_list">${renderMaintRows(maints, null)}</div>
-    <p class="nnote seeNote">No expiry - this runs until revoked, not until any one deal closes. Submissions go
-      live immediately, attributed to them; nothing is pre-approved.</p>`;
-}
-function wireMaintPopover(pop, buildingId, initialMaints) {
-  let openId = null;
-  const emailEl = pop.querySelector("#m_email"), hintEl = pop.querySelector("#m_hint");
-  let hintT;
-  emailEl.oninput = () => { clearTimeout(hintT); const email = emailEl.value.trim();
-    if (!email) { hintEl.innerHTML = ""; return; }
-    hintT = setTimeout(async () => { const v = await rpc("kad_vendor_lookup", {p_email: email}); if (emailEl.value.trim() !== email) return;
-      hintEl.innerHTML = v ? `<b>${escHtml(v.display_name || email)}</b> &mdash; already used on ${v.deal_count} other deal${v.deal_count === 1 ? "" : "s"}` +
-        (v.building_count ? `, manages ${v.building_count} building${v.building_count === 1 ? "" : "s"}` : "") : ""; }, 300); };
-  const wireRows = fresh => {
-    pop.querySelectorAll("[data-toggle]").forEach(el => el.onclick = () => { openId = openId === el.dataset.toggle ? null : el.dataset.toggle; refresh(); });
-    pop.querySelectorAll("[data-revoke]").forEach(b => b.onclick = async e => { e.stopPropagation();
-      if (!confirm("Revoke this building manager's write access?")) return;
-      await rpc("kad_maintainer_revoke", {p_vendor_id: b.dataset.revoke, p_building_id: buildingId}); refresh(); });
-    if (openId) { const m = fresh.find(x => x.id === openId); if (m) {
-      MAINT_CATS.forEach(c => { const box = pop.querySelector("#m" + m.id + "_" + c.key); if (!box) return;
-        box.onchange = async () => {
-          const next = MAINT_CATS.filter(c2 => (pop.querySelector("#m" + m.id + "_" + c2.key) || {}).checked).map(c2 => c2.key);
-          await rpc("kad_maintainer_grant_set", {p_vendor_id: m.vendor_id, p_building_id: buildingId, p_can_write: next});
-          refresh(); }; }); } }
-  };
-  const refresh = async () => { const fresh = (await rpc("kad_building_maintainers_list", {p_building_id: buildingId})) || [];
-    pop.querySelector("#m_list").innerHTML = renderMaintRows(fresh, openId); wireRows(fresh); };
-  wireRows(initialMaints);
-  pop.querySelector("#m_send").onclick = async () => {
-    const email = emailEl.value.trim(); if (!email) { emailEl.focus(); return; }
-    const sendBtn = pop.querySelector("#m_send"); sendBtn.disabled = true; sendBtn.textContent = "Sending\u2026";
-    const canWrite = MAINT_CATS.filter(c => (pop.querySelector("#m_new_" + c.key) || {}).checked).map(c => c.key);
-    const inv = await rpc("kad_maintainer_invite_db", {p_building_id: buildingId, p_email: email, p_can_write: canWrite, p_display_name: null});
-    if (!inv || !inv.vendor_id) { sendBtn.disabled = false; sendBtn.textContent = "Send invite"; alert("Not sent: " + ((inv && inv.message) || "no answer")); return; }
-    const edge = await callEdge("vendor-invite", {vendor_id: inv.vendor_id});
-    if (!edge || !edge.ok) alert("Invited, but the sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer"));
-    emailEl.value = ""; hintEl.innerHTML = ""; sendBtn.disabled = false; sendBtn.textContent = "Send invite";
-    refresh();
-  };
+function maintPopoverHtml(active) {
+  return `<span class="l">Building ${active.length === 1 ? "manager" : "managers"}</span>
+    <span class="l2">Only the building's own manager can update these records.</span>
+    <div class="maintlist">${active.map(m => { const what = MAINT_CATS.filter(c => (m.can_write || []).includes(c.key)).map(c => c.label.toLowerCase()).join(" and ");
+      return `<div class="maintrow"><div class="mrow-main" style="cursor:default">
+        <span class="mwho"><span class="nm">${escHtml(m.display_name || m.email)}</span>${m.display_name ? `<span class="em">${escHtml(m.email)}</span>` : ""}
+          <span class="em">${what ? "Updates " + what : "Nothing to update yet"}</span></span>
+        <span class="mstat"><span class="mdot active"></span>Since ${dayOf(m.granted_at)}</span></div></div>`; }).join("")}</div>`;
 }
 // ONE CO-OP, SEVERAL DOORS (Frans 2026-12-16: "the building itself should respond to both addresses, and we should have a notification saying that,
 // this is the door"). kad_doors groups the city's lots by its own co-op (or condominium) number; "entrance" when they stand side by side.
@@ -1887,7 +1809,7 @@ async function showBuilding(bbl, asked, viaList) {
   // Building managers (2026-12-18, site/versions/v3.html): every signed-in agent sees every building's own
   // managers, same as kad_building_maintainer's own firm-wide RLS policy (buildings aren't agent-owned, unlike
   // deals) - no "d.mine"-style gate here, unlike the deal-guest icon.
-  const maints = await rpc("kad_building_maintainers_list", {p_building_id: b.id});
+  const managers = await rpc("kad_building_maintainers_list", {p_building_id: b.id}), maints = Array.isArray(managers) ? managers.filter(m => !m.revoked_at) : [];
   listAt = viaList && resList ? resList.rows.findIndex(r => r.bbl === bbl) : -1;
   const f = b.facts, main = b.addresses[0];
   const blank = x => /^[+0\s.]*$/.test(x || "");          // DOF writes "+000000" for "none"
@@ -1950,10 +1872,10 @@ async function showBuilding(bbl, asked, viaList) {
   const bmap = (lat && lon) ? `<div class="bmap dmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
   $("#view").innerHTML = `${listNavHtml()}<div class="card"><div class="head"><span class="lbl">Building</span>
     <div class="h2row"><h2>${esc(b.doors && b.doors.entrance ? b.doors.title : addrLine)}</h2>
-      <button type="button" class="sharebtn${(maints || []).some(m => !m.revoked_at) ? " on" : ""}" id="maint_btn" aria-haspopup="true" aria-expanded="false"
-        title="Who can update this building's financials and insurance policy"
-        aria-label="${(maints || []).filter(m => !m.revoked_at).length} active building manager(s)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M9 11h.01M15 11h.01M9 15h.01M15 15h.01"/></svg></button>
+      ${maints.length ? `<button type="button" class="sharebtn on" id="maint_btn" aria-haspopup="true" aria-expanded="false"
+        title="Who updates this building's records"
+        aria-label="Building manager">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M9 11h.01M15 11h.01M9 15h.01M15 15h.01"/></svg></button>` : ""}
     </div>
     ${doorsHtml(b.doors, b.bbl)}
     ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
@@ -1980,9 +1902,8 @@ async function showBuilding(bbl, asked, viaList) {
     var onDocM = e => { if (!e.target.closest(".maintpop, #maint_btn")) closePop(); };
     btn.onclick = () => { if (document.querySelector(".maintpop")) { closePop(); return; }
       const pop = document.createElement("div"); pop.className = "maintpop"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Building managers");
-      pop.innerHTML = maintPopoverHtml(maints || []);
+      pop.innerHTML = maintPopoverHtml(maints);
       btn.parentElement.appendChild(pop);
-      wireMaintPopover(pop, b.id, maints || []);
       btn.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDocM, true), 0); };
   }
   const at = lat && lon ? {lat, lon, label: addrLine} : null;
@@ -3671,79 +3592,6 @@ function wireMsgCard(dealId, people) {
     ta.value = ""; $("#msg_send_note").textContent = ""; loadThread();
   };
 }
-// Document storage for contracts and board packages (2026-12-18, Frans: "Wire up the document storage for
-// contracts and board packages next"; design doc section 3.1/3.5). Same .dcard/.dchead/.dctoggle/.dcbody
-// shell as Contact log and Messages above. Agent-upload-only (section 3.2's "Write access for both: none by
-// default", section 3.3's "None of status, deal_terms, contract_draft, or contract_executed get client
-// write access") - a shared, non-owning team member can still READ every document here (same agent-side
-// read policy as everywhere else on this page - owns the deal, or it's in kad_shared_deals()), so Delete and
-// Upload are simply never rendered for them (docCatHtml's canWrite guard), not rendered-then-disabled.
-const DOC_CATS = [{key: "contract_draft", label: "Contract (draft)"}, {key: "contract_executed", label: "Contract (executed)"},
-  {key: "building_application", label: "Building application"}];
-function docCatHtml(cat, docs, canWrite) {
-  const rows = docs.length ? docs.map(doc => `<div class="docrow" data-id="${doc.id}" data-path="${escHtml(doc.storage_path)}">
-      <span class="docfn">${escHtml(doc.filename)}</span><span class="docdt">${dayOf(doc.uploaded_at)}</span>
-      <button type="button" class="docview" data-view="${doc.id}">View</button>
-      ${canWrite ? `<button type="button" class="lnk" data-del="${doc.id}">Delete</button>` : ""}
-    </div>`).join("") : `<p class="nnote" style="margin:0">Nothing uploaded yet.</p>`;
-  return `<div class="doccat">
-    <span class="l">${cat.label}</span>
-    ${rows}
-    ${canWrite ? `<label class="lnk doc-upload">Upload<input type="file" accept="application/pdf" data-upload="${cat.key}" hidden></label>` : ""}
-  </div>`;
-}
-function docCardHtml(docsByCat, canWrite) {
-  return `<div class="dcard" id="doc_root">
-    <div class="dchead">
-      <button type="button" class="dctoggle" id="doc_toggle" aria-expanded="false" aria-controls="doc_body">
-        <span>Documents</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
-    </div>
-    <div class="dcbody" id="doc_body" hidden>
-      ${DOC_CATS.map(c => docCatHtml(c, docsByCat[c.key] || [], canWrite)).join("")}
-      <p class="nnote" id="doc_msg"></p>
-    </div>
-  </div>`;
-}
-function wireDocCard(dealId, canWrite, onChange) {
-  const root = $("#doc_root"); if (!root) return;
-  const toggle = $("#doc_toggle"), body = $("#doc_body");
-  toggle.onclick = () => { body.hidden = !body.hidden; toggle.setAttribute("aria-expanded", String(!body.hidden)); };
-  // Blank tab opened synchronously on the click, THEN pointed at the signed URL once it comes back - same
-  // dodge openPdf() already uses for offering plans (2349), since a window.open() AFTER an await has lost
-  // the click's user gesture and gets popup-blocked in some browsers.
-  root.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
-    const row = b.closest(".docrow"), w = window.open("", "_blank");
-    sbc.storage.from("deal-documents").createSignedUrl(row.dataset.path, 60).then(({data, error}) => {
-      if (error || !data) { if (w) w.close(); alert("Could not open: " + ((error && error.message) || "no answer")); return; }
-      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
-    });
-  });
-  if (!canWrite) return;
-  root.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    if (!confirm("Delete this document?")) return;
-    const row = b.closest(".docrow");
-    await sbc.storage.from("deal-documents").remove([row.dataset.path]);
-    const r = await rpc("kad_deal_document_delete", {p_id: b.dataset.del});
-    if (!r || r.code) { $("#doc_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
-    onChange();
-  });
-  root.querySelectorAll("[data-upload]").forEach(inp => inp.onchange = async () => {
-    const file = inp.files[0]; if (!file) return;
-    const cat = inp.dataset.upload, msg = $("#doc_msg");
-    if (file.type !== "application/pdf") { msg.textContent = "Only PDF files can be uploaded."; return; }
-    if (file.size > 20971520) { msg.textContent = "Too large - 20 MB max."; return; }
-    msg.textContent = "Uploading\u2026";
-    const id = crypto.randomUUID(), path = `${dealId}/${cat}/${id}/${file.name}`;
-    const up = await sbc.storage.from("deal-documents").upload(path, file, {contentType: "application/pdf"});
-    if (up.error) { msg.textContent = "Not uploaded: " + up.error.message; return; }
-    const r = await rpc("kad_deal_document_add", {p_id: id, p_deal_id: dealId, p_category: cat, p_storage_path: path, p_filename: file.name, p_size_bytes: file.size});
-    if (!r || r.code) { msg.textContent = "Not uploaded: " + ((r && r.message) || "no answer"); return; }
-    msg.textContent = "";
-    onChange();
-  });
-}
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -3765,8 +3613,6 @@ async function renderDealDetail(side, dealId) {
   const myId = USER_ID_OF(await sbc.auth.getSession());
   const participants = (await rpc("kad_deal_participants", {p_deal_id: d.id})) || [];
   const msgPeople = participants.filter(p => !(p.kind === "agent" && p.id === myId));
-  const docs = (await rpc("kad_deal_documents_list", {p_deal_id: d.id})) || [];
-  const docsByCat = {}; docs.forEach(doc => (docsByCat[doc.category] = docsByCat[doc.category] || []).push(doc));
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
@@ -3794,7 +3640,6 @@ async function renderDealDetail(side, dealId) {
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
     ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + pfsCardHtml(d) + dealLogCardHtml() : dlineHtml}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
-    ${docCardHtml(docsByCat, d.mine)}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
       <div class="nb"><button type="button" class="btn" id="nudge_yes" disabled>Yes, text ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button><span class="tst" id="nudge_to">Looking up the number</span></div></div>`
@@ -3906,10 +3751,6 @@ async function renderDealDetail(side, dealId) {
   // team member to send too (section 8), so this card stays fully live there, unlike share/guest (which
   // never render for a non-owner at all) and the contact log (read-only there on purpose).
   wireMsgCard(d.id, msgPeople);
-  // Same reason as the messaging card above: a shared, non-owning viewer can still open/read every document
-  // here (canWrite = d.mine only gates Delete/Upload, never View), so this too is wired before the "if
-  // (!d.mine) {...; return;}" below, not folded into its disabling sweep.
-  wireDocCard(d.id, d.mine, () => renderDealDetail(side, dealId));
   $("#detail_back").onclick = () => renderPipeline(side);
   // thanking whoever sent this client: Yes really texts them, from his own number, with ten seconds to undo (Frans 2026-12-11: "Yes, really send")
   const nudge = (state, body, to) => act("kad_nudge_answer", {p_id: d.id, p_kind: "thank_referrer", p_state: state, p_body: body || null, p_to: to || null});

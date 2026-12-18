@@ -141,13 +141,8 @@ async function dealView(dealId) {
   view.innerHTML = `<div class="sub">Loading…</div>`;
   const [d, participants] = await Promise.all([rpc("kad_guest_deal_view", {p_deal_id: dealId}), rpc("kad_deal_participants", {p_deal_id: dealId})]);
   if (d === null) return;
-  // kad_guest_deal_view always includes all three document keys (json_build_object never omits a key for a
-  // NULL value) - v is null when the category isn't granted at all, else a (possibly empty) document array.
-  const docRow = (label, v) => `<div style="margin:10px 0"><div class="lbl" style="margin-bottom:6px">${label}</div>` +
-    (v === null ? `<div class="placeholder">Not shared</div>` :
-      v.length ? v.map(doc => `<div class="row" style="margin:6px 0"><div>${esc(doc.filename)}</div>` +
-        `<div><a href="#" data-doc="${doc.id}" data-path="${esc(doc.storage_path)}">View</a></div></div>`).join("")
-      : `<div class="placeholder">Nothing uploaded yet.</div>`) + `</div>`;
+  const docRow = (label, v) => v === undefined ? "" :
+    `<div class="row" style="margin:10px 0"><div>${label}</div><div class="placeholder">${v ? "Shared with you - document storage not built yet" : "Not shared"}</div></div>`;
   let html = `<span class="back" id="back">&larr; Your deals</span>
     <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(d.side || "")}</div>
     ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(d.status.stage || "")}</div></div>` : ""}
@@ -176,16 +171,6 @@ async function dealView(dealId) {
   }
   view.innerHTML = html;
   $("#back").onclick = dashboard;
-  // Blank tab opened synchronously on the click, then pointed at the signed URL once it comes back, so a
-  // browser doesn't treat the later window.open as an unrequested popup and block it.
-  view.querySelectorAll("[data-doc]").forEach(a => a.onclick = e => {
-    e.preventDefault();
-    const w = window.open("", "_blank");
-    sbc.storage.from("deal-documents").createSignedUrl(a.dataset.path, 60).then(({data, error}) => {
-      if (error || !data) { if (w) w.close(); alert("Could not open that document."); return; }
-      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
-    });
-  });
   if (d.can_write_pfs) $("#pfs_save").onclick = async () => {
     $("#pfs_save").disabled = true; $("#pfs_msg").textContent = "Saving…";
     const r = await rpc("kad_guest_pfs_submit", {p_deal_id: dealId, p_pfs: {
