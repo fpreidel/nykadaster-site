@@ -1374,7 +1374,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   #tabs .choice .t { font-size:clamp(13px, 1.32vw, 21px); letter-spacing:.1em; }
   #tabs .choice[data-t=sellers] { border-left:5px solid #fff; }
   .choice[data-t=transactions] { background:var(--k6); color:var(--k0); } .choice[data-t=transactions] .d { color:var(--k2); }
-  #tabs .choice[data-t=transactions]:hover, #tabs .choice[data-t=transactions]:hover .d { color:var(--k0); text-decoration:underline; text-underline-offset:4px; }
+  #tabs .choice[data-t=transactions]:is(:hover, :active), #tabs .choice[data-t=transactions]:is(:hover, :active) .d { color:var(--brass); }
   .actionbar.tx { background:var(--k6); } .actionbar.tx .sortbar, .actionbar.tx .bartitle { color:var(--k0); }
   .band .name .tag { display:block; margin-top:3px; font-size:11px; letter-spacing:.13em; } .band .top { gap:14px 28px; }
   .find { flex:1 1 240px; max-width:460px; align-self:center; } .find[hidden] { display:none; }
