@@ -2771,6 +2771,7 @@ function wireListNav() {
   };
   $("#ln_prev").onclick = () => go(-1); $("#ln_next").onclick = () => go(1);
 }
+let quick = null;   // the tile a quick search came from, and the criteria it set: names the list for as long as those are the criteria shown
 async function search(p) {
   $("#dash").hidden = false;   // a search replaces a single building's page - the dashboard (trimmed per its own state) is back
   if (!p && val0("#f_school") && !choices) await loadChoices();
@@ -2805,7 +2806,7 @@ async function search(p) {
   const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.city_range ? `<div class="sub">also ${esc(r.city_range)}</div>` : ""}${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}${r.area && r.area !== BORO[r.boro] ? `<div class="sub">${esc(r.area)}</div>` : ""}</td>
     <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
     <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td></tr>`).join("");
-  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings</span>
+  $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings${quick && quick.p === lastP ? " · " + quick.label : ""}</span>
       <h2 class="num">${n.toLocaleString("en-US")} ${n === 1 ? "building" : "buildings"}</h2>
       <div class="sub">${n ? `Showing ${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} · ` : ""}answered in ${secs} s</div></div>
     ${n ? `<div class="body" style="padding-top:4px; overflow-x:auto"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th></tr>${rows}</table></div>
@@ -2815,7 +2816,8 @@ async function search(p) {
   wireList();
   if ($("#prev")) $("#prev").onclick = () => { page--; search(lastP); };
   if ($("#next")) $("#next").onclick = () => { page++; search(lastP); };
-  $("#view").scrollIntoView({behavior:"smooth", block:"start"});
+  const bars = $(".band").offsetHeight + $("#searchbar_sticky").offsetHeight;   // they stay at the top of the window: the heading must land below them
+  window.scrollTo({top: Math.max(0, $("#view").getBoundingClientRect().top + scrollY - bars - 10), behavior:"smooth"});
 }
 
 // ---- Sellers/Buyers pipelines (Frans 2026-12-09: "create a link for the buyers, sellers and contacts" -
@@ -4393,14 +4395,20 @@ async function dashboard() {
   $("#dash_boro").innerHTML = (d.by_boro || []).map(r => `
     <div class="tile live dark" data-boro="${r.boro}"><div class="v num">${r.buildings.toLocaleString("en-US")}</div>
       <div class="k">${BORO[r.boro]}</div><div class="s">${Number(r.units || 0).toLocaleString("en-US")} apartments</div></div>`).join("");
-  // a tile opens the Buildings search with that filter set
+  // A TILE IS A QUICK SEARCH (Frans 2026-12-18: "if you click on the 142,000 rental buildings, that should instantly become the
+  // search criteria"). The tile's filter becomes the whole of the criteria - the default Manhattan comes off, because the tile
+  // counts all five boroughs - and the search reads them from the form, so the list and the criteria cannot differ. The form
+  // folds to its one line (Expand search opens it, the choice still ticked), so the list comes right under the search box.
   document.querySelectorAll("#dash .tile.live").forEach(t => t.onclick = () => {
     setTab("buildings", true); document.querySelector("#panel").reset();
-    const p = {sort: "units"};
-    if (t.dataset.own) { p.own = [t.dataset.own]; document.querySelector(`input[name=own][value=${t.dataset.own}]`).checked = true; }
-    if (t.dataset.boro) { p.boro = [t.dataset.boro]; document.querySelector(`input[name=boro][value="${t.dataset.boro}"]`).checked = true; }
-    if (t.dataset.lm) { p.landmark = true; $("#f_lm").checked = true; }
-    $("#f_sort").value = "units"; page = 0; search(p); window.scrollTo({top:0, behavior:"smooth"});
+    document.querySelectorAll("input[name=boro]:checked, input[name=own]:checked").forEach(i => i.checked = false);
+    if (t.dataset.own) document.querySelector(`input[name=own][value=${t.dataset.own}]`).checked = true;
+    if (t.dataset.boro) document.querySelector(`input[name=boro][value="${t.dataset.boro}"]`).checked = true;
+    if (t.dataset.lm) $("#f_lm").checked = true;
+    $("#f_sort").value = "units"; page = 0;
+    $("#panel").hidden = true; $("#panelbar").hidden = false;
+    const p = params(); quick = {p, label: t.dataset.own ? KIND[t.dataset.own] + " · all five boroughs" : t.dataset.boro ? BORO[t.dataset.boro] : "Landmarked or in a historic district · all five boroughs"};
+    search(p); window.scrollTo({top:0});
   });
 }
 tab = null;
