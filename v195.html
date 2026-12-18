@@ -1754,7 +1754,7 @@ async function taxPhotos(b, alt) {
   const show = i => { const t = shots[i]; el.classList.toggle("tax", t.tax);
     el.innerHTML = `<img src="${esc(t.src)}" alt="${esc(alt)}${t.tax ? ", " + t.lbl : ""}">` + (t.cap ? `<div class="pcap">${t.cap}</div>` : "") +
       (shots.length > 1 ? `<div class="psw">${shots.map((x, k) => `<button type="button" data-ph="${k}" class="${k === i ? "on" : ""}" aria-pressed="${k === i}">${x.lbl}</button>`).join("")}</div>` : "");
-    el.querySelector("img").onerror = () => { if (shots.length > 1) { shots.splice(i, 1); show(Math.min(i, shots.length - 1)); } else { el.className = "photo empty"; el.innerHTML = ""; } };
+    el.querySelector("img").onerror = () => { if (shots.length > 1) { shots.splice(i, 1); show(Math.min(i, shots.length - 1)); } else el.replaceWith(box); };
     el.querySelectorAll("[data-ph]").forEach(bt => bt.onclick = () => show(+bt.dataset.ph)); };
   show(0); box.replaceWith(el);
 }
