@@ -3862,7 +3862,7 @@ const openContactCard = async (id, name) => { if (!$("#nav_contacts").classList.
   // an address waits for the buildings, because who lives there depends on them; a name or a telephone number does not wait
   const run = async () => { const q = inp.value.trim(), me = ++ask; if (q.length === 1) return close();
     const typed = /^\d/.test(q) ? norm(q) : q, tel = !/[a-z]/i.test(q) && q.replace(/\D/g, "").length > 4, here = () => me === ask && inp.value.trim() === q && document.activeElement === inp;
-    const list = s => Array.isArray(s) ? s : [], bbls = l => [...new Set(l.map(r => r.bbl))], find = p => rpc("kad_find", {q: typed, p_bbls: p});
+    const list = s => Array.isArray(s) ? s : [], bbls = l => [...new Set(l.map(r => r.bbl))], find = p => rpc("kad_client_find", {q: typed, p_bbls: p});
     let b = [], f;
     if (!q || tel) f = await find([]);
     else if (/^\d/.test(q)) { b = list(await rpc("kad_suggest", {q: typed})); if (!here()) return; f = await find(bbls(b)); }
