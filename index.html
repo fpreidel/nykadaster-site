@@ -20,7 +20,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
     --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#16191c; --muted:#4f555b; --brass:#FFD400; --brass2:#e2c983;
-    --good:#2f7d47; --bad:#a5301f;
+    --good:#2f7d47; --bad:#a5301f; --warn:#b2791a; --write:#2d5fa6;
   }
   * { box-sizing:border-box; }
   /* Frans, 2026-12-09: a 2-finger trackpad swipe triggered Chrome's own back/forward navigation, which
@@ -1096,6 +1096,46 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .guestrow.open .gaccess { display:block; }
   .gaccess .catgrid { border-top:0; padding-top:0; }
   .guestpop .seeNote { margin-top:12px; font-size:12px; line-height:1.5; }
+
+  /* Access log (2026-12-18, Frans: "Wire up the access-log viewer next"; site/versions/v9.html, which
+     corrected v8's standalone-page idea into one list with a scope toggle - both read the same
+     kad_access_log table, just filtered by kind). Lives as its own Settings section, in the same
+     <details class="officegrp"> stack as the rest of this panel, same reason V8 itself gave for not
+     living inside the guest popover: "a log only reachable one deal at a time isn't reviewable as
+     anything." */
+  .alscope { display:inline-flex; border:1px solid var(--k4); border-radius:7px; overflow:hidden; margin:0 0 14px; }
+  .alscope button { border:0; background:#fff; color:var(--k3); font:500 13px "Helvetica Neue", Arial, sans-serif; padding:8px 16px; cursor:pointer; }
+  .alscope button + button { border-left:1px solid var(--k4); }
+  .alscope button.on { background:var(--ink); color:#fff; }
+  .alq { width:100%; height:42px; padding:6px 2px; border:0; border-bottom:2px solid var(--k4); background:none;
+    color:inherit; font:400 17px "Helvetica Neue", Arial, sans-serif; outline:0; margin:0 0 14px; }
+  .alq:focus { border-bottom-color:var(--ink); }
+  .alpills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .alpill { border:1px solid var(--k4); background:#fff; color:var(--k3); font:500 12.5px "Helvetica Neue", Arial, sans-serif;
+    padding:6px 12px; border-radius:999px; cursor:pointer; }
+  .alpill.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .alpill .n { color:var(--k5); margin-left:4px; }
+  .alpill.on .n { color:var(--k6); }
+  .alrow { display:flex; gap:14px; padding:13px 2px; border-top:1px solid rgba(0,0,0,.12); }
+  .alrow:first-child { border-top:0; }
+  .alwhen { flex:0 0 108px; font-size:12px; color:var(--k3); line-height:1.4; padding-top:1px; }
+  .alwhen b { display:block; color:var(--ink); font-weight:500; font-size:13px; }
+  .alkind { flex:0 0 112px; }
+  .altag { font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; font-weight:600; padding:2px 7px;
+    border-radius:3px; white-space:nowrap; display:inline-block; }
+  .altag.guest_invited, .altag.maintainer_invited { background:#eaf5ee; color:var(--good); }
+  .altag.guest_grant_changed, .altag.maintainer_grant_changed { background:#fbf1de; color:var(--warn); }
+  .altag.guest_revoked, .altag.maintainer_revoked { background:#fbeceb; color:var(--bad); }
+  .altag.maintainer_write { background:#eaf0fb; color:var(--write); }
+  .altag.vendor_disabled { background:#fbeceb; color:var(--bad); } .altag.vendor_reenabled { background:#eaf5ee; color:var(--good); }
+  .albody { flex:1 1 auto; min-width:0; font-size:14px; line-height:1.5; }
+  .albody .who { font-weight:500; }
+  .albody .place { text-decoration:underline; text-underline-offset:2px; }
+  .alcats { font-size:13px; color:var(--k3); margin-top:2px; }
+  .alreason { font-size:13px; color:var(--k3); font-style:italic; margin-top:3px; }
+  .alby { font-size:12px; color:var(--k3); margin-top:3px; }
+  .alnodata { color:var(--k3); font-size:14px; padding:20px 2px; }
+
   /* The contact log's own search (2026-12-16): Frans - "that log can get pretty long... I need to be able
      to quickly go to some place." Keyword (subject+body for e-mail, body for text) and a date range, both
      sent straight to kad_contact_thread so a long history doesn't have to be paged through by hand. */
@@ -1419,6 +1459,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
         <p class="sub" style="margin:16px 0 4px;color:var(--brass)">Images</p>
         <div id="bio_images_list" class="bio-imgs"></div>
         <div id="bio_dropzone" class="ce-drop">Drop an image here, or click to choose one - added to the collection below, nothing is overwritten</div>
+      </div>
+    </details>
+    <details class="officegrp" id="al_section" style="background:var(--k6);color:var(--ink)">
+      <summary><h3>Access log</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="officegrp-body">
+        <div class="alscope" id="al_scope">
+          <button type="button" data-s="guests">Guests</button>
+          <button type="button" data-s="maintainers">Building managers</button>
+        </div>
+        <input type="text" class="alq" id="al_q" placeholder="Search by name, deal or building, or reason" autocomplete="off">
+        <p class="sub" id="al_n" style="margin:0 0 8px"></p>
+        <div class="alpills" id="al_pills"></div>
+        <div id="al_list"></div>
       </div>
     </details>
     <div class="go" style="margin-top:16px"><button class="btn" id="set_save" type="button">Save</button>
@@ -4680,10 +4733,73 @@ function queueSave(id, fn) {
   SAVE_QUEUE[id] = next;
   return next;
 }
+// Access log (2026-12-18, Frans: "Wire up the access-log viewer next"; site/versions/v9.html, which corrected
+// v8's standalone-page idea into one list with a scope toggle - both read the same kad_access_log table, just
+// filtered by kind). A Settings section (same place V8's own annotation named: "a log only reachable one deal
+// at a time isn't reviewable as anything"). GUEST_CATS' labels (above, the guest-invite popover) are reused -
+// the log's categories have to read the same wherever shown. Real kind strings from kad_access_log, not v9's
+// mockup's simplified invited/changed/revoked/write.
+const MAINT_CAT_LABEL = {financials: "Financials", master_insurance: "Master insurance"};
+function alCatLabel(cat) { if (!cat) return null; const g = GUEST_CATS.find(c => c.key === cat); return (g && g.label) || MAINT_CAT_LABEL[cat] || cat; }
+const AL_KIND_LABEL = {guest_invited: "Invited", guest_grant_changed: "Access changed", guest_revoked: "Revoked",
+  maintainer_invited: "Invited", maintainer_grant_changed: "Access changed", maintainer_revoked: "Revoked", maintainer_write: "Submitted"};
+function alKindsForScope() { return alScope === "guests" ? ["all", "guest_invited", "guest_grant_changed", "guest_revoked"]
+  : ["all", "maintainer_invited", "maintainer_grant_changed", "maintainer_write", "maintainer_revoked"]; }
+let AL_GUESTS = [], AL_MAINT = [], alScope = "guests", alKind = "all", alQ = "";
+function alEntryText(e) {
+  const place = e.deal_headline || e.building_address || "";
+  if (e.kind === "guest_invited" || e.kind === "maintainer_invited")
+    return `Invited <span class="who">${escHtml(e.vendor || "")}</span> to <span class="place">${escHtml(place)}</span>`;
+  if (e.kind === "guest_grant_changed" || e.kind === "maintainer_grant_changed") {
+    const on = e.detail && (e.detail.can_read || e.detail.can_write);
+    return `${on ? "Granted" : "Revoked"} ${escHtml(alCatLabel(e.category) || "")} for <span class="who">${escHtml(e.vendor || "")}</span> at <span class="place">${escHtml(place)}</span>`;
+  }
+  if (e.kind === "guest_revoked" || e.kind === "maintainer_revoked")
+    return `Revoked <span class="who">${escHtml(e.vendor || "")}</span>'s access to <span class="place">${escHtml(place)}</span>`;
+  if (e.kind === "maintainer_write")
+    return `<span class="who">${escHtml(e.vendor || "")}</span> submitted <strong>${escHtml(alCatLabel(e.category) || "")}</strong> for <span class="place">${escHtml(place)}</span>`;
+  return "";
+}
+function alMatches(e) {
+  if (alKind !== "all" && e.kind !== alKind) return false;
+  if (!alQ) return true;
+  const hay = ((e.vendor || "") + " " + (e.deal_headline || "") + " " + (e.building_address || "") + " " +
+    ((e.detail && e.detail.reason) || "") + " " + (alCatLabel(e.category) || "")).toLowerCase();
+  return hay.includes(alQ.toLowerCase());
+}
+function renderAccessLog() {
+  if (!$("#al_list")) return;
+  const data = alScope === "guests" ? AL_GUESTS : AL_MAINT;
+  const rows = data.filter(alMatches);
+  $("#al_n").textContent = rows.length + (rows.length === 1 ? " entry" : " entries");
+  document.querySelectorAll("#al_scope button").forEach(b => b.classList.toggle("on", b.dataset.s === alScope));
+  $("#al_pills").innerHTML = alKindsForScope().map(k => {
+    const n = k === "all" ? data.length : data.filter(e => e.kind === k).length;
+    return `<button type="button" class="alpill${alKind === k ? " on" : ""}" data-k="${k}">${k === "all" ? "All" : AL_KIND_LABEL[k]}<span class="n">${n}</span></button>`;
+  }).join("");
+  $("#al_list").innerHTML = rows.length ? rows.map(e => {
+    const d = new Date(e.occurred_at);
+    return `<div class="alrow">
+      <div class="alwhen"><b>${d.toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"})}</b>${d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"})}</div>
+      <div class="alkind"><span class="altag ${e.kind}">${AL_KIND_LABEL[e.kind] || e.kind}</span></div>
+      <div class="albody">
+        <div>${alEntryText(e)}</div>
+        ${e.detail && e.detail.reason ? `<div class="alreason">${e.kind === "maintainer_write" ? "" : "Reason: "}${escHtml(e.detail.reason)}</div>` : ""}
+        <div class="alby">by ${escHtml(e.actor || "the system")}</div>
+      </div>
+    </div>`;
+  }).join("") : `<p class="alnodata">No matching entries.</p>`;
+  document.querySelectorAll(".alpill").forEach(b => b.onclick = () => { alKind = b.dataset.k; renderAccessLog(); });
+}
+document.querySelectorAll("#al_scope button").forEach(b => b.onclick = () => { alScope = b.dataset.s; alKind = "all"; renderAccessLog(); });
+if ($("#al_q")) $("#al_q").oninput = () => { alQ = $("#al_q").value; renderAccessLog(); };
+
 async function renderBrokerExtras() {
-  const [lic, ce, imgs, comm] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {}), rpc("kad_broker_bio_images", {}), rpc("kad_commission_entries", {})]);
+  const [lic, ce, imgs, comm, alg, alm] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {}), rpc("kad_broker_bio_images", {}), rpc("kad_commission_entries", {}),
+    rpc("kad_access_log_list", {p_scope: "guests"}), rpc("kad_access_log_list", {p_scope: "maintainers"})]);
   ADD_LICENSES = lic || []; CE_COURSES = ce || []; BIO_IMAGES = imgs || []; COMMISSION_ENTRIES = comm || [];
-  renderLicenseList(); renderCeList(); renderBioImages(); renderProfilePhoto(); renderCommissionList(); renderAdBudgetRemaining();
+  AL_GUESTS = alg || []; AL_MAINT = alm || [];
+  renderLicenseList(); renderCeList(); renderBioImages(); renderProfilePhoto(); renderCommissionList(); renderAdBudgetRemaining(); renderAccessLog();
 }
 // Ad budget: two single-value fields on user_metadata.broker (same as license_number etc.), so they load
 // and save themselves through the existing generic [data-k] mechanism - this just computes the display.
