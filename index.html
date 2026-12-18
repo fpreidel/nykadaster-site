@@ -1413,6 +1413,23 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .outm { max-width:82%; margin:12px 0 0 auto; padding:10px 14px; background:var(--k7); } .outm.failed { background:#fff; border:1px solid var(--ink); } .oute { font-size:14px; margin-top:4px; }
   .cpfl { display:flex; flex-wrap:wrap; gap:6px; } .cpfl:not(:empty) { margin:4px 0 12px; } .cpfl span { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; background:#fff; border:1px solid var(--line); font-size:13px; overflow-wrap:anywhere; } .cpfl .busy { color:var(--muted); } .cpfl button { border:0; background:none; padding:0 2px; font-size:17px; line-height:1; cursor:pointer; color:var(--k3); }
   .cprep { margin:0 0 8px; font-size:15px; font-weight:500; } .cprep .lnk { font-weight:400; margin-left:8px; } .compose textarea.drop { border-color:var(--ink); background:var(--k9); } .thread .rp { margin-left:14px; } .thread .thb + .rp { margin-left:0; }
+  /* MESSAGES IN CONTACTS (2026-12-18, docs/contact-plan.md section 3): two words above the tiles, no new icon. Messages takes the place
+     of the tiles, the heading and the list below them; those stay as they were, only out of sight. */
+  .cxwords { display:flex; gap:34px; margin:0 -32px; padding:0 32px; background:var(--k0); }
+  .cxwords button { display:flex; align-items:center; gap:9px; background:none; border:0; border-bottom:3px solid transparent; padding:8px 0 13px; color:#b4bac0; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.2em; text-transform:uppercase; cursor:pointer; }
+  .cxwords button:hover { color:var(--brass); } .cxwords button.on { color:#fff; border-bottom-color:var(--brass); } .cxwords button:focus-visible { outline:2px solid var(--brass); outline-offset:-2px; }
+  #contactsview.msgs :is(#cx_filters, .cx-heading, #contactsbody) { display:none !important; } #contactsview:not(.msgs) #cx_msgs { display:none; }
+  #cx_msgs { padding-top:22px; color:var(--ink); } #cx_msgs h3 { margin:0; padding:0 0 8px; font-size:13px; font-weight:500; color:var(--k3); border-bottom:1px solid var(--k5); } #cx_msgs .mgl + h3 { margin-top:30px; }
+  .mgr1 { display:flex; align-items:stretch; border-bottom:1px solid var(--k6); } .mgr1:hover { background:var(--k9); }
+  .mgo { flex:1 1 0; min-width:0; display:block; text-align:left; background:none; border:0; padding:13px 10px 13px 12px; font:inherit; color:inherit; cursor:pointer; } .mgo:focus-visible { outline:2px solid var(--k3); outline-offset:-2px; }
+  .mgr1.wait { box-shadow:inset 3px 0 0 var(--yel); } .mgt { display:flex; align-items:baseline; gap:10px; } .mgt b { font-size:16px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mgr1.wait .mgt b { font-weight:700; }
+  .mgt i { flex:1 1 0; min-width:0; font-style:normal; font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mgt span { flex:none; font-size:13px; color:var(--muted); }
+  .mgx { margin-top:3px; font-size:14px; line-height:1.4; color:var(--k2); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; } .mgr1:not(.wait) .mgx { -webkit-line-clamp:1; color:var(--muted); }
+  #cx_msgs .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .mgr1 .lnk { flex:none; align-self:center; padding:8px 8px 8px 14px !important; font-size:13px !important; }
+  .mgh { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; margin:12px 0 0; } .mgh h2 { margin:0; font-size:24px; font-weight:400; } .mgh .sub { flex:1 1 auto; margin:0; } .mgw { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin-top:12px; padding:9px 14px; background:#fff; border-left:3px solid var(--yel); font-size:14px; }
+  .mgq { flex:1 1 100%; margin-top:4px; max-height:190px; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.45; } .mgq b { display:block; font-weight:500; margin-bottom:3px; } #cx_msgs .compose { border-top:0; padding-top:0; } .mgfind { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); margin-bottom:0 !important; } .mgfind + .thread { border-top:0; margin-top:0; }
+  .tile.mgtile { cursor:pointer; }
+  @media (max-width:760px) { .mgt i { display:none; } .mgt b { flex:1 1 0; } .mgr1 { flex-wrap:wrap; } .mgo { flex-basis:100%; } .mgr1 .lnk { padding:0 12px 12px !important; } .cxwords { gap:26px; } }
   /* V199: six tabs in two groups - the market, and his own business - and one search box in the band (Frans 2026-12-18) */
   #tabs.choices { grid-template-columns:repeat(6, 1fr); }
   #searchbar_sticky #tabs .choice { padding-left:clamp(10px, 1.6vw, 28px); padding-right:6px; min-width:0; } #searchbar_sticky #tabs .choice:first-child { padding-left:32px; }
@@ -1443,7 +1460,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   <div class="top"><div class="name"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><span class="tag">Every fact, on solid ground</span></div>
     <div class="find" id="find" hidden><input type="search" id="find_q" placeholder="Find a client: name, address, phone, anything" aria-label="Find a client: name, address, phone, anything" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find_box"></div><div class="nav">
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
-    <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
+    <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg><span class="badge" id="msgcount" hidden></span></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
     <div class="sethead"><img id="set_photo" class="setphoto" alt="" hidden><span class="setname" id="set_who"></span></div>
@@ -1699,6 +1716,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     </div>
     <button class="slideover-close" id="cx_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <div class="cxwords" id="cx_words" role="group" aria-label="Contacts"><button type="button" data-cv="people" class="on">People</button><button type="button" data-cv="msgs">Messages <span class="badge" id="msgword" hidden></span></button></div>
   <div class="choices stabs-cx" id="cx_filters"></div>
   <div class="cx-heading" id="so_heading" hidden>
     <div class="brbox" id="so_box"><button type="button" class="brcar" id="so_car" tabindex="-1" aria-label="Show the choices"></button><span class="brchips" id="so_chips"></span>
@@ -1711,6 +1729,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <p class="sub" id="cx_heading_sub"></p></div>
   </div>
   <div id="contactsbody"></div>
+  <div id="cx_msgs"></div>
 </section>
 <main>
   <div id="view"></div>
@@ -5049,9 +5068,9 @@ $("#f_q").addEventListener("blur", () => setTimeout(hideSug, 150));
 // ---- V8: dashboard (TTE.app shape: your day, buyers, market, then the city's buildings) ----
 // MADE-UP NUMBERS (Frans 2026-12-06: "show fake numbers, no need for the warning"). Private site, his eyes only.
 // Every one of these is invented. Replace each with the real count when its source is connected - never mix.
-const SAMPLE = {"Today's appointments": ["3", "next at 10:30"], "Waiting for your reply": ["5", "oldest 2 days"], "Website leads": ["2", "new today"], "Tasks due": ["7", "2 overdue"], "Exclusives ending": ["4", "within 30 days"], "Out for signature": ["2", "1 sent yesterday"], "Owners to call back": ["6", "3 this week"], "Listings to price": ["3", "1 new"], "Buyers to connect": ["8", "4 new matches"], "New matches for buyers": ["12", "since Monday"], "Showings this week": ["5", "2 tomorrow"], "Offers out": ["2", "$4,350,000 in all"], "Active listings": ["6,842", "avg $1,985,000"], "In contract": ["1,204", "avg $1,640,000"], "Sold, last 90 days": ["2,317", "avg $1,512,000"], "Price changes this week": ["418", "312 down, 106 up"]};
+const SAMPLE = {"Today's appointments": ["3", "next at 10:30"], "Website leads": ["2", "new today"], "Tasks due": ["7", "2 overdue"], "Exclusives ending": ["4", "within 30 days"], "Out for signature": ["2", "1 sent yesterday"], "Owners to call back": ["6", "3 this week"], "Listings to price": ["3", "1 new"], "Buyers to connect": ["8", "4 new matches"], "New matches for buyers": ["12", "since Monday"], "Showings this week": ["5", "2 tomorrow"], "Offers out": ["2", "$4,350,000 in all"], "Active listings": ["6,842", "avg $1,985,000"], "In contract": ["1,204", "avg $1,640,000"], "Sold, last 90 days": ["2,317", "avg $1,512,000"], "Price changes this week": ["418", "312 down, 106 up"]};
 const off = (k, why) => `<div class="tile off"><div class="v num">${SAMPLE[k] ? SAMPLE[k][0] : "—"}</div><div class="k">${k}</div><div class="s">${SAMPLE[k] ? SAMPLE[k][1] : why}</div></div>`;
-const ACTIONS = ["Waiting for your reply", "Website leads", "Tasks due", "Exclusives ending", "Out for signature",
+const ACTIONS = ["Website leads", "Tasks due", "Exclusives ending", "Out for signature",
   "Owners to call back", "Listings to price", "Buyers to connect"];
 function actionCount() {
   // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
@@ -5067,13 +5086,17 @@ async function dashboard() {
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
   const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
   $("#dash").innerHTML = `
-    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-market"><div class="mktfake"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div></div>
     <h2 class="sec" style="margin-top:22px">Residential buildings · live, from the city's records</h2>
     <div class="tiles" id="dash_b"><div class="loading">Counting buildings</div></div>
     <div class="tiles" id="dash_boro" style="margin-top:10px"></div></section>`;
+  // the one real number of "Your day": messages waiting for an answer. It is counted on Contacts, so it stays out of the dashboard's own number
+  $("#d_wait").onclick = async () => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("msgs"); };
+  $("#d_wait").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_wait").click(); } };
+  msgLoad({limit: 0});
   // Found-set counts for all five tabs (Frans 2026-12-10, nav bar design discussion: "just mark the
   // numbers, for the found set in each"). Sales/Rentals have no real listings table yet - 0 is the honest
   // count, not a placeholder. Sellers/Buyers count every deal in that side's pipeline (no filter UI there
@@ -5730,6 +5753,82 @@ function showContacts(on) {
   $("#nav_contacts").classList.toggle("on", on);
   if (on) openPanel("#contactsview", "#cx_backdrop"); else closePanel("#contactsview", "#cx_backdrop");
 }
+// ---- MESSAGES (Frans 2026-12-18: "messaging, I think, belongs in the contact log"; docs/contact-plan.md section 3). One line per person, the ones waiting for an
+// answer on top; a click opens the same history and the same writer as on their card. What "waiting" means is decided in one place, kad_message_people.
+// "No answer needed" is kept in his own settings (messages_done), by person and by the time of the message it was said about: a newer message makes them wait again.
+const MSG = {n: 0, rows: [], total: 0, q: "", open: null, ask: 0};
+const onMsgs = () => $("#contactsview").classList.contains("msgs");
+function cxView(v) {
+  const on = v === "msgs"; $("#contactsview").classList.toggle("msgs", on);
+  document.querySelectorAll("#cx_words [data-cv]").forEach(b => { b.classList.toggle("on", (b.dataset.cv === "msgs") === on); b.setAttribute("aria-pressed", String((b.dataset.cv === "msgs") === on)); });
+  const f = $("#cx_collapsed_search"); f.value = ""; f.placeholder = on ? "Find a conversation, or write to someone" : "Search all contacts…"; $("#cx_collapsed_results").hidden = true;
+  MSG.q = ""; MSG.open = null; $("#contactsview").scrollTop = 0;
+  if (on) { $("#cx_msgs").innerHTML = `<div class="loading">Loading</div>`; msgList(); } else $("#cx_msgs").innerHTML = "";
+}
+function msgCount(r) {
+  MSG.n = r.waiting; [$("#msgcount"), $("#msgword")].forEach(b => { b.textContent = MSG.n; b.hidden = !MSG.n; });
+  const t = MSG.n ? `Contacts - ${MSG.n} ${MSG.n === 1 ? "message" : "messages"} waiting for your answer` : "Contacts"; $("#nav_contacts").title = t; $("#nav_contacts").setAttribute("aria-label", t);
+  const d = $("#d_wait"); if (!d) return; const days = r.oldest ? Math.floor((Date.now() - new Date(r.oldest)) / 864e5) : 0;
+  d.querySelector(".v").textContent = MSG.n; d.querySelector(".s").textContent = !MSG.n ? "nobody is waiting" : days ? `oldest ${days} ${days === 1 ? "day" : "days"}` : "all from today";
+}
+async function msgLoad(p) { const r = await rpc("kad_message_people", {p}); if (r && Array.isArray(r.rows)) msgCount(r); return r; }
+const msgWhen = x => { const d = new Date(x), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"})
+  : d.toLocaleDateString("en-US", {month: "short", day: "numeric", ...(d.getFullYear() === n.getFullYear() ? {} : {year: "numeric"})}); };
+const msgText = m => ((m.kind === "email" ? stripSignature(m.body || "") || m.body : m.body) || "").replace(/\[(cid|https?):[^\]]*\]|<https?:[^>]*>/gi, " ").replace(/[ \t]+/g, " ").replace(/\s*\n\s*\n\s*/g, "\n\n").trim();
+const msgSays = m => { const b = msgText(m).replace(/\s+/g, " "); return (m.direction === "out" ? "You: " : "") + (m.kind === "email" && m.subject ? m.subject + (b ? " - " : "") : "") + (b || (m.subject ? "" : "(a picture or a file)")); };
+async function msgList(more) {
+  const ask = ++MSG.ask, box = $("#cx_msgs"), q = MSG.q, r = await msgLoad({q, limit: 50, offset: more ? MSG.rows.length : 0});
+  if (ask !== MSG.ask || !onMsgs() || MSG.open) return;
+  if (!r || !Array.isArray(r.rows)) { box.innerHTML = `<p class="nodata">The messages did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
+  MSG.rows = more ? MSG.rows.concat(r.rows.filter(x => !MSG.rows.some(y => y.id === x.id))) : r.rows; MSG.total = r.total;
+  // looking for a name also finds the people he has never written with, so a first message starts here too
+  MSG.none = q ? ((await rpc("kad_contact_suggest", {q})) || []).filter(c => !MSG.rows.some(m => m.id === c.id || (m.also || []).includes(c.name))).slice(0, 8) : [];
+  if (ask !== MSG.ask || !onMsgs() || MSG.open) return; msgDraw();
+}
+let msgT; const msgFind = q => { clearTimeout(msgT); msgT = setTimeout(() => { MSG.q = q.trim(); MSG.open = null; msgList(); }, 250); };
+function msgDraw() {
+  const box = $("#cx_msgs"), w = MSG.rows.filter(m => m.waiting), o = MSG.rows.filter(m => !m.waiting);
+  const line = m => `<div class="mgr1${m.waiting && !m.did ? " wait" : ""}"><button type="button" class="mgo" data-mg="${m.id}"><span class="mgt"><b>${escHtml([m.name, ...(m.also || [])].join(" / "))}</b><i>${escHtml(m.company && m.company !== m.name ? m.company : "")}</i><span>${m.kind === "email" ? "E-mail" : "Text"}, ${msgWhen(m.occurred_at)}</span></span>
+      <span class="mgx">${escHtml(msgSays(m).slice(0, 260))}</span></button>${m.waiting ? `<button type="button" class="lnk" data-done="${m.id}" aria-label="${m.did ? "Undo" : "No answer needed"}: ${escHtml(m.name)}">${m.did ? "Undo" : "No answer needed"}</button>` : ""}</div>`;
+  box.innerHTML = (w.length ? `<h3>Waiting for your answer</h3><div class="mgl">${w.map(line).join("")}</div>` : MSG.q ? "" : `<p class="sub" style="margin:0 0 24px">Nobody is waiting for your answer.</p>`)
+    + (o.length ? `<h3>${w.length ? "Earlier" : "Conversations"}</h3><div class="mgl">${o.map(line).join("")}</div>` : "")
+    + (MSG.rows.length < MSG.total ? `<p><button type="button" class="lnk" data-more50>Show 50 more</button></p>` : "")
+    + (MSG.none && MSG.none.length ? `<h3 style="margin-top:30px">Write to</h3><div class="mgl">${MSG.none.map(c => `<div class="mgr1"><button type="button" class="mgo" data-mg="${c.id}"><span class="mgt"><b>${escHtml(c.name)}</b><i>${escHtml(tagNames(c))}</i></span></button></div>`).join("")}</div>` : "")
+    + (MSG.q && !MSG.rows.length && !MSG.none.length ? `<p class="nodata">Nobody by that name.</p>` : "");
+  box.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => msgOpen(b.dataset.mg));
+  box.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => { const m = MSG.rows.find(x => x.id === b.dataset.done); b.disabled = true; if (await msgDone(m, !m.did)) { m.did = !m.did; if (!MSG.open && onMsgs()) msgDraw(); } else { b.disabled = false; b.textContent = "Not saved. Try again"; } });
+  if (box.querySelector("[data-more50]")) box.querySelector("[data-more50]").onclick = e => { e.target.disabled = true; msgList(true); };
+}
+// one at a time, on what is stored now, so two quick clicks cannot undo each other; marks older than 60 days are of no use any more
+let msgLine = Promise.resolve();
+const msgDone = (m, on) => msgLine = msgLine.catch(() => {}).then(async () => {
+  const s = await rpc("kad_settings", {}); if (!s || s.code) return false;
+  const v = Object.fromEntries(Object.entries((s.messages_done || {}).value || {}).filter(([, t]) => Date.now() - new Date(t) < 60 * 864e5)); if (on) v[m.id] = m.occurred_at; else delete v[m.id];
+  const r = await rpc("kad_setting_save", {p_key: "messages_done", p_value: v}); if (!r || r.code) return false; msgLoad({limit: 0}); return true; });
+async function msgOpen(id) {
+  const m = MSG.rows.find(x => x.id === id) || null, back = $("#contactsview").scrollTop, box = $("#cx_msgs"); MSG.open = id; MSG.ask++;
+  box.innerHTML = `<button type="button" class="lnk" data-back>&lsaquo; Back to Messages</button><div class="loading">Loading</div>`; $("#contactsview").scrollTop = 0;
+  const goBack = () => { MSG.open = null; if (MSG.rows.length) { msgDraw(); $("#contactsview").scrollTop = back; } else msgList(); }; box.querySelector("[data-back]").onclick = goBack;
+  const c = await rpc("kad_contact_get", {p_id: id}); if (MSG.open !== id || !onMsgs()) return;
+  if (!c || !c.id) { box.querySelector(".loading").outerHTML = `<p class="nodata">This conversation did not load: ${escHtml((c && c.message) || "no answer")}</p>`; return; }
+  box.querySelector(".loading").outerHTML = `<div class="mgh"><h2>${escHtml(c.name)}</h2><p class="sub">${escHtml(c.company && c.company !== c.name ? c.company : "")}</p><button type="button" class="lnk" data-card>Open their card</button></div>
+    <div class="mgw" hidden></div><div class="compose"></div>
+    <div class="thsearch mgfind"><label class="qbox">Search this conversation<input type="search" data-q placeholder="Keyword" autocomplete="off"></label><label>From<input type="date" data-from></label><label>To<input type="date" data-to></label><button type="button" class="lnk" data-clear>Clear</button></div>
+    <div class="thread"><div class="loading">Loading</div></div>`;
+  const g = x => box.querySelector(x), th = g(".thread"), cw = g(".compose"), wait = g(".mgw");
+  g("[data-card]").onclick = () => openContactCard(c.id, c.name);
+  const drawWait = () => { wait.hidden = !(m && m.waiting); if (wait.hidden) return; wait.innerHTML = `<span>${m.did ? "No answer needed." : `Waiting for your answer since ${escHtml(when(m.occurred_at))}`}</span><button type="button" class="lnk">${m.did ? "Undo" : "No answer needed"}</button>${m.did ? "" : `<div class="mgq">${m.kind === "email" && m.subject ? `<b>${escHtml(m.subject)}</b>` : ""}${escHtml(msgText(m) || "(a picture or a file)")}</div>`}`;
+    wait.querySelector("button").onclick = async e => { e.target.disabled = true; if (await msgDone(m, !m.did)) { m.did = !m.did; drawWait(); } else { e.target.disabled = false; e.target.textContent = "Not saved. Try again"; } }; }; drawWait();
+  const fresh = () => ({kind: "all", rows: [], open: new Set(), q: g("[data-q]").value.trim(), from: g("[data-from]").value, to: g("[data-to]").value}), thread = () => { const st = fresh(); return drawThread(th, id, st).then(() => st); };
+  let t; const again = () => { clearTimeout(t); t = setTimeout(() => { if (th.isConnected) thread(); }, 250); };
+  g("[data-q]").oninput = again; g("[data-from]").onchange = again; g("[data-to]").onchange = again; g("[data-clear]").onclick = () => { g("[data-q]").value = g("[data-from]").value = g("[data-to]").value = ""; again(); };
+  // an answer that went out takes the person off the waiting list at once; the message itself comes back from the Mac a little later
+  const sent = () => { thread(); if (m && m.waiting && !m.did) msgDone(m, true).then(ok => { if (ok) { m.did = true; if (wait.isConnected) wait.hidden = true; } }); };
+  const [st] = await Promise.all([thread(), c.mine ? drawCompose(cw, c, sent) : cw.remove()]); if (MSG.open !== id || !c.mine || !cw.isConnected) return;
+  // the box is ready in the way they last wrote: a text for a text, an answer for an e-mail. What he was already writing to them stays as it is.
+  const d = DRAFTS[id], last = m ? st.rows.find(x => x.kind === m.kind && +new Date(x.occurred_at) === +new Date(m.occurred_at)) || {kind: m.kind} : st.rows.find(x => !x.in_group); if (d && !d.kind && last) { const still = cw.scrollIntoView; cw.scrollIntoView = () => {};
+    if (last.kind === "email" && last.addr && !d.email.trim()) cw.dispatchEvent(new CustomEvent("reply", {detail: last})); else { const b = cw.querySelector(`[data-w="${last.kind}"]`); if (b) b.click(); } cw.scrollIntoView = still; $("#contactsview").scrollTop = 0; }
+}
 function syncCxTiles() {
   document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
   $("#cx_filters").classList.toggle("low", ["broker", "office"].includes(cxFilter) || onShared());
@@ -5900,10 +5999,11 @@ async function openContacts() {
   BHS_OFFICES = BHS_OFFICES || []; MY_OFFICE = MY_OFFICE || {name: ""}; MY_OFFICE_PEOPLE = MY_OFFICE_PEOPLE || [];
   wireBrBox();
   $("#cx_heading_pick").onchange = () => { DR_Q = ""; cxSwitchTo($("#cx_heading_pick").value); };
-  $("#cx_collapsed_search").oninput = () => cxCollapsedSearch($("#cx_collapsed_search").value);
+  $("#cx_collapsed_search").oninput = () => onMsgs() ? msgFind($("#cx_collapsed_search").value) : cxCollapsedSearch($("#cx_collapsed_search").value);
   $("#cx_collapsed_search").onblur = () => setTimeout(() => { $("#cx_collapsed_results").hidden = true; }, 150);
   if (cxFilter === "broker" && cxFirm === "firm" && !BHS_OFFICES.length) cxFirm = "all";
   renderContacts();
+  if (MSG.n && $("#nav_contacts").classList.contains("on")) cxView("msgs");   // somebody is waiting: Contacts opens on Messages, else on People
   $("#contactsview").scrollTop = 0;
 }
 let CX_TEAMS = [];
@@ -6097,6 +6197,7 @@ function setCxOfficeContext(mode) {
   renderCxCollapsed();
 }
 function renderContacts(officeMode, focusKey) {
+  if (onMsgs()) cxView("people");   // whatever asks for a list of people gets it
   renderCxCollapsed();
   if (onRoster()) {
     // Frans, 2026-12-10: "remove that whole white block saying contact your office... go straight to
@@ -7086,6 +7187,7 @@ $("#set_close").onclick = () => { $("#settings").hidden = true; };
 $("#set_panel_close").onclick = () => showSettings(false);
 $("#set_backdrop").onclick = () => showSettings(false);
 $("#cx_panel_close").onclick = () => showContacts(false);
+document.querySelectorAll("#cx_words [data-cv]").forEach(b => b.onclick = () => cxView(b.dataset.cv));
 $("#cx_backdrop").onclick = () => showContacts(false);
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
