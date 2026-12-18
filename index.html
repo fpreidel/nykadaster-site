@@ -1136,6 +1136,37 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .alby { font-size:12px; color:var(--k3); margin-top:3px; }
   .alnodata { color:var(--k3); font-size:14px; padding:20px 2px; }
 
+  /* Building-maintainer invites (2026-12-18, site/versions/v3.html - the only mockup, no earlier version to
+     correct). Same popover shape as the deal-guest icon (#share_btn/#guest_btn, V2), new content: write access
+     not read visibility, no expiry, two categories not five - V3's own annotation names why. */
+  .maintpop { position:absolute; left:0; top:calc(100% + 6px); z-index:31; width:400px; background:#fff; border:1px solid var(--k5);
+    box-shadow:0 10px 28px rgba(0,0,0,.2); padding:14px 16px 12px; font-size:14px; max-height:72vh; overflow-y:auto; }
+  .maintpop > .l { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .maintpop > .l2 { display:block; font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .addmaint-top { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:8px; }
+  .addmaint-top input[type="email"] { flex:1 1 100%; min-width:0; border:0; border-bottom:1px solid var(--k6); background:none;
+    padding:6px 2px; font:inherit; font-size:13.5px; color:var(--ink); }
+  .addmaint-top input[type="email"]:focus { border-bottom-color:var(--ink); outline:none; }
+  .addmaint-send { display:flex; justify-content:flex-end; margin-top:10px; }
+  .addmaint-send .btn { padding:7px 16px; font-size:12px; }
+  .maintlist { border-top:1px solid var(--k7); margin-top:12px; padding-top:4px; }
+  .maintrow { border-bottom:1px solid var(--k8); }
+  .maintrow:last-child { border-bottom:0; }
+  .mrow-main { display:flex; align-items:center; gap:8px; padding:8px 0; cursor:pointer; }
+  .maintrow.revoked .mrow-main { opacity:.5; }
+  .mwho { flex:1 1 auto; min-width:0; overflow:hidden; }
+  .mwho .nm { font-size:13.5px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mwho .em { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mstat { flex:none; display:flex; align-items:center; gap:5px; font-size:12px; color:var(--k3); white-space:nowrap; }
+  .mdot { width:7px; height:7px; border-radius:50%; background:var(--k5); flex:none; }
+  .mdot.active { background:var(--good); } .mdot.revoked { background:var(--bad); }
+  .mcaret { flex:none; font-size:10px; color:var(--k4); transition:transform .12s; }
+  .maintrow.open .mcaret { transform:rotate(90deg); }
+  .maccess { display:none; padding:2px 0 10px 2px; }
+  .maintrow.open .maccess { display:block; }
+  .maccess .catgrid { border-top:0; padding-top:0; }
+  .maintpop .seeNote { margin-top:12px; font-size:12px; line-height:1.5; }
+
   /* The contact log's own search (2026-12-16): Frans - "that log can get pretty long... I need to be able
      to quickly go to some place." Keyword (subject+body for e-mail, body for text) and a date range, both
      sent straight to kad_contact_thread so a long history doesn't have to be paged through by hand. */
@@ -1368,35 +1399,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .outm { max-width:82%; margin:12px 0 0 auto; padding:10px 14px; background:var(--k7); } .outm.failed { background:#fff; border:1px solid var(--ink); } .oute { font-size:14px; margin-top:4px; }
   .cpfl { display:flex; flex-wrap:wrap; gap:6px; } .cpfl:not(:empty) { margin:4px 0 12px; } .cpfl span { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; background:#fff; border:1px solid var(--line); font-size:13px; overflow-wrap:anywhere; } .cpfl .busy { color:var(--muted); } .cpfl button { border:0; background:none; padding:0 2px; font-size:17px; line-height:1; cursor:pointer; color:var(--k3); }
   .cprep { margin:0 0 8px; font-size:15px; font-weight:500; } .cprep .lnk { font-weight:400; margin-left:8px; } .compose textarea.drop { border-color:var(--ink); background:var(--k9); } .thread .rp { margin-left:14px; } .thread .thb + .rp { margin-left:0; }
-  /* V199: six tabs in two groups - the market, and his own business - and one search box in the band (Frans 2026-12-18) */
-  #tabs.choices { grid-template-columns:repeat(6, 1fr); }
-  #searchbar_sticky #tabs .choice { padding-left:clamp(10px, 1.6vw, 28px); padding-right:6px; min-width:0; } #searchbar_sticky #tabs .choice:first-child { padding-left:32px; }
-  #tabs .choice .t { font-size:clamp(13px, 1.32vw, 21px); letter-spacing:.1em; }
-  #tabs .choice[data-t=sellers] { border-left:5px solid #fff; }
-  .choice[data-t=transactions] { background:var(--k6); color:var(--k0); } .choice[data-t=transactions] .d { color:var(--k2); }
-  #tabs .choice[data-t=transactions]:is(:hover, :active), #tabs .choice[data-t=transactions]:is(:hover, :active) .d { color:var(--brass); }
-  .actionbar.tx { background:var(--k6); } .actionbar.tx .sortbar, .actionbar.tx .bartitle { color:var(--k0); }
-  .band .name .tag { display:block; margin-top:3px; font-size:11px; letter-spacing:.13em; } .band .top { gap:14px 28px; }
-  .find { flex:1 1 240px; max-width:460px; align-self:center; } .find[hidden] { display:none; }
-  .find input { width:100%; height:42px; box-sizing:border-box; padding:0 16px 0 42px; border:1px solid #4f555b; border-radius:21px; outline:0; color:#f1f4f6; font:400 16px "Helvetica Neue", Arial, sans-serif; -webkit-appearance:none; appearance:none;
-    background:var(--k2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23b4bac0' stroke-width='2'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E") no-repeat 15px center; }
-  .find input::placeholder { color:#b4bac0; } .find input:focus { border-color:var(--brass); }
-  .findbox { position:fixed; z-index:1200; overflow:auto; background:#fff; color:var(--ink); border:1px solid var(--k6); box-shadow:0 14px 40px rgba(0,0,0,.28); box-sizing:border-box; padding-bottom:8px; }
-  .findbox .fg { padding:14px 18px 5px; font-size:12px; font-weight:600; color:var(--k4); } .findbox .fr { padding:8px 18px; cursor:pointer; border-left:4px solid transparent; }
-  .findbox .fr b { display:block; font-weight:500; font-size:16px; } .findbox .fr small { display:block; color:var(--muted); font-size:13px; margin-top:1px; }
-  .findbox .ft { display:flex; justify-content:space-between; gap:14px; align-items:baseline; } .findbox .ft em { font-style:normal; font-size:14px; font-weight:500; text-align:right; } .findbox .fr i { font-style:normal; } .findbox .fr .one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .findbox .fr:hover { background:var(--k9); } .findbox .fr.hi { background:var(--k8); border-left-color:var(--brass); } .findbox .fnone { padding:18px; color:var(--muted); }
-  .ddetail .lnk.lead { padding:0; font-size:16px; color:var(--ink); } .ddetail .txend { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:30px; }
-  .txask { display:inline-flex; gap:10px; align-items:center; padding:0; } .txask > input { width:150px; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; } .txask .btn { padding:8px 18px; } .txask .nfield { width:230px; }
-  .nform.offer { padding-left:0; padding-right:0; } .nform.offer select:disabled { color:var(--ink); opacity:1; background-image:none; } .nform .nrow[hidden] { display:none; } #tx_form .nform.offer { padding:6px 24px 26px; }
-  @media (max-width:760px) { #tabs.choices { grid-template-columns:repeat(3, 1fr); } #searchbar_sticky #tabs .choice, #searchbar_sticky #tabs .choice:first-child { padding-left:9px; padding-right:0; } #tabs .choice .t { font-size:min(12px, 2.8vw); letter-spacing:0; } #tabs .choice[data-t=sellers] { border-left:0; }
-    .drow[data-tx] .prog { padding-left:0; } .find { order:3; flex:1 1 100%; max-width:none; } }
 </style>
 </head>
 <body>
 <div class="band">
-  <div class="top"><div class="name"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><span class="tag">Every fact, on solid ground</span></div>
-    <div class="find" id="find" hidden><input type="search" id="find_q" placeholder="Find a client: name, address, phone, anything" aria-label="Find a client: name, address, phone, anything" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find_box"></div><div class="nav">
+  <div class="top"><button class="brand" id="home" type="button" title="Main screen"><b>New York</b> Kadaster</button><div class="nav"><span class="tag">Every fact, on solid ground</span>
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
@@ -1507,7 +1514,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      past underneath it - nested inside the short .band, #searchbar_sticky ran out of that room within about
      one header's height and un-stuck almost immediately. As a sibling of <main> instead, its containing
      block is the whole page, so it stays pinned for the full length of whatever's being scrolled below it. -->
-<div class="findbox" id="find_box" role="listbox" hidden></div>
 <div id="searchbar_sentinel"></div>
 <div id="searchbar_sticky">
   <div class="choices" id="tabs">
@@ -1516,7 +1522,6 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <button class="choice" data-t="buildings" type="button"><span class="t">Buildings</span><span class="d" id="sub_buildings">Every residential building in the city</span></button>
     <button class="choice" data-t="sellers" type="button"><span class="t">Sellers</span><span class="d" id="sub_sellers">Your seller-side deals, evaluate to closing</span></button>
     <button class="choice" data-t="buyers" type="button"><span class="t">Buyers</span><span class="d" id="sub_buyers">Your buyer-side deals, evaluate to closing</span></button>
-    <button class="choice" data-t="transactions" type="button"><span class="t">Transactions</span><span class="d" id="sub_transactions">Accepted offer to closing</span></button>
   </div>
   <!-- #qmain lives here, inside the sticky wrapper, not inside the #panel form below it (which moved out to a
        normal, non-sticky sibling) - the address row's own height must never count toward how tall the STICKY
@@ -1737,6 +1742,83 @@ function askedAddress(asked, b) {
   }
   return null;
 }
+// BUILDING-MAINTAINER INVITES (2026-12-18, Frans: "Wire up the building-maintainer invite UI next";
+// site/versions/v3.html). Same popover shape as the deal-guest icon above (#share_btn/#guest_btn) - write
+// access, not read visibility (every signed-in agent already sees this building); no expiry; and the real
+// can_write values, which the mockup's own simplified "insurance" key didn't use - kad_maintainer_can_write
+// checks for 'financials' and 'master_insurance' (20270229220000_guest_portal.sql).
+const MAINT_CATS = [{key: "financials", label: "Financials"}, {key: "master_insurance", label: "Master insurance"}];
+function maintCatGridHtml(idPrefix, canWrite, disabled) {
+  return `<div class="catgrid">` + MAINT_CATS.map(c =>
+    `<label><input type="checkbox" data-cat="${c.key}" id="${idPrefix}_${c.key}" ${(canWrite || []).includes(c.key) ? "checked" : ""} ${disabled ? "disabled" : ""}> ${c.label}</label>`
+  ).join("") + `</div>`;
+}
+function renderMaintRows(maints, openId) {
+  return maints.map(m => {
+    const open = m.id === openId, active = !m.revoked_at, who = m.display_name || m.email;
+    return `<div class="maintrow${active ? "" : " revoked"}${open ? " open" : ""}" data-id="${m.id}">
+      <div class="mrow-main" data-toggle="${m.id}">
+        <span class="mcaret">&rsaquo;</span>
+        <span class="mwho"><span class="nm">${escHtml(who)}</span><span class="em">${escHtml(m.email)}</span></span>
+        <span class="mstat"><span class="mdot ${active ? "active" : "revoked"}"></span>${active ? "Active since " + dayOf(m.granted_at) : "Revoked " + dayOf(m.revoked_at)}</span>
+        ${active ? `<button type="button" class="lnk" data-revoke="${m.vendor_id}">Revoke</button>` : ""}
+      </div>
+      <div class="maccess">
+        ${maintCatGridHtml("m" + m.id, m.can_write, !active)}
+        <p class="nnote" style="margin:0">${active ? "Checked boxes are what " + escHtml(who.split(" ")[0]) + " can update right now - toggle any time." : "Past submissions stay on file, attributed to them, even though they can no longer write."}</p>
+      </div>
+    </div>`;
+  }).join("");
+}
+function maintPopoverHtml(maints) {
+  return `<span class="l">Building managers</span>
+    <span class="l2">Not who can see this building - everyone signed in already can. Who can submit updates to it.</span>
+    <div class="addmaint-top">
+      <input type="email" id="m_email" placeholder="name@example.com" aria-label="Building manager e-mail">
+    </div>
+    <p class="vendorhint" id="m_hint"></p>
+    ${maintCatGridHtml("m_new", ["financials", "master_insurance"], false)}
+    <div class="addmaint-send"><button type="button" class="btn" id="m_send">Send invite</button></div>
+    <div class="maintlist" id="m_list">${renderMaintRows(maints, null)}</div>
+    <p class="nnote seeNote">No expiry - this runs until revoked, not until any one deal closes. Submissions go
+      live immediately, attributed to them; nothing is pre-approved.</p>`;
+}
+function wireMaintPopover(pop, buildingId, initialMaints) {
+  let openId = null;
+  const emailEl = pop.querySelector("#m_email"), hintEl = pop.querySelector("#m_hint");
+  let hintT;
+  emailEl.oninput = () => { clearTimeout(hintT); const email = emailEl.value.trim();
+    if (!email) { hintEl.innerHTML = ""; return; }
+    hintT = setTimeout(async () => { const v = await rpc("kad_vendor_lookup", {p_email: email}); if (emailEl.value.trim() !== email) return;
+      hintEl.innerHTML = v ? `<b>${escHtml(v.display_name || email)}</b> &mdash; already used on ${v.deal_count} other deal${v.deal_count === 1 ? "" : "s"}` +
+        (v.building_count ? `, manages ${v.building_count} building${v.building_count === 1 ? "" : "s"}` : "") : ""; }, 300); };
+  const wireRows = fresh => {
+    pop.querySelectorAll("[data-toggle]").forEach(el => el.onclick = () => { openId = openId === el.dataset.toggle ? null : el.dataset.toggle; refresh(); });
+    pop.querySelectorAll("[data-revoke]").forEach(b => b.onclick = async e => { e.stopPropagation();
+      if (!confirm("Revoke this building manager's write access?")) return;
+      await rpc("kad_maintainer_revoke", {p_vendor_id: b.dataset.revoke, p_building_id: buildingId}); refresh(); });
+    if (openId) { const m = fresh.find(x => x.id === openId); if (m) {
+      MAINT_CATS.forEach(c => { const box = pop.querySelector("#m" + m.id + "_" + c.key); if (!box) return;
+        box.onchange = async () => {
+          const next = MAINT_CATS.filter(c2 => (pop.querySelector("#m" + m.id + "_" + c2.key) || {}).checked).map(c2 => c2.key);
+          await rpc("kad_maintainer_grant_set", {p_vendor_id: m.vendor_id, p_building_id: buildingId, p_can_write: next});
+          refresh(); }; }); } }
+  };
+  const refresh = async () => { const fresh = (await rpc("kad_building_maintainers_list", {p_building_id: buildingId})) || [];
+    pop.querySelector("#m_list").innerHTML = renderMaintRows(fresh, openId); wireRows(fresh); };
+  wireRows(initialMaints);
+  pop.querySelector("#m_send").onclick = async () => {
+    const email = emailEl.value.trim(); if (!email) { emailEl.focus(); return; }
+    const sendBtn = pop.querySelector("#m_send"); sendBtn.disabled = true; sendBtn.textContent = "Sending\u2026";
+    const canWrite = MAINT_CATS.filter(c => (pop.querySelector("#m_new_" + c.key) || {}).checked).map(c => c.key);
+    const inv = await rpc("kad_maintainer_invite_db", {p_building_id: buildingId, p_email: email, p_can_write: canWrite, p_display_name: null});
+    if (!inv || !inv.vendor_id) { sendBtn.disabled = false; sendBtn.textContent = "Send invite"; alert("Not sent: " + ((inv && inv.message) || "no answer")); return; }
+    const edge = await callEdge("vendor-invite", {vendor_id: inv.vendor_id});
+    if (!edge || !edge.ok) alert("Invited, but the sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer"));
+    emailEl.value = ""; hintEl.innerHTML = ""; sendBtn.disabled = false; sendBtn.textContent = "Send invite";
+    refresh();
+  };
+}
 // ONE CO-OP, SEVERAL DOORS (Frans 2026-12-16: "the building itself should respond to both addresses, and we should have a notification saying that,
 // this is the door"). kad_doors groups the city's lots by its own co-op (or condominium) number; "entrance" when they stand side by side.
 const COUNT = n => ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n);
@@ -1762,6 +1844,10 @@ async function showBuilding(bbl, asked, viaList) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>';
   const b = await rpc("kad_building", {p_bbl: bbl});
   if (!b) { $("#view").innerHTML = '<div class="card">Not found.</div>'; return; }
+  // Building managers (2026-12-18, site/versions/v3.html): every signed-in agent sees every building's own
+  // managers, same as kad_building_maintainer's own firm-wide RLS policy (buildings aren't agent-owned, unlike
+  // deals) - no "d.mine"-style gate here, unlike the deal-guest icon.
+  const maints = await rpc("kad_building_maintainers_list", {p_building_id: b.id});
   listAt = viaList && resList ? resList.rows.findIndex(r => r.bbl === bbl) : -1;
   const f = b.facts, main = b.addresses[0];
   const blank = x => /^[+0\s.]*$/.test(x || "");          // DOF writes "+000000" for "none"
@@ -1822,7 +1908,13 @@ async function showBuilding(bbl, asked, viaList) {
          <span>No photo on file yet</span><span class="sub">Photos on Google ↗</span></a>`;
   const lat = +v(f, "latitude"), lon = +v(f, "longitude");
   const bmap = (lat && lon) ? `<div class="bmap dmap" id="bmap"></div>` : `<div class="bmap empty"><span class="sub">No coordinates on file</span></div>`;
-  $("#view").innerHTML = `${listNavHtml()}<div class="card"><div class="head"><span class="lbl">Building</span><h2>${esc(b.doors && b.doors.entrance ? b.doors.title : addrLine)}</h2>
+  $("#view").innerHTML = `${listNavHtml()}<div class="card"><div class="head"><span class="lbl">Building</span>
+    <div class="h2row"><h2>${esc(b.doors && b.doors.entrance ? b.doors.title : addrLine)}</h2>
+      <button type="button" class="sharebtn${(maints || []).some(m => !m.revoked_at) ? " on" : ""}" id="maint_btn" aria-haspopup="true" aria-expanded="false"
+        title="Who can update this building's financials and insurance policy"
+        aria-label="${(maints || []).filter(m => !m.revoked_at).length} active building manager(s)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M9 11h.01M15 11h.01M9 15h.01M15 15h.01"/></svg></button>
+    </div>
     ${doorsHtml(b.doors, b.bbl)}
     ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
     ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "frans" ? "Frans" : n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
@@ -1843,6 +1935,16 @@ async function showBuilding(bbl, asked, viaList) {
   document.querySelectorAll("#view [data-bt]").forEach(btn => btn.onclick = () => openTab(btn.dataset.bt));
   document.querySelectorAll("#view [data-door]").forEach(btn => btn.onclick = () => { if (btn.dataset.door !== b.bbl) showBuilding(btn.dataset.door, (b.doors.doors.find(x => x.bbl === btn.dataset.door) || {}).address); });
   document.querySelectorAll("#view [data-go]").forEach(btn => btn.onclick = () => { openTab(btn.dataset.go); $("#view .btabs").scrollIntoView({behavior: "smooth", block: "nearest"}); });
+  if ($("#maint_btn")) { const btn = $("#maint_btn");
+    const closePop = () => { const p = document.querySelector(".maintpop"); if (p) p.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", onDocM, true); };
+    var onDocM = e => { if (!e.target.closest(".maintpop, #maint_btn")) closePop(); };
+    btn.onclick = () => { if (document.querySelector(".maintpop")) { closePop(); return; }
+      const pop = document.createElement("div"); pop.className = "maintpop"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Building managers");
+      pop.innerHTML = maintPopoverHtml(maints || []);
+      btn.parentElement.appendChild(pop);
+      wireMaintPopover(pop, b.id, maints || []);
+      btn.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDocM, true), 0); };
+  }
   const at = lat && lon ? {lat, lon, label: addrLine} : null;
   // THE STRETCH IS THE DEFAULT VIEW (Frans 2026-12-14: "the default view should be the stretch with a dropdown to show the stretch
   // buildings"). One map on the page: it opens on the stretch of the address asked for; a corner building can be turned to its other ones.
@@ -2352,21 +2454,19 @@ const NODATA = {
   sales: "No sales listings are loaded yet. New York Kadaster holds the city's record of every building, but not yet the listings — asking prices, apartments, open houses. The search form is here so you can judge the layout; it returns nothing until listings are in.",
   rentals: "No rental listings are loaded yet. The form is laid out so you can judge it; it returns nothing until rental listings are in."
 };
-// Sellers, Buyers, Transactions: marks the tab and clears the search forms; the caller draws the page (a list, or one client from a link)
-function workTab(t) {
-  $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true; $("#dash").hidden = !!t; tab = t;
-  document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
-  $("#tabs").classList.toggle("picked", !!tab);
-  document.querySelectorAll("[data-for]").forEach(el => { el.hidden = true; el.classList.remove("open"); });
-  $("#dash").classList.remove("buildings-mode");
-}
 function setTab(t, keepOpen) {
   if (!$("#setview").hidden) showSettings(false);
   // Sellers/Buyers are pipelines, not a search panel (Frans, 2026-12-09, design discussion: a deal moving
   // through stages is a different kind of tool than a filter form over listings) - no .panel opens for them.
-  if (t === "sellers" || t === "buyers" || t === "transactions") {
-    if (t === tab) { workTab(null); $("#view").innerHTML = ""; $("#dash").hidden = false; return; }
-    workTab(t); if (t === "transactions") renderTransactions(); else renderPipeline(t === "sellers" ? "seller" : "buyer");
+  if (t === "sellers" || t === "buyers") {
+    $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
+    tab = (t === tab) ? null : t;
+    document.querySelectorAll("#tabs .choice").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+    $("#tabs").classList.toggle("picked", !!tab);
+    document.querySelectorAll("[data-for]").forEach(el => { el.hidden = true; el.classList.remove("open"); });
+    $("#dash").classList.remove("buildings-mode");
+    if (tab) renderPipeline(tab === "sellers" ? "seller" : "buyer");
+    else { $("#view").innerHTML = ""; $("#dash").hidden = false; }
     return;
   }
   const panel = $("#panel"), qmain = $("#qmain");
@@ -3464,8 +3564,6 @@ async function renderDealDetail(side, dealId) {
   // all check agent_id = kad_uid() or a shared deal, but the rest of this page already treats a shared-not-owned
   // deal as read-only (the "if (!d.mine)" block below strips every .lnk/.del), so this follows that, not the RPC's
   // own slightly wider rule.
-  const got = await rpc("kad_transactions", {p_deal: d.id}), txs = Array.isArray(got) ? got : [], inTx = txs.some(t => !t.ended_on);
-  const last = d.steps.find(x => x.step === "negotiating").ord;
   const guests = d.mine ? ((await rpc("kad_deal_guests_list", {p_deal_id: d.id})) || []) : [];
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
@@ -3510,15 +3608,13 @@ async function renderDealDetail(side, dealId) {
       </div>
     </form>
     <h3>Progress</h3>
-    <ol class="steps2">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
+    <ol class="steps2">${d.steps.map(x => { const state = x.ord < d.step_ord ? "past" : x.ord === d.step_ord ? "now" : "todo";
       return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span>
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
-        ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
+        ${state === "now" && x.ord > 1 ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
-    <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
-  clientTransactions(d, side, txs);
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
@@ -3674,209 +3770,10 @@ async function renderDealDetail(side, dealId) {
   if (side === "buyer") wirePfs(d);
   $("#detail_del").onclick = async () => {
     if (!confirm("Delete this deal?")) return;
-    const r = await rpc("kad_deal_delete", {p_id: d.id}); if (!r || r.code) { $("#detail_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
+    await rpc("kad_deal_delete", {p_id: d.id});
     renderPipeline(side);
   };
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
-}
-
-// ---- TRANSACTIONS (Frans 2026-12-18). A client's file (Sellers, Buyers) runs to Negotiating; an accepted offer starts a
-// transaction: one apartment, a seller side and a buyer side, deal memo to closing. It is started from the client's file, never
-// typed from scratch, and one that falls through stays on record. Tables and rules: migration 20270303000000.
-const TX_ENDED = {fell_through: "Fell through", withdrawn: "Withdrawn", other: "Ended"};
-const txTitle = t => escHtml(t.address + (t.unit ? " #" + t.unit : ""));
-const txBroker = t => t.other ? escHtml(t.other + (t.other_company ? ", " + t.other_company : "")) : "";
-const txBuyer = t => t.buyer ? escHtml(combinedBuyerName(t.buyer, t.buyer_2)) : "";
-const txOpen = t => !t.ended_on && t.step !== "closed";
-const txSides = t => t.seller && t.buyer ? `${escHtml(t.seller)} to ${txBuyer(t)}, both yours`
-  : t.seller_deal_id ? `Seller ${escHtml(t.seller || "not named")}${t.other ? ", buyer through " + txBroker(t) : ""}`
-  : `Buyer ${txBuyer(t) || "not named"}${t.other ? ", seller through " + txBroker(t) : ""}`;
-const dollars = s => { const d = String(s ?? "").replace(/\.\d*$/, "").replace(/\D/g, ""); return d ? "$" + Number(d).toLocaleString("en-US") : ""; };
-const wireDollars = i => { i.oninput = () => { i.value = dollars(i.value); }; };
-const txRow = t => `<div class="drow" data-tx="${t.id}" role="button" tabindex="0">
-    <div class="info"><div class="h">${txTitle(t)}</div>
-      <div class="meta">${[t.price ? money(t.price) : "", txSides(t), t.mine ? "" : "shared by " + escHtml(t.owner || "a teammate")].filter(Boolean).join(" &middot; ")}</div></div>
-    <div class="prog"><div class="pl">${t.ended_on ? TX_ENDED[t.ended_reason] + ", " + dayOf(t.ended_on) : escHtml(t.step_label) + (t.step_on ? ", " + dayOf(t.step_on) : "")}</div>${stepBar(t)}</div></div>`;
-const wireTxRows = box => box.querySelectorAll("[data-tx]").forEach(r => { r.onclick = () => openTransaction(r.dataset.tx); r.onkeydown = e => { if (e.key === "Enter") r.onclick(); }; });
-const txCount = l => { const n = (Array.isArray(l) ? l : []).filter(txOpen).length; $("#sub_transactions").textContent = `${n} open ${n === 1 ? "transaction" : "transactions"}`; };
-const openTransaction = id => { workTab("transactions"); renderTransaction(id); };
-const openClient = (side, id) => { workTab(side + "s"); renderDealDetail(side, id); };
-
-let txShow = "open";
-async function renderTransactions() {
-  $("#dash").hidden = true;
-  $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
-  const all = await rpc("kad_transactions", {});
-  if (tab !== "transactions") return;
-  if (!Array.isArray(all)) { $("#view").innerHTML = `<div class="card"><div class="empty">The transactions did not load: ${escHtml((all && all.message) || "no answer")}</div></div>`; return; }
-  txCount(all);
-  const groups = {open: all.filter(txOpen), closed: all.filter(t => t.step === "closed"), ended: all.filter(t => t.ended_on)};
-  const none = {open: "No open transactions. One starts when an offer is accepted: open the seller or the buyer and press Offer accepted, or start it here.", closed: "Nothing closed yet.", ended: "Nothing fell through."};
-  $("#view").innerHTML = `<div class="actionbar tx"><div class="actionbar-inner">
-        <button type="button" class="btn" id="tx_new">Offer accepted</button><span class="bartitle" id="tx_bt" hidden>Offer accepted</span>
-        <div class="sortbar">Show<div class="seg">${[["open", "Open"], ["closed", "Closed"], ["ended", "Fell through"]].map(([k, l]) => `<button type="button" data-show="${k}" class="${k === txShow ? "on" : ""}">${l} ${groups[k].length}</button>`).join("")}</div></div>
-      </div></div>
-    <div class="card"><div class="body"><div id="tx_form"></div>
-      <div class="dlist">${groups[txShow].map(txRow).join("") || `<div class="empty">${none[txShow]}</div>`}</div></div></div>`;
-  wireTxRows($("#view"));
-  document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { txShow = b.dataset.show; renderTransactions(); });
-  $("#tx_new").onclick = () => { $("#tx_new").hidden = true; $("#tx_bt").hidden = false; document.querySelector(".dlist").hidden = true; document.querySelector(".sortbar").hidden = true;
-    offerForm($("#tx_form"), {}, renderTransactions); };
-}
-
-// the one form, from the tab or from a client's file (then that side is filled in and fixed)
-async function offerForm(box, given, cancel) {
-  box.innerHTML = '<div class="loading">Loading</div>';
-  const [sellers, buyers, txs] = await Promise.all([rpc("kad_deals", {p_side: "seller"}), rpc("kad_deals", {p_side: "buyer"}), rpc("kad_transactions", {})]);
-  if (!box.isConnected) return;
-  const busy = new Set((Array.isArray(txs) ? txs : []).filter(t => !t.ended_on).flatMap(t => [t.seller_deal_id, t.buyer_deal_id]));
-  const free = l => (Array.isArray(l) ? l : []).filter(d => d.mine && d.step !== "closed" && !busy.has(d.id));
-  const opt = (l, side, txt) => `<option value="">${side === "seller" ? "Another broker's listing" : "Another broker's buyer"}</option>` + l.map(d => `<option value="${d.id}" ${given[side] === d.id ? "selected" : ""}>${escHtml(txt(d))}</option>`).join("");
-  box.innerHTML = `<form class="nform offer" novalidate autocomplete="off">
-    <div class="nrow">
-      <label class="w2">Seller<select id="of_seller" ${given.seller ? "disabled" : ""}>${opt(free(sellers), "seller", d => d.headline + (d.contact_name ? ", " + d.contact_name : ""))}</select></label>
-      <label class="w2">Buyer<select id="of_buyer" ${given.buyer ? "disabled" : ""}>${opt(free(buyers), "buyer", d => d.contact_name || d.headline)}</select></label>
-      <label class="w2" id="of_other_box">Their broker<span class="nfield"><input type="text" id="of_other"><span class="sug" hidden></span></span></label>
-    </div>
-    <div class="nrow" id="of_where">
-      <label class="w3">Address or building name<span class="nfield"><input type="text" id="intake_bldg_q" required role="combobox" aria-autocomplete="list"><span id="intake_bldg_sug" class="sug" hidden></span></span></label>
-      <label class="w1" id="of_unit_box">Unit<input type="text" id="of_unit" required></label><span class="nnote" id="of_note" hidden></span>
-    </div>
-    <div class="nrow">
-      <label class="w1">Accepted price<input type="text" id="of_price" inputmode="numeric" placeholder="$" required></label>
-      <label class="w1">Accepted on<input type="date" id="of_on" value="${todayIso()}" max="${todayIso()}" required></label><span class="w3"></span>
-    </div>
-    <div class="nbtns"><button type="submit" class="btn">Start the transaction</button><button type="button" class="btn ghost" id="of_no">Cancel</button><span class="nnote" id="of_msg"></span></div></form>`;
-  let bldg = null, other = null, whole = false;
-  const sides = () => { const s = $("#of_seller").value, b = $("#of_buyer").value;
-    $("#of_where").hidden = !!s; $("#intake_bldg_q").required = !s; $("#of_unit").required = !s && !whole; $("#of_other_box").hidden = !!(s && b); };
-  $("#of_seller").onchange = $("#of_buyer").onchange = sides; sides(); wireDollars($("#of_price"));
-  wirePerson($("#of_other"), r => other = r, {allowCreate: true});
-  wireBuildingPicker(async p => { bldg = p; whole = false; $("#of_unit_box").hidden = false; $("#of_note").hidden = true; sides(); if (!p) return;
-    const b = await rpc("kad_building", {p_bbl: p.bbl}); if (bldg !== p) return;
-    whole = /^[AB]/.test((b && v(b.facts, "building_class")) || "");              // a one- or two-family house is sold whole: no unit
-    if (whole) { $("#of_unit").value = ""; $("#of_unit_box").hidden = true; $("#of_note").hidden = false; $("#of_note").textContent = "House, no unit"; } sides(); });
-  $("#of_no").onclick = cancel;
-  box.querySelector("form").onsubmit = async ev => { ev.preventDefault(); const say = t => $("#of_msg").textContent = t, s = $("#of_seller").value, b = $("#of_buyer").value;
-    if (!s && !b) return say("Pick your seller, your buyer, or both.");
-    const miss = [...box.querySelectorAll("[required]")].find(e => !e.value.trim()); if (miss) { miss.focus(); return say("Fill in the yellow lines."); }
-    if (!s && !bldg) { $("#intake_bldg_q").focus(); return say("Pick the building from the list."); }
-    if ($("#of_other").value.trim() && !other && !(s && b)) { $("#of_other").focus(); return say("Pick the broker from the list."); }
-    const btn = box.querySelector("[type=submit]"); btn.disabled = true; say("Saving…");
-    const r = await rpc("kad_transaction_start", {p: {seller_deal_id: s, buyer_deal_id: b, other_contact_id: !(s && b) && other ? other.id : null, price: $("#of_price").value.replace(/\D/g, ""), on: $("#of_on").value,
-      ...(s ? {} : {bbl: bldg.bbl, address: bldg.label, unit: $("#of_unit").value})}});
-    btn.disabled = false; if (!r || !r.id) return say("Not saved: " + ((r && r.message) || "no answer"));
-    openTransaction(r.id); rpc("kad_transactions", {}).then(txCount); };
-  box.querySelector("select:not(:disabled)").focus();
-}
-
-async function renderTransaction(id) {
-  $("#dash").hidden = true; $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
-  const t = await rpc("kad_transaction_get", {p_id: id});
-  if (tab !== "transactions") return;
-  if (!t || !t.id) { renderTransactions(); return; }
-  const cell = (l, x) => `<div class="dcell"><span class="l">${l}</span>${x}</div>`, edit = t.mine && txOpen(t), next = t.steps.find(x => x.ord === t.step_ord + 1);
-  const who = (side, deal, name) => cell(side === "seller" ? "Seller" : "Buyer", deal ? `<button type="button" class="lnk lead" data-client="${side}" data-id="${deal}">${name || "No name"}</button>` : `<span class="nnote">Not your client</span>`);
-  $("#view").innerHTML = `<div class="card"><div class="body ddetail">
-    <button type="button" class="back" id="tx_back">‹ Back to Transactions</button>
-    <h2>${txTitle(t)}</h2>
-    ${!t.mine ? `<p class="nnote">Shared by ${escHtml(t.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
-    ${t.ended_on ? `<div class="nudge done"><div class="nq">${TX_ENDED[t.ended_reason]}, ${dayOf(t.ended_on)}, at ${escHtml(t.step_label.toLowerCase())}.</div>${t.mine ? `<button type="button" class="lnk lead" id="tx_reopen">Reopen</button>` : ""}</div>` : ""}
-    <div class="dline">
-      ${cell("Price", `<span id="tx_price">${t.price ? money(t.price) : "Not set"}</span>${edit ? ` <button type="button" class="lnk" id="tx_price_ch">Change</button>` : ""}`)}
-      ${who("seller", t.seller_deal_id, escHtml(t.seller || ""))}${who("buyer", t.buyer_deal_id, txBuyer(t))}
-      ${t.seller_deal_id && t.buyer_deal_id ? "" : cell(t.seller_deal_id ? "Buyer's broker" : "Seller's broker", `<span id="tx_other">${t.other_id ? `<button type="button" class="lnk lead" id="tx_other_go">${txBroker(t)}</button>` : "Not set"}</span>${edit ? ` <button type="button" class="lnk" id="tx_other_ch">Change</button>` : ""}`)}
-      ${cell("Building", `<button type="button" class="lnk lead" id="tx_bldg">Open the building</button>`)}
-    </div>
-    <h3>Progress</h3>
-    <ol class="steps2">${t.steps.map(x => { const state = x.ord < t.step_ord ? "past" : x.ord === t.step_ord ? "now" : "todo";
-      return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span><span class="sd">${x.ord <= t.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
-        ${t.mine && !t.ended_on && state === "now" && x.ord > 1 ? `<button type="button" class="lnk" id="tx_undo">Undo</button>` : ""}
-        ${edit && state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
-    ${t.mine ? `<div class="btns txend">${edit ? `<button type="button" class="del" data-end="fell_through">Fell through</button><button type="button" class="del" data-end="withdrawn">Withdrawn</button>` : ""}<button type="button" class="del" id="tx_del">Delete</button><span class="nnote" id="tx_msg"></span></div>
-    ${edit ? `<p class="nnote">If it falls through, it stays on record and your client goes back to Showing.</p>` : ""}` : `<span class="nnote" id="tx_msg"></span>`}
-  </div></div>`;
-  const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#tx_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return false; }
-    rpc("kad_transactions", {}).then(txCount); renderTransaction(id); return true; };
-  $("#tx_back").onclick = renderTransactions;
-  document.querySelectorAll("[data-client]").forEach(b => b.onclick = () => openClient(b.dataset.client, b.dataset.id));
-  $("#tx_bldg").onclick = () => { setTab("buildings", true); showBuilding(t.bbl, t.address); };
-  if ($("#tx_other_go")) $("#tx_other_go").onclick = () => openContactCard(t.other_id, t.other);
-  if ($("#tx_price_ch")) $("#tx_price_ch").onclick = () => { $("#tx_price_ch").hidden = true;
-    $("#tx_price").innerHTML = `<span class="txask"><input type="text" inputmode="numeric" aria-label="Price" value="${t.price ? dollars(t.price) : ""}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`;
-    const i = $("#tx_price input"), [save, no] = $("#tx_price").querySelectorAll("button"); wireDollars(i); i.focus(); i.select();
-    save.onclick = () => act("kad_transaction_edit", {p_id: id, p_field: "price", p_value: i.value.replace(/\D/g, "")}); i.onkeydown = e => { if (e.key === "Enter") save.click(); }; no.onclick = () => renderTransaction(id); };
-  if ($("#tx_other_ch")) $("#tx_other_ch").onclick = () => { $("#tx_other_ch").hidden = true;
-    $("#tx_other").innerHTML = `<span class="txask nform"><span class="nfield"><input type="text" aria-label="Broker" placeholder="Name"><span class="sug" hidden></span></span><button type="button" class="lnk">Cancel</button></span>`;
-    wirePerson($("#tx_other input"), r => { if (r) act("kad_transaction_edit", {p_id: id, p_field: "other_contact_id", p_value: r.id}); }, {allowCreate: true});
-    $("#tx_other button").onclick = () => renderTransaction(id); $("#tx_other input").focus(); };
-  if ($("#tx_undo")) $("#tx_undo").onclick = () => act("kad_transaction_step_undo", {p_id: id});
-  if ($("#tx_reopen")) $("#tx_reopen").onclick = () => act("kad_transaction_reopen", {p_id: id});
-  document.querySelectorAll("[data-end]").forEach(b => b.onclick = () => { if (confirm(`${TX_ENDED[b.dataset.end]}: end this transaction? It stays on record and can be reopened.`)) act("kad_transaction_end", {p_id: id, p_reason: b.dataset.end}); });
-  if ($("#tx_del")) $("#tx_del").onclick = async () => { if (!confirm("Delete this transaction for good? Only for one entered by mistake; one that fell through is better kept.")) return;
-    const r = await rpc("kad_transaction_delete", {p_id: id}); if (!r || r.code) { $("#tx_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; } renderTransactions(); };
-  document.querySelectorAll(".steps2 [data-step]").forEach(b => b.onclick = () => { const li = b.parentElement; b.hidden = true;
-    li.insertAdjacentHTML("beforeend", `<span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}" aria-label="Date"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
-    const ask = li.querySelector(".ask"), [save, no] = ask.querySelectorAll("button");
-    save.onclick = () => act("kad_transaction_step_set", {p_id: id, p_step: b.dataset.step, p_on: ask.querySelector("input").value || null}); no.onclick = () => { ask.remove(); b.hidden = false; }; });
-  window.scrollTo({top: 0});
-}
-// in the client's own file: what became of the accepted offers, and the button that starts one
-function clientTransactions(d, side, txs) {
-  const box = $("#deal_tx"); if (!box) return;
-  const busy = txs.some(t => !t.ended_on);
-  box.innerHTML = txs.map(txRow).join("") + (d.mine && !busy && d.step !== "closed" ? `<div class="btns"><button type="button" class="btn" id="offer_go">Offer accepted</button></div>` : txs.length ? "" : `<span class="nnote">None yet</span>`);
-  wireTxRows(box);
-  if ($("#offer_go")) $("#offer_go").onclick = () => offerForm(box, {[side]: d.id}, () => clientTransactions(d, side, txs));
-}
-
-// ---- ONE SEARCH BOX, on every page. It answers a phone call (Frans 2026-12-18: "if I get a phone call from one of my clients, I do
-// not have to look too far to see where they are"): his clients first, by any part of their file or anybody connected to it, then
-// other contacts, then the building. Clicking it empty lists the clients he is working with, the last one touched first.
-const openContactCard = async (id, name) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); CX_Q = name; CX_OPEN = id; cxSwitchTo("filter:all"); };
-{ const inp = $("#find_q"), box = $("#find_box"); let timer, ask = 0, hits = [], hi = -1;
-  const close = () => { box.hidden = true; hits = []; hi = -1; inp.setAttribute("aria-expanded", "false"); };
-  const place = () => { const r = inp.getBoundingClientRect(), w = Math.min(Math.max(r.width, 520), innerWidth - 24);
-    box.style.width = w + "px"; box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px"; box.style.top = r.bottom + 6 + "px"; box.style.maxHeight = innerHeight - r.bottom - 24 + "px"; };
-  const mark = () => box.querySelectorAll("[data-h]").forEach((e, i) => { e.classList.toggle("hi", i === hi); e.setAttribute("aria-selected", i === hi); if (i === hi) e.scrollIntoView({block: "nearest"}); });
-  const take = i => { const h = hits[i]; if (!h) return; close(); inp.value = ""; inp.blur(); if (!$("#setview").hidden) showSettings(false); if (!h.contact) showContacts(false); h.go(); };
-  // WHERE HE LEFT OFF, in one look: who, where it stands, what is next, when they were last in touch, and - when it was not the
-  // name - why this client came up. A client in a transaction opens on the transaction.
-  const LAST = {email: "E-mail", text: "Text", call: "Call", in_person: "Met", meeting: "Met", evaluation: "Evaluation", other: "In touch"};
-  const lastLine = (l, who) => !l ? "" : `${LAST[l.kind] || "In touch"}${l.dir === "in" ? " from " + escHtml(firstName(who)) : l.dir === "out" ? " from you" : ""} ${dayOf(l.on)}${l.text ? `: <i>${escHtml(l.text)}</i>` : ""}`;
-  const clientRow = d => { const t = d.tx, name = combinedBuyerName(d.contact_name || "No name", d.co_name), home = t ? t.address + (t.unit ? " #" + t.unit : "") : d.side === "seller" ? d.headline : "";
-    return {html: `<div class="ft"><b>${escHtml(name)}</b><em>${escHtml(t ? t.step_label : d.step_label)}${t && t.step_on ? ", " + dayOf(t.step_on) : ""}</em></div>
-      <small>${[d.side === "seller" ? "Seller" : "Buyer", escHtml(home), d.mine ? "" : "shared with you"].filter(Boolean).join(" &middot; ")}</small>
-      ${d.follow_up ? `<small>Next: ${followLine(d.follow_up)}${d.follow_up.notes ? ", " + escHtml(d.follow_up.notes) : ""}</small>` : ""}${d.last ? `<small class="one">Last: ${lastLine(d.last, d.contact_name)}</small>` : ""}${d.why ? `<small class="one">${escHtml(d.why.label)}: ${escHtml(d.why.text)}</small>` : ""}`,
-      go: () => t ? openTransaction(t.id) : openClient(d.side, d.id)}; };
-  const line = (main, sub, go, contact) => ({html: `<b>${main}</b>${sub ? `<small>${sub}</small>` : ""}`, go, contact});
-  const draw = (f, b, all) => { hits = []; const sec = (title, rows) => rows.length ? `<div class="fg">${title}</div>` + rows.map(r => { hits.push(r); return `<div class="fr" role="option" data-h="${hits.length - 1}">${r.html}</div>`; }).join("") : "";
-    const some = (n, l) => n > l.length ? `, first ${l.length} of ${n}` : "";
-    box.innerHTML = sec((all ? "Where you left off" : f.near && f.clients.length ? "No exact match. Closest clients" : "Your clients") + some(f.client_count, f.clients), f.clients.map(clientRow))
-      + sec(f.clients.length ? "Other transactions" : "Transactions", f.transactions.map(t => line(txTitle(t), [t.ended_on ? TX_ENDED[t.ended_reason] + ", " + dayOf(t.ended_on) : escHtml(t.step_label), txSides(t)].join(" &middot; "), () => openTransaction(t.id))))
-      + sec((f.near ? (f.clients.length ? "Closest contacts" : "No exact match. Closest names") : f.clients.length ? "Other contacts" : "Contacts") + some(f.contact_count, f.contacts), f.contacts.map(c => line(escHtml(c.name), [c.address, c.company, c.phone].filter(Boolean).map(escHtml).join(" &middot; "), () => openContactCard(c.id, c.name), true)))
-      + sec("Buildings", b.slice(0, 5).map(r => line(escHtml(r.label), [r.kind === "name" ? r.address : r.city_range ? "City lists it as " + r.city_range : "", BORO[r.bbl[0]]].filter(Boolean).map(escHtml).join(" &middot; "), () => { setTab("buildings", true); showBuilding(r.bbl, r.kind === "name" ? "" : r.label); })))
-      || `<div class="fnone">${all ? "No clients yet." : "Nothing found."}</div>`;
-    hi = hits.length && !all ? 0 : -1; place(); box.hidden = false; box.scrollTop = 0; inp.setAttribute("aria-expanded", "true"); mark();
-    box.querySelectorAll("[data-h]").forEach(e => e.onmousedown = ev => { ev.preventDefault(); take(+e.dataset.h); }); };
-  // an address waits for the buildings, because who lives there depends on them; a name or a telephone number does not wait
-  const run = async () => { const q = inp.value.trim(), me = ++ask; if (q.length === 1) return close();
-    const typed = /^\d/.test(q) ? norm(q) : q, tel = !/[a-z]/i.test(q) && q.replace(/\D/g, "").length > 4, here = () => me === ask && inp.value.trim() === q && document.activeElement === inp;
-    const list = s => Array.isArray(s) ? s : [], bbls = l => [...new Set(l.map(r => r.bbl))], find = p => rpc("kad_client_find", {q: typed, p_bbls: p});
-    let b = [], f;
-    if (!q || tel) f = await find([]);
-    else if (/^\d/.test(q)) { b = list(await rpc("kad_suggest", {q: typed})); if (!here()) return; f = await find(bbls(b)); }
-    else { const s = rpc("kad_suggest", {q: typed}); f = await find([]); if (here() && f && !f.code && f.clients.length) draw(f, []); b = list(await s);
-      // a building by its whole name means the people in it; a name that merely occurs in a building's name ("Davis") does not
-      const bare = x => x.toUpperCase().replace(/^THE /, ""), at = b.filter(r => bare(r.label) === bare(q)); if (at.length && here()) f = await find(bbls(at)); }
-    if (!here()) return;
-    if (!f || f.code) { box.innerHTML = `<div class="fnone">The search did not answer. Try again.</div>`; place(); box.hidden = false; return; }
-    draw(f, b, !q); };
-  inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 220); });
-  inp.addEventListener("focus", run);
-  inp.addEventListener("keydown", e => { if (e.key === "Escape") { ask++; close(); inp.value = ""; return; } if (box.hidden) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(0, Math.min(hits.length - 1, hi + (e.key === "ArrowDown" ? 1 : -1))); mark(); } else if (e.key === "Enter") { e.preventDefault(); if (hi >= 0) take(hi); } });
-  inp.addEventListener("blur", () => { ask++; setTimeout(close, 150); }); window.addEventListener("resize", () => { if (!box.hidden) place(); });
 }
 
 // ---- Personal Financial Statement, buyer deals only (Frans 2026-12-16: "every buyer needs a PFS, please
@@ -4836,7 +4733,6 @@ async function dashboard() {
   $("#sub_rentals").textContent = "0 listings for rent";
   const [d, sellerDeals, buyerDeals] = await Promise.all([
     rpc("kad_dashboard", {}), rpc("kad_deals", {p_side: "seller"}), rpc("kad_deals", {p_side: "buyer"})]);
-  rpc("kad_transactions", {}).then(txCount);
   const sn = Array.isArray(sellerDeals) ? sellerDeals.length : 0, bn = Array.isArray(buyerDeals) ? buyerDeals.length : 0;
   $("#sub_sellers").textContent = `${sn} seller-side ${sn === 1 ? "deal" : "deals"}`;
   $("#sub_buyers").textContent = `${bn} buyer-side ${bn === 1 ? "deal" : "deals"}`;
@@ -4872,7 +4768,7 @@ async function dashboard() {
 }
 tab = null;
 function showSignIn(note) {
-  $("#tabs").hidden = true; $("#find").hidden = true; $("#find_box").hidden = true; $("#panel").hidden = true; $("#qmain").hidden = true; $("#panelbar").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
+  $("#tabs").hidden = true; $("#panel").hidden = true; $("#qmain").hidden = true; $("#panelbar").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
   if ($("#setview")) { $("#setview").hidden = true; $("#setview").classList.remove("open"); $("#set_backdrop").hidden = true; $("#set_backdrop").classList.remove("open");
     $("#nav_set").classList.remove("on"); $("#dash").hidden = false; }
   if ($("#contactsview")) { $("#contactsview").hidden = true; $("#contactsview").classList.remove("open"); $("#cx_backdrop").hidden = true; $("#cx_backdrop").classList.remove("open");
@@ -4897,7 +4793,7 @@ function showSignIn(note) {
 let started = false;
 function startApp() {
   if (started) return; started = true;
-  $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
+  $("#tabs").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   dashboard();
 }
@@ -4982,9 +4878,16 @@ function alEntryText(e) {
   const place = e.deal_headline || e.building_address || "";
   if (e.kind === "guest_invited" || e.kind === "maintainer_invited")
     return `Invited <span class="who">${escHtml(e.vendor || "")}</span> to <span class="place">${escHtml(place)}</span>`;
-  if (e.kind === "guest_grant_changed" || e.kind === "maintainer_grant_changed") {
+  if (e.kind === "guest_grant_changed") {
     const on = e.detail && (e.detail.can_read || e.detail.can_write);
     return `${on ? "Granted" : "Revoked"} ${escHtml(alCatLabel(e.category) || "")} for <span class="who">${escHtml(e.vendor || "")}</span> at <span class="place">${escHtml(place)}</span>`;
+  }
+  if (e.kind === "maintainer_grant_changed") {
+    // kad_maintainer_grant_set logs the WHOLE can_write array at once (no single p_category, unlike the guest
+    // grant) - found wiring the maintainer invite UI (2026-12-18), the access log's own alEntryText still
+    // assumed one category per entry and silently dropped this one.
+    const cats = ((e.detail && e.detail.can_write) || []).map(alCatLabel).filter(Boolean);
+    return `Set write access for <span class="who">${escHtml(e.vendor || "")}</span> at <span class="place">${escHtml(place)}</span> to ${cats.length ? escHtml(cats.join(", ")) : "none"}`;
   }
   if (e.kind === "guest_revoked" || e.kind === "maintainer_revoked")
     return `Revoked <span class="who">${escHtml(e.vendor || "")}</span>'s access to <span class="place">${escHtml(place)}</span>`;
@@ -5022,9 +4925,13 @@ function renderAccessLog() {
     </div>`;
   }).join("") : `<p class="alnodata">No matching entries.</p>`;
   document.querySelectorAll(".alpill").forEach(b => b.onclick = () => { alKind = b.dataset.k; renderAccessLog(); });
+  // Found 2026-12-18 wiring the maintainer invite UI, re-testing this section: these two were wired as
+  // top-level statements, run once at page parse - before #al_scope/#al_q exist (Settings builds this markup
+  // lazily, on open). The scope toggle and search box never responded to a real click/keystroke; only the
+  // kind pills worked, since they were already re-wired here on every render. Moved in, same as the pills.
+  document.querySelectorAll("#al_scope button").forEach(b => b.onclick = () => { alScope = b.dataset.s; alKind = "all"; renderAccessLog(); });
+  if ($("#al_q")) $("#al_q").oninput = () => { alQ = $("#al_q").value; renderAccessLog(); };
 }
-document.querySelectorAll("#al_scope button").forEach(b => b.onclick = () => { alScope = b.dataset.s; alKind = "all"; renderAccessLog(); });
-if ($("#al_q")) $("#al_q").oninput = () => { alQ = $("#al_q").value; renderAccessLog(); };
 
 async function renderBrokerExtras() {
   const [lic, ce, imgs, comm, alg, alm] = await Promise.all([rpc("kad_broker_licenses", {}), rpc("kad_broker_ce_courses", {}), rpc("kad_broker_bio_images", {}), rpc("kad_commission_entries", {}),
