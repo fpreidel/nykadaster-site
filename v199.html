@@ -1370,7 +1370,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .cprep { margin:0 0 8px; font-size:15px; font-weight:500; } .cprep .lnk { font-weight:400; margin-left:8px; } .compose textarea.drop { border-color:var(--ink); background:var(--k9); } .thread .rp { margin-left:14px; } .thread .thb + .rp { margin-left:0; }
   /* V199: six tabs in two groups - the market, and his own business - and one search box in the band (Frans 2026-12-18) */
   #tabs.choices { grid-template-columns:repeat(6, 1fr); }
-  #tabs .choice { padding-left:clamp(10px, 1.6vw, 28px); padding-right:6px; min-width:0; } #tabs .choice:first-child { padding-left:32px; }
+  #searchbar_sticky #tabs .choice { padding-left:clamp(10px, 1.6vw, 28px); padding-right:6px; min-width:0; } #searchbar_sticky #tabs .choice:first-child { padding-left:32px; }
   #tabs .choice .t { font-size:clamp(13px, 1.32vw, 21px); letter-spacing:.1em; }
   #tabs .choice[data-t=sellers] { border-left:5px solid #fff; }
   .choice[data-t=transactions] { background:var(--k6); color:var(--k0); } .choice[data-t=transactions] .d { color:var(--k2); }
@@ -1388,7 +1388,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .ddetail .lnk.lead { padding:0; font-size:16px; color:var(--ink); } .ddetail .txend { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:30px; }
   .txask { display:inline-flex; gap:10px; align-items:center; padding:0; } .txask > input { width:150px; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; } .txask .btn { padding:8px 18px; } .txask .nfield { width:230px; }
   .nform.offer { padding-left:0; padding-right:0; } .nform.offer select:disabled { color:var(--ink); opacity:1; background-image:none; } .nform .nrow[hidden] { display:none; } #tx_form .nform.offer { padding:6px 24px 26px; }
-  @media (max-width:760px) { #tabs.choices { grid-template-columns:repeat(3, 1fr); } #tabs .choice, #tabs .choice:first-child { padding-left:10px; padding-right:2px; } #tabs .choice .t { font-size:min(12px, 2.9vw); letter-spacing:.01em; } #tabs .choice[data-t=sellers] { border-left:0; }
+  @media (max-width:760px) { #tabs.choices { grid-template-columns:repeat(3, 1fr); } #searchbar_sticky #tabs .choice, #searchbar_sticky #tabs .choice:first-child { padding-left:10px; padding-right:2px; } #tabs .choice .t { font-size:min(12px, 2.9vw); letter-spacing:.01em; } #tabs .choice[data-t=sellers] { border-left:0; }
     .drow[data-tx] .prog { padding-left:0; } .find { order:3; flex:1 1 100%; max-width:none; } }
 </style>
 </head>
