@@ -1015,6 +1015,20 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      their sum; measured live to confirm. dline itself had no bottom margin, so above it was ~0. Matching
      it here, not by inflating the shared .nform .nrow rule every other form on the site also uses. */
   .dcbody .nform > .dcnamerow { margin-top:34px; }
+  /* Documents card (2026-12-18): contract_draft/contract_executed/building_application, agent-upload-only
+     (see the migration comment for why) - View has its OWN class, not .lnk, because the "!d.mine" sweep in
+     renderDealDetail removes every ".ddetail .lnk" wholesale; Delete and Upload stay plain .lnk (and are
+     simply never rendered at all for a shared, non-owning viewer - see docCatHtml's own canWrite guard),
+     so View is the one row action a shared viewer keeps. */
+  .doccat { padding:10px 0; border-bottom:1px solid var(--k8); }
+  .doccat:last-child { border-bottom:0; }
+  .doccat > .l { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .docrow { display:flex; align-items:center; gap:10px; padding:4px 0; }
+  .docrow .docfn { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; color:var(--ink); }
+  .docrow .docdt { flex:none; font-size:12px; color:var(--muted); }
+  .docview { flex:none; border:0; background:none; padding:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .docview:hover { color:var(--k0); }
+  .doc-upload { display:inline-block; margin-top:6px; }
   /* Name fields: filled data stands out, blanks recede (2026-12-16): Frans - "Sam and Tetlow is lost a
      little bit between the Mr., Mrs., the junior and the third... currently you can't see the trees through
      the forest." :placeholder-shown tracks filled-vs-empty live, no JS needed - the moment a blank field
@@ -3592,6 +3606,79 @@ function wireMsgCard(dealId, people) {
     ta.value = ""; $("#msg_send_note").textContent = ""; loadThread();
   };
 }
+// Document storage for contracts and board packages (2026-12-18, Frans: "Wire up the document storage for
+// contracts and board packages next"; design doc section 3.1/3.5). Same .dcard/.dchead/.dctoggle/.dcbody
+// shell as Contact log and Messages above. Agent-upload-only (section 3.2's "Write access for both: none by
+// default", section 3.3's "None of status, deal_terms, contract_draft, or contract_executed get client
+// write access") - a shared, non-owning team member can still READ every document here (same agent-side
+// read policy as everywhere else on this page - owns the deal, or it's in kad_shared_deals()), so Delete and
+// Upload are simply never rendered for them (docCatHtml's canWrite guard), not rendered-then-disabled.
+const DOC_CATS = [{key: "contract_draft", label: "Contract (draft)"}, {key: "contract_executed", label: "Contract (executed)"},
+  {key: "building_application", label: "Building application"}];
+function docCatHtml(cat, docs, canWrite) {
+  const rows = docs.length ? docs.map(doc => `<div class="docrow" data-id="${doc.id}" data-path="${escHtml(doc.storage_path)}">
+      <span class="docfn">${escHtml(doc.filename)}</span><span class="docdt">${dayOf(doc.uploaded_at)}</span>
+      <button type="button" class="docview" data-view="${doc.id}">View</button>
+      ${canWrite ? `<button type="button" class="lnk" data-del="${doc.id}">Delete</button>` : ""}
+    </div>`).join("") : `<p class="nnote" style="margin:0">Nothing uploaded yet.</p>`;
+  return `<div class="doccat">
+    <span class="l">${cat.label}</span>
+    ${rows}
+    ${canWrite ? `<label class="lnk doc-upload">Upload<input type="file" accept="application/pdf" data-upload="${cat.key}" hidden></label>` : ""}
+  </div>`;
+}
+function docCardHtml(docsByCat, canWrite) {
+  return `<div class="dcard" id="doc_root">
+    <div class="dchead">
+      <button type="button" class="dctoggle" id="doc_toggle" aria-expanded="false" aria-controls="doc_body">
+        <span>Documents</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="dcbody" id="doc_body" hidden>
+      ${DOC_CATS.map(c => docCatHtml(c, docsByCat[c.key] || [], canWrite)).join("")}
+      <p class="nnote" id="doc_msg"></p>
+    </div>
+  </div>`;
+}
+function wireDocCard(dealId, canWrite, onChange) {
+  const root = $("#doc_root"); if (!root) return;
+  const toggle = $("#doc_toggle"), body = $("#doc_body");
+  toggle.onclick = () => { body.hidden = !body.hidden; toggle.setAttribute("aria-expanded", String(!body.hidden)); };
+  // Blank tab opened synchronously on the click, THEN pointed at the signed URL once it comes back - same
+  // dodge openPdf() already uses for offering plans (2349), since a window.open() AFTER an await has lost
+  // the click's user gesture and gets popup-blocked in some browsers.
+  root.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+    const row = b.closest(".docrow"), w = window.open("", "_blank");
+    sbc.storage.from("deal-documents").createSignedUrl(row.dataset.path, 60).then(({data, error}) => {
+      if (error || !data) { if (w) w.close(); alert("Could not open: " + ((error && error.message) || "no answer")); return; }
+      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+    });
+  });
+  if (!canWrite) return;
+  root.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete this document?")) return;
+    const row = b.closest(".docrow");
+    await sbc.storage.from("deal-documents").remove([row.dataset.path]);
+    const r = await rpc("kad_deal_document_delete", {p_id: b.dataset.del});
+    if (!r || r.code) { $("#doc_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
+    onChange();
+  });
+  root.querySelectorAll("[data-upload]").forEach(inp => inp.onchange = async () => {
+    const file = inp.files[0]; if (!file) return;
+    const cat = inp.dataset.upload, msg = $("#doc_msg");
+    if (file.type !== "application/pdf") { msg.textContent = "Only PDF files can be uploaded."; return; }
+    if (file.size > 20971520) { msg.textContent = "Too large - 20 MB max."; return; }
+    msg.textContent = "Uploading\u2026";
+    const id = crypto.randomUUID(), path = `${dealId}/${cat}/${id}/${file.name}`;
+    const up = await sbc.storage.from("deal-documents").upload(path, file, {contentType: "application/pdf"});
+    if (up.error) { msg.textContent = "Not uploaded: " + up.error.message; return; }
+    const r = await rpc("kad_deal_document_add", {p_id: id, p_deal_id: dealId, p_category: cat, p_storage_path: path, p_filename: file.name, p_size_bytes: file.size});
+    if (!r || r.code) { msg.textContent = "Not uploaded: " + ((r && r.message) || "no answer"); return; }
+    msg.textContent = "";
+    onChange();
+  });
+}
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -3613,6 +3700,8 @@ async function renderDealDetail(side, dealId) {
   const myId = USER_ID_OF(await sbc.auth.getSession());
   const participants = (await rpc("kad_deal_participants", {p_deal_id: d.id})) || [];
   const msgPeople = participants.filter(p => !(p.kind === "agent" && p.id === myId));
+  const docs = (await rpc("kad_deal_documents_list", {p_deal_id: d.id})) || [];
+  const docsByCat = {}; docs.forEach(doc => (docsByCat[doc.category] = docsByCat[doc.category] || []).push(doc));
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
@@ -3640,6 +3729,7 @@ async function renderDealDetail(side, dealId) {
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
     ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + pfsCardHtml(d) + dealLogCardHtml() : dlineHtml}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
+    ${docCardHtml(docsByCat, d.mine)}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
       <div class="nb"><button type="button" class="btn" id="nudge_yes" disabled>Yes, text ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button><span class="tst" id="nudge_to">Looking up the number</span></div></div>`
@@ -3751,6 +3841,10 @@ async function renderDealDetail(side, dealId) {
   // team member to send too (section 8), so this card stays fully live there, unlike share/guest (which
   // never render for a non-owner at all) and the contact log (read-only there on purpose).
   wireMsgCard(d.id, msgPeople);
+  // Same reason as the messaging card above: a shared, non-owning viewer can still open/read every document
+  // here (canWrite = d.mine only gates Delete/Upload, never View), so this too is wired before the "if
+  // (!d.mine) {...; return;}" below, not folded into its disabling sweep.
+  wireDocCard(d.id, d.mine, () => renderDealDetail(side, dealId));
   $("#detail_back").onclick = () => renderPipeline(side);
   // thanking whoever sent this client: Yes really texts them, from his own number, with ten seconds to undo (Frans 2026-12-11: "Yes, really send")
   const nudge = (state, body, to) => act("kad_nudge_answer", {p_id: d.id, p_kind: "thank_referrer", p_state: state, p_body: body || null, p_to: to || null});
