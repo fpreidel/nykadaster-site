@@ -5002,7 +5002,7 @@ function wirePfs(d, px, field, role, saveRpc) {
   const refreshSummary = () => {
     const els = [...root.querySelectorAll(".pfssummary")];
     const blocks = [pfsSummaryHtml(p), pfsIncomeSectionHtml(p), pfsGeneralSectionHtml(p)];
-    const det = pfsInlineDet;
+    const det = pfsInlineDet && root.contains(pfsInlineDet) ? pfsInlineDet : null;   // only this statement's own: the other card's open schedule stays where it is
     if (det) document.body.appendChild(det);
     els.forEach((el, i) => { if (blocks[i] != null) el.outerHTML = blocks[i]; });
     [...root.querySelectorAll(".pfssummary")].forEach(el => wireDataPf(el));
@@ -5027,7 +5027,7 @@ function wirePfs(d, px, field, role, saveRpc) {
   // built and wired fresh on every open.
   root.addEventListener("click", e => { const row = e.target.closest(".pfsgr[data-sched]"); if (!row) return;
     const sch = PFS_SCHED.find(s => s.k === row.dataset.sched); if (!sch) return;
-    if (pfsInlineSk === row.dataset.sched) { pfsCloseInline(); return; }
+    if (pfsInlineSk === row.dataset.sched && pfsInlineDet && root.contains(pfsInlineDet)) { pfsCloseInline(); return; }
     const det = pfsHtmlToNode(pfsScheduleHtml(sch, p.sched[sch.k], p.co_borrower.name, p.borrower.name));
     pfsOpenInline(sch, det, row);
     wireSchedule(sch, det); });
