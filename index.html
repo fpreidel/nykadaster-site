@@ -1413,6 +1413,14 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .outm { max-width:82%; margin:12px 0 0 auto; padding:10px 14px; background:var(--k7); } .outm.failed { background:#fff; border:1px solid var(--ink); } .oute { font-size:14px; margin-top:4px; }
   .cpfl { display:flex; flex-wrap:wrap; gap:6px; } .cpfl:not(:empty) { margin:4px 0 12px; } .cpfl span { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; background:#fff; border:1px solid var(--line); font-size:13px; overflow-wrap:anywhere; } .cpfl .busy { color:var(--muted); } .cpfl button { border:0; background:none; padding:0 2px; font-size:17px; line-height:1; cursor:pointer; color:var(--k3); }
   .cprep { margin:0 0 8px; font-size:15px; font-weight:500; } .cprep .lnk { font-weight:400; margin-left:8px; } .compose textarea.drop { border-color:var(--ink); background:var(--k9); } .thread .rp { margin-left:14px; } .thread .thb + .rp { margin-left:0; }
+  /* WHAT A BUYER IS LOOKING FOR (Frans 2026-12-19): a card on the buyer's file, in the same shell as the others */
+  .wline { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; padding:12px 0; border-top:1px solid var(--k7); } .wline:first-child { border-top:0; padding-top:2px; } .wline > div { flex:1 1 280px; min-width:0; } .wline b { display:block; font-size:16px; font-weight:600; color:var(--ink); } .wline span { display:block; margin-top:3px; font-size:14px; line-height:1.45; color:var(--k3); } .wline.off b { font-weight:400; color:var(--muted); }
+  .wform { padding:4px 0 8px; } .wform + .wline, .wline + .wform { border-top:1px solid var(--k7); padding-top:18px; } .wform .wrow { display:flex; flex-wrap:wrap; gap:18px 28px; margin-bottom:24px; } .wform .wrow > * { flex:1 1 150px; min-width:0; } .wform .wide { flex:1 1 100%; }
+  .wform label.wl, .wform .wl > i { font-style:normal; font-size:12px; color:var(--muted); } .wform label.wl { display:block; } .wform :is(input[type=text], select) { display:block; width:100%; height:38px; box-sizing:border-box; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; padding:0 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); outline:0; } .wform :is(input, select, textarea):focus { border-bottom-color:var(--k0); }
+  .wform textarea { display:block; width:100%; box-sizing:border-box; margin-top:6px; border:1px solid var(--k6); background:#fff; padding:9px 11px; font:400 16px/1.45 "Helvetica Neue", Arial, sans-serif; color:var(--ink); resize:vertical; }
+  .wpills { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .wpills label { position:relative; display:inline-flex; align-items:center; height:34px; padding:0 14px; border:1px solid var(--k5); background:#fff; font-size:14px; color:var(--ink); cursor:pointer; } .wpills input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; } .wpills label:has(:checked) { background:var(--k1); border-color:var(--k1); color:#fff; } .wpills label:has(:focus-visible) { outline:2px solid var(--k3); outline-offset:2px; } .wpills label:hover { border-color:var(--k2); }
+  .wareas { position:relative; } .wareas .sug { top:100%; } .wchips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .wchips:empty { margin:0; } .wchips button { border:0; background:var(--k1); color:#fff; height:30px; padding:0 10px; font:400 14px "Helvetica Neue", Arial, sans-serif; cursor:pointer; } .wchips button:hover { color:var(--brass); }
+  .wend { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; } .wend .nnote { font-size:13px; color:var(--muted); } .wend .nnote.bad { color:var(--bad); } .drow .meta .wlook { color:var(--k2); }
   /* MESSAGES IN CONTACTS (2026-12-18, docs/contact-plan.md section 3): two words above the tiles, no new icon. Messages takes the place
      of the tiles, the heading and the list below them; those stay as they were, only out of sight. */
   .cxwords { display:flex; gap:34px; margin:0 -32px; padding:0 32px; background:var(--k0); }
@@ -3153,7 +3161,8 @@ function wirePerson(inp, onPick, opts) {
 async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names are plural: sellers/buyers)
   $("#dash").hidden = true;
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
-  const deals = await rpc("kad_deals", {p_side: side});
+  const [deals, wl] = await Promise.all([rpc("kad_deals", {p_side: side}), side === "buyer" ? rpc("kad_wishes", {}) : null]), looks = Array.isArray(wl) ? wl.filter(w => w.active) : [];
+  if (looks.length) await wishAreas();
   if (tab !== (side === "seller" ? "sellers" : "buyers")) return;   // tab switched while this was loading
   // keep this tab's own found-set count live - a deal added/moved/deleted below re-renders through here
   const dn = (deals || []).length;
@@ -3171,7 +3180,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
       <div class="avatar${d.needs_attention ? " attn" : ""}">${initials(d.contact_name || d.headline)}</div>
       <div class="info">
         <div class="h">${primary}</div>
-        <div class="meta">${meta}</div>
+        <div class="meta">${meta}</div>${looks.filter(w => w.deal_id === d.id).map(w => `<div class="meta"><span class="wlook">${escHtml(wishHead(w))}</span></div>`).join("")}
       </div>
       <div class="prog"><div class="pl">${escHtml(d.step_label)}</div>${stepBar(d)}<div class="pf">${d.nudge ? `<span class="ask1">Thank ${escHtml(firstName(d.nudge.to))}?</span>` : followLine(d.follow_up) || `<span class="none">No follow-up set</span>`}</div></div>
     </div>`;
@@ -3698,6 +3707,80 @@ function wireDocCard(dealId, canWrite, onChange) {
     onChange();
   });
 }
+// ---- WHAT A BUYER IS LOOKING FOR (Frans 2026-12-19: "Draft it"). One buyer can have more than one search: two bedrooms here, or three there. It saves by itself
+// (house rule: no save button). The neighborhoods are those of the building search. Only the broker and the team they share the file with see it, never a guest.
+// Every change counts as a confirmation that they are still looking; after 60 days the card asks.
+const WBEDS = [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4+"]], WKINDS = [["coop", "Co-op"], ["condo", "Condo"], ["condop", "Condop"], ["house", "House"]],
+  WMUSTS = [["outdoor", "Outdoor space"], ["washer", "Washer/dryer"], ["doorman", "Doorman"], ["elevator", "Elevator"], ["pets", "Pets allowed"], ["pied", "Pied-\u00e0-terre allowed"], ["parking", "Parking"], ["gym", "Fitness center"], ["storage", "Storage"], ["view", "Open view"], ["prewar", "Pre-war"], ["postwar", "Post-war"]];
+const W_BORO = {Downtown: "Manhattan", Midtown: "Manhattan", "Upper West Side": "Manhattan", "Upper East Side": "Manhattan", "Roosevelt Island": "Manhattan", "Upper Manhattan": "Manhattan"}, W_SHORT = {"Upper East Side": "ues", "Upper West Side": "uws"};
+let WAREAS = null;   // places to choose: every neighborhood, every part of Manhattan, every borough; each with its codes
+async function wishAreas() {
+  if (WAREAS) return WAREAS; await loadChoices(); if (!choices) return []; const l = choices.areas, by = (k, f) => { const m = new Map(); l.forEach(a => { const n = f(a); if (!m.has(n)) m.set(n, []); m.get(n).push(a[0]); }); return [...m].map(([name, codes]) => ({name, codes, kind: k})); };
+  const boros = by("borough", a => W_BORO[a[2]] || a[2]), parts = by("area", a => a[2]).filter(p => W_BORO[p.name] && p.codes.length > 1);
+  WAREAS = [...boros, ...parts, ...l.map(a => ({name: a[1], codes: [a[0]], kind: W_BORO[a[2]] || a[2], part: a[2]}))];
+  WAREAS.forEach(p => { const nm = p.name, twin = p.part === p.name && l.filter(a => a[2] === p.part && a[1] !== p.name).map(a => a[1]);
+    p.label = p.codes.length > 1 ? "All of " + p.name : twin && twin.length ? `${p.name} without ${twin.join(" and ")}` : p.name; if (twin && twin.length) p.name = p.label; if (p.kind === "area") p.kind = "Manhattan"; p.key = skey(nm + " " + (p.codes.length > 1 ? W_SHORT[nm] || "" : "")); }); return WAREAS;
+}
+// the fewest names that say the same: all three parts of the Upper East Side read as "Upper East Side"
+function wishPlaces(codes) { const left = new Set(codes), out = []; for (const p of WAREAS || []) if (p.codes.every(c => left.has(c))) { out.push(p); p.codes.forEach(c => left.delete(c)); } return out; }
+const wishBeds = b => { const l = [...(b || [])].sort(); if (!l.length) return ""; const n = x => x === 4 ? "4+" : x === 0 ? "Studio" : String(x); if (l.length === 1) return l[0] === 0 ? "Studio" : `${n(l[0])} ${l[0] === 1 ? "bedroom" : "bedrooms"}`;
+  const run = l.every((x, i) => !i || x === l[i - 1] + 1); return (run ? `${n(l[0])} to ${n(l[l.length - 1])}` : l.map(n).join(" or ")) + " bedrooms"; };
+const wishPrice = w => w.price_min && w.price_max ? `${money(w.price_min)} to ${money(w.price_max)}` : w.price_max ? `up to ${money(w.price_max)}` : w.price_min ? `from ${money(w.price_min)}` : "";
+const wishHead = w => [wishBeds(w.beds), wishPlaces(w.areas).map(p => p.name).join(", "), wishPrice(w)].filter(Boolean).join(", ") || "No bedrooms, neighborhood or price yet";
+const names = (all, l) => all.filter(x => (l || []).includes(x[0])).map(x => x[1]);
+const wishRest = w => [w.baths_min ? `${String(w.baths_min).replace(".5", "\u00bd").replace(".0", "")}+ ${+w.baths_min === 1 ? "bathroom" : "bathrooms"}` : "", w.sqft_min ? `at least ${Number(w.sqft_min).toLocaleString("en-US")} square feet` : "", w.monthly_max ? `monthly costs up to ${money(w.monthly_max)}` : "", names(WKINDS, w.kinds).join(" or "), names(WMUSTS, w.musts).length ? "must have: " + names(WMUSTS, w.musts).join(", ").toLowerCase() : ""].filter(Boolean).join("; ");
+function wishCardHtml() {
+  return `<div class="dcard" id="wish_root"><div class="dchead"><button type="button" class="dctoggle" id="wish_toggle" aria-expanded="true" aria-controls="wish_body"><span>Looking for</span>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="dcbody" id="wish_body"><div class="loading">Loading</div></div></div>`;
+}
+async function wishCard(d) {
+  const box = $("#wish_body"), tg = $("#wish_toggle"); tg.onclick = () => { box.hidden = !box.hidden; tg.setAttribute("aria-expanded", String(!box.hidden)); };
+  const [got] = await Promise.all([rpc("kad_wishes", {p_deal: d.id}), wishAreas()]); if (!box.isConnected) return;
+  if (!Array.isArray(got)) { box.innerHTML = `<p class="sub">This did not load: ${escHtml((got && got.message) || "no answer")}</p>`; return; }
+  let list = got, editing = d.mine && !list.length ? "new" : null, queue = Promise.resolve();
+  const draw = () => {
+    box.innerHTML = list.map(w => w.id === editing ? form(w) : line(w)).join("") + (editing === "new" ? form({}) : "") + (!list.length && !d.mine ? `<p class="sub">Nothing entered yet.</p>` : "")
+      + (d.mine && !editing ? `<p style="margin:12px 0 0"><button type="button" class="lnk" data-wnew>Add another search</button></p>` : "");
+    box.querySelectorAll("[data-wchange]").forEach(b => b.onclick = () => { editing = b.dataset.wchange; draw(); });
+    box.querySelectorAll("[data-wgo]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await rpc("kad_wish_save", {p: {id: b.dataset.wgo, ...(b.dataset.on ? {active: b.dataset.on === "1"} : {})}}); if (r && r.id) { list = list.map(x => x.id === r.id ? r : x); draw(); } else { b.disabled = false; b.textContent = "Not saved. Try again"; } });
+    if (box.querySelector("[data-wnew]")) box.querySelector("[data-wnew]").onclick = () => { editing = "new"; draw(); };
+    if (editing) wire(box.querySelector(".wform"));
+  };
+  const line = w => { const old = Math.floor((Date.now() - new Date(w.confirmed_at)) / 864e5), rest = wishRest(w);
+    return `<div class="wline${w.active ? "" : " off"}"><div><b>${escHtml(wishHead(w))}</b>${rest ? `<span>${escHtml(rest[0].toUpperCase() + rest.slice(1))}</span>` : ""}${w.notes ? `<span>${escHtml(w.notes)}</span>` : ""}
+      <span>${w.active ? `${old >= 60 ? "Still looking? Last confirmed" : "Confirmed"} ${dayOf(w.confirmed_at)}` : "Not looking now"}</span></div>${d.mine ? `<button type="button" class="lnk" data-wchange="${w.id}">Change</button>${w.active ? (old >= 60 ? `<button type="button" class="lnk" data-wgo="${w.id}">Yes, still looking</button>` : "") + `<button type="button" class="lnk" data-wgo="${w.id}" data-on="0">Not looking now</button>` : `<button type="button" class="lnk" data-wgo="${w.id}" data-on="1">Looking again</button>`}` : ""}</div>`; };
+  const pills = (n, all, on) => `<div class="wpills">${all.map(([v, l]) => `<label><input type="checkbox" name="${n}" value="${v}" ${(on || []).includes(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`;
+  const form = w => `<div class="wform" data-id="${w.id || ""}">
+    <div class="wrow"><div class="wide wareas"><label class="wl">Neighborhoods<input type="text" data-w="where" placeholder="Upper East Side, Tribeca, Brooklyn" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"></label><div class="sug" hidden></div><div class="wchips"></div></div></div>
+    <div class="wrow"><div class="wl" role="group" aria-label="Bedrooms" style="flex:1 1 300px"><i>Bedrooms</i>${pills("beds", WBEDS, w.beds)}</div><div class="wl" role="group" aria-label="Kind of home" style="flex:1 1 300px"><i>Kind of home</i>${pills("kinds", WKINDS, w.kinds)}</div></div>
+    <div class="wrow"><label class="wl">Price from<input type="text" inputmode="numeric" data-w="price_min" value="${w.price_min ? money(w.price_min) : ""}"></label><label class="wl">Price up to<input type="text" inputmode="numeric" data-w="price_max" value="${w.price_max ? money(w.price_max) : ""}"></label><label class="wl">Monthly costs, at most<input type="text" inputmode="numeric" data-w="monthly_max" value="${w.monthly_max ? money(w.monthly_max) : ""}"></label>
+      <label class="wl">Bathrooms<select data-w="baths_min"><option value="">Any</option>${[[1, "1+"], [1.5, "1\u00bd+"], [2, "2+"], [3, "3+"]].map(([v, l]) => `<option value="${v}" ${+w.baths_min === v ? "selected" : ""}>${l}</option>`).join("")}</select></label><label class="wl">Square feet, at least<input type="text" inputmode="numeric" data-w="sqft_min" value="${w.sqft_min ? Number(w.sqft_min).toLocaleString("en-US") : ""}"></label></div>
+    <div class="wrow"><div class="wl wide" role="group" aria-label="Must have"><i>Must have</i>${pills("musts", WMUSTS, w.musts)}</div></div>
+    <div class="wrow"><label class="wl wide">Anything else<textarea rows="2" data-w="notes" maxlength="2000">${escHtml(w.notes || "")}</textarea></label></div>
+    <div class="wend">${list.length || w.id ? `<button type="button" class="btn" data-wdone>Done</button>` : `<button type="button" class="btn" data-wdone hidden>Done</button>`}<button type="button" class="lnk" data-wdel ${w.id ? "" : "hidden"}>Remove this search</button><span class="nnote" role="status">Saves by itself</span></div></div>`;
+  const wire = f => {
+    const g = q => f.querySelector(q), say = (t, bad) => { const n = g(".nnote"); n.textContent = t; n.classList.toggle("bad", !!bad); }; let id = f.dataset.id, areas = [...((list.find(w => w.id === id) || {}).areas || [])];
+    const num = k => { const x = +g(`[data-w=${k}]`).value.replace(/\D/g, ""); return x || null; }, ticked = n => [...f.querySelectorAll(`[name=${n}]:checked`)].map(x => n === "beds" ? +x.value : x.value);
+    const read = () => ({areas, beds: ticked("beds"), kinds: ticked("kinds"), musts: ticked("musts"), price_min: num("price_min"), price_max: num("price_max"), monthly_max: num("monthly_max"), sqft_min: num("sqft_min"), baths_min: +g("[data-w=baths_min]").value || null, notes: g("[data-w=notes]").value.trim() || null});
+    const empty = p => !Object.values(p).some(v => Array.isArray(v) ? v.length : v); let last = JSON.stringify(read());
+    // one save after the other, so the first one makes the search and the next ones change it
+    const save = () => queue = queue.then(async () => { const p = read(), now = JSON.stringify(p); if (now === last || (!id && empty(p))) return true;
+      if (p.price_min && p.price_max && p.price_min > p.price_max) { say("Not saved: the lowest price is above the highest.", true); return false; }
+      say("Saving\u2026"); const r = await rpc("kad_wish_save", {p: id ? {id, ...p} : {deal_id: d.id, ...p}}); if (!r || !r.id) { say("Not saved: " + ((r && r.message) || "no answer"), true); return false; }
+      last = now; if (!id) { id = editing = r.id; list.push(r); f.dataset.id = id; } else list = list.map(x => x.id === id ? r : x); g("[data-wdel]").hidden = g("[data-wdone]").hidden = false; say("Saved"); return true; }).catch(() => { say("Not saved: no answer", true); return false; });
+    f.addEventListener("change", e => { if (e.target.dataset.w !== "where") save(); });
+    ["price_min", "price_max", "monthly_max"].forEach(k => wireDollars(g(`[data-w=${k}]`))); g("[data-w=sqft_min]").oninput = e => { const n = e.target.value.replace(/\D/g, ""); e.target.value = n ? Number(n).toLocaleString("en-US") : ""; };
+    const chips = () => { g(".wchips").innerHTML = wishPlaces(areas).map((p, i) => `<button type="button" data-x="${i}" aria-label="Remove ${escHtml(p.name)}">${escHtml(p.label)} &times;</button>`).join(""); g(".wchips").querySelectorAll("button").forEach((b, i) => b.onclick = () => { const p = wishPlaces(areas)[i]; areas = areas.filter(c => !p.codes.includes(c)); chips(); save(); }); }; chips();
+    const inp = g("[data-w=where]"), sug = g(".sug"); let hits = [], hi = 0; const shut = () => { sug.hidden = true; inp.setAttribute("aria-expanded", "false"); };
+    const take = i => { const p = hits[i]; if (!p) return; areas = [...new Set([...areas, ...p.codes])]; inp.value = ""; shut(); chips(); save(); inp.focus(); };
+    const show = () => { sug.hidden = !hits.length; inp.setAttribute("aria-expanded", String(!!hits.length)); sug.innerHTML = hits.map((p, i) => `<div class="${i === hi ? "hi" : ""}" data-i="${i}"><span class="kind">${escHtml(p.kind)}</span>${escHtml(p.label)}</div>`).join(""); sug.querySelectorAll("div").forEach(x => x.onmousedown = e => { e.preventDefault(); take(+x.dataset.i); }); };
+    inp.oninput = () => { const t = skey(inp.value); hi = 0; hits = t.trim() ? WAREAS.filter(p => fits(t, p.key) && !p.codes.every(c => areas.includes(c))).sort((a, b) => (b.key.startsWith(t) - a.key.startsWith(t))).slice(0, 8) : []; show(); };
+    inp.onblur = shut; inp.onkeydown = e => { if (sug.hidden) return; if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; show(); } else if (e.key === "Enter") { e.preventDefault(); take(hi); } else if (e.key === "Escape") { e.stopPropagation(); shut(); } };
+    g("[data-wdone]").onclick = async () => { if (await save()) { editing = null; draw(); } };
+    g("[data-wdel]").onclick = async e => { if (!confirm("Remove this search? It cannot be brought back.")) return; e.target.disabled = true; await queue; const r = await rpc("kad_wish_delete", {p_id: id}); if (!r || !r.ok) { e.target.disabled = false; say("Not removed: " + ((r && r.message) || "no answer"), true); return; } list = list.filter(w => w.id !== id); editing = list.length ? null : "new"; draw(); };
+  };
+  draw();
+}
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -3746,7 +3829,7 @@ async function renderDealDetail(side, dealId) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.6"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></button>` : ""}
     </div>
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
-    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + pfsCardHtml(d) + dealLogCardHtml() : dlineHtml}
+    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + wishCardHtml() + pfsCardHtml(d) + dealLogCardHtml() : dlineHtml}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
     ${docCardHtml(docsByCat, d.mine)}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
@@ -3775,6 +3858,7 @@ async function renderDealDetail(side, dealId) {
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
   clientTransactions(d, side, txs);
+  if (side === "buyer") wishCard(d);
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
