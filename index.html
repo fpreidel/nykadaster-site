@@ -1251,6 +1251,17 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; text-align-last:right; }
   .pfs .pfsgr select.pfsval2:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
   .pfs .pfsgr input.pfstextval, .pfs .pfsgr span.pfstextval { text-align:left; font-weight:400; font-variant-numeric:normal; }
+  /* "Other assets not itemized above" in bold (Frans 2026-12-19) - a plain row, not a total, so .pfsgtot's
+     background/border would say more than asked; just the weight. */
+  .pfs .pfsgr.pfsbold span { font-weight:700; }
+  /* Yes/No doesn't need the 234px every other single-value row here gets - freeing that width is what lets
+     the question itself read on one line (Frans 2026-12-19: "that should be one line, not two"). */
+  .pfs .pfsgr.pfsqrow select.pfsqval { flex:0 0 70px; height:auto !important; padding:0; margin:0; border:none; background:transparent;
+    font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; text-align-last:right; }
+  .pfs .pfsgr.pfsqrow select.pfsqval:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
+  /* Explain (Frans: "a space needs to open up beneath it saying explain", only once the answer is Yes) -
+     the input takes the full row, not the narrow fixed column every value elsewhere here uses. */
+  .pfs .pfsgr.pfsexplainrow input { flex:1 1 auto; text-align:left; font-weight:400; }
   /* Checking/Savings/Loan account(s) at are now read straight off the schedules (Frans 2026-12-17: "that
      list needs to automatically update") - no longer typed, so shown as plain text, not an input. */
   .pfs .pfsgr span.pfscomputed { color:var(--k4); font-style:italic; }
@@ -4371,14 +4382,22 @@ const PFS_SCHED = [
     {k:"desc", l:"Business name", w:3}, {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1},
     {k:"statement_date", l:"Letter/valuation date", dt:1}], tot:["value"]},
   pfsSimpleSched("accounts_receivable", "Accounts & notes receivable", "Debtor / description", "Amount receivable"),
+  // will_be_sold (Frans 2026-12-19: "there should be an ability for an apartment to click on it and saying
+  // will be sold" - moving from a smaller place to a bigger one, the smaller one's own mortgage is on its way
+  // out) - read by pfsOtherMortgagesTotal below to leave a marked property's Monthly payment out of the
+  // Other-mortgages projected expense, since that obligation won't be there once it sells.
   {k:"res_re", t:"Real estate owned (residential or investment)", owner:"owner", cols:[
     {k:"address", l:"Property address / location / type", w:2}, {k:"owner", l:"Owner", w:2, party:1}, {k:"value", l:"Estimated market value", m:1},
     {k:"mortgage", l:"Mortgage loan amount", m:1}, {k:"terms", l:"Terms (tenor, amortization, rate, etc.)", w:2}, {k:"monthly", l:"Monthly payment", m:1},
+    {k:"will_be_sold", l:"Will be sold?", y:1},
     {k:"guarantee", l:"Do you guarantee? (if yes, type and %)", w:1}, {k:"statement_date", l:"Appraisal/deed/mortgage statement date", dt:1}], tot:["value", "mortgage"]},
   // Make/model get real autocomplete (Frans 2026-12-17: "drop downs with autocomplete for all know car
   // brands, and models") - "auto" marks which datalist each field uses; see pfsLoadCarMakes/pfsLoadCarModels
   // for the sourcing (a curated real-brand list for makes, NHTSA's vPIC API for models per make+year).
-  {k:"automobiles", t:"Automobiles", owner:"owner", cols:[
+  // noDoc (Frans 2026-12-19: "if I own a car outright, there is no attachment... the only one where there
+  // does not need to be any proof or document shared") - the one schedule with no Attach/Submit-a-link/
+  // documentation-status machinery at all; see pfsRowHtml/pfsGrLine/pfsGrLine1/pfsSchedDocStatus.
+  {k:"automobiles", t:"Automobiles", owner:"owner", noDoc:true, cols:[
     {k:"year", l:"Year", w:1}, {k:"make", l:"Make", w:1, auto:"makes"}, {k:"model", l:"Model", w:2, auto:"models"},
     {k:"owner", l:"Owner", w:1, party:1}, {k:"value", l:"Market value", m:1}, {k:"statement_date", l:"Document date", dt:1}], tot:["value"]},
   pfsSimpleSched("personal_property", "Personal property & furniture", "Description", "Market value"),
@@ -4422,9 +4441,12 @@ const PFS_SCHED = [
   pfsFlatSched("cl_endorser", "As endorser or co-maker on notes"),
   pfsFlatSched("cl_alimony", "Alimony"),
   pfsFlatSched("cl_child_support", "Child support"),
-  pfsFlatSched("maintenance", "Maintenance"),
+  pfsFlatSched("maintenance", "Maintenance / Common charges"),
   pfsFlatSched("mortgage_payments", "Apartment financing"),
-  pfsFlatSched("other_mortgages", "Other mortgages"),
+  // Other mortgages is no longer its own schedule (Frans 2026-12-19: "when the schedule is completed, that
+  // number should automatically reflect the other mortgages that are out there") - see
+  // pfsOtherMortgagesTotal/pfsOtherMortgagesLine, which read Real estate owned/Mortgages payable (res_re)'s
+  // own Monthly payment column instead.
   pfsFlatSched("bank_loan", "Bank loan"),
   pfsFlatSched("auto_lease", "Auto lease payments"),
   pfsFlatSched("other_loans", "Other loans"),
@@ -4485,8 +4507,10 @@ const PFS_INCOME_LINES = [
   ["sched", "income_other", "value", "Other income - itemize"],
 ];
 const PFS_INCOME = PFS_INCOME_LINES.map(([, sk, c]) => [sk, c]);
-const PFS_EXPENSE = [["maintenance", "Maintenance"], ["mortgage_payments", "Apartment financing"],
-  ["other_mortgages", "Other mortgages"], ["bank_loan", "Bank loan"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loans"]];
+// Other mortgages isn't listed here any more (Frans 2026-12-19) - see pfsOtherMortgagesTotal/
+// pfsOtherMortgagesLine, spliced into Projected expenses/monthly between Apartment financing and Bank loan.
+const PFS_EXPENSE = [["maintenance", "Maintenance / Common charges"], ["mortgage_payments", "Apartment financing"],
+  ["bank_loan", "Bank loan"], ["auto_lease", "Auto lease payments"], ["other_loans", "Other loans"]];
 // The three Contingent Liabilities dollar amounts are single combined values, not split - the template
 // shows only one $ column for those. Checking/Savings/Loan account(s) at are no longer typed here at all
 // (Frans 2026-12-17: "that list needs to automatically update") - pfsGeneralInfoHtml computes them straight
@@ -4633,7 +4657,7 @@ function pfsDocStatus(sch, r) {
   return pfsStale(r.statement_date) ? "amber" : "green";
 }
 function pfsSchedDocStatus(sch, rows) {
-  if (!sch || !rows || !rows.length) return null;
+  if (!sch || sch.noDoc || !rows || !rows.length) return null;
   const statuses = rows.map(r => pfsDocStatus(sch, r)).filter(Boolean);
   if (statuses.includes("red")) return "red";
   if (statuses.includes("review")) return "review";
@@ -4830,7 +4854,9 @@ function pfsRowHtml(sch, r, coName, purchaserName) {
   // that on all of them there is clarity that it's one or the other" - showing every way side by side
   // (the point of this whole change) still has to read as alternatives, not three required steps. An
   // explicit "or" divides the two document ways, and a second one marks where manual entry starts.
-  const sourceHtml = `<span class="pfssrc">${pfsFileHtml(sch, r)}<span class="pfsor">or</span>${pfsLinkHtml(sch, r)}</span><span class="pfsor pfsormanual">or enter the details manually</span>`;
+  // noDoc (Frans 2026-12-19: automobiles only, "if I own a car outright, there is no attachment") - no
+  // Attach/Submit-a-link/manual-entry-divider row at all, just the fields themselves.
+  const sourceHtml = sch.noDoc ? "" : `<span class="pfssrc">${pfsFileHtml(sch, r)}<span class="pfsor">or</span>${pfsLinkHtml(sch, r)}</span><span class="pfsor pfsormanual">or enter the details manually</span>`;
   return `<div class="nrow" data-id="${escHtml(r._id)}">${sourceHtml}${fields}${sch.k === "automobiles" ? `<span class="pfscarhint" id="pfs_car_hint_${escHtml(r._id)}"></span>` : ""}<button type="button" class="lnk pfsdel">Remove</button></div>`;
 }
 function pfsScheduleHtml(sch, rows, coName, purchaserName) {
@@ -4872,6 +4898,16 @@ function pfsGrLine1(p, lbl, schedKey) {
   const dot = status ? `<span class="pfsdot pfsdot-${status}" title="${PFS_DOC_TITLE[status]}"></span>` : "";
   return `<div class="pfsgr" data-sched="${schedKey}"><span><span class="pfsdotslot">${dot}</span>${lbl}</span><b class="pfsspan2">${pfsMoney(pfsTotal(rows, pfsAmountCol(sch)))}</b></div>`;
 }
+// Other mortgages (Frans 2026-12-19: "when the schedule is completed, that number should automatically
+// reflect the other mortgages that are out there") - no longer its own manually-entered schedule; reads the
+// Monthly payment column straight off Real estate owned/Mortgages payable (res_re) instead, skipping any
+// property marked "will be sold" - that financing goes away once the sale closes, so it shouldn't count as
+// an ongoing projected expense. Not clickable/schedule-backed (no data-sched, no dot of its own) - the
+// documentation lives on res_re's own rows, not here.
+function pfsOtherMortgagesTotal(p) { return pfsTotal((p.sched.res_re || []).filter(r => r.will_be_sold !== "Yes"), "monthly"); }
+function pfsOtherMortgagesLine(p) {
+  return `<div class="pfsgr"><span><span class="pfsdotslot"></span>Other mortgages</span><b class="pfsspan2">${pfsMoney(pfsOtherMortgagesTotal(p))}</b></div>`;
+}
 // Group-header row with no $ value of its own, matching the template's bare "Retirement Funds/IRA" and
 // "Installment Accounts Payable:" labels sitting above their own dollar-bearing sub-rows.
 function pfsGrHeader(lbl) { return `<div class="pfsgr pfsghead2"><span><span class="pfsdotslot"></span>${lbl}</span><b></b><b></b></div>`; }
@@ -4882,9 +4918,17 @@ function pfsSummaryHtml(p) {
   // Render in the exact order of PFS_ASSET_LINES/PFS_LIAB_LINES (his sheet's own sequence, JPM extras
   // trailing) - cash surrender value rides along under Life insurance, matching the template's nested row,
   // not summed a second time.
+  // Retirement Funds/IRA's own three lines read as part of that group, not flush with everything else
+  // (Frans 2026-12-19: "the profit sharing, the KOC [KEOGH] and the 401k need to be indented a little bit
+  // because they are sort of like part of the retirement fund IRA") - same .pfsindent already used for
+  // Installment Accounts Payable's own two lines below. "Other assets not itemized above" reads in bold
+  // (Frans: "needs to be in bold letters") - a new .pfsbold, nothing else on this side needed it yet.
+  const RETIREMENT_SKS = ["retirement_401k", "retirement_keogh", "retirement_profit_share"];
   const assetRows = PFS_ASSET_LINES.map(line => {
     if (line[0] === "header") return pfsGrHeader(line[1]);
-    const [, sk, c, lbl] = line; const row = gr(lbl, pfsSplitTotal(p, sk, c), "", sk);
+    const [, sk, c, lbl] = line;
+    const cls = RETIREMENT_SKS.includes(sk) ? "pfsindent" : sk === "other_assets" ? "pfsbold" : "";
+    const row = gr(lbl, pfsSplitTotal(p, sk, c), cls, sk);
     return sk === "life_ins" && c === "face" ? row + gr("Cash surrender value", pfsSplitTotal(p, sk, "csv"), "pfssub", sk) : row;
   }).join("");
   const liabRows = PFS_LIAB_LINES.map(line => {
@@ -4917,7 +4961,7 @@ function pfsIncomeHtml(p) {
 }
 const PFS_QS = [["defendant", "Are you a defendant in any legal action?"],
   ["judgments", "Are there any unsatisfied judgments against you?"],
-  ["bankruptcy", "Have you ever taken bankruptcy? If yes, explain."]];
+  ["bankruptcy", "Have you ever taken bankruptcy?"]];
 // Contingent-liability dollar amounts (Frans's REBNY-template screenshot): one combined figure each, not a
 // Purchaser/Co-Purchaser split - these are potential exposure, disclosed alongside the Yes/No questions but
 // deliberately left out of Total liabilities/Net worth above, same as the template's own layout.
@@ -4945,7 +4989,16 @@ function pfsNameDateHtml(p, px) {
 // second table match the entire style of the first") - a single value column here, not Purchaser/
 // Co-Purchaser, so no header row above these the way Income's two columns need one.
 function pfsQuestionnaireHtml(p) {
-  const qRow = (k, l) => `<div class="pfsgr"><span>${l}</span><select class="pfsval2" data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></div>`;
+  // Yes/No gets its own narrow column (pfsqval, not the 234px pfsval2 every other field here uses) so the
+  // question itself has room to read as one line (Frans 2026-12-19: "that should be one line, not two").
+  // Answering Yes opens an Explain field right under it (Frans: "automatically a space needs to open up
+  // beneath it saying explain" - asked for only once there's something to explain) - wireDataPf's own
+  // refreshSummary call on a q.* change (see wirePfs) redraws this live.
+  const qRow = (k, l) => {
+    const row = `<div class="pfsgr pfsqrow"><span>${l}</span><select class="pfsqval" data-pf="q.${k}"><option value=""></option><option value="Yes" ${p.q[k] === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${p.q[k] === "No" ? "selected" : ""}>No</option></select></div>`;
+    const explain = p.q[k] === "Yes" ? `<div class="pfsgr pfsindent pfsexplainrow"><span>Explain</span><input type="text" class="pfstextval" data-pf="q.${k}_explain" value="${escHtml(p.q[k + "_explain"] || "")}"></div>` : "";
+    return row + explain;
+  };
   return PFS_CL_AMTS.map(([k, l]) => pfsGrLine1(p, l, k)).join("") + PFS_QS.map(([k, l]) => qRow(k, l)).join("");
 }
 // Institution names a row names it after - held_with (Cash) or desc (every pfsSimpleSched-based lender
@@ -4984,9 +5037,14 @@ function pfsIncomeSectionHtml(p) {
   </div></div>`;
 }
 function pfsGeneralSectionHtml(p) {
+  // Other mortgages (pfsOtherMortgagesLine) sits between Apartment financing and Bank loan - the same spot
+  // it always had - but is spliced in by hand, not read off PFS_EXPENSE, since it's a computed line now, not
+  // a schedule of its own (Frans 2026-12-19).
+  const expenseRows = `${pfsGrLine1(p, "Maintenance / Common charges", "maintenance")}${pfsGrLine1(p, "Apartment financing", "mortgage_payments")}${pfsOtherMortgagesLine(p)}${pfsGrLine1(p, "Bank loan", "bank_loan")}${pfsGrLine1(p, "Auto lease payments", "auto_lease")}${pfsGrLine1(p, "Other loans", "other_loans")}`;
+  const totalExpenses = PFS_EXPENSE.reduce((s, [k]) => s + pfsTotal(p.sched[k], "value"), 0) + pfsOtherMortgagesTotal(p);
   return `<div class="pfssummary"><div class="pfsgrid">
     <div class="pfscol"><div class="pfsgh">General information</div>${pfsGeneralInfoHtml(p)}</div>
-    <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${PFS_EXPENSE.map(([k, l]) => pfsGrLine1(p, l, k)).join("")}<div class="pfsgr pfsgtot"><span>Total expenses</span><b class="pfsspan2">${pfsMoney(PFS_EXPENSE.reduce((s, [k]) => s + pfsTotal(p.sched[k], "value"), 0))}</b></div></div>
+    <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${expenseRows}<div class="pfsgr pfsgtot"><span>Total expenses</span><b class="pfsspan2">${pfsMoney(totalExpenses)}</b></div></div>
   </div></div>`;
 }
 // px is this card's DOM-id prefix ("" for the purchaser card, "pfsg_" for the guarantor card) - the one
@@ -5035,7 +5093,9 @@ function wirePfs(d, px, field, role, saveRpc) {
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
       // The Purchaser/Co-Purchaser split in the summary is inferred by matching each schedule row's owner
       // text against this very name, so a name edit here must redraw it too, not just the schedules.
-      if (el.dataset.pf === "co_borrower.name") refreshSummary(); });
+      // A legal Yes/No answer (q.defendant/judgments/bankruptcy) needs the same redraw - its own Explain
+      // field only exists once the answer is Yes (pfsQuestionnaireHtml).
+      if (el.dataset.pf === "co_borrower.name" || PFS_QS.some(([k]) => el.dataset.pf === "q." + k)) refreshSummary(); });
   });
   // Assets/Liabilities, Sources of income, and General information are each their own .pfssummary block, all
   // three now reading schedule data throughout (income schedules; Cash's Account type; the lender schedules
