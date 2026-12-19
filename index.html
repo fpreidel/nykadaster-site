@@ -1433,6 +1433,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .mkr { display:flex; flex-wrap:wrap; gap:3px 24px; width:100%; box-sizing:border-box; padding:13px 12px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; font-size:15px; text-align:left; color:var(--ink); cursor:pointer; } .mkr:hover { background:var(--k9); } .mkr > span { flex:1 1 300px; min-width:0; } .mkr b { display:block; font-size:16px; font-weight:600; } .mkr i { font-style:normal; font-size:14px; color:var(--k3); } .mkr em { font-style:normal; font-size:14px; color:var(--k2); align-self:center; } .mkr em.now { font-weight:600; color:var(--ink); } .mkr em.bad, .mkst .bad { color:var(--bad); }
   .mkn { margin:8px 0 0; font-size:14px; color:var(--k3); } .mkn b { font-weight:600; color:var(--ink); } .mkl { max-height:300px; overflow-y:auto; margin-top:8px; border:1px solid var(--k6); background:#fff; } .mkl label { display:flex; align-items:baseline; gap:10px; padding:7px 12px; font-size:15px; cursor:pointer; } .mkl label:hover { background:var(--k9); } .mkl input { accent-color:var(--ink); } .mkl i { margin-left:auto; font-style:normal; font-size:13px; color:var(--muted); text-align:right; overflow-wrap:anywhere; }
   .mkst { margin:18px 0 0; padding:16px 18px; background:#fff; border:1px solid var(--k6); } .mkst > b { display:block; font-size:17px; font-weight:600; } .mkst p { margin:5px 0 0; font-size:15px; line-height:1.45; color:var(--k2); } .mkst .wend { margin-top:14px; }
+  .mkprev { margin:10px 0 0; max-width:420px; background:#fff; border:1px solid var(--k6); } .mkprev .pic { display:flex; align-items:center; justify-content:center; height:150px; background:var(--k7); color:var(--k3); font-size:13px; } .mkprev .in { padding:18px 20px 20px; background:var(--k1); color:#f1f4f6; } .mkprev .kick { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--brass); } .mkprev .ad { margin-top:6px; font-size:22px; font-weight:500; overflow-wrap:anywhere; } .mkprev .f { margin-top:6px; font-size:15px; line-height:1.5; } .mkprev .m { margin-top:10px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; } .mkprev .also { margin-top:12px; padding-top:10px; border-top:1px solid #4a5057; font-size:13px; color:#b4bac0; }
+  #deal_mk .mkr { padding-left:0; padding-right:0; } #deal_mk .btn { margin-top:14px; }
   .mkday { font-size:14px !important; color:var(--k2) !important; } .mkday input { border:0; border-bottom:1px solid var(--k4); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
   .mksum { margin:20px 0 0; display:grid; grid-template-columns:max-content 1fr; gap:8px 24px; font-size:15px; line-height:1.45; } .mksum dt { color:var(--muted); } .mksum dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
   .mkask { margin-top:22px; padding-top:20px; border-top:1px solid var(--k5); } .mkask .tick { display:flex; align-items:baseline; gap:10px; margin:14px 0; font-size:15px; cursor:pointer; } .mkask .tick input { accent-color:var(--ink); } .mkask .tick small { display:block; margin-top:2px; font-size:13px; color:var(--muted); } .mkask .compose { border-top:0; padding-top:0; }
@@ -3866,11 +3868,12 @@ async function renderDealDetail(side, dealId) {
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
+    ${side === "seller" && d.mine ? `<h3>Marketing</h3><div id="deal_mk"></div>` : ""}
     <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
   clientTransactions(d, side, txs);
-  if (side === "buyer") wishCard(d);
+  if (side === "buyer") wishCard(d); else if (d.mine) dealMarketing(d);
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
@@ -5944,7 +5947,18 @@ function mktDue(r) {
 async function mktLoad() { const r = await rpc("kad_marketing_list", {}); if (Array.isArray(r)) mktDue(r); return r; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("#d_mail")) mktLoad(); });   // an answer that came while he was elsewhere
 const MK_KIND = [["christmas", "Christmas card"], ["holiday", "Holiday card"], ["announcement", "Announcement"], ["event", "Event or tickets"], ["other", "Something else"]], MK_HOW = [["email", "By e-mail"], ["post", "Printed and mailed"]];
-const mkKind = m => (MK_KIND.find(k => k[0] === m.kind) || MK_KIND[4])[1], mkName = m => m.title || (m.kind === "other" ? "Mailer" : mkKind(m));
+// FROM A LISTING (Frans 2026-12-19: "starting a mailer from a listing", "look at TTE for examples"). The reasons and the pieces are the ones he settled for the e-mail builder in
+// The Terrace Experts. Its "Private sale" and "Coming soon" are not here: those are private, for one buyer at a time. The seller's file with a signed exclusive stands in for the listing.
+const MK_WHY = [["listed", "Just listed"], ["price", "Price reduced"], ["back", "Back on market"], ["open_house", "Open house"], ["contract", "In contract"], ["sold", "Just sold"]],
+  MK_PIECE = [["photos", "Pictures"], ["plan", "Floor plan"], ["apartment", "The apartment"], ["price", "Price and monthlies"], ["outdoor", "Outdoor space"], ["building", "The building"]], MK_IN = ["photos", "plan", "apartment", "price"];
+const mkStreet = h => { const [a, ...u] = String(h || "").split(" #"), w = a.trim().toLowerCase().split(/\s+/), th = n => n + (/1[123]$/.test(n) ? "th" : {1: "st", 2: "nd", 3: "rd"}[n % 10] || "th");
+  return w.map((x, i) => /^\d+$/.test(x) && i ? th(x) : x.replace(/^[a-z]/, c => c.toUpperCase())).join(" ") + (u.length ? ", " + u.join(" #") : ""); };
+const mkCount = (n, one) => n === 0 && one === "bedroom" ? "studio" : `${String(n).replace(/\.5$/, "\u00bd")} ${one}${+n === 1 ? "" : "s"}`, mkSf = n => Number(n).toLocaleString("en-US") + " square feet";
+// the lines about the apartment, only of the pieces that go in
+function mkFacts(m) { const l = m.listing || {}, on = k => (l.pieces || []).includes(k), has = x => x != null && x !== "";
+  return [on("apartment") && [has(l.beds) ? mkCount(l.beds, "bedroom") : "", has(l.baths) ? mkCount(l.baths, "bathroom") : "", l.sf ? mkSf(l.sf) : ""].filter(Boolean).join(", "), on("outdoor") && l.out ? mkSf(l.out) + " outdoors" : "",
+    on("price") && [l.price ? money(l.price) : "", l.monthly ? money(l.monthly) + " a month" : ""].filter(Boolean).join(", "), m.kind === "open_house" && l.open ? "Open house: " + l.open : ""].filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1)); }
+const mkKind = m => (MK_WHY.find(k => k[0] === m.kind) || MK_KIND.find(k => k[0] === m.kind) || MK_KIND[4])[1], mkName = m => m.title || (m.kind === "other" ? "Mailer" : mkKind(m));
 const MK_GROUP = {seller: "Sellers", buyer: "Buyers", broker: "Brokers", other: "Other"}, mkGroup = g => MK_GROUP[g] || BUCKET_LABEL[g] || g;
 const mkDay = x => new Date(x + "T12:00").toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric", year: "numeric"});
 const mkPeople = n => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
@@ -5961,41 +5975,55 @@ async function mktList() {
   box.innerHTML = `<button type="button" class="btn" data-mknew>New request</button>${r.length ? "" : `<p class="mkn" style="max-width:62ch">Ask Marketing to make a mailer and send it: a Christmas card, an announcement, tickets for a game.</p>`}${now.length ? `<h3>Under way</h3>${now.map(line).join("")}` : ""}${done.length ? `<h3>Sent</h3>${done.map(line).join("")}` : ""}`;
   box.querySelector("[data-mknew]").onclick = () => mktOpen(null); box.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => mktOpen(MK.rows.find(m => m.id === b.dataset.mk)));
 }
-function mktOpen(m, form) {
+function mktOpen(m, form, seed) {
   MK.ask++; MK.open = m ? m.id : "new"; mktTidy(); const box = $("#cx_mkt"); $("#contactsview").scrollTop = 0;
   box.innerHTML = `<button type="button" class="lnk" data-back>&lsaquo; Back to Marketing</button><div data-in></div>`; const inn = box.querySelector("[data-in]"), back = box.querySelector("[data-back]"); back.onclick = mktList;
-  if (!m || m.state === "draft" || form) mktForm(inn, m, back); else mktShow(inn, m);
+  if (!m || m.state === "draft" || form) mktForm(inn, m, back, seed); else mktShow(inn, m);
 }
 // the request itself. It saves by itself.
-async function mktForm(box, m, back) {
-  const v = {kind: "", title: "", message: "", channel: "email", send_on: null, groups: [], people: [], skip: [], ...(m || {})}; let id = m ? m.id : null, who = {groups: {}, rows: []}, queue = Promise.resolve(), ask = 0, open = false;
+async function mktForm(box, m, back, seed) {
+  const v = {kind: "", title: "", message: "", channel: "email", send_on: null, groups: [], people: [], skip: [], ...(seed || {}), ...(m || {})}, L = v.deal_id ? v.listing = {pieces: MK_IN, ...(v.listing || {})} : null; let id = m ? m.id : null, who = {groups: {}, rows: []}, queue = Promise.resolve(), ask = 0, open = false;
   box.innerHTML = `<div class="loading">Loading</div>`; const first = await rpc("kad_marketing_people", {p: v}); if (!box.isConnected) return;
   if (!first || !first.rows) { box.innerHTML = `<p class="nodata">Your contacts did not load: ${escHtml((first && first.message) || "no answer")}</p>`; return; } who = first;
   const pills = (n, all, on, type) => `<div class="wpills">${all.map(([x, l]) => `<label><input type="${type}" name="${n}" value="${x}" ${on.includes(x) ? "checked" : ""}>${escHtml(l)}</label>`).join("")}</div>`;
   const gs = Object.keys(who.groups).sort((a, b) => who.groups[b] - who.groups[a]).sort((a, b) => ["seller", "buyer"].includes(b) - ["seller", "buyer"].includes(a));
-  box.innerHTML = `<h2>${m && m.state !== "draft" ? "Change the request" : "New request"}</h2><div class="wform" style="margin-top:18px">
-    <div class="wrow"><div class="wl wide" role="group" aria-label="What"><i>What</i>${pills("mk_kind", MK_KIND, [v.kind], "radio")}</div></div>
-    <div class="wrow"><label class="wl wide">Name of the mailer<input type="text" data-k="title" maxlength="200" value="${escHtml(v.title)}" placeholder="Holiday wishes 2026" autocomplete="off"></label></div>
-    <div class="wrow"><label class="wl wide">What it should say or show<textarea rows="5" data-k="message" maxlength="10000">${escHtml(v.message)}</textarea></label></div>
+  box.innerHTML = `<h2>${m && m.state !== "draft" ? "Change the request" : L ? "Market " + escHtml(v.title || "this listing") : "New request"}</h2><div class="wform" style="margin-top:18px">
+    <div class="wrow"><div class="wl wide" role="group" aria-label="What"><i>What</i>${pills("mk_kind", L ? MK_WHY : MK_KIND, [v.kind], "radio")}</div></div>
+    ${L ? `<div class="wrow"><div class="wl wide" role="group" aria-label="Is this listing public"><i>Is this listing public?</i>${pills("mk_public", [["yes", "Yes, public"], ["no", "No, private (PSO)"]], [L.public], "radio")}<p class="mkn" data-pub role="status"></p></div></div>` : ""}
+    <div class="wrow"><label class="wl wide">${L ? "Address" : "Name of the mailer"}<input type="text" data-k="title" maxlength="200" value="${escHtml(v.title)}" placeholder="${L ? "" : "Holiday wishes 2026"}" autocomplete="off"></label></div>
+    ${L ? `<div class="wrow"><div class="wl wide" role="group" aria-label="What goes in"><i>What goes in</i>${pills("mk_piece", MK_PIECE, L.pieces, "checkbox")}</div></div>
+    <div class="wrow">${[["price", "Asking price"], ["monthly", "Monthlies"], ["beds", "Bedrooms"], ["baths", "Bathrooms"], ["sf", "Square feet"], ["out", "Outdoor square feet"]].map(([k, t]) => `<label class="wl">${t}<input type="text" inputmode="decimal" data-l="${k}" value="${L[k] == null ? "" : ["price", "monthly"].includes(k) ? money(L[k]) : escHtml(Number(L[k]).toLocaleString("en-US"))}"></label>`).join("")}</div>
+    <p class="mkn" data-src style="margin:-12px 0 22px" ${L.src ? "" : "hidden"}>${escHtml(L.src || "")}</p>
+    <div class="wrow" data-oh ${v.kind === "open_house" ? "" : "hidden"}><label class="wl wide">Open house, day and time<input type="text" data-l="open" maxlength="200" value="${escHtml(L.open || "")}" placeholder="Sunday, January 10, 1 to 3 PM" autocomplete="off"></label></div>` : ""}
+    <div class="wrow"><label class="wl wide">${L ? "What else it should say" : "What it should say or show"}<textarea rows="5" data-k="message" maxlength="10000">${escHtml(v.message)}</textarea></label></div>
     <div class="wrow"><div class="wl wide" role="group" aria-label="To whom"><i>To whom</i>${pills("mk_group", gs.map(g => [g, `${mkGroup(g)} ${who.groups[g].toLocaleString("en-US")}`]), v.groups, "checkbox")}
       <div class="wareas" style="margin-top:12px"><input type="text" data-add placeholder="Add someone by name" aria-label="Add someone by name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"><div class="sug" hidden></div><div class="wchips"></div></div>
       <p class="mkn" data-n role="status"></p><div data-l></div></div></div>
     <div class="wrow"><div class="wl" role="group" aria-label="How" style="flex:1 1 300px"><i>How</i>${pills("mk_how", MK_HOW, [v.channel], "radio")}</div><label class="wl">To go out on<input type="date" data-k="send_on" value="${v.send_on || ""}" style="display:block;width:100%;height:38px;box-sizing:border-box;border:0;border-bottom:1px solid var(--k4);background:none;font:400 16px Helvetica Neue,Arial,sans-serif;color:var(--ink)"></label></div>
+    ${L ? `<div class="wrow"><div class="wl wide"><i>Roughly what it will say. Marketing makes the design.</i><div class="mkprev" data-prev></div></div></div>` : ""}
     <div class="wend"><button type="button" class="btn" data-next>${m && m.state !== "draft" ? "Done" : "Next: write to Marketing"}</button><button type="button" class="lnk" data-del ${id ? "" : "hidden"}>Remove this request</button><span class="nnote" role="status">Saves by itself</span></div></div><div data-ask></div>`;
   const g = q => box.querySelector(q), say = (t, bad) => { const n = g(".wend .nnote"); n.textContent = t; n.classList.toggle("bad", !!bad); };
-  const mine = () => ({...(v.kind ? {kind: v.kind} : {}), title: v.title, message: v.message, channel: v.channel, send_on: v.send_on || null, groups: v.groups, people: v.people, skip: v.skip}); let last = JSON.stringify(mine());
+  const mine = () => ({...(v.kind ? {kind: v.kind} : {}), title: v.title, message: v.message, channel: v.channel, send_on: v.send_on || null, groups: v.groups, people: v.people, skip: v.skip, ...(L ? {listing: L, ...(id ? {} : {deal_id: v.deal_id})} : {})}); let last = JSON.stringify(mine());
   const save = () => queue = queue.then(async () => { const p = mine(), now = JSON.stringify(p); if (now === last) return true; say("Saving\u2026");
     const r = await rpc("kad_marketing_save", {p: id ? {id, ...p} : p}); if (!r || !r.id) { say("Not saved: " + ((r && r.message) || "no answer"), true); return false; }
     last = now; id = r.id; m = {...(m || {}), ...r}; if (MK.open === "new" && box.isConnected) MK.open = id; g("[data-del]").hidden = false; say("Saved"); return true; }).catch(() => { say("Not saved: no answer", true); return false; });
   const count = () => { const l = who.rows.filter(c => !v.skip.includes(c.id)), k = v.channel === "post" ? "address" : "email", ok = l.filter(c => c[k]).length;
     g("[data-n]").innerHTML = !who.rows.length ? "Nobody chosen yet." : `<b>${mkPeople(l.length)}</b>${ok < l.length ? `, ${ok.toLocaleString("en-US")} with ${k === "email" ? "an e-mail" : "a mailing"} address` : ""}. <button type="button" class="lnk">${open ? "Close the list" : "See the list"}</button>`;
     const b = g("[data-n] button"); if (b) b.onclick = () => { open = !open; count(); list(); }; };
-  const list = () => { const l = g("[data-l]"); if (!open || !who.rows.length) { l.innerHTML = ""; return; } const k = v.channel === "post" ? "address" : "email";
+  const list = () => { const l = g("div[data-l]"); if (!open || !who.rows.length) { l.innerHTML = ""; return; } const k = v.channel === "post" ? "address" : "email";
     l.innerHTML = `<div class="mkl">${who.rows.map(c => `<label><input type="checkbox" value="${c.id}" ${v.skip.includes(c.id) ? "" : "checked"}>${escHtml(c.name)}<i>${escHtml((c[k] || (k === "email" ? "no e-mail address" : "no mailing address")).replace(/\s*\n\s*/g, ", "))}</i></label>`).join("")}</div>`;
     l.querySelectorAll("input").forEach(i => i.onchange = e => { e.stopPropagation(); v.skip = i.checked ? v.skip.filter(x => x !== i.value) : [...v.skip, i.value]; count(); save(); }); };
   const chips = () => { g(".wchips").innerHTML = v.people.map(x => who.rows.find(c => c.id === x)).filter(Boolean).map(c => `<button type="button" data-x="${c.id}" aria-label="Remove ${escHtml(c.name)}">${escHtml(c.name)} &times;</button>`).join("");
     g(".wchips").querySelectorAll("button").forEach(b => b.onclick = () => { v.people = v.people.filter(x => x !== b.dataset.x); again(); }); };
   const again = async () => { const n = ++ask; save(); const r = await rpc("kad_marketing_people", {p: v}); if (n !== ask || !box.isConnected) return; if (r && r.rows) who = r; else say("The list did not load. Try again.", true); chips(); count(); list(); };
+  // the listing part: the same picture of it under the form as he ticks, as in his own builder
+  const prev = () => { if (!L) return; const p = k => L.pieces.includes(k), f = mkFacts(v), also = MK_PIECE.filter(x => ["plan", "building"].includes(x[0]) && p(x[0])).map(x => x[1].toLowerCase());
+    g("[data-oh]").hidden = v.kind !== "open_house"; g("[data-pub]").innerHTML = L.public === "no" ? "<b>A private listing is never sent as a mailer.</b> You can send it to one buyer yourself, from their file." : L.public === "yes" ? "" : "Until you say so, Kadaster takes it as private and does not write to Marketing.";
+    g("[data-prev]").innerHTML = `${p("photos") ? `<div class="pic">Main picture</div>` : ""}<div class="in">${v.kind ? `<div class="kick">${escHtml(mkKind(v))}</div>` : ""}<div class="ad">${escHtml(v.title)}</div>${f.length ? `<div class="f">${f.map(escHtml).join("<br>")}</div>` : ""}${v.message ? `<div class="m">${escHtml(v.message)}</div>` : ""}${also.length ? `<div class="also">With ${also.join(" and ")}</div>` : ""}</div>`; };
+  if (L) { const keep = () => { prev(); save(); };
+    box.querySelectorAll("[name=mk_public]").forEach(i => i.onchange = () => { L.public = i.value; keep(); }); box.querySelectorAll("[name=mk_piece]").forEach(i => i.onchange = () => { L.pieces = [...box.querySelectorAll("[name=mk_piece]:checked")].map(x => x.value); keep(); });
+    box.querySelectorAll("[data-l]:not(div)").forEach(i => { const k = i.dataset.l; if (k === "price" || k === "monthly") wireDollars(i); i.onchange = () => { const n = parseFloat(i.value.replace(/[^\d.]/g, "")); L[k] = k === "open" ? i.value.trim() : isNaN(n) ? null : n; keep(); }; });
+    box.querySelector(".wform").addEventListener("change", () => setTimeout(prev, 0)); prev(); }
   box.querySelectorAll("[name=mk_kind]").forEach(i => i.onchange = () => { v.kind = i.value; save(); }); box.querySelectorAll("[name=mk_how]").forEach(i => i.onchange = () => { v.channel = i.value; count(); list(); save(); });
   box.querySelectorAll("[name=mk_group]").forEach(i => i.onchange = () => { v.groups = [...box.querySelectorAll("[name=mk_group]:checked")].map(x => x.value); again(); });
   box.querySelectorAll("[data-k]").forEach(i => i.onchange = () => { v[i.dataset.k] = i.value.trim() || (i.dataset.k === "send_on" ? null : ""); save(); });
@@ -6005,7 +6033,8 @@ async function mktForm(box, m, back) {
   inp.onkeydown = e => { if (sug.hidden) return; if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) { e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; show(); } else if (e.key === "Enter") { e.preventDefault(); take(hi); } else if (e.key === "Escape") { e.stopPropagation(); shut(); } };
   back.onclick = async () => { if (await save()) mktList(); };
   g("[data-del]").onclick = () => mktDrop(id, e => say(e, true), queue);
-  g("[data-next]").onclick = async () => { const miss = [!v.kind && "what it is", !v.message && !v.title && "what it should say", !who.rows.some(c => !v.skip.includes(c.id)) && "to whom it goes"].filter(Boolean); if (miss.length) { say("Still missing: " + miss.join(", ") + ".", true); return; }
+  g("[data-next]").onclick = async () => { if (L && L.public === "no") { say("A private listing is never sent as a mailer.", true); return; }
+    const miss = [!v.kind && "what it is", L && !L.public && "whether the listing is public", !v.message && !v.title && "what it should say", L && L.pieces.includes("price") && !L.price && !["contract", "sold"].includes(v.kind) && "the asking price", L && v.kind === "open_house" && !L.open && "the day and time of the open house", !who.rows.some(c => !v.skip.includes(c.id)) && "to whom it goes"].filter(Boolean); if (miss.length) { say("Still missing: " + miss.join(", ") + ".", true); return; }
     if (!await save()) return; if (m.state !== "draft") return mktOpen(m); g("[data-next]").hidden = true; mktAsk(g("[data-ask]"), m, "ask"); };
   chips(); count();
 }
@@ -6018,7 +6047,7 @@ function mktShow(box, m) {
     sent: [`It went out ${dayOf(m.state_on)}`, m.count ? `It is noted on the ${m.count === 1 ? "card" : "cards"} of ${mkPeople(m.count)}. Undo takes the ${m.count === 1 ? "note" : "notes"} off again.` : "Nobody on the list had an address to send it to, so it is on no card.", `<button type="button" class="lnk" data-to="approved">Undo</button>`]}[m.state];
   if (m.answered) { S[0] = `Marketing answered ${dayOf(m.answered)}`; S[1] = "Is the mailer in that e-mail? Then press the button."; }
   box.innerHTML = `<h2>${escHtml(mkName(m))}</h2><div class="mkst"><b>${S[0]}</b><p>${S[1]}</p>${m.mail === "failed" ? `<p class="bad">Your last e-mail to Marketing did not go out${m.mail_error ? ": " + escHtml(m.mail_error) : ""}. Write to them again.</p>` : ""}<div class="wend">${S[2]}<span class="nnote" role="status"></span></div></div><div data-ask></div>
-    <dl class="mksum"><dt>What</dt><dd>${escHtml(mkKind(m))}</dd>${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}<dt>To whom</dt><dd>${escHtml(mkWho(m))}${m.count != null ? ` (${mkPeople(m.count)})` : ""}</dd><dt>How</dt><dd>${MK_HOW.find(h => h[0] === m.channel)[1]}</dd>${m.send_on ? `<dt>To go out on</dt><dd>${mkDay(m.send_on)}</dd>` : ""}</dl>
+    <dl class="mksum"><dt>What</dt><dd>${escHtml(mkKind(m))}</dd>${m.listing ? `${mkFacts(m).length ? `<dt>Listing</dt><dd>${escHtml(mkFacts(m).join("\n"))}</dd>` : ""}<dt>In it</dt><dd>${escHtml(names(MK_PIECE, m.listing.pieces).join(", "))}</dd>` : ""}${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}<dt>To whom</dt><dd>${escHtml(mkWho(m))}${m.count != null ? ` (${mkPeople(m.count)})` : ""}</dd><dt>How</dt><dd>${MK_HOW.find(h => h[0] === m.channel)[1]}</dd>${m.send_on ? `<dt>To go out on</dt><dd>${mkDay(m.send_on)}</dd>` : ""}</dl>
     <p style="margin:22px 0 0;display:flex;gap:20px">${m.state === "sent" ? "" : `<button type="button" class="lnk" data-change>Change the request</button>`}<button type="button" class="lnk" data-del>Remove this request</button></p>`;
   const say = t => { const n = box.querySelector(".mkst .nnote"); n.textContent = t; n.classList.add("bad"); };
   box.querySelectorAll("[data-to]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await rpc("kad_marketing_save", {p: {id: m.id, state: b.dataset.to, ...(b.dataset.to === "sent" && box.querySelector("[data-on]").value ? {sent_on: box.querySelector("[data-on]").value} : {})}}); if (r && r.id) { const l = await mktLoad(); mktOpen((Array.isArray(l) && l.find(x => x.id === m.id)) || {...m, ...r, answered: null}); } else { b.disabled = false; say("Not saved: " + ((r && r.message) || "no answer")); } });
@@ -6028,7 +6057,7 @@ function mktShow(box, m) {
 }
 const cityToday = () => new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"});
 const MK_LETTER = {
-  ask: (m, n, list) => ({subject: `Mailer: ${mkName(m)}`, text: `Could you make a mailer for me and send it out?\n\nWhat: ${mkKind(m)}${m.title ? `, "${m.title}"` : ""}\nTo: ${mkWho(m)}, ${mkPeople(n)}${list ? " (list attached)" : " (list to follow)"}\nHow: ${m.channel === "post" ? "printed and mailed" : "by e-mail"}${m.send_on ? `\nTo go out on: ${mkDay(m.send_on)}` : ""}${m.message ? `\n\nWhat it should say or show:\n${m.message}` : ""}\n\nPlease let me see it before it goes out.` }),
+  ask: (m, n, list) => ({subject: `Mailer: ${mkName(m)}`, text: `Could you make a mailer for me and send it out?\n\nWhat: ${mkKind(m)}${m.title ? `, "${m.title}"` : ""}\nTo: ${mkWho(m)}, ${mkPeople(n)}${list ? " (list attached)" : " (list to follow)"}\nHow: ${m.channel === "post" ? "printed and mailed" : "by e-mail"}${m.send_on ? `\nTo go out on: ${mkDay(m.send_on)}` : ""}${m.listing ? `${mkFacts(m).length ? "\n\n" + mkFacts(m).join("\n") : ""}\n\nWhat goes in: ${names(MK_PIECE, m.listing.pieces).join(", ").toLowerCase()}` : ""}${m.message ? `\n\nWhat it should say${m.listing ? "" : " or show"}:\n${m.message}` : ""}\n\nPlease let me see it before it goes out.` }),
   approve: (m, n, list) => ({subject: `Approved: ${mkName(m)}`, text: `The mailer "${mkName(m)}" is approved. Please send it out${m.send_on ? ` on ${mkDay(m.send_on)}` : ""}${list ? ` to the ${mkPeople(n)} on the attached list` : ""}, and let me know when it has gone.`}),
   change: m => ({subject: `Change: ${mkName(m)}`, text: `Thank you for the mailer "${mkName(m)}". Could you change the following?\n\n\n\nPlease let me see it again before it goes out.`})};
 // one line per address; a couple with one address is one line. A value that looks like a formula is kept as text.
@@ -6037,12 +6066,14 @@ function mktCsv(m, rows) {
   const cell = x => '"' + (/^[=+\-@\t]/.test(x) ? "'" : "") + x.replace(/"/g, '""') + '"'; return {n: by.size, text: "\ufeff" + [["Name", k === "email" ? "E-mail" : "Address"], ...by.values()].map(l => l.map(cell).join(",")).join("\r\n")};
 }
 async function mktAsk(box, m, why) {
-  mktTidy(); box.innerHTML = `<div class="mkask"><div class="loading">Loading</div></div>`;
+  mktTidy(); if (m.listing && m.deal_id && m.listing.public !== "yes" && why !== "change") { box.innerHTML = `<div class="mkask"><p class="nodata">A private listing is never sent as a mailer.</p></div>`; return; }
+  box.innerHTML = `<div class="mkask"><div class="loading">Loading</div></div>`;
   const [staff, who] = await Promise.all([rpc("kad_office_people", {}), rpc("kad_marketing_people", {p: m})]); if (!box.isConnected) return;
   const team = (Array.isArray(staff) ? staff : []).filter(p => p.group === "marketing" && p.email), w = box.firstElementChild, rows = ((who && who.rows) || []).filter(c => !c.skip), csv = mktCsv(m, rows), k = m.channel === "post" ? "mailing" : "e-mail";
   if (!team.length) { w.innerHTML = `<p class="nodata">Nobody in Marketing is on record. Add them under Settings, Office.</p>`; return; }
   const pre = team.find(p => !/design/i.test(p.title || "")) || team[0], full = p => [p.name_first, p.name_last].filter(Boolean).join(" ");   // the one who plans, before the one who designs
   w.innerHTML = `<div class="wform"><div class="wrow"><label class="wl" style="flex:0 1 420px">To<select data-p>${team.map(p => `<option value="${p.id}" ${p === pre ? "selected" : ""}>${escHtml(full(p))}${p.title ? ", " + escHtml(p.title) : ""}</option>`).join("")}</select></label></div></div>
+    ${why === "ask" && m.listing && ["photos", "plan"].some(k => m.listing.pieces.includes(k)) ? `<p class="mkn"><b>Attach ${names([["photos", "the pictures"], ["plan", "the floor plan"]], m.listing.pieces).join(" and ")}</b> with "Attach files" below. They do not go along by themselves.</p>` : ""}
     ${why === "change" || !csv.n ? "" : `<label class="tick"><input type="checkbox" data-csv><span>Attach the list: names and ${k} addresses of ${csv.n.toLocaleString("en-US")}<small>Your clients' details then go to Marketing.</small></span></label>`}<div data-card></div><div class="compose"></div>`;
   let n = 0; const write = async () => {
     const mine = ++n, p = team.find(x => x.id === w.querySelector("[data-p]").value), cw = document.createElement("div"), card = w.querySelector("[data-card]"), tick = w.querySelector("[data-csv]"); cw.className = "compose"; w.querySelector(".compose").replaceWith(cw); cw.innerHTML = `<div class="loading">Loading</div>`; card.innerHTML = ""; mktTidy();
@@ -6057,6 +6088,20 @@ async function mktAsk(box, m, why) {
     await drawCompose(cw, c, () => {}, null, own); if (mine !== n || !cw.isConnected) return; if (cw.querySelector(".loading")) cw.innerHTML = `<p class="sub">No Mac is set up to send for you yet.</p>`; if (bad) card.innerHTML = `<p class="mkn">${escHtml(bad)}</p>`;
   };
   w.querySelector("[data-p]").onchange = write; if (w.querySelector("[data-csv]")) w.querySelector("[data-csv]").onchange = write; await write(); if (box.isConnected) box.scrollIntoView({block: "start", behavior: "smooth"});
+}
+// the mailers of one listing, on the seller's file, and the start of a new one
+async function dealMarketing(d) {
+  const box = $("#deal_mk"); if (!box) return; const signed = d.step_ord >= (d.steps.find(x => x.step === "exclusive_signed") || {}).ord, r = await mktLoad(); if (!box.isConnected) return;
+  const mine = Array.isArray(r) ? r.filter(m => m.deal_id === d.id) : [], go = async (m, seed) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt"); mktOpen(m, false, seed); };
+  box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : "nobody chosen yet"}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
+    ${signed ? `<button type="button" class="btn" data-mkgo>Market this listing</button>` : `<p class="nnote">A mailer can start here once the exclusive is signed.</p>`}`;
+  box.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => go(mine.find(m => m.id === b.dataset.mk)));
+  if (signed) box.querySelector("[data-mkgo]").onclick = async e => { e.target.disabled = true; const l = {};
+    // bedrooms, bathrooms and sizes from the offering plan, when it has this apartment; said to be so, and his to correct
+    const bbl = d.unit ? await rpc("kad_deal_bbl", {p_deal: d.id}) : null, got = typeof bbl === "string" ? await rpc("kad_building_apartments", {p_bbl: bbl}) : null, same = x => String(x || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const a = got && Array.isArray(got.apartments) ? got.apartments.filter(x => same(x.apt) === same(d.unit)) : []; if (a.length === 1) { const x = a[0]; if (x.beds != null) l.beds = +x.beds; if (x.baths != null) l.baths = x.baths + (x.half || 0) / 2; if (x.sf) l.sf = x.sf; if (x.ext) l.out = x.ext;
+      if (Object.keys(l).length) l.src = "From the offering plan. Check it: the apartment may have changed since."; }
+    e.target.disabled = false; go(null, {deal_id: d.id, title: mkStreet(d.headline), listing: l}); };
 }
 function syncCxTiles() {
   document.querySelectorAll("#cx_filters [data-cf]").forEach(x => x.classList.toggle("on", x.dataset.cf === cxFilter));
