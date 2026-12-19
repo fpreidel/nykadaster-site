@@ -3850,7 +3850,9 @@ async function renderDealDetail(side, dealId) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.6"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></button>` : ""}
     </div>
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
-    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + wishCardHtml() + pfsCardHtml(d) + dealLogCardHtml() : dlineHtml}
+    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + wishCardHtml() + pfsCardHtml(d, "", "pfs", "buyer", "kad_deal_pfs_save", pfsPurchaserTitle(d))
+      + (pfsHasGuarantor(d) ? pfsCardHtml(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save", "Personal financial statement \u2014 Guarantor") : "")
+      + dealLogCardHtml() : dlineHtml}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
     ${docCardHtml(docsByCat, d.mine)}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
@@ -3884,6 +3886,7 @@ async function renderDealDetail(side, dealId) {
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
+    if ($("#pfsg_pfs_root")) $("#pfsg_pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
     if ($("#dcard_root")) $("#dcard_root").querySelectorAll("input, select, textarea, button:not(.dciopen)").forEach(el => el.disabled = true);
     if ($("#dlog_root")) $("#dlog_root").querySelectorAll("input, select, textarea, button:not(#dlog_toggle)").forEach(el => el.disabled = true); }       // reading only (but a chevron still opens); the database refuses the rest anyway
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
@@ -3928,6 +3931,8 @@ async function renderDealDetail(side, dealId) {
   }; document.querySelectorAll(".dciopen").forEach(n => n.onclick = dcToggle); }
   // Same plain show/hide as the contact-info chevron above - the PFS came down whole with kad_deal_get too.
   if ($("#pfs_toggle")) { const t = $("#pfs_toggle"), b = $("#pfs_body"); t.onclick = () => {
+    b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden)); }; }
+  if ($("#pfsg_pfs_toggle")) { const t = $("#pfsg_pfs_toggle"), b = $("#pfsg_pfs_body"); t.onclick = () => {
     b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden)); }; }
   if (side === "buyer" && $("#dlog_root")) {
     const dlogRoot = $("#dlog_root"), toggle = $("#dlog_toggle"), body = $("#dlog_body");
@@ -4042,7 +4047,8 @@ async function renderDealDetail(side, dealId) {
     save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: ask.querySelector("input").value || null});
     no.onclick = () => { ask.remove(); b.hidden = false; };
   });
-  if (side === "buyer") wirePfs(d);
+  if (side === "buyer") { wirePfs(d, "", "pfs", "buyer", "kad_deal_pfs_save");
+    if (pfsHasGuarantor(d)) wirePfs(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save"); }
   $("#detail_del").onclick = async () => {
     if (!confirm("Delete this deal?")) return;
     const r = await rpc("kad_deal_delete", {p_id: d.id}); if (!r || r.code) { $("#detail_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
@@ -4254,8 +4260,10 @@ const openContactCard = async (id, name) => { if (!$("#nav_contacts").classList.
 // put an empty version of this in a buyer detail page, and make sure the fields are editable, and they
 // correspond correctly" - against a real JPMorgan Private Bank Personal Financial Statement workbook he
 // forwarded). Field labels and the 12 schedules below are copied from that workbook exactly; nothing here
-// is invented. One jsonb blob (kad_deal.pfs, migration 20270229040000) carries it all - the schedules are
-// repeating rows with different columns each, not worth twelve new tables for data nothing else queries.
+// is invented. One jsonb blob (kad_deal.pfs, migration 20270229040000; a second, independent one per
+// guarantor since 2026-12-19 in kad_deal.pfs_guarantor - see pfsHasGuarantor/pfsNorm) carries it all - the
+// schedules are repeating rows with different columns each, not worth twelve new tables for data nothing
+// else queries.
 // `owner` names which of a schedule's own columns holds the "whose asset/obligation is this" text (Frans:
 // "we need two columns purchaser/co-purchaser for the assets and liabilities" - matched to the real REBNY
 // PFS's Applicant | Co-Applicant split; inferred from this field against co_borrower.name rather than typed
@@ -4442,9 +4450,12 @@ const pfsEmptyMisc = () => ({cl_endorser:"", cl_alimony:"", cl_child_support:"",
 const pfsEmpty = () => ({as_of:"", q:{judgments:"", bankruptcy:"", defendant:""},
   borrower:{name:""}, co_borrower:{name:"", contact_id:null}, misc:pfsEmptyMisc(),
   sched:Object.fromEntries(PFS_SCHED.map(s => [s.k, []])), expenses:{}});
-function pfsNorm(d) {
-  const p = d.pfs; const e = pfsEmpty();
-  if (!p || typeof p !== "object") return pfsMigrateFlatToSched(pfsAutoFill(e, d));
+// field is "pfs" (purchaser) or "pfs_guarantor" (guarantor) - which column on d this card reads/writes;
+// role is "buyer" or "guarantor" - which contact(s) pfsAutoFill matches names from. Two independent cards,
+// same shape, same normalization (Frans 2026-12-19).
+function pfsNorm(d, field, role) {
+  const p = d[field]; const e = pfsEmpty();
+  if (!p || typeof p !== "object") return pfsMigrateFlatToSched(pfsAutoFill(e, d, role));
   // Whitelisted, not merged-over: a record saved before DOB/citizenship/SSN were dropped (Frans: "the DoB,
   // Citizenship, and SSN are not allowed") must not carry those fields forward into the next autosave.
   const borrower = {name: (p.borrower && p.borrower.name) || ""};
@@ -4453,7 +4464,7 @@ function pfsNorm(d) {
   const misc = {...em, ...pm};
   const sched = pfsMigrateSplitRows({...e.sched, ...(p.sched || {})});
   return pfsMigrateFlatToSched(pfsAutoFill({...e, ...p, q:{...e.q, ...(p.q || {})}, borrower, co_borrower, misc,
-    sched, expenses:{...(p.expenses || {})}}, d));
+    sched, expenses:{...(p.expenses || {})}}, d, role));
 }
 // Contingent liabilities (misc.cl_*) and Projected expenses (expenses.*) used to be flat scalars; both are
 // schedule-backed now (Frans 2026-12-17: "every individual line should be its own schedule"). Folds any
@@ -4485,21 +4496,30 @@ function pfsMigrateSplitRows(sched) {
   }
   return sched;
 }
-// "For" defaults from the deal's own Buyer/Guarantor roles up in Contact info, live, not a frozen copy
-// (Frans: "in front of the names should be another field FOR, and the drop down option should be
-// buyer/guarantor, if no guarantor is up top, that field is automatically set to BUYER and the names are
-// those of the buyer"). Only a still-blank name field keeps tracking Contact info - once either is typed
-// (or auto-filled and then saved by any other edit), it's recorded like any other PFS field.
-function pfsAutoFill(p, d) {
-  const isBuyer = r => r !== "guarantor";
-  const buyerName = isBuyer(d.contact_role) ? d.contact_name : (isBuyer(d.co_contact_role) ? d.co_contact_name : "");
-  const coBuyerName = (isBuyer(d.contact_role) && isBuyer(d.co_contact_role)) ? d.co_contact_name : "";
-  const guarantorName = d.contact_role === "guarantor" ? d.contact_name : (d.co_contact_role === "guarantor" ? d.co_contact_name : "");
-  const hasGuarantor = d.contact_role === "guarantor" || d.co_contact_role === "guarantor";
-  p.for = p.for || (hasGuarantor ? "guarantor" : "buyer");
-  if (!p.borrower.name) p.borrower.name = (p.for === "guarantor" ? guarantorName : buyerName) || "";
-  if (!p.co_borrower.name) p.co_borrower.name = (p.for === "guarantor" ? "" : coBuyerName) || "";
+// Borrower name(s) default from the deal's own Buyer/Guarantor roles up in Contact info, live, not a frozen
+// copy (Frans: "if no guarantor is up top, that field is automatically set to BUYER and the names are those
+// of the buyer"). Which card this is - purchaser or guarantor - comes from the role this card was rendered
+// for (pfsCardHtml/wirePfs's own "role" argument), not a per-statement toggle any more (Frans 2026-12-19: a
+// guarantor gets a genuinely second, independent statement, not a relabeled view of the same one - see
+// pfsHasGuarantor/pfsPurchaserTitle and the pfs_guarantor column). Only a still-blank name field keeps
+// tracking Contact info - once either is typed (or auto-filled and then saved by any other edit), it's
+// recorded like any other PFS field.
+function pfsAutoFill(p, d, role) {
+  const matches = r => role === "guarantor" ? r === "guarantor" : r !== "guarantor";
+  const name1 = matches(d.contact_role) ? d.contact_name : (matches(d.co_contact_role) ? d.co_contact_name : "");
+  const name2 = (matches(d.contact_role) && matches(d.co_contact_role)) ? d.co_contact_name : "";
+  if (!p.borrower.name) p.borrower.name = name1 || "";
+  if (!p.co_borrower.name) p.co_borrower.name = name2 || "";
   return p;
+}
+// Whether this deal has a guarantor at all (pfsCardHtml renders the second card only then) and the
+// purchaser card's own title - "Purchaser" alone, or "Purchaser and Co-Purchaser" when both contact slots
+// are buyers (Frans 2026-12-19: "on top, it should say personal financial statement buyer or purchaser,
+// purchaser and co-purchaser. And the second one should say personal financial statement guarantor").
+const pfsHasGuarantor = d => d.contact_role === "guarantor" || d.co_contact_role === "guarantor";
+function pfsPurchaserTitle(d) {
+  const buyerSlots = (d.contact_role !== "guarantor" ? 1 : 0) + (d.co_contact_id && d.co_contact_role !== "guarantor" ? 1 : 0);
+  return "Personal financial statement \u2014 " + (buyerSlots > 1 ? "Purchaser and Co-Purchaser" : "Purchaser");
 }
 function pfsSetPath(obj, path, val) { const parts = path.split("."); let o = obj;
   for (let i = 0; i < parts.length - 1; i++) { o[parts[i]] = o[parts[i]] || {}; o = o[parts[i]]; } o[parts[parts.length - 1]] = val; }
@@ -4858,20 +4878,17 @@ const PFS_QS = [["defendant", "Are you a defendant in any legal action?"],
 // deliberately left out of Total liabilities/Net worth above, same as the template's own layout.
 const PFS_CL_AMTS = [["cl_endorser", "As endorser or co-maker on notes"], ["cl_alimony", "Alimony"], ["cl_child_support", "Child support"]];
 // One compact row, no "Name(s)"/"Statement as of" headers (Frans: "these should be a single row, and [no]
-// need for the NAMES, or the STATEMENT AS OF lines"), with a For: Buyer/Guarantor field leading the names -
-// see pfsAutoFill for how For and the two names default from Contact info above.
-function pfsNameDateHtml(p) {
-  // Co-borrower's name is a contact search-or-create (wirePfs wires #pfs_coborrower_name), not free text:
-  // Frans wants the second person on a joint PFS to be a real contact, picked or created inline, same as
-  // the contact pickers elsewhere in the app - not retyped by hand.
+// need for the NAMES, or the STATEMENT AS OF lines") - see pfsAutoFill for how the names default from
+// Contact info above.
+function pfsNameDateHtml(p, px) {
+  // Co-borrower's name is a contact search-or-create (wirePfs wires #${px}pfs_coborrower_name), not free
+  // text: Frans wants the second person on a joint PFS to be a real contact, picked or created inline, same
+  // as the contact pickers elsewhere in the app - not retyped by hand. No more "For" dropdown (2026-12-19) -
+  // which statement this is comes from which card it's rendered in, not a manual per-field toggle.
   const nameField = (prefix, obj, lbl) => prefix === "co_borrower"
-    ? `<label class="w2">${lbl}<span class="nfield"><input type="text" id="pfs_coborrower_name" data-pf="${prefix}.name" autocomplete="off" value="${escHtml(obj.name)}"><span class="sug" hidden></span></span></label>`
+    ? `<label class="w2">${lbl}<span class="nfield"><input type="text" id="${px}pfs_coborrower_name" data-pf="${prefix}.name" autocomplete="off" value="${escHtml(obj.name)}"><span class="sug" hidden></span></span></label>`
     : `<label class="w2">${lbl}<input type="text" data-pf="${prefix}.name" value="${escHtml(obj.name)}"></label>`;
   return `<div class="nrow">
-    <label class="w1">For<select data-pf="for">
-      <option value="buyer" ${p.for !== "guarantor" ? "selected" : ""}>Buyer</option>
-      <option value="guarantor" ${p.for === "guarantor" ? "selected" : ""}>Guarantor</option>
-    </select></label>
     ${nameField("borrower", p.borrower, "Purchaser")}
     ${nameField("co_borrower", p.co_borrower, "Co-Purchaser")}
     <label class="pfsdate">Date<input type="date" data-pf="as_of" value="${escHtml(p.as_of)}"></label>
@@ -4927,42 +4944,47 @@ function pfsGeneralSectionHtml(p) {
     <div class="pfscol"><div class="pfsgh">Projected expenses/monthly</div>${PFS_EXPENSE.map(([k, l]) => pfsGrLine1(p, l, k)).join("")}<div class="pfsgr pfsgtot"><span>Total expenses</span><b class="pfsspan2">${pfsMoney(PFS_EXPENSE.reduce((s, [k]) => s + pfsTotal(p.sched[k], "value"), 0))}</b></div></div>
   </div></div>`;
 }
-function pfsSectionHtml(d) {
-  const p = pfsNorm(d);
-  return `<div class="pfs nform" id="pfs_root">
-      ${pfsNameDateHtml(p)}
+// px is this card's DOM-id prefix ("" for the purchaser card, "pfsg_" for the guarantor card) - the one
+// thing that keeps two card instances from colliding over the same ids when both are on the page at once.
+// Car-make/institution datalists are genuinely page-level shared lookups (not per-statement data), so only
+// the purchaser card renders them (sharedLists) - the guarantor card's own [list=] attributes point at that
+// one copy.
+function pfsSectionHtml(d, px, field, role, sharedLists) {
+  const p = pfsNorm(d, field, role);
+  return `<div class="pfs nform" id="${px}pfs_root">
+      ${pfsNameDateHtml(p, px)}
       ${pfsSummaryHtml(p)}
       <h3>Sources of income &amp; contingent liabilities</h3>
       ${pfsIncomeSectionHtml(p)}
       <h3>General information &amp; projected expenses</h3>
       ${pfsGeneralSectionHtml(p)}
-      <datalist id="pfs_car_makes"></datalist>
-      <datalist id="pfs_institutions"></datalist>
-      <p class="nnote" id="pfs_msg"></p>
+      ${sharedLists ? `<datalist id="pfs_car_makes"></datalist><datalist id="pfs_institutions"></datalist>` : ""}
+      <p class="nnote" id="${px}pfs_msg"></p>
     </div>`;
 }
 // Collapsible like Contact log, not a standalone box (Frans: "move the PFS up to below the contact info
 // and above the contact log... create a drop down button to show or collapse... make it look like the
-// rest"): same .dcard/.dchead/.dctoggle shell, same chevron, collapsed by default.
-function pfsCardHtml(d) {
-  return `<div class="dcard" id="pfs_card_root">
+// rest"): same .dcard/.dchead/.dctoggle shell, same chevron, collapsed by default. A second instance (its
+// own px/field/role/saveRpc) renders only when the deal has a guarantor - see pfsHasGuarantor/wirePfs.
+function pfsCardHtml(d, px, field, role, saveRpc, title) {
+  return `<div class="dcard" id="${px}pfs_card_root">
     <div class="dchead">
-      <button type="button" class="dctoggle" id="pfs_toggle" aria-expanded="false" aria-controls="pfs_body">
-        <span>Personal financial statement</span>
+      <button type="button" class="dctoggle" id="${px}pfs_toggle" aria-expanded="false" aria-controls="${px}pfs_body">
+        <span>${escHtml(title)}</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
     </div>
-    <div class="dcbody" id="pfs_body" hidden>${pfsSectionHtml(d)}</div>
+    <div class="dcbody" id="${px}pfs_body" hidden>${pfsSectionHtml(d, px, field, role, px === "")}</div>
   </div>`;
 }
 // Saved by default, no save button (house rule): autosaves the whole pfs blob on blur/change, queued per
 // deal so two quick edits never race each other and overwrite one another's write.
-function wirePfs(d) {
-  const p = pfsNorm(d);
-  const root = $("#pfs_root"); if (!root) return;
-  const msg = $("#pfs_msg");
+function wirePfs(d, px, field, role, saveRpc) {
+  const p = pfsNorm(d, field, role);
+  const root = $(`#${px}pfs_root`); if (!root) return;
+  const msg = $(`#${px}pfs_msg`);
   const save = () => { if (msg) msg.textContent = "Saving…";
-    queueSave("pfs_" + d.id, () => rpc("kad_deal_pfs_save", {p_id: d.id, p_pfs: p})).then(r => { if (msg) msg.textContent = (r && r.ok) ? "" : "Not saved - check your connection."; }); };
+    queueSave(field + "_" + d.id, () => rpc(saveRpc, {p_id: d.id, p_pfs: p})).then(r => { if (msg) msg.textContent = (r && r.ok) ? "" : "Not saved - check your connection."; }); };
   const wireDataPf = container => container.querySelectorAll("[data-pf]").forEach(el => {
     const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
     el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
@@ -4980,7 +5002,7 @@ function wirePfs(d) {
   const refreshSummary = () => {
     const els = [...root.querySelectorAll(".pfssummary")];
     const blocks = [pfsSummaryHtml(p), pfsIncomeSectionHtml(p), pfsGeneralSectionHtml(p)];
-    const det = pfsInlineDet;
+    const det = pfsInlineDet && root.contains(pfsInlineDet) ? pfsInlineDet : null;   // only this statement's own: the other card's open schedule stays where it is
     if (det) document.body.appendChild(det);
     els.forEach((el, i) => { if (blocks[i] != null) el.outerHTML = blocks[i]; });
     [...root.querySelectorAll(".pfssummary")].forEach(el => wireDataPf(el));
@@ -4990,11 +5012,14 @@ function wirePfs(d) {
   const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
     if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
   wireDataPf(root);
-  // Page-level, shared across every schedule's rows (not tied to any one schedule's own wiring any more,
-  // now that schedules are built/discarded on open/close rather than sitting permanently in the DOM) -
-  // populate once per card-open so the datalist is ready whichever schedule happens to be opened first.
-  pfsLoadCarMakes().then(makes => { const dl = root.querySelector("#pfs_car_makes"); if (dl) dl.innerHTML = makes.map(m => `<option value="${escHtml(m)}">`).join(""); });
-  pfsLoadInstitutions().then(names => { const dl = root.querySelector("#pfs_institutions"); if (dl) dl.innerHTML = names.map(n => `<option value="${escHtml(n)}">`).join(""); });
+  // Page-level, shared across every schedule's rows on EITHER card (not tied to any one schedule's own
+  // wiring any more, now that schedules are built/discarded on open/close rather than sitting permanently in
+  // the DOM) - populate once per page (the purchaser card's own copy; see pfsSectionHtml's sharedLists) so
+  // the datalist is ready whichever schedule happens to be opened first, on whichever card.
+  if (px === "") {
+    pfsLoadCarMakes().then(makes => { const dl = $("#pfs_car_makes"); if (dl) dl.innerHTML = makes.map(m => `<option value="${escHtml(m)}">`).join(""); });
+    pfsLoadInstitutions().then(names => { const dl = $("#pfs_institutions"); if (dl) dl.innerHTML = names.map(n => `<option value="${escHtml(n)}">`).join(""); });
+  }
   // Clicking any Assets/Liabilities row opens its own Supporting schedule right after that row, pushing the
   // rows below it down, instead of jumping down the page to it (Frans 2026-12-17). Delegated on root, not
   // on .pfssummary itself, so it survives refreshSummary's outerHTML swap without being re-wired. The
@@ -5002,7 +5027,7 @@ function wirePfs(d) {
   // built and wired fresh on every open.
   root.addEventListener("click", e => { const row = e.target.closest(".pfsgr[data-sched]"); if (!row) return;
     const sch = PFS_SCHED.find(s => s.k === row.dataset.sched); if (!sch) return;
-    if (pfsInlineSk === row.dataset.sched) { pfsCloseInline(); return; }
+    if (pfsInlineSk === row.dataset.sched && pfsInlineDet && root.contains(pfsInlineDet)) { pfsCloseInline(); return; }
     const det = pfsHtmlToNode(pfsScheduleHtml(sch, p.sched[sch.k], p.co_borrower.name, p.borrower.name));
     pfsOpenInline(sch, det, row);
     wireSchedule(sch, det); });
@@ -5010,7 +5035,7 @@ function wirePfs(d) {
   // Co-borrower name: search this agent's contacts, or create a new one inline - wirePerson stamps
   // co_borrower.contact_id on an actual pick/create; plain typing just clears it (no save) until the
   // generic [data-pf] blur handler above commits whatever text is left as a free-text fallback name.
-  const coInp = root.querySelector("#pfs_coborrower_name");
+  const coInp = root.querySelector(`#${px}pfs_coborrower_name`);
   if (coInp) wirePerson(coInp, r => { p.co_borrower.contact_id = r ? r.id : null;
     if (r) { p.co_borrower.name = r.name; save(); refreshSummary(); } }, {allowCreate: true});
   // Wires one schedule's just-created <details> (pfsHtmlToNode(pfsScheduleHtml(...))) - called from the
@@ -5038,7 +5063,7 @@ function wirePfs(d) {
     if (institutionCol) {
       rowsEl.addEventListener("blur", e => { if (e.target.dataset.col !== institutionCol.k) return;
         const name = e.target.value.trim(); if (!name) return;
-        const dl = root.querySelector("#pfs_institutions");
+        const dl = $("#pfs_institutions");
         if (dl && ![...dl.options].some(o => o.value.toLowerCase() === name.toLowerCase())) {
           dl.insertAdjacentHTML("beforeend", `<option value="${escHtml(name)}">`);
         }

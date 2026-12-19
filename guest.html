@@ -152,18 +152,26 @@ async function dealView(dealId) {
     <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(d.side || "")}</div>
     ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(d.status.stage || "")}</div></div>` : ""}
     </div>`;
-  if (d.pfs_full !== undefined || d.pfs_client !== undefined) {
-    html += `<div class="card"><h3>Personal financial statement</h3>
-      ${d.pfs_full ? `<div class="sub">The agent's own PFS for this deal has been shared with you.</div>` : ""}
-      ${d.pfs_client ? `<div class="sub" style="margin-top:8px">You submitted your own financial information on ${new Date(d.pfs_client_updated_at || Date.now()).toLocaleDateString("en-US")}.</div>` : ""}
-      ${d.can_write_pfs ? `<div style="margin-top:12px">
-        <div class="field"><label>Annual income</label><input type="number" id="pfs_income" value="${d.pfs_client?.annual_income ?? ""}"></div>
-        <div class="field"><label>Total liquid assets</label><input type="number" id="pfs_assets" value="${d.pfs_client?.liquid_assets ?? ""}"></div>
-        <div class="field"><label>Notes for the agent</label><textarea id="pfs_notes">${esc(d.pfs_client?.notes ?? "")}</textarea></div>
-        <button class="btn" id="pfs_save">Submit</button>
-        <div class="sub" id="pfs_msg" style="margin-top:8px"></div></div>` :
-        (!d.pfs_full ? `<div class="placeholder">Nothing shared yet.</div>` : "")}
+  // Same block twice over - a guarantor gets a genuinely second, independent PFS, not a relabeled view of
+  // the purchaser's (2026-12-19), guest-visible under the same 'pfs_full' grant as the purchaser's own.
+  const pfsBlockHtml = (title, full, client, clientUpdatedAt, canWrite, ids) => `<div class="card"><h3>${title}</h3>
+      ${full ? `<div class="sub">The agent's own PFS for this deal has been shared with you.</div>` : ""}
+      ${client ? `<div class="sub" style="margin-top:8px">You submitted your own financial information on ${new Date(clientUpdatedAt || Date.now()).toLocaleDateString("en-US")}.</div>` : ""}
+      ${canWrite ? `<div style="margin-top:12px">
+        <div class="field"><label>Annual income</label><input type="number" id="${ids.income}" value="${client?.annual_income ?? ""}"></div>
+        <div class="field"><label>Total liquid assets</label><input type="number" id="${ids.assets}" value="${client?.liquid_assets ?? ""}"></div>
+        <div class="field"><label>Notes for the agent</label><textarea id="${ids.notes}">${esc(client?.notes ?? "")}</textarea></div>
+        <button class="btn" id="${ids.save}">Submit</button>
+        <div class="sub" id="${ids.msg}" style="margin-top:8px"></div></div>` :
+        (!full ? `<div class="placeholder">Nothing shared yet.</div>` : "")}
       </div>`;
+  if (d.pfs_full !== undefined || d.pfs_client !== undefined) {
+    html += pfsBlockHtml("Personal financial statement", d.pfs_full, d.pfs_client, d.pfs_client_updated_at, d.can_write_pfs,
+      {income: "pfs_income", assets: "pfs_assets", notes: "pfs_notes", save: "pfs_save", msg: "pfs_msg"});
+  }
+  if (d.has_guarantor && (d.pfs_guarantor_full !== undefined || d.pfs_guarantor_client !== undefined)) {
+    html += pfsBlockHtml("Personal financial statement \u2014 Guarantor", d.pfs_guarantor_full, d.pfs_guarantor_client, d.pfs_guarantor_client_updated_at, d.can_write_pfs_guarantor,
+      {income: "pfsg_income", assets: "pfsg_assets", notes: "pfsg_notes", save: "pfsg_save", msg: "pfsg_msg"});
   }
   const docs = docRow("Contract (draft)", d.contract_draft) + docRow("Contract (executed)", d.contract_executed) + docRow("Building application", d.building_application);
   if (docs) html += `<div class="card"><h3>Documents</h3>${docs}</div>`;
@@ -194,6 +202,15 @@ async function dealView(dealId) {
       notes: $("#pfs_notes").value || null}});
     $("#pfs_save").disabled = false;
     if (r !== null) { $("#pfs_msg").textContent = "Submitted."; }
+  };
+  if (d.can_write_pfs_guarantor) $("#pfsg_save").onclick = async () => {
+    $("#pfsg_save").disabled = true; $("#pfsg_msg").textContent = "Saving…";
+    const r = await rpc("kad_guest_pfs_guarantor_submit", {p_deal_id: dealId, p_pfs: {
+      annual_income: $("#pfsg_income").value ? Number($("#pfsg_income").value) : null,
+      liquid_assets: $("#pfsg_assets").value ? Number($("#pfsg_assets").value) : null,
+      notes: $("#pfsg_notes").value || null}});
+    $("#pfsg_save").disabled = false;
+    if (r !== null) { $("#pfsg_msg").textContent = "Submitted."; }
   };
   if (participants && participants.length) {
     let current = participants[0];
