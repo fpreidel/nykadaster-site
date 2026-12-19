@@ -988,8 +988,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .nform > .dccoedit { margin:20px -44px -47px; padding:16px 44px 0; border-top:1px solid var(--k7); }
   .dciadd { flex:none; width:26px; height:26px; border-radius:50%; border:1px dashed var(--k5); background:none; color:var(--k4); font-size:17px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
   .dciadd:hover, .dciadd:focus-visible { border-color:var(--ink); border-style:solid; color:var(--ink); }
+  .dciaddfield { position:relative; display:inline-block; }   /* .sug is position:absolute - with no positioned
+     ancestor here (unlike .nform .nfield) it was anchoring to the viewport, pinned across the very top of the
+     page instead of under this input (found 2026-12-19, testing the role-choice prompt below) */
   .dciaddfield input { border:0; border-bottom:1px solid var(--k6); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); min-width:220px; }
   .dciaddfield input:focus { border-bottom-color:var(--ink); outline:none; }
+  .dciaddfield .sug { top:34px; }
   /* Mentioned-but-not-yet-a-contact (2026-12-16, moved next to the empty second-contact "+" the same day -
      Frans: "the space you have there for Sam Tetlow... duplicate that right underneath... with a plus sign,
      and then that yellow mark that has Andrea on there"). A mention is always a candidate for THIS slot, so
@@ -3426,7 +3430,12 @@ function dealContactCardHtml(d, dlineHtml) {
   const emptySlotRow = mentions => `<div class="dcirow" id="dc_addslot">
       <div class="dciname dciaddwrap">
         <button type="button" class="dciadd" aria-label="Add a second contact">+</button>
-        <span class="nfield dciaddfield" hidden><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span></span>
+        <span class="nfield dciaddfield" hidden><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span>
+          <div class="dcmq" id="dc_co_role_q" hidden>
+            <p>Add <b id="dc_co_role_name"></b> as -</p>
+            <div class="dcmqb"><button type="button" data-role="buyer">Co-buyer</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Cancel</button></div>
+          </div>
+        </span>
         ${(mentions || []).map(mentionHtml).join("")}
       </div>
     </div>`;
@@ -3802,6 +3811,8 @@ async function wishCard(d) {
   };
   draw();
 }
+let dcOpenAfterRender = false;   // set right before a re-render that just added a second contact, so the
+                                  // detail panel opens to it instead of staying collapsed (Frans 2026-12-19)
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -3928,7 +3939,13 @@ async function renderDealDetail(side, dealId) {
     document.querySelectorAll(".dciopen").forEach(n => n.setAttribute("aria-expanded", String(!b.hidden)));
     const slot = $("#dc_addslot"), anchor = $("#dc_addslot_anchor");
     if (slot && anchor) { if (b.hidden) b.before(slot); else anchor.after(slot); }
-  }; document.querySelectorAll(".dciopen").forEach(n => n.onclick = dcToggle); }
+  }; document.querySelectorAll(".dciopen").forEach(n => n.onclick = dcToggle);
+    // A second contact just added (Frans 2026-12-19: "it should then open up to the contact, to the owner
+    // detail contact card") - open straight to it instead of leaving the panel collapsed, and focus its
+    // first name so he can keep filling it in.
+    if (dcOpenAfterRender) { dcOpenAfterRender = false; if (b.hidden) dcToggle();
+      const first = document.querySelector(".dccoedit .dcnamerow [data-field=\"first\"]"); if (first) first.focus(); }
+  }
   // Same plain show/hide as the contact-info chevron above - the PFS came down whole with kad_deal_get too.
   if ($("#pfs_toggle")) { const t = $("#pfs_toggle"), b = $("#pfs_body"); t.onclick = () => {
     b.hidden = !b.hidden; t.setAttribute("aria-expanded", String(!b.hidden)); }; }
@@ -4017,8 +4034,22 @@ async function renderDealDetail(side, dealId) {
     if ($("#dc_co_remove")) $("#dc_co_remove").onclick = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: null});
     if ($("#dc_role")) $("#dc_role").onchange = () => act("kad_deal_contact_role_set", {p_id: d.id, p_role: $("#dc_role").value});
     if ($("#dc_co_role")) $("#dc_co_role").onchange = () => act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: d.co_contact_id, p_role: $("#dc_co_role").value});
-    if ($("#dc_co_pick")) wirePerson($("#dc_co_pick"), r => { if (r) act("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); }, {allowCreate: true});
-    document.querySelectorAll(".dciadd").forEach(b => b.onclick = () => { const f = b.nextElementSibling; f.hidden = false; b.hidden = true; f.querySelector("input").focus(); });
+    // Picking/creating a name no longer saves straight away with a silent "buyer" default (Frans 2026-12-19:
+    // "that should ask immediately if this is a co-purchaser or... a guarantor"). wirePerson's onPick only
+    // reveals the role choice here; the save itself happens once a role button below is clicked.
+    if ($("#dc_co_pick")) { let picked = null; const roleQ = $("#dc_co_role_q"), roleName = $("#dc_co_role_name");
+      wirePerson($("#dc_co_pick"), r => { picked = r; roleQ.hidden = !r; if (r) roleName.textContent = r.name; }, {allowCreate: true});
+      roleQ.querySelectorAll("[data-role]").forEach(b => b.onclick = async () => { if (!picked) return;
+        const r = await rpc("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: picked.id, p_role: b.dataset.role});
+        if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
+        dcOpenAfterRender = true; renderDealDetail(side, dealId); });
+      const dismiss = roleQ.querySelector("[data-dismiss]");
+      if (dismiss) dismiss.onclick = () => { picked = null; roleQ.hidden = true; $("#dc_co_pick").value = ""; if ($("#dcard_root")) $("#dcard_root").style.overflow = ""; }; }
+    // .dcard clips to its own rounded corners (overflow:hidden, see .dcard's own rule) - that also clips the
+    // name-suggestion/role-choice popups below .dc_co_pick, which render past the card's own height. Relax
+    // it only while that field is open (found 2026-12-19: the popups were rendering, just invisibly clipped).
+    document.querySelectorAll(".dciadd").forEach(b => b.onclick = () => { const f = b.nextElementSibling; f.hidden = false; b.hidden = true; f.querySelector("input").focus();
+      if ($("#dcard_root")) $("#dcard_root").style.overflow = "visible"; });
     // .dciopen already opens the SAME in-place body, not the Contacts tab (2026-12-16, after Frans saw the
     // name-click land on the Contacts panel): "their main card and main input place for a buyer needs to
     // be right here... do not drive me to the other card, just expand the detail card right here in place."
