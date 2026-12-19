@@ -1463,6 +1463,19 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .agf :is(input:not([type=checkbox]), select, textarea) { display:block; width:100%; box-sizing:border-box; height:38px; margin-top:2px; padding:0 2px; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); } .agf textarea { height:auto; min-height:58px; padding:8px 2px; line-height:1.4; resize:vertical; } .agf :is(input, select, textarea):focus { outline:0; border-bottom-color:var(--ink); box-shadow:0 1px 0 var(--ink); } .agf .mis :is(input, select, textarea) { border-bottom-color:var(--bad); }
   .agf .t { grid-column:1/-1; display:flex; align-items:baseline; gap:10px; font-size:15px; } .agf .t input { accent-color:var(--ink); } .agf p { grid-column:1/-1; margin:0; } @media (max-width:560px) { .agf label.f, .agf label.f.s2 { grid-column:1/-1; } }
   .agp { padding:30px 34px; background:#fff; border:1px solid var(--k6); font:400 14px/1.5 "Helvetica Neue", Arial, sans-serif; color:#111; overflow-wrap:anywhere; } .agp p { margin:0 0 14px; } .agp p.ind { margin-left:30px; } .agp .tab { display:inline-block; width:24px; } .agp table { border-collapse:collapse; margin:0 0 16px; } .agp td { padding:0 16px 2px 0; border:0; vertical-align:top; } .agp mark { background:#fbe9a6; color:inherit; padding:1px 4px; } .agp .sig { margin-top:30px; } .agp .sig i { display:block; width:60%; min-width:200px; border-bottom:1px solid #111; height:26px; } .agp .sig b { display:block; font-weight:400; margin-top:4px; } .agp hr { border:0; border-top:1px dashed var(--k5); margin:26px 0; } @media (max-width:760px) { .agp { padding:18px 16px; } }
+  /* THE CALENDAR (Frans 2026-12-19). Wider than the other two panels: a month needs seven columns. */
+  .calview.slideover { width:min(1240px, 94vw); padding-bottom:60px; } #cal_title { margin:0; font-size:22px; font-weight:400; color:#fff; } .calar { width:36px; height:36px; border:0; background:none; color:#fff; font:300 40px/30px "Helvetica Neue", Arial, sans-serif; cursor:pointer; } .calar:hover { color:var(--brass); } .calar[hidden], .calview .cxwords[hidden] { display:none; } #cal_today { margin-left:auto; }
+  .calbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px 26px; padding:20px 0 16px; } .calf { display:flex; flex-wrap:wrap; gap:4px 18px; } .calf button { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0; border:0; background:none; font:400 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; } .calf small { color:var(--muted); font-size:13px; } .calf button[aria-pressed=false] { color:var(--muted); text-decoration:line-through; } .calf button[aria-pressed=false] .calm { background:none !important; } .calf button:hover { text-decoration:underline; text-underline-offset:3px; }
+  .calm { display:inline-block; flex:none; width:12px; height:12px; border:1px solid var(--k3); } .callate { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin:0 0 14px; padding:10px 14px; background:#fff; border-left:4px solid var(--bad); font-size:14px; } .callate b { font-weight:600; } .callate[role=status] { border-left-color:var(--brass); } .calview .lnk { border:0; background:none; padding:3px 0; font:inherit; font-size:14px; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .calg { border:1px solid var(--k6); background:var(--k6); } .calw, .calk { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:1px; } .calk { margin-top:1px; } .calw span { padding:7px 8px; background:var(--k7); font-size:13px; color:var(--k2); } .cald { min-height:112px; padding:3px 3px 5px; background:#fff; cursor:pointer; } .cald.out { background:var(--k9); } .cald.out > * { opacity:.6; } .cald:hover { background:#fafbfc; }
+  .caln, .caldh { border:0; background:none; font:400 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; } .caln { display:block; min-width:26px; height:26px; padding:0 5px; } .caln:hover { text-decoration:underline; } .cald.now .caln, .caldh.now b { background:var(--brass); font-weight:600; } .calmore { border:0; background:none; padding:2px 5px; font:400 13px "Helvetica Neue", Arial, sans-serif; color:var(--k2); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .calx { display:block; width:100%; margin:0 0 2px; padding:2px 6px; border:1px solid transparent; font:400 13px/18px "Helvetica Neue", Arial, sans-serif; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; } .calx i { font-style:normal; font-weight:600; } .calx:hover { text-decoration:underline; } .calview :is(.calx, .caln, .caldh, .calr, .calmore, .calar, .calf button):focus-visible { outline:2px solid var(--k0); outline-offset:1px; } .calview .calar:focus-visible { outline-color:var(--brass); }
+  .s-mine { background:var(--k1); color:#fff; border-color:var(--k1); } .s-team { background:var(--k4); color:#fff; border-color:var(--k4); } .s-follow_up { background:#fff; color:var(--ink); border-color:var(--k2); } .s-deadline { background:var(--brass); color:var(--k0); border-color:var(--brass); } .s-mailer { background:var(--k6); color:var(--k0); border-color:var(--k6); } .s-birthday { background:#f6edcb; color:var(--ink); border-color:#f6edcb; } .s-step { background:var(--k8); color:var(--k2); border-color:var(--k8); } .calm.s-step, .calm.s-birthday { border-color:var(--k5); }
+  .calwk { display:grid; grid-template-columns:58px repeat(7, minmax(0,1fr)); background:#fff; border:1px solid var(--k6); } .caldh { height:40px; border-left:1px solid var(--k7); background:var(--k7); } .caldh b { padding:3px 6px; font-weight:500; } .calhr, .calhs span { font-size:12px; color:var(--muted); padding:5px 6px 0 0; text-align:right; } .calall { min-height:30px; padding:3px 2px; border-left:1px solid var(--k7); border-bottom:1px solid var(--k5); cursor:pointer; } .calhr { border-bottom:1px solid var(--k5); } .calhs { position:relative; } .calhs span { position:absolute; right:0; padding-top:2px; white-space:nowrap; }
+  .calcol { position:relative; border-left:1px solid var(--k7); background-image:linear-gradient(var(--k7) 1px, transparent 1px); cursor:pointer; } .calcol hr { position:absolute; left:0; right:0; margin:0; border:0; border-top:2px solid var(--bad); pointer-events:none; } .calt { position:absolute; margin:1px 1px 0; white-space:normal; border-color:#fff; }
+  .calh { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin:24px 0 0; padding:0 0 7px; font-size:16px; font-weight:600; color:var(--ink); border-bottom:1px solid var(--k5); } .calh.now span { box-shadow:inset 0 -8px 0 var(--brass); } .calr { display:flex; align-items:baseline; gap:12px; width:100%; padding:11px 8px; border:0; border-bottom:1px solid var(--line); background:none; font:400 15px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .calr:hover { background:var(--k9); } .calr em { flex:0 0 150px; font-style:normal; font-size:14px; color:var(--k2); } .calr em:empty { flex-basis:150px; } .calr span { min-width:0; overflow-wrap:anywhere; } .calr b { font-weight:500; } .calr small { display:block; font-size:13px; color:var(--k3); }
+  .calfm { max-width:760px; padding:22px 0 0; } .calfm h2 { margin:16px 0 0; font-size:22px; font-weight:500; } .calfm :is([hidden]) { display:none !important; } .calfm :is(input[type=date], input[type=time]) { display:block; width:100%; height:38px; box-sizing:border-box; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; padding:0 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); outline:0; } .calt1 { display:inline-flex; align-items:center; gap:9px; margin:-8px 0 22px; font-size:15px; cursor:pointer; } .calt1 input { width:17px; height:17px; margin:0; accent-color:var(--ink); } #deal_cal .mkr, #tx_cal .mkr { padding-left:0; padding-right:0; } #deal_cal .btn, #tx_cal .btn { margin-top:14px; }
+  @media (max-width:760px) { .calview.slideover { width:100vw; padding-left:16px; padding-right:16px; } .calview .slideover-topbar { margin:0 -16px; padding:0 12px; gap:4px; } .calview .cxwords { margin:0 -16px !important; padding:0 16px !important; } #cal_title { font-size:19px; } .cald { min-height:54px; } .cald.pick { box-shadow:inset 0 0 0 2px var(--k1); } .caldots { display:flex; flex-wrap:wrap; gap:3px; padding:2px 4px; } .caldots .calm { width:8px; height:8px; } .calr { flex-wrap:wrap; gap:2px 10px; } .calr em { flex:1 1 calc(100% - 24px); } .calr em:empty { display:none; } .calr span { flex:1 1 calc(100% - 24px); padding-left:22px; } .calr em:empty + span { padding-left:0; flex-basis:0; } .calf { gap:2px 16px; } .navb.icon { width:38px; height:38px; } .nav { gap:8px; } }
   /* BRAND SHELVES (Frans 2026-12-19): the files themselves, on the background they are made for */
   .bfg { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:18px; margin:16px 0 0; } .bfg.wide { grid-template-columns:repeat(auto-fill, minmax(min(100%, 400px), 1fr)); } .bft { min-width:0; border:1px solid var(--k6); background:#fff; }
   .bfp { display:flex; align-items:center; justify-content:center; height:130px; padding:14px; box-sizing:border-box; border-bottom:1px solid var(--k7); background:#fff; color:var(--k3); font-size:13px; } .bfp.dark { background:#14171b; color:#b4bac0; } .bfp img { max-width:100%; max-height:100%; object-fit:contain; }
@@ -1518,6 +1531,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     <div class="find" id="find" hidden><input type="search" id="find_q" placeholder="Find a client: name, address, phone, anything" aria-label="Find a client: name, address, phone, anything" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find_box"></div><div class="nav">
     <button class="navb icon" id="nav_dash" type="button" hidden aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span class="badge" id="dashcount" hidden></span></button>
     <button class="navb icon" id="nav_contacts" type="button" hidden aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg><span class="badge" id="msgcount" hidden></span></button>
+    <button class="navb icon" id="nav_cal" type="button" hidden aria-label="Calendar" title="Calendar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 5.5h17v15h-17zM3.5 9.5h17M8 3v4M16 3v4"/><text id="cal_day" x="12" y="18" text-anchor="middle" fill="currentColor" stroke="none" style="font:600 7.5px 'Helvetica Neue', Arial, sans-serif"></text></svg></button>
     <button class="navb icon" id="nav_set" type="button" hidden aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
   <div class="settings" id="settings" hidden>
     <div class="sethead"><img id="set_photo" class="setphoto" alt="" hidden><span class="setname" id="set_who"></span></div>
@@ -1762,6 +1776,13 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   </div>
   <div class="choices stabs6" id="stabs"></div>
   <div id="setbody"></div>
+</section>
+<div class="slideover-backdrop" id="cal_backdrop" hidden></div>
+<section class="contactsview slideover calview" id="calview" hidden role="dialog" aria-label="Calendar">
+  <div class="slideover-topbar"><button type="button" class="calar" id="cal_prev" aria-label="Earlier">‹</button><button type="button" class="calar" id="cal_next" aria-label="Later">›</button><h2 id="cal_title" aria-live="polite"></h2>
+    <button class="slideover-close" id="cal_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="cxwords" id="cal_words" role="group" aria-label="How the calendar is shown"><button type="button" data-cal="month">Month</button><button type="button" data-cal="week">Week</button><button type="button" data-cal="list">List</button><button type="button" id="cal_today">Today</button></div>
+  <div id="cal_body"></div>
 </section>
 <div class="slideover-backdrop" id="cx_backdrop" hidden></div>
 <section class="contactsview slideover" id="contactsview" hidden>
@@ -3907,6 +3928,7 @@ async function renderDealDetail(side, dealId) {
         <button type="submit" class="btn">Save</button>
       </div>
     </form>
+    <h3>Calendar</h3><div id="deal_cal"></div>
     <h3>Progress</h3>
     <ol class="steps2">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span>
@@ -3917,6 +3939,7 @@ async function renderDealDetail(side, dealId) {
     <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
+  calFor($("#deal_cal"), {p_deal: d.id, p_transaction: null}, d.mine && {deal_id: d.id, about: side === "seller" ? d.headline : combinedBuyerName(d.contact_name || d.headline, d.co_contact_name), place: side === "seller" ? mkStreet(d.headline) : ""});
   clientTransactions(d, side, txs);
   if (side === "buyer") wishCard(d); else if (d.mine) { dealMarketing(d); dealAgreements(d); }
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
@@ -4221,6 +4244,7 @@ async function renderTransaction(id) {
       ${t.seller_deal_id && t.buyer_deal_id ? "" : cell(t.seller_deal_id ? "Buyer's broker" : "Seller's broker", `<span id="tx_other">${t.other_id ? `<button type="button" class="lnk lead" id="tx_other_go">${txBroker(t)}</button>` : "Not set"}</span>${edit ? ` <button type="button" class="lnk" id="tx_other_ch">Change</button>` : ""}`)}
       ${cell("Building", `<button type="button" class="lnk lead" id="tx_bldg">Open the building</button>`)}
     </div>
+    <h3>Calendar</h3><div id="tx_cal"></div>
     <h3>Progress</h3>
     <ol class="steps2">${t.steps.map(x => { const state = x.ord < t.step_ord ? "past" : x.ord === t.step_ord ? "now" : "todo";
       return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span><span class="sd">${x.ord <= t.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
@@ -4231,6 +4255,7 @@ async function renderTransaction(id) {
   </div></div>`;
   const act = async (fn, body) => { const r = await rpc(fn, body); if (!r || r.code) { $("#tx_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return false; }
     rpc("kad_transactions", {}).then(txCount); renderTransaction(id); return true; };
+  calFor($("#tx_cal"), {p_deal: null, p_transaction: id}, edit && {transaction_id: id, about: t.address + (t.unit ? " #" + t.unit : ""), place: mkStreet(t.address + (t.unit ? " #" + t.unit : "")), kind: t.step === "board_sent" ? "board_interview" : "closing"});
   $("#tx_back").onclick = renderTransactions;
   document.querySelectorAll("[data-client]").forEach(b => b.onclick = () => openClient(b.dataset.client, b.dataset.id));
   $("#tx_bldg").onclick = () => { setTab("buildings", true); showBuilding(t.bbl, t.address); };
@@ -4272,7 +4297,7 @@ const openContactCard = async (id, name) => { if (!$("#nav_contacts").classList.
   const place = () => { const r = inp.getBoundingClientRect(), w = Math.min(Math.max(r.width, 520), innerWidth - 24);
     box.style.width = w + "px"; box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px"; box.style.top = r.bottom + 6 + "px"; box.style.maxHeight = innerHeight - r.bottom - 24 + "px"; };
   const mark = () => box.querySelectorAll("[data-h]").forEach((e, i) => { e.classList.toggle("hi", i === hi); e.setAttribute("aria-selected", i === hi); if (i === hi) e.scrollIntoView({block: "nearest"}); });
-  const take = i => { const h = hits[i]; if (!h) return; close(); inp.value = ""; inp.blur(); if (!$("#setview").hidden) showSettings(false); if (!h.contact) showContacts(false); h.go(); };
+  const take = i => { const h = hits[i]; if (!h) return; close(); inp.value = ""; inp.blur(); if (!$("#setview").hidden) showSettings(false); if (!h.contact) showContacts(false); showCalendar(false); h.go(); };
   // WHERE HE LEFT OFF, in one look: who, where it stands, what is next, when they were last in touch, and - when it was not the
   // name - why this client came up. A client in a transaction opens on the transaction.
   const LAST = {email: "E-mail", text: "Text", call: "Call", in_person: "Met", meeting: "Met", evaluation: "Evaluation", other: "In touch"};
@@ -5304,13 +5329,14 @@ $("#f_q").addEventListener("blur", () => setTimeout(hideSug, 150));
 // ---- V8: dashboard (TTE.app shape: your day, buyers, market, then the city's buildings) ----
 // MADE-UP NUMBERS (Frans 2026-12-06: "show fake numbers, no need for the warning"). Private site, his eyes only.
 // Every one of these is invented. Replace each with the real count when its source is connected - never mix.
-const SAMPLE = {"Today's appointments": ["3", "next at 10:30"], "Website leads": ["2", "new today"], "Tasks due": ["7", "2 overdue"], "Exclusives ending": ["4", "within 30 days"], "Out for signature": ["2", "1 sent yesterday"], "Owners to call back": ["6", "3 this week"], "Listings to price": ["3", "1 new"], "Buyers to connect": ["8", "4 new matches"], "New matches for buyers": ["12", "since Monday"], "Showings this week": ["5", "2 tomorrow"], "Offers out": ["2", "$4,350,000 in all"], "Active listings": ["6,842", "avg $1,985,000"], "In contract": ["1,204", "avg $1,640,000"], "Sold, last 90 days": ["2,317", "avg $1,512,000"], "Price changes this week": ["418", "312 down, 106 up"]};
-const off = (k, why) => `<div class="tile off"><div class="v num">${SAMPLE[k] ? SAMPLE[k][0] : "—"}</div><div class="k">${k}</div><div class="s">${SAMPLE[k] ? SAMPLE[k][1] : why}</div></div>`;
-const ACTIONS = ["Website leads", "Tasks due", "Exclusives ending", "Out for signature",
+const SAMPLE = {"Website leads": ["2", "new today"], "Out for signature": ["2", "1 sent yesterday"], "Owners to call back": ["6", "3 this week"], "Listings to price": ["3", "1 new"], "Buyers to connect": ["8", "4 new matches"], "New matches for buyers": ["12", "since Monday"], "Offers out": ["2", "$4,350,000 in all"], "Active listings": ["6,842", "avg $1,985,000"], "In contract": ["1,204", "avg $1,640,000"], "Sold, last 90 days": ["2,317", "avg $1,512,000"], "Price changes this week": ["418", "312 down, 106 up"]};
+const CAL_TILES = {"Today's appointments": "today", "Tasks due": "due", "Exclusives ending": "ending", "Showings this week": "showings"};   // counted from the calendar (Frans 2026-12-19)
+const off = (k, why) => CAL_TILES[k] ? `<div class="tile mgtile" data-caltile="${CAL_TILES[k]}" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div>` : `<div class="tile off"><div class="v num">${SAMPLE[k] ? SAMPLE[k][0] : "—"}</div><div class="k">${k}</div><div class="s">${SAMPLE[k] ? SAMPLE[k][1] : why}</div></div>`;
+const ACTIONS = ["Website leads", "Out for signature",
   "Owners to call back", "Listings to price", "Buyers to connect"];
 function actionCount() {
   // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
-  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0) + MK.due.length;   // and the mailers he has to approve, a real number
+  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0) + MK.due.length + (CAL.day ? CAL.day.due + CAL.day.ending : 0);   // and the mailers he has to approve, a real number
   $("#dashcount").textContent = n; $("#dashcount").hidden = !n;
   $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
   $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
@@ -5336,7 +5362,8 @@ async function dashboard() {
   // MAILERS TO APPROVE (Frans 2026-12-19): only there when one waits. One opens itself, more open the list.
   $("#d_mail").onclick = async () => { const l = MK.due; if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt", l.length === 1 ? l[0] : null); };
   $("#d_mail").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_mail").click(); } };
-  mktLoad();
+  mktLoad(); calDay();
+  document.querySelectorAll("[data-caltile]").forEach(t => { t.onclick = () => calOpen({view: "list"}); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; });
   // Found-set counts for all five tabs (Frans 2026-12-10, nav bar design discussion: "just mark the
   // numbers, for the found set in each"). Sales/Rentals have no real listings table yet - 0 is the honest
   // count, not a placeholder. Sellers/Buyers count every deal in that side's pipeline (no filter UI there
@@ -5381,7 +5408,7 @@ async function dashboard() {
 }
 tab = null;
 function showSignIn(note) {
-  $("#tabs").hidden = true; $("#find").hidden = true; $("#find_box").hidden = true; $("#panel").hidden = true; $("#qmain").hidden = true; $("#panelbar").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_set").hidden = true; $("#settings").hidden = true;
+  $("#tabs").hidden = true; $("#find").hidden = true; $("#find_box").hidden = true; $("#panel").hidden = true; $("#qmain").hidden = true; $("#panelbar").hidden = true; $("#nav_dash").hidden = true; $("#nav_contacts").hidden = true; $("#nav_cal").hidden = true; showCalendar(false); $("#nav_set").hidden = true; $("#settings").hidden = true;
   if ($("#setview")) { $("#setview").hidden = true; $("#setview").classList.remove("open"); $("#set_backdrop").hidden = true; $("#set_backdrop").classList.remove("open");
     $("#nav_set").classList.remove("on"); $("#dash").hidden = false; }
   if ($("#contactsview")) { $("#contactsview").hidden = true; $("#contactsview").classList.remove("open"); $("#cx_backdrop").hidden = true; $("#cx_backdrop").classList.remove("open");
@@ -5406,7 +5433,7 @@ function showSignIn(note) {
 let started = false;
 function startApp() {
   if (started) return; started = true;
-  $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_set").hidden = false; $("#view").innerHTML = "";
+  $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_cal").hidden = false; $("#cal_day").textContent = +cityToday().slice(8); $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   dashboard();
 }
@@ -5418,11 +5445,11 @@ $("#home").onclick = () => {
   $("#tabs").classList.remove("picked");
   $("#view").innerHTML = ""; $("#dash").hidden = false;
   $("#dash").classList.add("home"); $("#dash").classList.remove("buildings-mode"); $("#nav_dash").classList.remove("on");     // main screen: Market only
-  showSettings(false); showContacts(false);
+  showSettings(false); showContacts(false); showCalendar(false);
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
-$("#nav_dash").onclick = () => { mktLoad(); if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
+$("#nav_dash").onclick = () => { mktLoad(); calDay(); if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
   $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
   $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
   // Frans, 2026-12-09: "when this button is pushed from anywhere it needs to open to the top of the page" -
@@ -5936,7 +5963,7 @@ function showSettings(on) {
 async function openSettings() {
   if ($("#nav_set").classList.contains("on")) { showSettings(false); return; }
   if ($("#nav_contacts").classList.contains("on")) showContacts(false);
-  showSettings(true);
+  showCalendar(false); showSettings(true);
   $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
   SET = (await rpc("kad_settings", {})) || {};
@@ -5989,6 +6016,149 @@ const cxOfficePersonName = r => r.name_last && r.name_first ? `${r.name_last}, $
   : ([r.name_first, r.name_last].filter(Boolean).join(" ") || "(no name yet)");
 const cxBhsAgentName = a => a.last_name && a.first_name ? `${a.last_name}, ${a.first_name}`
   : ([a.first_name, a.last_name].filter(Boolean).join(" ") || "(no name)");
+// ---- THE CALENDAR (Frans 2026-12-19: "an icon for a calendar ... where we can put the calendar events for everything in the application so that this really can become an all-in-one system").
+// Two sorts of things stand in it: what he puts there (kad_event), and every date Kadaster already keeps - follow-ups, exclusives ending, mailers, birthdays, steps done - read from where it lives (kad_calendar),
+// so a click on one of those goes to its file. Each sort can be put off and on, as in The Terrace Experts' calendar ("that should default to be on").
+const CAL = {view: "month", at: null, off: [], data: null, ask: 0, day: null, dirty: false, pick: null};
+try { CAL.view = ["month", "week", "list"].includes(localStorage.getItem("kad_cal_view")) ? localStorage.getItem("kad_cal_view") : "month"; CAL.off = JSON.parse(localStorage.getItem("kad_cal_off") || "[]") || []; } catch (e) {}
+const CAL_KIND = {meeting: "Meeting", showing: "Showing", open_house: "Open house", evaluation: "Evaluation pitch", appraisal: "Appraisal", inspection: "Inspection", walk_through: "Walk-through", board_interview: "Board interview", closing: "Closing", call: "Call", deadline: "Deadline", personal: "Personal", other: "Other"};
+const CAL_SORT = {mine: "Appointments", team: "Team", follow_up: "Follow-ups", deadline: "Deadlines", mailer: "Mailers", birthday: "Birthdays", step: "Steps done"};
+const CAL_REP = {day: "Every day", week: "Every week", "2weeks": "Every two weeks", month: "Every month", year: "Every year"};
+const calSort = x => x.src === "event" ? (x.mine ? "mine" : "team") : ["exclusive", "license", "guest"].includes(x.src) ? "deadline" : x.src;
+const calAdd = (iso, n) => { const d = new Date(iso + "T12:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA"); }, calSun = iso => calAdd(iso, -new Date(iso + "T12:00").getDay());
+const calFmt = (iso, o) => new Date(iso + "T12:00").toLocaleDateString("en-US", o), calLong = iso => calFmt(iso, {weekday: "long", month: "long", day: "numeric", ...(iso.slice(0, 4) === cityToday().slice(0, 4) ? {} : {year: "numeric"})});
+const calHour = t => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; }, calMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const calHome = t => /^\d/.test(t || "") ? mkStreet(t) : t || "";   // an address reads as an address, a name stays as it is written
+const calSpan = x => x.from ? calHour(x.from) + (x.to ? " to " + calHour(x.to) : "") : "";
+// one line of words for each sort
+function calName(x) {
+  if (x.src === "event") return x.title || [CAL_KIND[x.kind], x.about && calHome(x.about)].filter(Boolean).join(", ");
+  if (x.src === "follow_up") return `${FOLLOW[x.type] || "Follow-up"}: ${x.title}`;
+  if (x.src === "exclusive") return `${/^(Exclusive|Extension|Expiration)/.test(x.kind) ? "Exclusive" : x.kind} ends: ${calHome(x.title)}`;
+  if (x.src === "license") return `${x.title} expires`; if (x.src === "guest") return `Guest access ends: ${x.title}`; if (x.src === "mailer") return `Mailer: ${x.title || "no title"}`;
+  if (x.src === "birthday") return x.title + "\u2019s birthday"; return `${x.title}: ${calHome(x.about)}`;
+}
+const calSub = x => [x.age ? "turns " + x.age : "", x.src === "event" && x.title ? CAL_KIND[x.kind] : "", x.src === "event" && x.title && x.about ? calHome(x.about) : x.src === "follow_up" && x.side === "seller" ? calHome(x.about) : "", x.place && x.place !== calHome(x.about || "") ? x.place : "", x.owner ? "by " + x.owner : x.team ? "shared with " + x.team : "", x.repeats ? CAL_REP[x.repeats].toLowerCase() : "", x.notes || ""].filter(Boolean).join(" \u00b7 ");
+function showCalendar(on) { $("#nav_cal").classList.toggle("on", on); if (on) openPanel("#calview", "#cal_backdrop"); else { CAL.dirty = false; if (!$("#calview").hidden) closePanel("#calview", "#cal_backdrop"); } }
+function calLeave(go) { if (CAL.dirty && !confirm("Leave without saving this event?")) return; CAL.dirty = false; go(); }
+async function calOpen(o) {
+  if ($("#nav_contacts").classList.contains("on")) showContacts(false); if ($("#nav_set").classList.contains("on")) showSettings(false);
+  CAL.at = o.at || cityToday(); if (o.view) CAL.view = o.view; CAL.pick = null; showCalendar(true); $("#calview").scrollTop = 0; $("#cal_day").textContent = +cityToday().slice(8);
+  if (o.event) calForm(o.event); else await calDraw();
+}
+function calGo(n) { calLeave(() => { if (CAL.view === "month") { const [y, m] = CAL.at.split("-").map(Number), d = new Date(y, m - 1 + n, 1, 12); CAL.at = d.toLocaleDateString("en-CA"); } else CAL.at = calAdd(CAL.at, n * (CAL.view === "week" ? 7 : 30)); CAL.pick = null; calDraw(); }); }
+// the days in view
+function calWindow() { if (CAL.view === "week") { const a = calSun(CAL.at); return [a, calAdd(a, 6)]; } if (CAL.view === "list") return [CAL.at, calAdd(CAL.at, 29)];
+  const first = CAL.at.slice(0, 8) + "01", a = calSun(first), [y, m] = CAL.at.split("-").map(Number), last = new Date(y, m, 0, 12).toLocaleDateString("en-CA"); return [a, calAdd(calSun(last), 6)]; }
+const calPhone = () => $("#calview").clientWidth < 700;
+async function calDraw() {
+  const n = ++CAL.ask, [a, b] = calWindow(), body = $("#cal_body"); document.querySelectorAll("#cal_words [data-cal]").forEach(x => { const me = x.dataset.cal === CAL.view; x.classList.toggle("on", me); x.setAttribute("aria-pressed", String(me)); });
+  $("#cal_title").textContent = CAL.view === "month" ? calFmt(CAL.at, {month: "long", year: "numeric"}) : `${calFmt(a, {month: "short", day: "numeric"})} to ${calFmt(b, {month: "short", day: "numeric", year: "numeric"})}`;
+  ["#cal_prev", "#cal_next", "#cal_words"].forEach(x => $(x).hidden = false); if (!body.querySelector(".calbar")) body.innerHTML = `<div class="loading">Loading</div>`;
+  const r = await rpc("kad_calendar", {p_from: a, p_to: b}); if (n !== CAL.ask) return; if (!r || !r.rows) { body.innerHTML = `<p class="nnote" style="padding:24px 0">The calendar did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
+  CAL.data = r; calPaint();
+}
+function calPaint() {
+  const r = CAL.data, [a, b] = calWindow(), body = $("#cal_body"), today = r.today, sorts = Object.keys(CAL_SORT).filter(k => k !== "team" || r.teams.length), seen = r.rows.filter(x => !CAL.off.includes(calSort(x))), num = k => r.rows.filter(x => calSort(x) === k).length;
+  const on = d => seen.filter(x => x.on <= d && (x.to_on || x.on) >= d), days = []; for (let d = a; d <= b; d = calAdd(d, 1)) days.push(d); const phone = calPhone();
+  const id = x => r.rows.indexOf(x), chip = (x, d) => `<button type="button" class="calx s-${calSort(x)}" data-x="${id(x)}" data-d="${d}" title="${esc([calSpan(x), calName(x), calSub(x)].filter(Boolean).join(", "))}">${x.from && x.on === d ? `<i>${calHour(x.from).replace(" ", "").toLowerCase().replace("m", "")}</i> ` : ""}${escHtml(calName(x))}</button>`;
+  const row = (x, d) => `<button type="button" class="calr" data-x="${id(x)}" data-d="${d}"><i class="calm s-${calSort(x)}"></i><em>${x.from && x.on === d ? calSpan(x) : x.src === "event" ? (x.to_on > x.on ? "until " + dayOf(x.to_on) : "All day") : ""}</em><span><b>${escHtml(calName(x))}</b>${calSub(x) ? `<small>${escHtml(calSub(x))}</small>` : ""}</span></button>`;
+  const dayList = l => l.map(d => { const e = on(d); return e.length || l.length === 1 ? `<h3 class="calh${d === today ? " now" : ""}"><span>${d === today ? "Today, " : ""}${calLong(d)}</span><button type="button" class="lnk" data-new="${d}">Add</button></h3>${e.map(x => row(x, d)).join("") || `<p class="mkn">Nothing on this day.</p>`}` : ""; }).join("");
+  const late = r.overdue.length && !CAL.off.includes("follow_up") ? `<div class="callate"><b>Overdue</b>${r.overdue.map((x, i) => `<button type="button" class="lnk" data-late="${i}">${escHtml(`${FOLLOW[x.type] || "Follow-up"}: ${x.about}`)}, ${dayOf(x.on)}</button>`).join("")}</div>` : "";
+  let main = "";
+  if (CAL.view === "month") { const pick = CAL.pick || (today >= a && today <= b && today.slice(0, 7) === CAL.at.slice(0, 7) ? today : CAL.at.slice(0, 8) + "01");
+    main = `<div class="calg" role="grid" aria-label="${esc($("#cal_title").textContent)}"><div class="calw" role="row">${days.slice(0, 7).map(d => `<span role="columnheader">${calFmt(d, {weekday: phone ? "narrow" : "short"})}</span>`).join("")}</div>${days.map((d, i) => { const e = on(d), top = e.length > 4 ? 3 : 4;
+      return `${i % 7 === 0 ? '<div class="calk" role="row">' : ""}<div class="cald${d.slice(0, 7) !== CAL.at.slice(0, 7) ? " out" : ""}${d === today ? " now" : ""}${phone && d === pick ? " pick" : ""}" role="gridcell" data-day="${d}"><button type="button" class="caln" data-date="${d}" aria-label="${calLong(d)}, ${e.length} ${e.length === 1 ? "item" : "items"}">${+d.slice(8)}</button>${phone ? `<span class="caldots">${[...new Set(e.map(calSort))].slice(0, 4).map(k => `<i class="calm s-${k}"></i>`).join("")}</span>` : e.slice(0, top).map(x => chip(x, d)).join("") + (e.length > top ? `<button type="button" class="calmore" data-date="${d}">${e.length - top} more</button>` : "")}</div>${i % 7 === 6 ? "</div>" : ""}`; }).join("")}</div>${phone ? dayList([pick]) : ""}`; }
+  else if (CAL.view === "week" && !phone) { const timed = days.map(d => on(d).filter(x => x.from && x.on === d && !(x.to_on > x.on))), all = timed.flat(), lo = Math.min(8, ...all.map(x => Math.floor(calMin(x.from) / 60))), hi = Math.max(19, ...all.map(x => Math.ceil(Math.max(calMin(x.to || x.from), calMin(x.from) + 30) / 60))), H = 46;
+    const col = (l, d) => { let out = "", set = [], end = 0; const flush = () => { const lanes = []; set.forEach(x => { let k = lanes.findIndex(e => e <= x.s); if (k < 0) { k = lanes.length; } lanes[k] = x.e; x.k = k; }); set.forEach(x => out += `<button type="button" class="calx calt s-${calSort(x.x)}" data-x="${id(x.x)}" data-d="${d}" style="top:${(x.s - lo * 60) / 60 * H}px;height:${Math.max(22, (x.e - x.s) / 60 * H - 2)}px;left:${x.k / lanes.length * 100}%;width:calc(${100 / lanes.length}% - 3px)" title="${esc([calSpan(x.x), calName(x.x), calSub(x.x)].filter(Boolean).join(", "))}"><i>${calHour(x.x.from)}</i> ${escHtml(calName(x.x))}</button>`); set = []; };
+      l.map(x => ({x, s: calMin(x.from), e: Math.max(calMin(x.to || x.from), calMin(x.from) + 30)})).sort((p, q) => p.s - q.s || q.e - p.e).forEach(x => { if (set.length && x.s >= end) { flush(); end = 0; } set.push(x); end = Math.max(end, x.e); }); flush(); return out; };
+    const now = new Date().toLocaleTimeString("en-GB", {timeZone: "America/New_York", hour: "2-digit", minute: "2-digit"}), y = (calMin(now) - lo * 60) / 60 * H;
+    main = `<div class="calwk"><span></span>${days.map(d => `<button type="button" class="caldh${d === today ? " now" : ""}" data-date="${d}">${calFmt(d, {weekday: "short"})} <b>${+d.slice(8)}</b></button>`).join("")}<span class="calhr">All day</span>${days.map((d, i) => `<div class="calall" data-day="${d}">${on(d).filter(x => !timed[i].includes(x)).map(x => chip(x, d)).join("")}</div>`).join("")}
+      <div class="calhs" style="height:${(hi - lo) * H}px">${Array.from({length: hi - lo}, (_, i) => `<span style="top:${i * H}px">${calHour(String(lo + i) + ":00")}</span>`).join("")}</div>${days.map((d, i) => `<div class="calcol" data-day="${d}" data-lo="${lo}" style="height:${(hi - lo) * H}px;background-size:100% ${H}px">${col(timed[i], d)}${d === today && y >= 0 && y <= (hi - lo) * H ? `<hr style="top:${y}px">` : ""}</div>`).join("")}</div>`; }
+  else main = dayList(days) || `<p class="mkn" style="padding:20px 0">Nothing in these ${days.length} days${CAL.off.length ? ", with what you put off left out" : ""}.</p>`;
+  body.innerHTML = `<div class="calbar"><button type="button" class="btn" data-add>Add an event</button><div class="calf" role="group" aria-label="What is shown">${sorts.map(k => `<button type="button" data-sort="${k}" aria-pressed="${!CAL.off.includes(k)}"><i class="calm s-${k}"></i>${CAL_SORT[k]} <small>${num(k)}</small></button>`).join("")}</div></div>${late}${main}`;
+  body.querySelector("[data-add]").onclick = () => calForm({on: phone && CAL.view === "month" && CAL.pick ? CAL.pick : CAL.view !== "list" && (today < a || today > b || today.slice(0, 7) !== CAL.at.slice(0, 7)) ? CAL.at : today});
+  body.querySelectorAll("[data-sort]").forEach(x => x.onclick = () => { const k = x.dataset.sort; CAL.off = CAL.off.includes(k) ? CAL.off.filter(y => y !== k) : [...CAL.off, k]; try { localStorage.setItem("kad_cal_off", JSON.stringify(CAL.off)); } catch (e) {} calPaint(); const again = body.querySelector(`[data-sort="${k}"]`); if (again) again.focus({preventScroll: true}); });
+  body.querySelectorAll("[data-x]").forEach(x => x.onclick = e => { e.stopPropagation(); calTake(r.rows[x.dataset.x]); });
+  body.querySelectorAll("[data-late]").forEach(x => x.onclick = () => { const o = r.overdue[x.dataset.late]; showCalendar(false); openClient(o.side, o.deal_id); });
+  body.querySelectorAll("[data-new]").forEach(x => x.onclick = () => calForm({on: x.dataset.new}));
+  body.querySelectorAll("[data-date]").forEach(x => x.onclick = e => { e.stopPropagation(); if (phone && CAL.view === "month") { CAL.pick = x.dataset.date; return calPaint(); } CAL.view = "list"; CAL.at = x.dataset.date; calDraw(); });
+  body.querySelectorAll("[data-day]").forEach(x => x.onclick = e => { if (phone) { CAL.pick = x.dataset.day; return calPaint(); } const o = {on: x.dataset.day}; if (x.dataset.lo) { const m = Math.floor((e.clientY - x.getBoundingClientRect().top) / 46 * 2) * 30 + x.dataset.lo * 60, t = v => `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`; o.from = t(m); o.to = t(Math.min(m + 60, 1439)); } calForm(o); });
+}
+// a click: his own event opens to change, everything else goes to the file it comes from
+async function calTake(x) {
+  if (x.src === "event") return calForm(x); showCalendar(false);
+  if (x.src === "birthday") return openContactCard(x.contact_id, x.title); if (x.src === "license") { await openSettings(); return settingsTab("details"); }
+  if (x.src === "mailer") { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); const l = await rpc("kad_marketing_list", {}), m = Array.isArray(l) && l.find(y => y.id === x.mailer_id); return cxView("mkt", m || null); }
+  if (x.transaction_id) return openTransaction(x.transaction_id); openClient(x.side, x.deal_id);
+}
+const calOpt = (o, v, none) => (none ? `<option value="">${none}</option>` : "") + Object.entries(o).map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${escHtml(t)}</option>`).join("");
+async function calForm(x) {
+  const body = $("#cal_body"), old = !!x.id, mine = !old || x.mine; CAL.ask++; CAL.dirty = false; ["#cal_prev", "#cal_next", "#cal_words"].forEach(q => $(q).hidden = true); $("#cal_title").textContent = old ? (mine ? "Change an event" : "An event of your team") : "New event"; $("#calview").scrollTop = 0;
+  if (!CAL.data) { body.innerHTML = `<div class="loading">Loading</div>`; const t = cityToday(), r = await rpc("kad_calendar", {p_from: t, p_to: t}); if (r && r.rows) CAL.data = r; }
+  const teams = Object.fromEntries(((CAL.data || {}).teams || []).map(t => [t.id, t.name])), about = {deal_id: x.deal_id || null, transaction_id: x.transaction_id || null, contact_id: x.contact_id || null};
+  if (!mine) { body.innerHTML = `<div class="calfm"><button type="button" class="back">\u2039 Back to the calendar</button><h2>${escHtml(calName(x))}</h2><p class="mkn">${calLong(x.on)}${calSpan(x) ? ", " + calSpan(x) : ""}</p>${calSub(x) ? `<p class="mkn">${escHtml(calSub(x))}</p>` : ""}<p class="mkn">Only ${escHtml(x.owner || "the one who made it")} can change it.</p><div class="wend" style="margin-top:20px"><button type="button" class="lnk" data-ics>Put it in my own calendar</button></div></div>`; body.querySelector(".back").onclick = () => calDraw(); body.querySelector("[data-ics]").onclick = () => calFile(x); return; }
+  body.innerHTML = `<form class="calfm wform" novalidate><button type="button" class="back">\u2039 Back to the calendar</button>
+    <div class="wl" style="margin-top:20px"><i>What</i><div class="wpills">${Object.entries(CAL_KIND).map(([k, t]) => `<label><input type="radio" name="cal_k" value="${k}" ${k === (x.kind || "meeting") ? "checked" : ""}>${t}</label>`).join("")}</div></div>
+    <div class="wrow" style="margin-top:22px"><label class="wl wide">Title<input type="text" data-c="title" maxlength="200" value="${escHtml(x.title || "")}" autocomplete="off"></label></div>
+    <div class="wrow"><label class="wl">Day<input type="date" data-c="on" value="${x.on || cityToday()}" required></label><label class="wl" data-timed>From<input type="time" data-c="from" step="300" value="${x.from || ""}"></label><label class="wl" data-timed>To<input type="time" data-c="to" step="300" value="${x.to || ""}"></label><label class="wl" data-whole>Last day<input type="date" data-c="to_on" value="${x.to_on || x.on || ""}"></label></div>
+    <label class="calt1"><input type="checkbox" data-c="whole" ${old && !x.from ? "checked" : ""}>All day</label>
+    <div class="wrow"><label class="wl wareas wide">Client, transaction or contact<input type="text" data-c="about" value="${escHtml(x.about ? calHome(x.about) : "")}" placeholder="Name or address" autocomplete="off"><span class="sug" hidden></span></label></div>
+    <div class="wrow"><label class="wl wide">Where<input type="text" data-c="place" maxlength="300" value="${escHtml(x.place || "")}" autocomplete="off"></label></div>
+    <div class="wrow"><label class="wl">Repeats<select data-c="repeats">${calOpt(CAL_REP, x.repeats, "No")}</select></label><label class="wl" data-until>Until, empty if it goes on<input type="date" data-c="repeats_until" value="${x.repeats_until || ""}"></label>${Object.keys(teams).length ? `<label class="wl">Who sees it<select data-c="team_id">${calOpt(teams, x.team_id, "Only me")}</select></label>` : ""}</div>
+    <label class="wl">Notes<textarea data-c="notes" rows="3" maxlength="4000">${escHtml(x.notes || "")}</textarea></label>
+    ${x.repeats ? `<div class="wl" style="margin-top:20px"><i>Change</i><div class="wpills"><label><input type="radio" name="cal_one" value="1" checked>Only ${dayOf(x.on)}</label><label><input type="radio" name="cal_one" value="">All of them</label></div></div>` : ""}
+    <div class="wend" style="margin-top:24px"><button type="submit" class="btn">Save</button>${old ? `<button type="button" class="lnk" data-ics>Put it in my own calendar</button><button type="button" class="lnk" data-del>Remove</button>` : ""}<span class="nnote" role="status"></span></div></form>`;
+  const q = k => body.querySelector(`[data-c="${k}"]`), say = (t, bad) => { const m = body.querySelector(".wend .nnote"); m.textContent = t; m.classList.toggle("bad", !!bad); }, one = () => { const i = body.querySelector("[name=cal_one]:checked"); return !!(i && i.value); };
+  const show = () => { const w = q("whole").checked; body.querySelectorAll("[data-timed]").forEach(e => e.hidden = w); body.querySelector("[data-whole]").hidden = !w; q("repeats").closest("label").hidden = one(); body.querySelector("[data-until]").hidden = !q("repeats").value || one(); };
+  if (!old && !x.from) { q("from").value = "10:00"; q("to").value = "11:00"; } show(); if (!old) q("title").focus({preventScroll: true});
+  let day = q("on").value, from = q("from").value; const t2 = v => `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
+  body.querySelector("form").addEventListener("input", () => { CAL.dirty = true; say(""); }); q("whole").onchange = show; q("repeats").onchange = show;
+  // all of them: the days of the series are the first one's
+  body.querySelectorAll("[name=cal_one]").forEach(i => i.onchange = () => { const base = one() ? x.on : x.starts_on, long = Math.round((new Date((x.to_on || x.on) + "T12:00") - new Date(x.on + "T12:00")) / 864e5); q("on").value = day = base; q("to_on").value = calAdd(base, long); show(); });
+  // the end moves along with the start
+  q("on").onchange = () => { const v = q("on").value; if (!v) return; const long = day && q("to_on").value ? Math.max(0, Math.round((new Date(q("to_on").value + "T12:00") - new Date(day + "T12:00")) / 864e5)) : 0; q("to_on").value = calAdd(v, long); day = v; };
+  q("from").onchange = () => { const v = q("from").value; if (!v) return; const long = from && q("to").value ? calMin(q("to").value) - calMin(from) : 60; q("to").value = t2(Math.min(1439, calMin(v) + Math.max(5, long))); from = v; };
+  body.querySelector(".back").onclick = () => calLeave(() => calDraw()); body.querySelectorAll("[data-ics]").forEach(b => b.onclick = () => calFile(x)); calAbout(q("about"), about, p => { if (p && !q("place").value.trim()) q("place").value = p; });
+  body.querySelector("form").onsubmit = async e => { e.preventDefault(); const w = q("whole").checked, b = body.querySelector("[type=submit]"); if (q("about").value.trim() && !about.deal_id && !about.transaction_id && !about.contact_id) return say("Pick the client or contact from the list, or leave that box empty.", true); if (!w && !q("from").value) return say("Fill in when it starts, or tick All day.", true);
+    const p = {kind: body.querySelector("[name=cal_k]:checked").value, title: q("title").value, on: q("on").value, to_on: w ? q("to_on").value : q("on").value, from: w ? "" : q("from").value, to: w ? "" : q("to").value, place: q("place").value, notes: q("notes").value, repeats: one() ? "" : q("repeats").value, repeats_until: q("repeats_until").value, team_id: q("team_id") ? q("team_id").value : x.team_id, ...about};
+    if (old) p.id = x.id; if (one()) p.only = x.on; b.disabled = true; say("Saving"); const s = await rpc("kad_event_save", {p}); if (!s || !s.ok) { b.disabled = false; return say("Not saved: " + ((s && s.message) || "no answer"), true); }
+    CAL.dirty = false; calDay(); calBack(); CAL.at = p.on; CAL.pick = p.on; await calDraw(); const bar = body.querySelector(".calbar"), notes = [...s.clash.map(c => `At the same time: ${calName(c)}, ${calSpan(c)}.`), s.moved ? "The client\u2019s file now says: Evaluation meeting scheduled." : ""].filter(Boolean); if (bar && notes.length) bar.insertAdjacentHTML("afterend", `<div class="callate" role="status"><b>Saved</b><span>${escHtml(notes.join(" "))}</span></div>`); };
+  if (old) body.querySelector("[data-del]").onclick = async () => { const single = one(); if (!confirm(x.repeats ? (single ? `Remove only ${calLong(x.on)}? The others stay.` : "Remove all of them, past and future?") : "Remove this event?")) return; const s = await rpc("kad_event_delete", {p_id: x.id, p_only: single ? x.on : null}); if (!s || !s.ok) return say("Not removed: " + ((s && s.message) || "no answer"), true); CAL.dirty = false; calDay(); calBack(); calDraw(); };
+}
+// the client, transaction or contact it is about: typed, then picked from the list
+function calAbout(inp, about, onPlace) {
+  const box = inp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1; const hide = () => { box.hidden = true; rows = []; hi = -1; }, draw = () => { box.innerHTML = rows.map((r, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}">${escHtml(r.name)}<small>${escHtml(r.sub)}</small></div>`).join(""); box.querySelectorAll("[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); take(+d.dataset.i); }); };
+  const take = i => { const r = rows[i]; if (!r) return; Object.assign(about, {deal_id: null, transaction_id: null, contact_id: null}, r.ids); inp.value = r.name; CAL.dirty = true; hide(); onPlace(r.place); };
+  inp.addEventListener("input", () => { Object.assign(about, {deal_id: null, transaction_id: null, contact_id: null}); clearTimeout(t); const q = inp.value.trim(); if (q.length < 2) return hide(); t = setTimeout(async () => { const r = await rpc("kad_client_find", {q, p_bbls: []}); if (inp.value.trim() !== q || document.activeElement !== inp) return; const home = y => mkStreet(y.address + (y.unit ? " #" + y.unit : "")), list = l => Array.isArray(l) ? l : [];
+    rows = r && !r.code ? [...list(r.clients).map(c => { const who = combinedBuyerName(c.contact_name || "No name", c.co_name), live = c.tx && !c.tx.ended_on ? c.tx : null; return {name: c.side === "seller" ? mkStreet(c.headline) : who, sub: (c.side === "seller" ? "Seller, " + who : "Buyer") + (live ? ", in a transaction: " + home(live) : ""), ids: {deal_id: c.id, transaction_id: live && live.mine ? live.id : null}, place: c.side === "seller" ? mkStreet(c.headline) : ""}; }),
+      ...list(r.transactions).map(y => ({name: home(y), sub: "Transaction", ids: {transaction_id: y.id}, place: home(y)})), ...list(r.contacts).map(c => ({name: c.name, sub: [c.company, c.phone].filter(Boolean).join(", ") || "Contact", ids: {contact_id: c.id}, place: ""}))].slice(0, 12) : []; hi = -1; if (!rows.length) { box.innerHTML = `<div>Nobody found</div>`; box.hidden = false; return; } box.hidden = false; draw(); }, 220); });
+  inp.addEventListener("keydown", e => { if (box.hidden) return; if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = Math.max(0, Math.min(rows.length - 1, hi + (e.key === "ArrowDown" ? 1 : -1))); draw(); } else if (e.key === "Enter") { e.preventDefault(); take(Math.max(0, hi)); } else if (e.key === "Escape") { e.stopPropagation(); hide(); } }); inp.addEventListener("blur", () => setTimeout(hide, 150));
+}
+// a calendar file (.ics): opens in Outlook, Apple Calendar and Google, on the Mac and on the telephone
+function calFile(x) {
+  const w = t => String(t || "").replace(/\\/g, "\\\\").replace(/([;,])/g, "\\$1").replace(/\r?\n/g, "\\n"), d = i => i.replace(/-/g, ""), t = i => i.replace(":", "") + "00", one = !x.repeats, on = one ? x.on : x.starts_on, last = calAdd(on, Math.round((new Date((x.to_on || x.on) + "T12:00") - new Date(x.on + "T12:00")) / 864e5)), end = x.to || (x.from ? `${String(Math.min(23, +x.from.slice(0, 2) + 1)).padStart(2, "0")}:${x.from.slice(3)}` : "");
+  const rule = one ? "" : "RRULE:FREQ=" + {day: "DAILY", week: "WEEKLY", "2weeks": "WEEKLY;INTERVAL=2", month: "MONTHLY", year: "YEARLY"}[x.repeats] + (x.repeats_until ? ";UNTIL=" + d(x.repeats_until) + (x.from ? "T235959Z" : "") : "");
+  const l = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//New York Kadaster//Calendar//EN", "METHOD:PUBLISH", "BEGIN:VTIMEZONE", "TZID:America/New_York", "BEGIN:DAYLIGHT", "TZOFFSETFROM:-0500", "TZOFFSETTO:-0400", "TZNAME:EDT", "DTSTART:20070311T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "END:DAYLIGHT", "BEGIN:STANDARD", "TZOFFSETFROM:-0400", "TZOFFSETTO:-0500", "TZNAME:EST", "DTSTART:20071104T020000", "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU", "END:STANDARD", "END:VTIMEZONE",
+    "BEGIN:VEVENT", `UID:${x.id}@nykadaster.com`, "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""), x.from ? `DTSTART;TZID=America/New_York:${d(on)}T${t(x.from)}` : `DTSTART;VALUE=DATE:${d(on)}`, x.from ? `DTEND;TZID=America/New_York:${d(last)}T${t(end)}` : `DTEND;VALUE=DATE:${d(calAdd(last, 1))}`, rule, ...(one ? [] : (x.skipped || []).map(k => x.from ? `EXDATE;TZID=America/New_York:${d(k)}T${t(x.from)}` : `EXDATE;VALUE=DATE:${d(k)}`)), "SUMMARY:" + w(calName(x)), x.place ? "LOCATION:" + w(x.place) : "", x.notes ? "DESCRIPTION:" + w(x.notes) : "", "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
+  const fold = s => { const out = []; let cur = "", n = 0; for (const c of s) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { out.push(cur); cur = " "; n = 1; } cur += c; n += b; } out.push(cur); return out.join("\r\n"); }, text = l.map(fold).join("\r\n") + "\r\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "text/calendar;charset=utf-8"})); a.download = calName(x).replace(/[^\w ,.-]+/g, " ").trim().slice(0, 60) + ".ics"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return text;
+}
+// on a client's file and on a transaction: what is planned for it
+let calBack = () => {};
+async function calFor(box, ask, seed) {
+  if (!box) return; const r = await rpc("kad_calendar_for", ask); if (!box.isConnected) return; if (!Array.isArray(r)) { box.innerHTML = `<p class="nnote">The calendar did not load.</p>`; return; } const today = cityToday();
+  box.innerHTML = `${r.map((x, i) => `<button type="button" class="mkr" data-i="${i}"><span><b>${escHtml(x.title || CAL_KIND[x.kind])}</b><i>${escHtml([x.title ? CAL_KIND[x.kind] : "", x.place || "", x.repeats ? CAL_REP[x.repeats].toLowerCase() : ""].filter(Boolean).join(", "))}</i></span><em class="${x.on === today ? "now" : ""}">${x.on === today ? "Today" : dayOf(x.on)}${x.from ? ", " + calHour(x.from) : ""}</em></button>`).join("") || (seed ? "" : `<span class="nnote">Nothing planned</span>`)}${seed ? `<div><button type="button" class="btn" data-go>Add to the calendar</button></div>` : ""}`;
+  const open = e => { calBack = () => { if (box.isConnected) calFor(box, ask, seed); }; calOpen({at: e.on, event: e}); };
+  box.querySelectorAll("[data-i]").forEach(b => b.onclick = () => open(r[b.dataset.i])); if (seed) box.querySelector("[data-go]").onclick = () => open({on: today, ...seed});
+}
+// the tiles of the dashboard that the calendar can answer, and the number on the dashboard's icon
+async function calDay() {
+  const r = await rpc("kad_calendar_day", {}); if (!r || r.code) return; CAL.day = r; actionCount(); const put = (k, n, s) => { const t = document.querySelector(`[data-caltile="${k}"]`); if (t) { t.querySelector(".v").textContent = n; t.querySelector(".s").textContent = s; } };
+  put("today", r.today, r.next ? "next at " + calHour(r.next) : r.today ? "none still to come" : "nothing planned"); put("due", r.due, r.overdue ? `${r.overdue} overdue` : r.due ? "today" : "nothing due"); put("ending", r.ending, r.ending_first ? "first on " + dayOf(r.ending_first) : "none within 30 days");
+  const [d, h] = String(r.showing_next || "").split(" "); put("showings", r.showings, d ? `next ${d === cityToday() ? "today" : calFmt(d, {weekday: "long"})}${h ? " at " + calHour(h) : ""}` : r.showings ? "none still to come" : "none planned");
+}
+window.addEventListener("resize", () => { if ($("#nav_cal").classList.contains("on") && CAL.data && $("#cal_body .calbar")) calPaint(); });
 function showContacts(on) {
   $("#nav_contacts").classList.toggle("on", on);
   if (on) openPanel("#contactsview", "#cx_backdrop"); else closePanel("#contactsview", "#cx_backdrop");
@@ -6541,7 +6711,7 @@ async function cxCollapsedSearch(q) {
 async function openContacts() {
   if ($("#nav_contacts").classList.contains("on")) { showContacts(false); return; }
   if ($("#nav_set").classList.contains("on")) showSettings(false);
-  showContacts(true);
+  showCalendar(false); showContacts(true);
   $("#cx_filters").innerHTML = CX_FILTERS.map(([k, l]) =>
     `<button class="choice${k === cxFilter ? " on" : ""}" type="button" data-cf="${k}"><span class="t">${l}</span></button>`).join("");
   syncCxTiles();
@@ -7828,6 +7998,10 @@ async function saveSetting(key, value) {
   SET[key] = {value, updated_at: r.updated_at};
   $("#sv_msg").textContent = "Saved. " + savedLine(key);
 }
+$("#nav_cal").onclick = () => $("#nav_cal").classList.contains("on") ? calLeave(() => showCalendar(false)) : calOpen({});
+$("#cal_close").onclick = $("#cal_backdrop").onclick = () => calLeave(() => showCalendar(false));
+$("#cal_prev").onclick = () => calGo(-1); $("#cal_next").onclick = () => calGo(1); $("#cal_today").onclick = () => calLeave(() => { CAL.at = cityToday(); calDraw(); });
+document.querySelectorAll("#cal_words [data-cal]").forEach(b => b.onclick = () => calLeave(() => { CAL.view = b.dataset.cal; try { localStorage.setItem("kad_cal_view", CAL.view); } catch (e) {} calDraw(); }));
 $("#nav_set").onclick = openSettings;
 $("#nav_contacts").onclick = openContacts;
 $("#set_close").onclick = () => { $("#settings").hidden = true; };
@@ -7838,7 +8012,8 @@ document.querySelectorAll("#cx_words [data-cv]").forEach(b => b.onclick = () => 
 $("#cx_backdrop").onclick = () => showContacts(false);
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if ($("#nav_set").classList.contains("on")) showSettings(false);
+  if ($("#nav_cal").classList.contains("on")) { if (!CAL.dirty || confirm("Leave without saving this event?")) showCalendar(false); }
+  else if ($("#nav_set").classList.contains("on")) showSettings(false);
   else if ($("#nav_contacts").classList.contains("on")) showContacts(false);
 });
 // Every [data-k] field now saves itself on blur, queued so two near-simultaneous blurs can't race and
