@@ -1446,7 +1446,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   #cx_msgs .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .mgr1 .lnk { flex:none; align-self:center; padding:8px 8px 8px 14px !important; font-size:13px !important; }
   .mgh { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; margin:12px 0 0; } .mgh h2 { margin:0; font-size:24px; font-weight:400; } .mgh .sub { flex:1 1 auto; margin:0; } .mgw { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin-top:12px; padding:9px 14px; background:#fff; border-left:3px solid var(--yel); font-size:14px; }
   .mgq { flex:1 1 100%; margin-top:4px; max-height:190px; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.45; } .mgq b { display:block; font-weight:500; margin-bottom:3px; } #cx_msgs .compose { border-top:0; padding-top:0; } .mgfind { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); margin-bottom:0 !important; } .mgfind + .thread { border-top:0; margin-top:0; }
-  .tile.mgtile { cursor:pointer; }
+  .tile.mgtile { cursor:pointer; } .tile.mgtile[hidden] { display:none; } .tile.mgtile .s { overflow-wrap:anywhere; }
   @media (max-width:760px) { .mgt i { display:none; } .mgt b { flex:1 1 0; } .mgr1 { flex-wrap:wrap; } .mgo { flex-basis:100%; } .mgr1 .lnk { padding:0 12px 12px !important; } .cxwords { gap:26px; } }
   /* V199: six tabs in two groups - the market, and his own business - and one search box in the band (Frans 2026-12-18) */
   #tabs.choices { grid-template-columns:repeat(6, 1fr); }
@@ -5169,7 +5169,7 @@ const ACTIONS = ["Website leads", "Tasks due", "Exclusives ending", "Out for sig
   "Owners to call back", "Listings to price", "Buyers to connect"];
 function actionCount() {
   // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
-  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0);
+  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0) + MK.due.length;   // and the mailers he has to approve, a real number
   $("#dashcount").textContent = n; $("#dashcount").hidden = !n;
   $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
   $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
@@ -5181,7 +5181,7 @@ async function dashboard() {
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
   const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
   $("#dash").innerHTML = `
-    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div><div class="tile mgtile" id="d_mail" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Mailers to approve</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-market"><div class="mktfake"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div></div>
@@ -5192,6 +5192,10 @@ async function dashboard() {
   $("#d_wait").onclick = async () => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("msgs"); };
   $("#d_wait").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_wait").click(); } };
   msgLoad({limit: 0});
+  // MAILERS TO APPROVE (Frans 2026-12-19): only there when one waits. One opens itself, more open the list.
+  $("#d_mail").onclick = async () => { const l = MK.due; if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt", l.length === 1 ? l[0] : null); };
+  $("#d_mail").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_mail").click(); } };
+  mktLoad();
   // Found-set counts for all five tabs (Frans 2026-12-10, nav bar design discussion: "just mark the
   // numbers, for the found set in each"). Sales/Rentals have no real listings table yet - 0 is the honest
   // count, not a placeholder. Sellers/Buyers count every deal in that side's pipeline (no filter UI there
@@ -5277,7 +5281,7 @@ $("#home").onclick = () => {
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
-$("#nav_dash").onclick = () => { if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
+$("#nav_dash").onclick = () => { mktLoad(); if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
   $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
   $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
   // Frans, 2026-12-09: "when this button is pushed from anywhere it needs to open to the top of the page" -
@@ -5854,13 +5858,13 @@ function showContacts(on) {
 const MSG = {n: 0, rows: [], total: 0, q: "", open: null, ask: 0};
 const onMsgs = () => $("#contactsview").classList.contains("msgs");
 const onMkt = () => $("#contactsview").classList.contains("mkt");
-function cxView(v) {
+function cxView(v, req) {
   const on = v === "msgs", mk = v === "mkt"; $("#contactsview").classList.toggle("msgs", on); $("#contactsview").classList.toggle("mkt", mk); mktTidy();
   document.querySelectorAll("#cx_words [data-cv]").forEach(b => { const me = b.dataset.cv === (on ? "msgs" : mk ? "mkt" : "people"); b.classList.toggle("on", me); b.setAttribute("aria-pressed", String(me)); });
   const f = $("#cx_collapsed_search"); f.value = ""; f.placeholder = on ? "Find a conversation, or write to someone" : "Search all contacts…"; $("#cx_collapsed_results").hidden = true;
   MSG.q = ""; MSG.open = null; $("#contactsview").scrollTop = 0;
   if (on) { $("#cx_msgs").innerHTML = `<div class="loading">Loading</div>`; msgList(); } else $("#cx_msgs").innerHTML = "";
-  if (mk) mktList(); else $("#cx_mkt").innerHTML = "";
+  if (mk) req ? mktOpen(req) : mktList(); else $("#cx_mkt").innerHTML = "";
 }
 function msgCount(r) {
   MSG.n = r.waiting; [$("#msgcount"), $("#msgword")].forEach(b => { b.textContent = MSG.n; b.hidden = !MSG.n; });
@@ -5930,7 +5934,14 @@ async function msgOpen(id) {
 // and Marketing"). He asks, the department makes it and sends it. A request goes draft, asked, ready (the mailer is here), approved, sent. The department has no Kadaster of its own, so
 // each step towards them is an ordinary e-mail of his, written for him, that leaves only when he presses Send; what comes back arrives in his mailbox, and he says so here.
 // The list with his people's addresses never goes along by itself: he ticks it.
-const MK = {rows: [], open: null, ask: 0, loose: []};
+const MK = {rows: [], due: [], open: null, ask: 0, loose: []};
+// WAITING FOR HIS APPROVAL: the mailer is here, or Marketing answered his e-mail and he has not looked yet (kad_marketing_list finds the answer)
+function mktDue(r) {
+  MK.due = r.filter(m => m.state === "ready" || m.answered); actionCount(); const d = $("#d_mail"), l = MK.due; if (!d) return; d.hidden = !l.length; if (!l.length) return;
+  d.querySelector(".v").textContent = l.length; d.querySelector(".s").textContent = l.length > 1 ? `${mkName(l[0])} and ${l.length - 1} more` : `${mkName(l[0])}${l[0].answered ? ", Marketing answered " + dayOf(l[0].answered) : ""}`;
+}
+async function mktLoad() { const r = await rpc("kad_marketing_list", {}); if (Array.isArray(r)) mktDue(r); return r; }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("#d_mail")) mktLoad(); });   // an answer that came while he was elsewhere
 const MK_KIND = [["christmas", "Christmas card"], ["holiday", "Holiday card"], ["announcement", "Announcement"], ["event", "Event or tickets"], ["other", "Something else"]], MK_HOW = [["email", "By e-mail"], ["post", "Printed and mailed"]];
 const mkKind = m => (MK_KIND.find(k => k[0] === m.kind) || MK_KIND[4])[1], mkName = m => m.title || (m.kind === "other" ? "Mailer" : mkKind(m));
 const MK_GROUP = {seller: "Sellers", buyer: "Buyers", broker: "Brokers", other: "Other"}, mkGroup = g => MK_GROUP[g] || BUCKET_LABEL[g] || g;
@@ -5939,10 +5950,10 @@ const mkPeople = n => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "peop
 const mkWho = m => [...m.groups.map(mkGroup), ...(m.people.length ? [`${mkPeople(m.people.length)} by name`] : [])].join(", ");
 // files that were made for an e-mail that was never sent do not stay behind
 function mktTidy() { const l = MK.loose.splice(0); if (l.length) sbc.storage.from("outbox-files").remove(l); }
-const mkSay = m => m.mail === "failed" ? ["The last e-mail did not go out", "bad"] : {draft: ["Not asked yet", ""], asked: [`With Marketing since ${dayOf(m.state_on)}`, ""], ready: ["Waiting for your approval", "now"], approved: [`Approved ${dayOf(m.state_on)}`, ""], sent: [`Went out ${dayOf(m.state_on)}`, ""]}[m.state];
+const mkSay = m => m.mail === "failed" ? ["The last e-mail did not go out", "bad"] : m.answered ? [`Marketing answered ${dayOf(m.answered)}`, "now"] : {draft: ["Not asked yet", ""], asked: [`With Marketing since ${dayOf(m.state_on)}`, ""], ready: ["Waiting for your approval", "now"], approved: [`Approved ${dayOf(m.state_on)}`, ""], sent: [`Went out ${dayOf(m.state_on)}`, ""]}[m.state];
 async function mktList() {
   const box = $("#cx_mkt"), n = ++MK.ask; MK.open = null; mktTidy(); box.innerHTML = `<div class="loading">Loading</div>`;
-  const r = await rpc("kad_marketing_list", {}); if (n !== MK.ask || !onMkt()) return;
+  const r = await mktLoad(); if (n !== MK.ask || !onMkt()) return;
   if (!Array.isArray(r)) { box.innerHTML = `<p class="nodata">The requests did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
   MK.rows = r; const line = m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkName(m))}</b><i>${escHtml([m.title && m.kind !== "other" ? mkKind(m) : "", m.count ? mkPeople(m.count) : "nobody chosen yet", m.send_on ? "to go out " + dayOf(m.send_on) : ""].filter(Boolean).join(", "))}</i></span><em class="${c}">${t}</em></button>`; };
   const now = r.filter(m => m.state !== "sent"), done = r.filter(m => m.state === "sent");
@@ -6000,15 +6011,17 @@ async function mktForm(box, m, back) {
 async function mktDrop(id, say, queue) { if (!confirm("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) mktList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
 // a request that is with the department: where it stands, what he can do now, and what was asked
 function mktShow(box, m) {
-  const S = {asked: ["Marketing is working on it", `Asked ${dayOf(m.state_on)}. The mailer comes to your e-mail; press the button when it is there.`, `<button type="button" class="btn" data-to="ready">The mailer is here</button><button type="button" class="lnk" data-w="ask">Write to them again</button>`],
+  const S = {asked: ["Marketing is working on it", `Asked ${dayOf(m.state_on)}. The mailer comes to your e-mail; press the button when it is there.`, `<button type="button" class="btn" data-to="ready">The mailer is here</button>${m.answered ? `<button type="button" class="btn ghost" data-mail>Open the e-mail</button><button type="button" class="lnk" data-to="asked">Not the mailer yet</button>` : ""}<button type="button" class="lnk" data-w="ask">Write to them again</button>`],
     ready: ["Waiting for your approval", "Nothing goes out until you approve it.", `<button type="button" class="btn" data-w="approve">Approve</button><button type="button" class="btn ghost" data-w="change">Ask for a change</button><button type="button" class="lnk" data-to="asked">Undo</button>`],
     approved: ["Approved", `You approved it ${dayOf(m.state_on)}. Marketing sends it out.`, `<button type="button" class="btn" data-to="sent">It went out</button><button type="button" class="lnk" data-w="change">Ask for a change after all</button>`],
     sent: ["It went out", `Marked as sent ${dayOf(m.state_on)}.`, `<button type="button" class="lnk" data-to="approved">Undo</button>`]}[m.state];
+  if (m.answered) { S[0] = `Marketing answered ${dayOf(m.answered)}`; S[1] = "Is the mailer in that e-mail? Then press the button."; }
   box.innerHTML = `<h2>${escHtml(mkName(m))}</h2><div class="mkst"><b>${S[0]}</b><p>${S[1]}</p>${m.mail === "failed" ? `<p class="bad">Your last e-mail to Marketing did not go out${m.mail_error ? ": " + escHtml(m.mail_error) : ""}. Write to them again.</p>` : ""}<div class="wend">${S[2]}<span class="nnote" role="status"></span></div></div><div data-ask></div>
     <dl class="mksum"><dt>What</dt><dd>${escHtml(mkKind(m))}</dd>${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}<dt>To whom</dt><dd>${escHtml(mkWho(m))}${m.count != null ? ` (${mkPeople(m.count)})` : ""}</dd><dt>How</dt><dd>${MK_HOW.find(h => h[0] === m.channel)[1]}</dd>${m.send_on ? `<dt>To go out on</dt><dd>${mkDay(m.send_on)}</dd>` : ""}</dl>
     <p style="margin:22px 0 0;display:flex;gap:20px">${m.state === "sent" ? "" : `<button type="button" class="lnk" data-change>Change the request</button>`}<button type="button" class="lnk" data-del>Remove this request</button></p>`;
   const say = t => { const n = box.querySelector(".mkst .nnote"); n.textContent = t; n.classList.add("bad"); };
-  box.querySelectorAll("[data-to]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await rpc("kad_marketing_save", {p: {id: m.id, state: b.dataset.to}}); if (r && r.id) mktOpen({...m, ...r}); else { b.disabled = false; say("Not saved: " + ((r && r.message) || "no answer")); } });
+  box.querySelectorAll("[data-to]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await rpc("kad_marketing_save", {p: {id: m.id, state: b.dataset.to}}); if (r && r.id) { mktLoad(); mktOpen({...m, ...r, answered: null}); } else { b.disabled = false; say("Not saved: " + ((r && r.message) || "no answer")); } });
+  if (box.querySelector("[data-mail]")) box.querySelector("[data-mail]").onclick = () => { const c = m.asked_of; cxView("msgs"); msgOpen(c); };
   box.querySelectorAll("[data-w]").forEach(b => b.onclick = () => mktAsk(box.querySelector("[data-ask]"), m, b.dataset.w));
   if (box.querySelector("[data-change]")) box.querySelector("[data-change]").onclick = () => mktOpen(m, true); box.querySelector("[data-del]").onclick = () => mktDrop(m.id, say);
 }
@@ -6037,7 +6050,7 @@ async function mktAsk(box, m, why) {
     const c = await rpc("kad_contact_get", {p_id: c0.id}); if (mine !== n || !cw.isConnected) return; if (!c || !c.id) { cw.innerHTML = `<p class="nodata">This did not load. Try again.</p>`; return; }
     const files = []; let bad = ""; if (tick && tick.checked) { await addFiles([new File([csv.text], `${mkName(m).replace(/[^\w ]+/g, "").trim() || "Mailer"} list.csv`, {type: "text/csv"})], files, t => bad = t, () => {}); if (mine !== n || !cw.isConnected) { if (files.length) sbc.storage.from("outbox-files").remove(files.map(x => x.path)); return; } MK.loose = files.map(x => x.path); }
     const l = MK_LETTER[why](m, rows.length, files.length > 0), own = {kind: "email", subject: l.subject, email: `Hi ${p.name_first || ""},\n\n${l.text}`, text: "", to: {email: c0.email}, files: {text: [], email: files}, reply: null, from: ""};
-    const was = {state: m.state, outbox_id: m.outbox_id || null}, put = async x => { const r = await rpc("kad_marketing_save", {p: {id: m.id, ...x}}); const st = w.querySelector("[data-card]"); if (r && r.id) { Object.assign(m, r); st.innerHTML = `<p class="mkn"><b>${x.outbox_id === was.outbox_id ? "Taken back." : why === "approve" ? "Approved." : "Asked."}</b> ${x.outbox_id === was.outbox_id ? "" : `<button type="button" class="lnk">Done</button>`}</p>`; const b = st.querySelector("button"); if (b) b.onclick = () => mktList(); } else st.innerHTML = `<p class="mkn">The e-mail goes out, but the request was not updated: ${escHtml((r && r.message) || "no answer")}</p>`; };
+    const was = {state: m.state, outbox_id: m.outbox_id || null}, put = async x => { const r = await rpc("kad_marketing_save", {p: {id: m.id, ...x}}); const st = w.querySelector("[data-card]"); if (r && r.id) { Object.assign(m, r, {answered: null}); mktLoad(); st.innerHTML = `<p class="mkn"><b>${x.outbox_id === was.outbox_id ? "Taken back." : why === "approve" ? "Approved." : "Asked."}</b> ${x.outbox_id === was.outbox_id ? "" : `<button type="button" class="lnk">Done</button>`}</p>`; const b = st.querySelector("button"); if (b) b.onclick = () => mktList(); } else st.innerHTML = `<p class="mkn">The e-mail goes out, but the request was not updated: ${escHtml((r && r.message) || "no answer")}</p>`; };
     own.sent = o => { MK.loose = []; m.mail = null; put({state: why === "approve" ? "approved" : "asked", outbox_id: o}); }; own.undone = o => { if (o === m.outbox_id) { MK.loose = own.files.email.map(x => x.path); put(was); } };
     await drawCompose(cw, c, () => {}, null, own); if (mine !== n || !cw.isConnected) return; if (cw.querySelector(".loading")) cw.innerHTML = `<p class="sub">No Mac is set up to send for you yet.</p>`; if (bad) card.innerHTML = `<p class="mkn">${escHtml(bad)}</p>`;
   };
