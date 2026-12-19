@@ -3718,8 +3718,8 @@ async function wishAreas() {
   if (WAREAS) return WAREAS; await loadChoices(); if (!choices) return []; const l = choices.areas, by = (k, f) => { const m = new Map(); l.forEach(a => { const n = f(a); if (!m.has(n)) m.set(n, []); m.get(n).push(a[0]); }); return [...m].map(([name, codes]) => ({name, codes, kind: k})); };
   const boros = by("borough", a => W_BORO[a[2]] || a[2]), parts = by("area", a => a[2]).filter(p => W_BORO[p.name] && p.codes.length > 1);
   WAREAS = [...boros, ...parts, ...l.map(a => ({name: a[1], codes: [a[0]], kind: W_BORO[a[2]] || a[2], part: a[2]}))];
-  WAREAS.forEach(p => { const twin = p.part === p.name && l.filter(a => a[2] === p.part && a[1] !== p.name).map(a => a[1]);
-    p.label = p.codes.length > 1 ? "All of " + p.name : twin && twin.length ? `${p.name} without ${twin.join(" and ")}` : p.name; if (twin && twin.length) p.name = p.label; if (p.kind === "area") p.kind = "Manhattan"; p.key = skey(p.name + " " + (p.codes.length > 1 ? W_SHORT[p.name] || "" : "")); }); return WAREAS;
+  WAREAS.forEach(p => { const nm = p.name, twin = p.part === p.name && l.filter(a => a[2] === p.part && a[1] !== p.name).map(a => a[1]);
+    p.label = p.codes.length > 1 ? "All of " + p.name : twin && twin.length ? `${p.name} without ${twin.join(" and ")}` : p.name; if (twin && twin.length) p.name = p.label; if (p.kind === "area") p.kind = "Manhattan"; p.key = skey(nm + " " + (p.codes.length > 1 ? W_SHORT[nm] || "" : "")); }); return WAREAS;
 }
 // the fewest names that say the same: all three parts of the Upper East Side read as "Upper East Side"
 function wishPlaces(codes) { const left = new Set(codes), out = []; for (const p of WAREAS || []) if (p.codes.every(c => left.has(c))) { out.push(p); p.codes.forEach(c => left.delete(c)); } return out; }
