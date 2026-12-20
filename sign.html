@@ -113,7 +113,7 @@ async function paper(r) {
     hold(e.target, async () => { $("#cnt").textContent = "Signing"; const checks = [...on].filter(n => r.places[n].k === "check"), q = await ask("put", {ink: {sign: ink.sign, initial: ink.initial || null, done: [...on].filter(n => r.places[n].k !== "check"), checks}}); if (no(q)) { if (/new code/i.test(q.message || "")) return lost(q); $("#cnt").textContent = q.message; $("#cnt").classList.add("bad"); return; } W = await ask("open"); done(); }); };
 }
 async function done() {
-  const all = W.state === "done"; box(`<h1>${all ? "Everybody has signed" : "Thank you, you have signed"}</h1><p>${esc(W.title)}${W.signed ? `, signed by you on ${when(W.signed)}` : ""}.</p>${all ? `<div class="row"><button class="btn" id="get">Open the signed PDF</button></div>` : `<p>The others still have to sign. Then you can open the whole document here, with this same link.</p>`}`);
+  const all = W.state === "done"; box(`<h1>${all ? "Everybody has signed" : "Thank you, you have signed"}</h1><p>${esc(W.title)}${W.signed ? `, signed by you on ${when(W.signed)}` : ""}.</p>${all ? `<div class="row"><button class="btn" id="get">Open the signed PDF</button></div>` : W.state === "sealing" ? `<p>Everybody has signed. The PDF is being made. Open this link again in a minute.</p>` : `<p>The others still have to sign. Then you can open the whole document here, with this same link.</p>`}`);
   if (all) $("#get").onclick = e => { const w = window.open("", "_blank"); hold(e.target, async () => { const r = await ask("paper"); if (no(r)) { if (w) w.close(); return lost(r); } if (w) w.location = r.url; else location.href = r.url; }); };
 }
 // CHECK A PDF: its fingerprint is made here, on this device; the PDF itself goes nowhere
