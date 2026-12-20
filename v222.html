@@ -7275,7 +7275,7 @@ async function drawCompose(box, c, refresh, write, own) {
   const mails = uniq([{v: c.email}, ...(k.emails || [])], v => /\S+@\S+\.\S+/.test(v || "") ? v.trim().toLowerCase() : "").map(x => x.v.trim());
   if (!phones.length && !mails.length) { box.innerHTML = `<p class="sub">No telephone or e-mail on this card to write to.</p>`; return; }
   const cell = bestPhone(phones, s);
-  if (own && !own.from) own.from = s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || "";
+  if (own && !own.from) own.from = own.paper && s.from.find(x => /bhsusa/.test(x)) || (s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || "");
   if (own && own.kind === "email" && (!mails.length || !s.from.length) && phones.length) own.kind = "text";
   const d = own || (DRAFTS[id] = DRAFTS[id] || {kind: "", text: "", subject: "", email: "", to: {}, files: {text: [], email: []}, reply: null, from: s.from.includes(s.last_from) ? s.last_from : s.from.find(x => /bhsusa/.test(x)) || s.from[0] || ""});
   const sig = await mySignature(); let live = s.outbox, told = "", timer;
