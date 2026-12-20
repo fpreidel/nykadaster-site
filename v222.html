@@ -6670,7 +6670,7 @@ const PDF_LIB = ["https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js", "sha384
 async function agPdf(a, title, sample) {
   if (!window.PDFLib) await script(...PDF_LIB).catch(() => { throw new Error("The PDF maker did not load. Try again."); });
   const doc = await PDFLib.PDFDocument.create(), font = await doc.embedFont(PDFLib.StandardFonts.Helvetica), {rgb, degrees} = PDFLib, W = 612, H = 792, L = 61, R = W - 61, TOP = H - 65, LOW = 78, SZ = 10, LH = 15, ink = rgb(.07, .07, .07), gray = rgb(.35, .35, .35);
-  const plain = t => String(t).replace(/[\u00a0\u2009\u202f]/g, " ").replace(/[\u2010\u2011]/g, "-").replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => `[${wdBlank(k)}]`), wide = (t, z = SZ) => font.widthOfTextAtSize(t, z), v = agValues(a), forms = sample ? [] : a.papers || [];
+  const plain = t => String(t).replace(/[\u00a0\u2009\u202f]/g, " ").replace(/[\u2010\u2011]/g, "-").replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => `[${wdBlank(k)}]`), cw = {}, wide = (t, z = SZ) => [...t].reduce((x, c) => x + (cw[c] ??= font.widthOfTextAtSize(c, 1000)), 0) * z / 1000, v = agValues(a), forms = sample ? [] : a.papers || [];
   const all = [title, a.only ? "" : a.text || "", ...agSignRows({...a, fields: a.fields || {}}).flat(), ...forms.flatMap(x => x.marks.map(m => agMark(m, v)))].map(plain).join(""), known = new Set(font.getCharacterSet()), odd = [...new Set(all)].filter(c => !/\s/.test(c) && !known.has(c.codePointAt(0)));
   if (odd.length) throw new Error(`The PDF cannot write ${odd.slice(0, 5).join(" ")}. Print it instead.`);
   doc.setTitle(title); doc.setAuthor(EDITION_BROKERAGE); let pg, y; const mains = [], turn = () => { pg = doc.addPage([W, H]); mains.push(pg); y = TOP; };
