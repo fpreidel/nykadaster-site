@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign, New York Kadaster</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.png">
+<meta name="theme-color" content="#0a0b0d">
+<!-- Where a client signs (Frans 2026-12-20: "can we create our own digital signature system"). He has no account: his link and a one-time code stand for him.
+     The link's secret is behind the #, so it never reaches a web server's log. Everything is checked again in the database; nothing this page says is believed. -->
+<script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" defer></script>
+<style>
+  :root { --k0:#0a0b0d; --k4:#666b71; --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df; --ink:#16191c; --muted:#4f555b; --yel:#FFD84A; --bad:#b3261e; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; font:400 17px/1.55 "Helvetica Neue", -apple-system, Arial, sans-serif; color:var(--ink); background:var(--k8); -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
+  header { background:var(--k0); color:#fff; padding:16px 20px; letter-spacing:.14em; font-size:17px; } header b { font-weight:700; }
+  .test { background:#fff3c4; padding:10px 20px; font-size:15px; }
+  main { max-width:860px; margin:0 auto; padding:28px 16px 130px; } .box { background:var(--k9); border:1px solid var(--line); padding:26px 24px; max-width:620px; margin:0 auto; }
+  h1 { font-weight:500; font-size:25px; line-height:1.25; margin:0 0 12px; } p { margin:0 0 14px; } .sm { font-size:15px; color:var(--muted); }
+  button { font:inherit; color:inherit; cursor:pointer; } .btn { background:var(--yel); color:#111; border:0; padding:14px 26px; font-weight:600; min-height:48px; } .btn:disabled { opacity:.5; cursor:default; }
+  .lnk { background:none; border:0; padding:10px 0; text-decoration:underline; text-underline-offset:4px; font-size:16px; } .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin-top:18px; }
+  label { display:block; font-size:15px; color:var(--muted); } input[type=text], textarea { display:block; width:100%; margin:4px 0 4px; padding:11px 12px; font:400 20px "Helvetica Neue", Arial, sans-serif; color:var(--ink); border:1px solid var(--k4); border-radius:0; background:#fff; }
+  #code { letter-spacing:.3em; max-width:220px; } :focus-visible { outline:3px solid #2f6fdb; outline-offset:2px; } .msg { min-height:1.5em; margin:12px 0 0; } .bad { color:var(--bad); }
+  .pills { display:flex; gap:8px; margin:0 0 14px; } .pills button { border:1px solid var(--k4); background:#fff; padding:9px 18px; min-height:44px; } .pills [aria-pressed=true] { background:var(--ink); color:#fff; }
+  .pad { display:block; width:100%; background:#fff; border:1px solid var(--k4); touch-action:none; } .pads { display:grid; grid-template-columns:1fr; gap:14px; } @media (min-width:560px) { .pads.two { grid-template-columns:2fr 1fr; } }
+  .pg { position:relative; background:#fff; margin:0 0 16px; box-shadow:0 1px 4px rgba(0,0,0,.18); } .pg canvas { display:block; width:100%; height:auto; }
+  .pl { position:absolute; border:2px solid #b88a00; background:rgba(255,216,74,.55); padding:0; font-size:12px; line-height:1; font-weight:600; overflow:visible; min-height:0; white-space:nowrap; color:#111; } .pl::after { content:""; position:absolute; inset:-9px -4px; }
+  .pl.on { background:rgba(255,255,255,.01); border-color:rgba(184,138,0,.35); } .pl img { width:100%; height:100%; object-fit:contain; object-position:left bottom; display:block; } .pl.ck.on { font-size:inherit; }
+  .fix { position:absolute; font-family:Helvetica, Arial, sans-serif; white-space:nowrap; color:#111; } .fix img { width:100%; height:100%; object-fit:contain; object-position:left bottom; display:block; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); } .bar > div { max-width:828px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  footer { max-width:620px; margin:26px auto 0; font-size:15px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header><b>NEW YORK</b> KADASTER</header>
+<div class="test" id="test" hidden><b>Practice run.</b> Nothing you do here counts as a signature.</div>
+<main id="m" aria-live="polite"><div class="box"><p>Loading</p></div></main>
+<script>
+const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
+const API = location.hostname === "localhost" ? "/sign" : SB + "/functions/v1/sign", PDFJS = "https://unpkg.com/pdfjs-dist@3.11.174/";
+const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], esc = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), M = $("#m");
+let token = location.hash.slice(1), W = null, ink = {sign: "", initial: ""}; const SK = "kad_sign_" + token.slice(0, 12), session = () => { try { return sessionStorage.getItem(SK) || ""; } catch { return S.session || ""; } }, S = {};
+const keep = v => { S.session = v; try { sessionStorage.setItem(SK, v); } catch { } };
+async function ask(act, more = {}) { try { const r = await fetch(API, {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({act, token, session: session(), ...more})}); return await r.json(); } catch { return {ok: false, message: "There is no connection. Try again."}; } }
+const no = r => !r || r.ok === false, box = h => { M.innerHTML = `<div class="box">${h}<p class="msg" role="status"></p></div>`; window.scrollTo(0, 0); const t = M.querySelector("h1"); if (t) { t.tabIndex = -1; t.focus({preventScroll: true}); } }, say = (t, bad) => { const m = $(".msg"); m.textContent = t || ""; m.classList.toggle("bad", !!bad); };
+const when = t => new Date(t).toLocaleString("en-US", {month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
+const hold = async (b, f) => { b.disabled = true; try { await f(); } finally { if (b.isConnected) b.disabled = false; } };
+
+async function start() {
+  if (!token || token === "check") return check();
+  W = await ask("open"); if (no(W)) return box(`<h1>This page cannot be opened</h1><p>${esc(W && W.message || "Try again later.")}</p>`);
+  $("#test").hidden = !W.test; document.title = "Sign: " + W.title;
+  if (!W.in) return enter(); if (W.state === "done" || W.signed) return done(); if (W.wait) return wait(); if (!W.agreed) return agree(); mine();
+}
+function enter() {
+  box(`<p class="sm">${esc(W.from)}${W.firm ? ", " + esc(W.firm) : ""}</p><h1>${W.state === "done" || W.signed ? "Your signed document" : "Please sign"}: ${esc(W.title)}</h1><p>This is for <b>${esc(W.name)}</b>. If that is not you, please close this page.</p><p>First a code, so that nobody else can open it. ${W.test ? "In a practice run the code is not e-mailed. It is shown in Kadaster." : "It goes to your e-mail address."}</p>
+    <div class="row"><button class="btn" id="send">${W.test ? "Make a code" : "E-mail me a code"}</button></div><form id="cf" hidden novalidate><label for="code">The code of six numbers</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><div class="row"><button class="btn">Open</button><button type="button" class="lnk" id="more">Send a new code</button></div></form>`);
+  const send = b => hold(b, async () => { say("One moment"); const r = await ask("code"); if (no(r)) return say(r.message, true); $("#send").parentNode.hidden = true; $("#cf").hidden = false; $("#code").focus(); say("The code works for 15 minutes."); });
+  $("#send").onclick = e => send(e.target); $("#more").onclick = e => send(e.target);
+  $("#cf").onsubmit = e => { e.preventDefault(); hold(e.submitter || $("#cf .btn"), async () => { const r = await ask("enter", {code: $("#code").value}); if (no(r)) { $("#code").select(); return say(r.message, true); } keep(r.session); start(); }); };
+}
+const wait = () => box(`<h1>It is not your turn yet</h1><p>The others sign first. You will hear from ${esc(W.from)} when it is your turn.</p>`);
+// the words he agrees to; the record keeps the fingerprint of exactly this text. Legal has to approve them before anything is signed for real
+const WORDS = () => [`You can sign this here, electronically. That counts the same as signing by hand.`, `You may ask for it on paper instead. That costs nothing. And until you finish you can change your mind: choose "I do not want to sign", or call or write ${W.from}.`,
+  `This covers only this document and the disclosures that are part of it.`, `You need a phone or a computer with an up-to-date browser that can show a PDF, and an e-mail address. If your e-mail address changes, tell ${W.from}.`, `Once everybody has signed you get the whole document as a PDF, to keep or to print.`];
+function agree() {
+  const words = WORDS(); box(`<h1>Before you sign</h1>${words.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row"><button class="btn" id="yes">I agree to sign electronically</button><button class="lnk" id="nope">I do not want to sign</button></div>`);
+  $("#yes").onclick = e => hold(e.target, async () => { const r = await ask("agree", {text: words.join("\n")}); if (no(r)) return lost(r); W.agreed = true; mine(); }); $("#nope").onclick = decline;
+}
+const lost = r => /new code/i.test(r.message || "") ? (keep(""), W.in = false, enter(), say("It has been a while. Please enter a new code.")) : say(r.message, true);
+function decline() {
+  const back = start; box(`<h1>You do not want to sign?</h1><p>Then this is closed for everybody. ${esc(W.from)} sees it, and can send you a new one.</p><label for="why">Why, if you want to say</label><textarea id="why" rows="3" maxlength="400"></textarea><div class="row"><button class="btn" id="sure">Do not sign</button><button class="lnk" id="back">Go back</button></div>`);
+  $("#back").onclick = back; $("#sure").onclick = e => hold(e.target, async () => { const r = await ask("decline", {why: $("#why").value}); if (no(r)) return lost(r); box(`<h1>It is closed</h1><p>Nothing was signed. You can close this page.</p>`); });
+}
+// HIS SIGNATURE, typed or drawn. Both become a small picture, so that the PDF shows the same on every device
+const trim = c => { const x = c.getContext("2d"), {width: w, height: h} = c, d = x.getImageData(0, 0, w, h).data; let a = w, b = h, e = 0, f = 0; for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i] > 20) { const px = n % w, py = n / w | 0; if (px < a) a = px; if (px > e) e = px; if (py < b) b = py; if (py > f) f = py; } if (e - a < 12 && f - b < 12) return "";
+  const z = Math.min(1, 560 / (e - a + 9), 180 / (f - b + 9)), o = document.createElement("canvas"); o.width = Math.ceil((e - a + 9) * z); o.height = Math.ceil((f - b + 9) * z); o.getContext("2d").drawImage(c, a - 4, b - 4, e - a + 9, f - b + 9, 0, 0, o.width, o.height); return o.toDataURL("image/png"); };
+const typed = t => { const c = document.createElement("canvas"); c.width = 1400; c.height = 260; const x = c.getContext("2d"); let z = 110; do { x.font = `${z}px "Snell Roundhand", "Segoe Script", "Dancing Script", "Brush Script MT", cursive`; z -= 6; } while (x.measureText(t).width > 1300 && z > 30); x.fillStyle = "#101a3a"; x.textBaseline = "middle"; x.fillText(t, 50, 130); return trim(c); };
+const initials = n => n.split(/[\s-]+/).filter(Boolean).map(x => x[0]).join("").slice(0, 4).toUpperCase();
+async function mine() {
+  box(`<p>Loading the document</p>`); const r = await ask("paper"); if (no(r)) return lost(r); S.r = r; const need = r.places.some(p => p.who === r.role && p.k === "initial"); let how = "type";
+  const draw = () => { box(`<h1>Your signature</h1><div class="pills"><button data-h="type" aria-pressed="${how === "type"}">Type it</button><button data-h="draw" aria-pressed="${how === "draw"}">Draw it</button></div>
+    ${how === "type" ? `<label for="nm">Your name</label><input type="text" id="nm" value="${esc(W.name)}" maxlength="80" autocomplete="name">${need ? `<label for="in" style="margin-top:12px">Your initials</label><input type="text" id="in" value="${esc(initials(W.name))}" maxlength="5" autocomplete="off" style="max-width:140px">` : ""}<p class="sm" style="margin:16px 0 4px">It will look like this</p><div class="pads ${need ? "two" : ""}"><img id="ps" alt="Your signature" style="height:80px;max-width:100%;object-fit:contain;object-position:left"><img id="pi" alt="Your initials" style="height:80px;max-width:100%;object-fit:contain;object-position:left" ${need ? "" : "hidden"}></div>`
+      : `<div class="pads ${need ? "two" : ""}"><div><label>Your signature</label><canvas class="pad" data-c="sign" width="900" height="300" aria-label="Draw your signature here"></canvas></div>${need ? `<div><label>Your initials</label><canvas class="pad" data-c="initial" width="450" height="300" aria-label="Draw your initials here"></canvas></div>` : ""}</div><button class="lnk" id="clr">Clear</button>`}
+    <div class="row"><button class="btn" id="go">Use this and read the document</button></div>`);
+    $$("[data-h]").forEach(b => b.onclick = () => { how = b.dataset.h; draw(); });
+    if (how === "type") { const show = () => { ink.sign = $("#nm").value.trim() ? typed($("#nm").value.trim()) : ""; ink.initial = need && $("#in").value.trim() ? typed($("#in").value.trim()) : ""; $("#ps").src = ink.sign || "data:,"; if (need) $("#pi").src = ink.initial || "data:,"; }; show(); $("#nm").oninput = show; if (need) $("#in").oninput = show; }
+    else { $$(".pad").forEach(c => { const x = c.getContext("2d"); x.lineWidth = 6; x.lineCap = x.lineJoin = "round"; x.strokeStyle = "#101a3a"; let on = false; const at = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * c.width / b.width, (e.clientY - b.top) * c.height / b.height]; };
+        c.onpointerdown = e => { on = true; c.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...at(e)); }; c.onpointermove = e => { if (!on) return; x.lineTo(...at(e)); x.stroke(); }; c.onpointerup = c.onpointercancel = () => on = false; }); $("#clr").onclick = () => $$(".pad").forEach(c => c.getContext("2d").clearRect(0, 0, c.width, c.height)); }
+    $("#go").onclick = e => { if (how === "draw") { ink.sign = trim($("[data-c=sign]")); ink.initial = need ? trim($("[data-c=initial]")) : ""; } if (!ink.sign) return say("Your signature is still empty.", true); if (need && !ink.initial) return say("Your initials are still empty.", true); hold(e.target, () => paper(r)); }; };
+  draw();
+}
+// THE DOCUMENT: every page, and a yellow place wherever he signs, initials or chooses. He touches each one himself; nothing is filled in for him but the date
+async function paper(r) {
+  say("Loading the document"); let pdf; try { if (!window.pdfjsLib) throw 0; pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "build/pdf.worker.min.js"; pdf = await pdfjsLib.getDocument({url: r.url, standardFontDataUrl: PDFJS + "standard_fonts/"}).promise; } catch { return say("The document did not load. Try again.", true); }
+  M.innerHTML = `<h1 tabindex="-1">${esc(W.title)}</h1><p class="sm">Read it, and touch each yellow place.</p><div id="pp"></div><p><button class="lnk" id="nope">I do not want to sign</button></p><div class="bar"><div><span id="cnt" role="status"></span><button class="btn" id="nx"></button></div></div>`; window.scrollTo(0, 0); $("h1").focus({preventScroll: true}); $("#nope").onclick = decline;
+  const L = {sign: "Sign", initial: "Initial", check: ""}, today = new Date().toLocaleDateString("en-US", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}), on = new Set(), els = new Map();
+  for (let i = 0; i < pdf.numPages; i++) { const pg = await pdf.getPage(i + 1), v0 = pg.getViewport({scale: 1}), d = document.createElement("div"); d.className = "pg"; $("#pp").append(d); const wide = d.clientWidth, v = pg.getViewport({scale: wide / v0.width * Math.min(window.devicePixelRatio || 1, 2)}), c = document.createElement("canvas"); c.width = v.width; c.height = v.height; c.setAttribute("role", "img");
+    d.append(c); await pg.render({canvasContext: c.getContext("2d"), viewport: v}).promise; c.setAttribute("aria-label", `Page ${i + 1} of ${pdf.numPages}. ` + (await pg.getTextContent()).items.map(x => x.str).join(" "));
+    const z = wide / v0.width; r.places.forEach((p, n) => { if (p.p !== i) return; const st = `left:${p.x / v0.width * 100}%;top:${(v0.height - p.y - p.h) / v0.height * 100}%;width:${p.w / v0.width * 100}%;height:${p.h / v0.height * 100}%`, his = p.who === r.role, o = r.others[p.who];
+      if (!his || p.k === "date") { const t = p.k === "date" ? (his ? today : o ? new Date(o.on).toLocaleDateString("en-US", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}) : "") : p.k === "check" ? (o && (o.checks || []).includes(n) ? "X" : "") : o ? `<img src="${o[p.k]}" alt="Signed">` : ""; if (t) d.insertAdjacentHTML("beforeend", `<span class="fix" style="${st};font-size:${10 * z}px;line-height:${p.h * z}px">${t}</span>`); return; }
+      const b = document.createElement("button"); b.className = "pl" + (p.k === "check" ? " ck" : ""); b.style.cssText = st; if (p.k === "check") b.style.lineHeight = p.h * z - 4 + "px"; els.set(n, b); d.append(b);
+      b.onclick = () => { if (on.has(n)) on.delete(n); else { if (p.k === "check") r.places.forEach((q, m) => { if (m !== n && q.who === p.who && q.k === "check" && q.g === p.g) { on.delete(m); dress(m); } }); on.add(n); } dress(n); count(); }; }); }
+  const dress = n => { const p = r.places[n], b = els.get(n), y = on.has(n); b.classList.toggle("on", y); b.setAttribute("aria-pressed", y); b.setAttribute("aria-label", {sign: "Sign here", initial: "Initial here", check: "Choose this box"}[p.k] + `, page ${p.p + 1}`); b.innerHTML = p.k === "check" ? (y ? "X" : "") : y ? `<img src="${ink[p.k]}" alt="">` : L[p.k]; };
+  // what is still open, in the order of the pages; of two boxes that belong together one is enough
+  const open = () => [...els.keys()].filter(n => { const p = r.places[n]; return p.k === "check" ? !r.places.some((q, m) => q.who === p.who && q.k === "check" && q.g === p.g && on.has(m)) : !on.has(n); }).sort((a, b) => r.places[a].p - r.places[b].p || r.places[b].y - r.places[a].y);
+  const count = () => { const l = open(), g = l.filter((n, i) => r.places[n].k !== "check" || !l.slice(0, i).some(m => r.places[m].k === "check" && r.places[m].g === r.places[n].g)).length; $("#cnt").textContent = g ? `${g} ${g === 1 ? "place" : "places"} left` : "All done"; $("#cnt").classList.remove("bad"); $("#nx").textContent = g ? "Next place" : "Finish and sign"; };
+  els.forEach((_, n) => dress(n)); count();
+  $("#nx").onclick = e => { const l = open(); if (l.length) { const b = els.get(l[0]); b.scrollIntoView({block: "center", behavior: "smooth"}); b.focus({preventScroll: true}); return; }
+    hold(e.target, async () => { $("#cnt").textContent = "Signing"; const checks = [...on].filter(n => r.places[n].k === "check"), q = await ask("put", {ink: {sign: ink.sign, initial: ink.initial || null, done: [...on].filter(n => r.places[n].k !== "check"), checks}}); if (no(q)) { if (/new code/i.test(q.message || "")) return lost(q); $("#cnt").textContent = q.message; $("#cnt").classList.add("bad"); return; } W = await ask("open"); done(); }); };
+}
+async function done() {
+  const all = W.state === "done"; box(`<h1>${all ? "Everybody has signed" : "Thank you, you have signed"}</h1><p>${esc(W.title)}${W.signed ? `, signed by you on ${when(W.signed)}` : ""}.</p>${all ? `<div class="row"><button class="btn" id="get">Open the signed PDF</button></div>` : `<p>The others still have to sign. Then you can open the whole document here, with this same link.</p>`}`);
+  if (all) $("#get").onclick = e => { const w = window.open("", "_blank"); hold(e.target, async () => { const r = await ask("paper"); if (no(r)) { if (w) w.close(); return lost(r); } if (w) w.location = r.url; else location.href = r.url; }); };
+}
+// CHECK A PDF: its fingerprint is made here, on this device; the PDF itself goes nowhere
+function check() {
+  box(`<h1>Check a signed PDF</h1><p>Was this PDF signed in Kadaster, and is it still exactly the same? Your file stays on this device.</p><input type="file" id="f" accept="application/pdf,.pdf" aria-label="Choose the PDF">`);
+  $("#f").onchange = async e => { const f = e.target.files[0]; if (!f) return; say("Checking"); const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()))].map(x => x.toString(16).padStart(2, "0")).join(""), r = await ask("check", {sha: h, token: ""});
+    if (r && r.ok) say(`Yes. This is exactly the PDF that was sealed on ${when(r.on)}.${r.test ? " It was a practice run, so it is not a valid signature." : ""}${r.whole ? "" : " But its record has been changed. Do not rely on it."}`, r.test || !r.whole); else say(r && r.message || "No. This PDF was not sealed in Kadaster, or it was changed afterwards.", true); };
+}
+window.addEventListener("hashchange", () => location.reload()); start();
+</script>
+</body>
+</html>
