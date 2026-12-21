@@ -2623,13 +2623,16 @@ function aboutWire(b, place) {
 async function fillAbout(b, place) {
   const el = $("#b_about"); if (!el) return; el.innerHTML = '<p class="lead">Reading Wikipedia and Wikidata…</p>';
   const ix = await wikiIndex(), qids = (ix.b || {})[b.bbl] || [], areaKey = b.bbl[0] + "|" + (place && place.area || ""), areas = (ix.a || {})[areaKey] || [];
-  const name = (b.names || [])[0] ? b.names[0].name : "", addr = b.addresses && b.addresses[0] ? b.addresses[0].address : "";
-  const q = [name, addr].filter(Boolean).map(x => `"${x}"`).join(" OR ") + " New York";
-  const press = `<h3 class="sech">In the press</h3><p>Articles that mention ${esc(name || addr || "this building")}: <a href="https://news.google.com/search?${new URLSearchParams({q, hl: "en-US", gl: "US", ceid: "US:en"})}" target="_blank" rel="noopener noreferrer">search the news ↗</a> (opens Google News in a new tab; nothing is kept here).</p>`;
+  // the press writes "32 East 12th Street", not the city's "32 EAST 12 STREET"
+  const spoken = a => a.toLowerCase().replace(/\b(\d+)(?= (street|avenue|road|place|drive|terrace|lane)\b)/g, n => n + (/1[123]$/.test(n) ? "th" : ({1: "st", 2: "nd", 3: "rd"}[n.slice(-1)] || "th"))).replace(/\b[a-z]/g, c => c.toUpperCase());
+  const name = (b.names || [])[0] ? b.names[0].name : "", addr = b.addresses && b.addresses[0] ? spoken(b.addresses[0].address) : "";
+  const labels = [];
+  const pressP = () => { const q = [...new Set([name, ...labels, addr].filter(Boolean))].map(x => `"${x}"`).join(" OR ") + " New York";
+    return `<h3 class="sech">In the press</h3><p>Articles that mention ${esc(name || addr || "this building")}: <a href="https://news.google.com/search?${new URLSearchParams({q, hl: "en-US", gl: "US", ceid: "US:en"})}" target="_blank" rel="noopener noreferrer">search the news ↗</a> (opens Google News in a new tab; nothing is kept here).</p>`; };
   let bh = "", ah = "";
   try {
     for (const qid of qids.slice(0, 2)) {
-      const f = await wdFacts(qid); if (!f) continue; const w = f.title ? await wpSummary(f.title).catch(() => null) : null;
+      const f = await wdFacts(qid); if (!f) continue; if (f.label && f.label !== qid) labels.push(f.label); const w = f.title ? await wpSummary(f.title).catch(() => null) : null;
       bh += `<h3 class="sech">${esc(f.label)}</h3>${wpBox(w, f.title)}${f.rows.length ? `<div class="grid">${f.rows.map(([k, v]) => `<div class="fact"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div><p class="note">Facts from <a href="https://www.wikidata.org/wiki/${qid}" target="_blank" rel="noopener noreferrer">Wikidata ${qid} ↗</a>, free to use (CC0).</p>` : ""}`;
     }
   } catch (e) { bh = '<p class="lead">Wikidata or Wikipedia did not answer. Open the tab again later.</p>'; }
@@ -2638,7 +2641,7 @@ async function fillAbout(b, place) {
     for (const [t] of areas.slice(0, 3)) { const w = await wpSummary(t).catch(() => null); if (w) ah += `<h4 class="wph">${esc(w.title)}</h4>${wpBox(w, t)}`; }
   } catch (e) {}
   if (!$("#b_about")) return;
-  el.innerHTML = `<div class="pane-in">${bh}${place && place.area ? `<h3 class="sech">The neighborhood: ${esc(place.area)}</h3>${ah || '<p class="lead">Wikipedia has no article we could match to this neighborhood.</p>'}` : ""}${press}</div>`;
+  el.innerHTML = `<div class="pane-in">${bh}${place && place.area ? `<h3 class="sech">The neighborhood: ${esc(place.area)}</h3>${ah || '<p class="lead">Wikipedia has no article we could match to this neighborhood.</p>'}` : ""}${pressP()}</div>`;
 }
 async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
