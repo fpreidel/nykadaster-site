@@ -223,7 +223,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   #searchbar_sticky.stuck .choice .d { display:none; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
-    display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease; }
+    display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease;
+    /* A 1fr grid of N tabs rarely divides the row width evenly (Frans 2026-12-21: a hairline white seam
+       between two tabs, "still there" after a reload - not a markup gap, the boxes computed perfectly
+       adjacent (getBoundingClientRect confirmed it), the browser's own pixel rasterizer rounded each tab's
+       fractional-width edge independently and left a sub-pixel sliver of the page behind it showing through
+       at one boundary). Each tab overlapping its right neighbor by 1px - invisible, since both are opaque -
+       guarantees no such seam regardless of which boundary the rounding lands on, here or in any other row
+       of .choice tabs (.stabs6, .stabs-cx). */
+    margin-right:-1px; }
   .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
   .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
   /* Frans, 2026-12-09: "the three colors need be a scaled darker because we will be adding a few more
@@ -2003,7 +2011,7 @@ async function showBuilding(bbl, asked, viaList) {
     <div class="media">${photo}${bmap}</div>
     ${lat && lon ? `<div class="ovs" id="ovs" role="group" aria-label="Show on the map">${OVS.map(([k, n, c]) => `<button type="button" data-ov="${k}" class="${ovOn.includes(k) ? "on" : ""}" aria-pressed="${ovOn.includes(k)}" style="--c:${c}"><i></i>${n}</button>`).join("")}</div><p class="ovnote" id="ov_note"></p>` : ""}
     <div class="glance">${[["energy", "Energy grade"], ["facade", "Facade, LL11"], ["viol", "Open violations"], ["work", "Sidewalk shed"], ["sales", "Sales, 12 months"]].map(([k, n]) => `<button type="button" data-go="${k}"><span class="lbl">${n}</span><b data-g="${k}">…</b><span class="sub" data-gs="${k}"></span></button>`).join("")}</div>
-    <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}"${k === "apts" || k === "plans" || k === "mtg" ? " hidden" : ""}>${n}</button>`).join("")}</div>
+    <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}"${k === "apts" || k === "plans" ? " hidden" : ""}>${n}</button>`).join("")}</div>
     <div data-btp="general" hidden><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><div id="b_block"></div><div id="b_people"></div></div>
     ${BTABS.slice(0, -1).filter(([k]) => k !== "general").map(([k], i) => `<div data-btp="${k}"${i ? " hidden" : ""}><div class="pane" id="b_${k}"><p class="lead">Loading…</p></div></div>`).join("")}
     <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
@@ -2095,7 +2103,7 @@ function stretchPick(d, id, sts, bbl, turn) {
 }
 
 
-const BTABS = [["sales", "Sales"], ["apts", "Apartments"], ["plans", "Offering plan"], ["mtg", "Mortgage"], ["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
+const BTABS = [["sales", "Sales"], ["apts", "Apartments"], ["plans", "Offering plan"], ["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
 // WHAT THE CITY KNOWS, ON THE BUILDING PAGE (Frans 2026-12-13: "info is missing, we need the building energy grade, and an explanation
 // of what a bad grade could mean. we also need the LL11 cycles for the buildings included ... and anything else that can be of use").
 // Energy and facade come from our own tables (kad_building_more), which the database refreshes itself (kad_city_refresh). Violations, permits, sales and the
@@ -2387,56 +2395,8 @@ const halfs = r => r.baths == null ? "—" : String(r.baths) + (r.half ? r.half 
 const cash2 = v => v == null ? "—" : "$" + Math.round(v).toLocaleString("en-US");
 // the plan opens in a tab of its own; the tab is made at the click, or the browser stops it as a pop-up
 async function openPdf(key, at) { const w = window.open("", "_blank"); const {data} = await sbc.storage.from("offering-plans").createSignedUrl(key, 3600); const u = data && data.signedUrl; if (!u) { if (w) w.close(); if (at) at.textContent = "Did not open. Try again."; return; } if (w) w.location = u; else location.href = u; }
-// EACH APARTMENT'S PART OF THE BUILDING (Frans 2026-12-21: "I would like to know the % of the total building is conveyed with each apartment so we
-// can project the monthly increase if the energy penalty goes into effect"). In a co-op the plan's maintenance is the shares times one amount, so the
-// part is its maintenance over the sum of all; in a condominium the common charges follow the common interest the same way. Per plan, from record no. 1
-// (Schedule A). The plan's own total of shares, where it was read, turns the part into a number of shares.
-function partsOf(L, first, R, coop) {
-  const by = new Map(); L.forEach(a => { const p = first(a); if (!/Schedule A/i.test(p.when || "")) return; const k = p.plan || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(a); });
-  const tot = (R || []).map(r => +(/shares of the apartments in: ([\d,]+)/.exec(r.checks || "") || [, ""])[1].replace(/,/g, "")).filter(n => n > 0), out = new Map();
-  let miss = 0, open = 0; (R || []).forEach(r => { const m = /about (\d+) apartments? of the schedule could not be read/.exec(r.note || ""); if (m) open += +m[1]; });
-  for (const [k, l] of by) { const w = l.filter(a => +first(a).cc > 0), s = w.reduce((t, a) => t + +first(a).cc, 0); miss += l.length - w.length; if (w.length < 2 || !s) continue;
-    const sh = coop && by.size === 1 && tot.length === 1 ? tot[0] : 0; w.forEach(a => out.set(a.id, {pct: +first(a).cc / s, shares: sh ? Math.round(+first(a).cc / s * sh) : 0, of: sh})); }
-  if (!out.size) return null; out.miss = miss; out.open = open; return out;
-}
-const pctx = p => (p * 100).toFixed(p < .001 ? 3 : 2) + "%";
-// the carbon fine on the building, now and from 2030; none when the filing covers more than this building
-function lawFines(e) { if (!e || e.lots > 1 || e.buildings > 1 || e.tons_2024 == null) return null; const f = (t, l) => t == null || l == null ? 0 : Math.max(0, Math.round((t - l) * 268)); return {a: f(e.tons_2024, e.limit_2024), b: f(e.tons_2030, e.limit_2030), year: e.year}; }
-function partsSay(T, coop, F, E) {
-  return `Share of building: the apartment’s ${coop ? "maintenance" : "common charges"} in the offering plan, as a part of all apartments in it together. ${coop ? "In a co-op the maintenance is set by the shares, so this is its part of the shares" : "In a condominium the common charges follow each unit’s percentage of common interest"}. Stores, offices and apartments the plan does not give a charge for are not counted${T.miss ? ` (${some(T.miss, "apartment")} here without one)` : ""}${T.open ? `, nor about ${some(T.open, "line")} of the schedule that could not be read` : ""}, so each part can be a little too high.${F && (F.a || F.b) ? ` The carbon fine is our Local Law 97 estimate from the ${F.year} filing (Energy), split the same way, if the board passes it on by shares.` : E && E.lots > 1 ? " The carbon fine is not split here: the energy filing covers more than this building." : ""}`;
-}
-function partLine(t, coop, F, m) {
-  const a = [`${pctx(t.pct)} of the building${t.shares ? `, about ${num(t.shares)} of ${num(t.of)} shares` : ""}, by its ${coop ? "maintenance" : "common charges"} in the offering plan.`];
-  if (F) a.push(F.a || F.b ? `Local Law 97: about ${F.a ? money(F.a * t.pct / 12) + " a month now and " : "nothing now, "}${F.b ? money(F.b * t.pct / 12) + " a month from 2030" : "nothing from 2030"}, if the board passes the fine on by shares.` : "Local Law 97: no fine expected now or from 2030.");
-  if (coop && m && m.top) a.push(`Underlying mortgage: about ${money(m.top.amount * t.pct)} of the ${money(m.top.amount)} recorded ${cityDay(m.top.date || m.top.recorded)}. What is owed today may be less (Mortgage).`);
-  return a.join(" ");
-}
-// THE UNDERLYING MORTGAGE (Frans 2026-12-21: "from the acris records, can we find out the size and date of the building underlying mortgage?"). The
-// latest recorded loan with an amount; on that day the largest amount (a consolidation adds the new loan to the old ones). Who holds it now: the last
-// assignment after it. A satisfaction recorded after it may mean it was paid off.
-const MTGK = {MTGE: "Mortgage", "M&CON": "Mortgage and consolidation", AGMT: "Consolidation or other agreement", CMTG: "Collateral mortgage", MMTG: "Master mortgage", CORRM: "Correction of a mortgage", DEMM: "Change of a mortgage", SPRD: "Spreader", ASPM: "Assumption of a mortgage", ASST: "Assignment to a new lender", SUBM: "Subordination", SMTG: "Other mortgage document", SAT: "Satisfaction (paid off)", PSAT: "Partial satisfaction", WSAT: "Satisfaction held back", CERR: "Certificate of reduction", REL: "Release", PREL: "Partial release", "AL&R": "Assignment of leases and rents", AALR: "Assignment of an assignment of leases and rents"};
-const LOAN = ["MTGE", "M&CON", "AGMT", "CMTG", "MMTG", "CORRM", "DEMM", "SPRD"];
-const mday = x => x.date || x.recorded || "";
-function mortgageNow(l) {
-  const m = l.filter(x => LOAN.includes(x.type) && +x.amount > 0); if (!m.length) return {top: null};
-  const d = m.map(mday).sort().pop(), top = m.filter(x => mday(x) === d).sort((x, y) => +y.amount - +x.amount)[0];
-  const asg = l.filter(x => x.type === "ASST" && mday(x) >= d && (x.two || []).length).pop(), sat = l.filter(x => x.type === "SAT" && mday(x) > d);
-  return {top, asg, sat: sat.pop(), together: m.filter(x => mday(x) === d)};
-}
-const names = l => (l || []).map(nice).join(", ") || "—";
-async function mortgageTab(b, alive) {
-  const l = await b.mtgP; if (!alive() || !Array.isArray(l) || !l.length) return;
-  const t = $("#view [data-bt=mtg]"); if (t) t.hidden = false; const box = $("#b_mtg"), m = mortgageNow(l), top = m.top;
-  const link = x => `<a href="https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentImageView?doc_id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">ACRIS</a>`;
-  const head = top ? `<div class="duo"><div><span class="lbl">Last recorded loan</span><b>${money(top.amount)}</b><p>${esc(MTGK[top.type] || top.type)}, ${cityDay(mday(top))}${m.together.length > 1 ? `, recorded together with ${some(m.together.length - 1, "other loan document")}` : ""}. Lender: ${esc(names(top.two))}. Borrower: ${esc(names(top.one))}.</p></div>
-      <div><span class="lbl">Held now by</span><b style="font-size:1.05rem">${esc(names(m.asg ? m.asg.two : top.two))}</b><p>${m.asg ? `By assignment of ${cityDay(mday(m.asg))}, from ${esc(names(m.asg.one))}.` : "No assignment recorded since."}</p></div></div>
-      ${m.sat ? `<ul class="flags"><li>A satisfaction was recorded after it, on ${cityDay(mday(m.sat))}. The loan may have been paid off, or the satisfaction is of an older loan. The document says which.</li></ul>` : ""}`
-    : `<p class="lead">No loan with an amount is recorded on this lot. Older records in ACRIS often carry no amount.</p>`;
-  box.innerHTML = `${head}<p class="say">From ACRIS, the city’s register: what the loan was when it was recorded, not what is owed today. The interest rate and the term are only in the document itself (ACRIS link on each line). A consolidation joins a new loan with the older ones into one amount.</p>
-    <h3 class="sech">Every mortgage document on the lot</h3><div class="scroll"><table class="stable"><thead><tr><th>Date</th><th>Document</th><th class="n">Amount</th><th>Borrower or old lender</th><th>Lender or new lender</th><th></th></tr></thead><tbody>${l.slice().reverse().map(x => `<tr${x === top ? ' class="on"' : ""}><td>${cityDay(mday(x))}</td><td>${esc(MTGK[x.type] || x.type)}</td><td class="n">${+x.amount ? money(x.amount) : "—"}</td><td class="txt">${esc(names(x.one))}</td><td class="txt">${esc(names(x.two))}</td><td>${link(x)}</td></tr>`).join("")}</tbody></table></div>`;
-}
 async function apartmentsTab(b, alive) {
-  let d = null, P = null, X = null, M = null, done; b.partsP = new Promise(f => done = f); try { [d, P, X, M] = await Promise.all([rpc("kad_building_apartments", {p_bbl: b.bbl}), rpc("kad_building_plans", {p_bbl: b.bbl}), b.moreP, b.mtgP]); } catch (e) {}
+  let d = null, P = null; try { [d, P] = await Promise.all([rpc("kad_building_apartments", {p_bbl: b.bbl}), rpc("kad_building_plans", {p_bbl: b.bbl})]); } catch (e) {}
   if (!alive()) return; const show = k => { const t = $(`#view [data-bt=${k}]`); if (t) t.hidden = false; }, box = $("#b_apts"), pbox = $("#b_plans");
   if (Array.isArray(P) && P.length) {
     show("plans"); const by = new Map(); P.forEach(x => { const k = x.plan || "other"; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
@@ -2445,25 +2405,21 @@ async function apartmentsTab(b, alive) {
       return `<h3 class="sech">${esc(l[0].name || "Offering plan")}${l[0].plan ? ` <span class="w" style="font-weight:400;color:var(--muted)">${esc(l[0].plan)}</span>` : ""}</h3>${r && r.sponsor ? `<p class="say" style="margin:-4px 0 12px">Sponsor: ${esc(r.sponsor)}</p>` : ""}<div class="planlist">${[...plan, ...am].map(x => `<button type="button" data-key="${esc(x.key)}"><span class="${x.kind === "plan" ? "main" : ""}">${esc(x.label)}</span><span class="w">PDF, ${mb(x.bytes)}</span></button>`).join("")}</div>${plan.length ? "" : '<p class="say">The plan itself is not on file here, only its amendments.</p>'}${r && r.state === "not read" ? `<p class="say">The apartments of this plan are not in yet: ${esc(r.note || "its Schedule A could not be read")}.</p>` : ""}`; }).join("") + '<p class="say">As filed with the New York State Attorney General. Each one opens as a PDF in its own tab.</p>';
     pbox.onclick = e => { const t = e.target.closest("button[data-key]"); if (t) openPdf(t.dataset.key, t.querySelector(".w")); };
   }
-  if (!d || d.code || !d.apartments || !d.apartments.length) return done("");
+  if (!d || d.code || !d.apartments || !d.apartments.length) return;
   show("apts"); const D = b.doors, spot = a => !D ? 0 : /\(both\)$/i.test(a.label) ? D.doors.length : D.doors.findIndex(x => x.bbl === a.bbl),
     L = d.apartments.sort((x, y) => spot(x) - spot(y) || (aptKey(x.apt) < aptKey(y.apt) ? -1 : 1)), first = a => (a.prices || [])[0] || {}, last = a => (a.prices || []).slice(-1)[0] || {}, coop = /^C[^D]/.test(first(L[0]).plan || "") || (!first(L[0]).plan && (D ? D.kind === "coop" : ownershipOf(v(b.facts, "building_class")) === "coop")), cc = coop ? "Maintenance" : "Common charges", priced = L.filter(a => last(a).price), tax = L.some(a => last(a).tax != null), ext = L.some(a => a.ext);
-  const T = partsOf(L, first, d.readings, coop), E = X && !X.code ? energyOf(X.energy) : null, F = lawFines(E), now = mortgageNow(Array.isArray(M) ? M : []), mo = v => v ? money(v / 12) : "$0",
-    fcol = T && F && (F.a || F.b) ? (F.b ? "b" : "a") : "";
-  const cols = 6 + (ext ? 1 : 0) + (tax ? 1 : 0) + (T ? 1 : 0) + (fcol ? 1 : 0);
-  if (T && F && (F.a || F.b)) { const l = L.map(a => T.get(a.id)).filter(Boolean).map(t => t.pct), lo = Math.min(...l), hi = Math.max(...l);
-    done(`<p class="say">By each apartment’s share of the building in the offering plan, that is from ${mo((F.b || F.a) * lo)} to ${mo((F.b || F.a) * hi)} a month per apartment${F.b ? " from 2030" : " now"}, if the board passes the fine on by shares. Each apartment is under Apartments.</p>`); } else done("");
+  const cols = 6 + (ext ? 1 : 0) + (tax ? 1 : 0);
   // the light divider for each door; a door of which the plan gave nothing says so
   const cut = k => { const x = D.doors[k], n = L.filter(a => spot(a) === k).length; return `<tr class="doorcut${x && x.bbl === b.bbl ? " on" : ""}"><td colspan="${cols}"><b>${x ? (D.entrance ? "Entrance " : "") + esc(x.door) : D.entrance ? "All entrances" : "All buildings"}</b> ${n ? some(n, "apartment") : "no apartments loaded yet"}</td></tr>`; };
   const cuts = (a, i) => { if (!D) return ""; let h = ""; for (let k = i ? spot(L[i - 1]) + 1 : 0; k <= spot(a); k++) h += cut(k); return h; };
   const rest = () => { if (!D) return ""; let h = ""; for (let k = spot(L[L.length - 1]) + 1; k < D.doors.length; k++) h += cut(k); return h; };
-  box.innerHTML = `<h3 class="sech">${some(L.length, "apartment")}</h3><div class="scroll"><table class="stable"><thead><tr><th>Unit</th><th class="n">Beds</th><th class="n">Baths</th><th class="n">Interior sq ft</th>${ext ? '<th class="n">Exterior sq ft</th>' : ""}<th class="n">Price</th><th class="n">${cc}</th>${tax ? '<th class="n">Taxes</th>' : ""}${T ? `<th class="n" title="Its maintenance or common charges in the offering plan, as a part of all apartments together">Share of building</th>` : ""}${fcol ? `<th class="n" title="Local Law 97 fine on the building, by this apartment's share">Carbon fine ${fcol === "a" ? "now" : "from 2030"}, a month</th>` : ""}</tr></thead><tbody>${L.map((a, i) => { const p = last(a);
-    return cuts(a, i) + `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${esc(a.label)}</td><td class="n">${a.beds == null ? a.rooms ? `<span title="The plan gives rooms, not bedrooms">${a.rooms} rooms</span>` : "—" : +a.beds === 0 ? "Studio" : a.beds}</td><td class="n">${halfs(a)}</td><td class="n">${a.sf ? num(a.sf) : "—"}</td>${ext ? `<td class="n">${a.ext ? num(a.ext) : "—"}</td>` : ""}<td class="n">${p.price ? money(p.price) : p.note ? esc(p.note) : "—"}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}${T ? `<td class="n">${T.get(a.id) ? pctx(T.get(a.id).pct) : "—"}</td>` : ""}${fcol ? `<td class="n">${T.get(a.id) ? mo(F[fcol] * T.get(a.id).pct) : "—"}</td>` : ""}</tr>`; }).join("")}${rest()}</tbody></table></div>
-    <p class="say">From Schedule A of the offering plan: the sponsor’s first prices, with the monthly ${coop ? "maintenance" : "common charges and real estate taxes"} the plan expected for the first year. Amendments may have changed them. Click a line for the floor plan, the owners and the price history.${priced.length < L.length ? " Where no price shows, the plan gives none." : ""}</p>${T ? `<p class="say">${partsSay(T, coop, F, E)}</p>` : ""}`;
+  box.innerHTML = `<h3 class="sech">${some(L.length, "apartment")}</h3><div class="scroll"><table class="stable"><thead><tr><th>Unit</th><th class="n">Beds</th><th class="n">Baths</th><th class="n">Interior sq ft</th>${ext ? '<th class="n">Exterior sq ft</th>' : ""}<th class="n">Price</th><th class="n">${cc}</th>${tax ? '<th class="n">Taxes</th>' : ""}</tr></thead><tbody>${L.map((a, i) => { const p = last(a);
+    return cuts(a, i) + `<tr class="ap" data-i="${i}" tabindex="0" aria-expanded="false"><td>${esc(a.label)}</td><td class="n">${a.beds == null ? a.rooms ? `<span title="The plan gives rooms, not bedrooms">${a.rooms} rooms</span>` : "—" : +a.beds === 0 ? "Studio" : a.beds}</td><td class="n">${halfs(a)}</td><td class="n">${a.sf ? num(a.sf) : "—"}</td>${ext ? `<td class="n">${a.ext ? num(a.ext) : "—"}</td>` : ""}<td class="n">${p.price ? money(p.price) : p.note ? esc(p.note) : "—"}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`; }).join("")}${rest()}</tbody></table></div>
+    <p class="say">From Schedule A of the offering plan: the sponsor’s first prices, with the monthly ${coop ? "maintenance" : "common charges and real estate taxes"} the plan expected for the first year. Amendments may have changed them. Click a line for the floor plan, the owners and the price history.${priced.length < L.length ? " Where no price shows, the plan gives none." : ""}</p>`;
   const body = box.querySelector("tbody");
   const open = async tr => { const on = tr.classList.toggle("open"); tr.setAttribute("aria-expanded", on); if (!on) { if (tr.nextElementSibling && tr.nextElementSibling.classList.contains("hist")) tr.nextElementSibling.remove(); return; }
     const a = L[+tr.dataset.i], h = document.createElement("tr"), when = x => /^\d{4}-/.test(x || "") ? cityDay(x) : esc(x || "—"); h.className = "hist";
-    h.innerHTML = `<td colspan="${cols}"><div class="aptbox"><div class="fp">${(a.plans || []).length ? "<p>Loading the floor plan…</p>" : "<p>No floor plan of this apartment found in the offering plan.</p>"}</div><div>${T && T.get(a.id) ? `<h4>Part of the building</h4><p class="sub" style="margin:0 0 12px">${partLine(T.get(a.id), coop, F, now)}</p>` : ""}<h4>Owners</h4><table><tr><th>No.</th><th>Owner</th><th>Since</th></tr>${(a.owners || []).map(o => `<tr><td>${o.seq}</td><td class="txt">${esc(o.owner)}${o.role === "sponsor" ? '<span class="w">sponsor</span>' : ""}</td><td>${when(o.since)}</td></tr>`).join("")}</table>
+    h.innerHTML = `<td colspan="${cols}"><div class="aptbox"><div class="fp">${(a.plans || []).length ? "<p>Loading the floor plan…</p>" : "<p>No floor plan of this apartment found in the offering plan.</p>"}</div><div><h4>Owners</h4><table><tr><th>No.</th><th>Owner</th><th>Since</th></tr>${(a.owners || []).map(o => `<tr><td>${o.seq}</td><td class="txt">${esc(o.owner)}${o.role === "sponsor" ? '<span class="w">sponsor</span>' : ""}</td><td>${when(o.since)}</td></tr>`).join("")}</table>
       <h4>Price history</h4><table><tr><th>No.</th><th>Date</th><th class="n">Price</th><th class="n">${cc}</th>${tax ? '<th class="n">Taxes</th>' : ""}</tr>${(a.prices || []).map(p => `<tr><td>${p.no}</td><td>${when(p.when)}</td><td class="n">${p.price ? money(p.price) : esc(p.note || "—")}</td><td class="n">${cash2(p.cc)}</td>${tax ? `<td class="n">${cash2(p.tax)}</td>` : ""}</tr>`).join("")}</table><p>${esc(a.source)}</p></div></div></td>`;
     tr.after(h); if (!(a.plans || []).length) return;
     const {data} = await sbc.storage.from("floor-plans").createSignedUrls(a.plans, 3600), fp = h.querySelector(".fp"), u = (data || []).filter(x => x.signedUrl);
@@ -2473,8 +2429,7 @@ async function apartmentsTab(b, alive) {
 async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
   const glance = (k, t, s, c) => { const g = card.querySelector(`[data-g=${k}]`); g.textContent = t; g.className = c || ""; card.querySelector(`[data-gs=${k}]`).textContent = s; };
-  b.moreP = rpc("kad_building_more", {p_bbl: b.bbl}).catch(() => null); b.mtgP = rpc("kad_building_mortgages", {p_bbl: b.bbl}).catch(() => null);
-  salesTab(b, glance, alive); apartmentsTab(b, alive); mortgageTab(b, alive);
+  salesTab(b, glance, alive); apartmentsTab(b, alive);
   // BLOCK TOTAL (Frans 2026-12-15: "on a block, what the total buildable square footage on a block is...
   // if the number gets too high, then it's ripe for development"; 2026-12-16: "the block... needs to have a
   // little bit more of a presence... if we add or subtract all of the buildings and their build versus
@@ -2496,11 +2451,11 @@ async function fillBuilding(b, at) {
       <div class="basis">${bk.building_count} building${bk.building_count === 1 ? "" : "s"}${bk.known_count < bk.building_count ? `, known for ${bk.known_count} of ${bk.building_count}` : ""}.</div>
     </div>`;
   }).catch(() => {});
-  const x = await b.moreP;
+  let x = null; try { x = await rpc("kad_building_more", {p_bbl: b.bbl}); } catch (e) {}
   if (!alive()) return;
   if (x && !x.code) {
     const e = energyOf(x.energy), s = facadeState(x, b.bbl, floors), place = x.place || {}, has = [["elevator", "Elevator"], ["laundry", "Laundry"], ["gym", "Gym"], ["pool", "Pool"], ["garage", "Garage"], ["parking", "Parking"]].filter(y => place[y[0]] === true).map(y => y[1]);
-    $("#b_energy").innerHTML = energyTab(x, units, big) + feedNote(x, "energy"); if (b.partsP) b.partsP.then(t => { const at = $("#b_energy .duo"); if (t && at && alive()) at.insertAdjacentHTML("afterend", t); }); $("#b_facade").innerHTML = facadeTab(s, floors) + feedNote(x, "facade"); $("#b_near").innerHTML = nearbyTab(x, at, f); fillSubway(at);
+    $("#b_energy").innerHTML = energyTab(x, units, big) + feedNote(x, "energy"); $("#b_facade").innerHTML = facadeTab(s, floors) + feedNote(x, "facade"); $("#b_near").innerHTML = nearbyTab(x, at, f); fillSubway(at);
     glance("energy", e ? e.grade || "No grade" : big ? "Not filed" : "Not required", e ? e.score ? `Score ${e.score}, ${e.year}` : `Filed for ${e.year}` : big ? "No filing found" : "25,000 sq ft or less", e && e.grade ? {A: "ok", B: "ok", C: "mid", D: "bad"}[e.grade] : "");
     glance("facade", s.st ? s.st[0] : s.must ? "No report yet" : "Not required", s.each.length > 1 ? `Worst of ${s.each.length} buildings` : s.must ? s.filed ? `Filed for cycle ${s.w.cycle}` : s.w.open ? `Next due by ${cityDay(s.w.to.toISOString())}` : `Cycle ${s.w.cycle} overdue` : "Six stories or fewer", s.st ? s.st[1] : "");
     const extra = [has.length && ["On record", has.join(", "), "From city records (permits, certificates and registrations); a feature missing here may still exist", 1], place.area && ["Neighborhood", place.area, "City neighborhood map"], place.converted && ["New apartments from conversion", place.converted, "City housing database"],
