@@ -2764,6 +2764,7 @@ async function loadChoices() {
     if (e.target === all) own.forEach(x => x.checked = all.checked); else all.checked = own.every(x => x.checked);
     box.querySelector("b").textContent = own.filter(x => x.checked).length || "";
   };
+  areasFollow();
   d.schools.forEach(x => x[2] = x[1].replace(/\b0+(?=\d)/g, "") + " · District " + +x[0].slice(0, 2));
 }
 // SCHOOLS (Frans 2026-12-13: "the commute should also work from a school, and on the school list private schools should also
@@ -2900,7 +2901,23 @@ async function setCommute(o) {
   await drawPlaces(); fitPlaces();
 }
 let drawing = 0, features = [], mapReady = null;
+// THE NEIGHBORHOODS FOLLOW THE BOROUGH (Frans 2026-12-21: "If we ask somebody first what the borough is, and then we go to the neighborhood,
+// then the neighborhood should be pre-selected only to match the neighborhood that they're in"; "Follow the borough"). Only the neighborhoods of
+// the boroughs ticked show; with none ticked, all of them. A neighborhood of a borough that is unticked is unticked with it, so nothing hidden
+// still narrows the search. One borough with one group (Bronx, Brooklyn, Queens, Staten Island) opens it.
+const AREA_BORO = {Downtown: "1", Midtown: "1", "Upper West Side": "1", "Upper East Side": "1", "Roosevelt Island": "1", "Upper Manhattan": "1", Bronx: "2", Brooklyn: "3", Queens: "4", "Staten Island": "5"};
+function areasFollow() {
+  const on = [...document.querySelectorAll("input[name=boro]:checked")].map(i => i.value), box = $("#f_areas"); if (!box) return;
+  const shown = [];
+  box.querySelectorAll("details[data-r]").forEach(d => { const yes = !on.length || on.includes(AREA_BORO[d.dataset.r]);
+    if (d.hidden !== !yes) { d.hidden = !yes; if (!yes) { d.querySelectorAll("input").forEach(i => i.checked = false); d.querySelector("summary b").textContent = ""; d.open = false; } }
+    if (yes) shown.push(d); });
+  if (shown.length === 1 && !shown[0].dataset.opened) { shown[0].open = true; shown[0].dataset.opened = "1"; }
+  box.querySelectorAll("details[data-r]").forEach(d => { if (!shown.includes(d)) delete d.dataset.opened; });
+}
+document.addEventListener("change", e => { if (e.target.matches && e.target.matches("input[name=boro]")) areasFollow(); });
 async function drawPlaces() {
+  areasFollow();
   const run = ++drawing, small = narrowed(), any = {boro: document.querySelector("[name=boro]:checked"), area: document.querySelector("[name=area]:checked"), zip: zipList().length, school: schoolSel.length, stop: stopSel.length || linesOn().length}, rails = linesOn();
   const kinds = ["boro", "area", "zip", "school", "stop"], lists = {}, onMap = !!amap;
   try { for (const m of kinds) if (any[m] || (onMap && m === mode)) lists[m] = await shapes(m); if (onMap) await mapReady; }
@@ -3129,7 +3146,7 @@ async function linesChanged() {
 // a click on the criterion that is open clears it and closes it (Frans 2026-12-13); the other criteria stay as they are
 function clearTopic(m) {
   const off = q => document.querySelectorAll(q).forEach(i => i.checked = false);
-  if (m === "boro") off("[name=boro]");
+  if (m === "boro") { off("[name=boro]"); areasFollow(); }
   else if (m === "area") { off("#f_areas input"); $("#f_areas").querySelectorAll("summary b").forEach(b => b.textContent = ""); $("#f_areas").querySelectorAll("details").forEach(d => d.open = false); }
   else if (m === "zip") $("#f_zip").value = "";
   else if (m === "school") { schoolSel = []; $("#f_school").value = ""; $("#school_hits").innerHTML = ""; }
