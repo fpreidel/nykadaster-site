@@ -2423,17 +2423,17 @@ function mortgageNow(l) {
   const asg = l.filter(x => x.type === "ASST" && mday(x) >= d && (x.two || []).length).pop(), sat = l.filter(x => x.type === "SAT" && mday(x) > d);
   return {top, asg, sat: sat.pop(), together: m.filter(x => mday(x) === d)};
 }
-const names = l => (l || []).map(nice).join(", ") || "—";
+const mnames = l => (l || []).map(nice).join(", ") || "—";
 async function mortgageTab(b, alive) {
   const l = await b.mtgP; if (!alive() || !Array.isArray(l) || !l.length) return;
   const t = $("#view [data-bt=mtg]"); if (t) t.hidden = false; const box = $("#b_mtg"), m = mortgageNow(l), top = m.top;
   const link = x => `<a href="https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentImageView?doc_id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">ACRIS</a>`;
-  const head = top ? `<div class="duo"><div><span class="lbl">Last recorded loan</span><b>${money(top.amount)}</b><p>${esc(MTGK[top.type] || top.type)}, ${cityDay(mday(top))}${m.together.length > 1 ? `, recorded together with ${some(m.together.length - 1, "other loan document")}` : ""}. Lender: ${esc(names(top.two))}. Borrower: ${esc(names(top.one))}.</p></div>
-      <div><span class="lbl">Held now by</span><b style="font-size:1.05rem">${esc(names(m.asg ? m.asg.two : top.two))}</b><p>${m.asg ? `By assignment of ${cityDay(mday(m.asg))}, from ${esc(names(m.asg.one))}.` : "No assignment recorded since."}</p></div></div>
+  const head = top ? `<div class="duo"><div><span class="lbl">Last recorded loan</span><b>${money(top.amount)}</b><p>${esc(MTGK[top.type] || top.type)}, ${cityDay(mday(top))}${m.together.length > 1 ? `, recorded together with ${some(m.together.length - 1, "other loan document")}` : ""}. Lender: ${esc(mnames(top.two))}. Borrower: ${esc(mnames(top.one))}.</p></div>
+      <div><span class="lbl">Held now by</span><b style="font-size:1.05rem">${esc(mnames(m.asg ? m.asg.two : top.two))}</b><p>${m.asg ? `By assignment of ${cityDay(mday(m.asg))}, from ${esc(mnames(m.asg.one))}.` : "No assignment recorded since."}</p></div></div>
       ${m.sat ? `<ul class="flags"><li>A satisfaction was recorded after it, on ${cityDay(mday(m.sat))}. The loan may have been paid off, or the satisfaction is of an older loan. The document says which.</li></ul>` : ""}`
     : `<p class="lead">No loan with an amount is recorded on this lot. Older records in ACRIS often carry no amount.</p>`;
   box.innerHTML = `${head}<p class="say">From ACRIS, the city’s register: what the loan was when it was recorded, not what is owed today. The interest rate and the term are only in the document itself (ACRIS link on each line). A consolidation joins a new loan with the older ones into one amount.</p>
-    <h3 class="sech">Every mortgage document on the lot</h3><div class="scroll"><table class="stable"><thead><tr><th>Date</th><th>Document</th><th class="n">Amount</th><th>Borrower or old lender</th><th>Lender or new lender</th><th></th></tr></thead><tbody>${l.slice().reverse().map(x => `<tr${x === top ? ' class="on"' : ""}><td>${cityDay(mday(x))}</td><td>${esc(MTGK[x.type] || x.type)}</td><td class="n">${+x.amount ? money(x.amount) : "—"}</td><td class="txt">${esc(names(x.one))}</td><td class="txt">${esc(names(x.two))}</td><td>${link(x)}</td></tr>`).join("")}</tbody></table></div>`;
+    <h3 class="sech">Every mortgage document on the lot</h3><div class="scroll"><table class="stable"><thead><tr><th>Date</th><th>Document</th><th class="n">Amount</th><th>Borrower or old lender</th><th>Lender or new lender</th><th></th></tr></thead><tbody>${l.slice().reverse().map(x => `<tr${x === top ? ' class="on"' : ""}><td>${cityDay(mday(x))}</td><td>${esc(MTGK[x.type] || x.type)}</td><td class="n">${+x.amount ? money(x.amount) : "—"}</td><td class="txt">${esc(mnames(x.one))}</td><td class="txt">${esc(mnames(x.two))}</td><td>${link(x)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 async function apartmentsTab(b, alive) {
   let d = null, P = null, X = null, M = null, done; b.partsP = new Promise(f => done = f); try { [d, P, X, M] = await Promise.all([rpc("kad_building_apartments", {p_bbl: b.bbl}), rpc("kad_building_plans", {p_bbl: b.bbl}), b.moreP, b.mtgP]); } catch (e) {}
