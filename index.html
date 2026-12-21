@@ -317,7 +317,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .place { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:28px; }
   .topics { height:600px; overflow-y:auto; border-top:1px solid #6d737a; } .topic { border-bottom:1px solid #6d737a; } .tbody { display:none; padding:2px 2px 18px 0; } .topic.on .tbody { display:block; }
   .thead { display:flex; justify-content:space-between; width:100%; background:none; border:0; color:inherit; padding:13px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; text-align:left; cursor:pointer; opacity:.85; }
-  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; } .wpx p { max-width:72ch; line-height:1.5; } .wph { margin:16px 0 6px; font-weight:500; } .thead b.clr { float:right; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px 0 10px; cursor:pointer; } .thead b.clr:hover { text-decoration:underline; text-underline-offset:3px; }
+  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; } .wpx p { max-width:72ch; line-height:1.5; } .wph { margin:16px 0 6px; font-weight:500; } ul.press { list-style:none; padding:0; margin:6px 0 10px; max-width:90ch; } ul.press li { padding:6px 0; border-bottom:1px solid var(--line); line-height:1.4; } ul.press li .sub { display:block; margin-top:2px; } .pressmore summary { cursor:pointer; color:var(--brass); margin:4px 0 8px; } .thead b.clr { float:right; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px 0 10px; cursor:pointer; } .thead b.clr:hover { text-decoration:underline; text-underline-offset:3px; }
   .thead:focus { outline:none; } .thead:focus-visible { text-decoration:underline; text-underline-offset:4px; }
   .say { margin:0 0 14px; font-size:13px; line-height:1.45; opacity:.85; }
   .lines { display:grid; grid-template-columns:repeat(auto-fill, 38px); gap:8px; } .panel .lines label { position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; box-sizing:border-box; margin:0; padding:0; border:2px solid transparent; border-radius:50%; background:var(--c); background-clip:padding-box; color:#fff; font:600 15px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -2626,13 +2626,22 @@ function aboutWire(b, place) {
 }
 async function fillAbout(b, place) {
   const el = $("#b_about"); if (!el) return; el.innerHTML = '<p class="lead">Reading Wikipedia and Wikidata…</p>';
+  // THE ARTICLES (Frans 2026-12-21: "look at these articles and place them in the right buildings and the right neighborhoods" - his two
+  // spreadsheets, 50,123 articles 2021-12-21 to 2026-12-21, placed by tools/load_press.py into press_article / press_link): the headline as
+  // the publication wrote it, the publication and the day, linked to the article; nothing of the article itself
+  const prP = rpc("kad_building_press", {p_bbl: b.bbl}).catch(() => null);
   const ix = await wikiIndex(), qids = (ix.b || {})[b.bbl] || [], areaKey = b.bbl[0] + "|" + (place && place.area || ""), areas = (ix.a || {})[areaKey] || [];
   // the press writes "32 East 12th Street", not the city's "32 EAST 12 STREET"
   const spoken = a => a.toLowerCase().replace(/\b(\d+)(?= (street|avenue|road|place|drive|terrace|lane)\b)/g, n => n + (/1[123]$/.test(n) ? "th" : ({1: "st", 2: "nd", 3: "rd"}[n.slice(-1)] || "th"))).replace(/\b[a-z]/g, c => c.toUpperCase());
   const name = (b.names || [])[0] ? b.names[0].name : "", addr = b.addresses && b.addresses[0] ? spoken(b.addresses[0].address) : "";
   const labels = [];
-  const pressP = () => { const q = [...new Set([name, ...labels, addr].filter(Boolean))].map(x => `"${x}"`).join(" OR ") + " New York";
-    return `<h3 class="sech">In the press</h3><p>Articles that mention ${esc(name || addr || "this building")}: <a href="https://news.google.com/search?${new URLSearchParams({q, hl: "en-US", gl: "US", ceid: "US:en"})}" target="_blank" rel="noopener noreferrer">search the news ↗</a> (opens Google News in a new tab; nothing is kept here).</p>`; };
+  const prRow = x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.h)} ↗</a> <span class="sub">${esc(x.p)}, ${cityDay(x.d)}</span></li>`;
+  const prList = (l, first) => l.length <= first + 2 ? `<ul class="press">${l.map(prRow).join("")}</ul>` : `<ul class="press">${l.slice(0, first).map(prRow).join("")}</ul><details class="pressmore"><summary>Show ${l.length - first} more</summary><ul class="press">${l.slice(first).map(prRow).join("")}</ul></details>`;
+  const pressP = pr => { const q = [...new Set([name, ...labels, addr].filter(Boolean))].map(x => `"${x}"`).join(" OR ") + " New York", l = pr && !pr.code ? pr.building || [] : null;
+    return `<h3 class="sech">In the press</h3>${l === null ? '<p class="lead">The articles did not load. Open the tab again.</p>' : l.length ? prList(l, 10) : '<p class="lead">No article we hold gives this building’s address.</p>'}
+      <p class="note">${l && l.length ? "Placed here because the article gives this building’s address. " : ""}More, newer: <a href="https://news.google.com/search?${new URLSearchParams({q, hl: "en-US", gl: "US", ceid: "US:en"})}" target="_blank" rel="noopener noreferrer">search the news for ${esc(name || addr || "this building")} ↗</a> (Google News, in a new tab).</p>`; };
+  const areaPress = pr => { if (!pr || pr.code || !pr.area_rows || !pr.area_rows.length) return "";
+    return `<h4 class="wph">In the press: ${esc(pr.area_name || "the neighborhood")}</h4>${prList(pr.area_rows, 10)}<p class="note">${num(pr.area_n)} article${pr.area_n === 1 ? "" : "s"} placed on ${esc(pr.area_name || "this neighborhood")} since December 2021${pr.area_n > pr.area_rows.length ? `; the newest ${pr.area_rows.length} here` : ""}. Placed by the neighborhood the article names, or the address of a building in it.</p>`; };
   let bh = "", ah = "";
   try {
     for (const qid of qids.slice(0, 2)) {
@@ -2644,8 +2653,9 @@ async function fillAbout(b, place) {
   try {
     for (const [t] of areas.slice(0, 3)) { const w = await wpSummary(t).catch(() => null); if (w) ah += `<h4 class="wph">${esc(w.title)}</h4>${wpBox(w, t)}`; }
   } catch (e) {}
+  const pr = await prP;
   if (!$("#b_about")) return;
-  el.innerHTML = `<div class="pane-in">${bh}${place && place.area ? `<h3 class="sech">The neighborhood: ${esc(place.area)}</h3>${ah || '<p class="lead">Wikipedia has no article we could match to this neighborhood.</p>'}` : ""}${pressP()}</div>`;
+  el.innerHTML = `<div class="pane-in">${bh}${pressP(pr)}${place && place.area ? `<h3 class="sech">The neighborhood: ${esc(place.area)}</h3>${ah || '<p class="lead">Wikipedia has no article we could match to this neighborhood.</p>'}${areaPress(pr)}` : ""}</div>`;
 }
 async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
