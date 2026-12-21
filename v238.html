@@ -223,15 +223,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   #searchbar_sticky.stuck .choice .d { display:none; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
-    display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease;
-    /* A 1fr grid of N tabs rarely divides the row width evenly (Frans 2026-12-21: a hairline white seam
-       between two tabs, "still there" after a reload - not a markup gap, the boxes computed perfectly
-       adjacent (getBoundingClientRect confirmed it), the browser's own pixel rasterizer rounded each tab's
-       fractional-width edge independently and left a sub-pixel sliver of the page behind it showing through
-       at one boundary). Each tab overlapping its right neighbor by 1px - invisible, since both are opaque -
-       guarantees no such seam regardless of which boundary the rounding lands on, here or in any other row
-       of .choice tabs (.stabs6, .stabs-cx). */
-    margin-right:-1px; }
+    display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease; }
   .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
   .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
   /* Frans, 2026-12-09: "the three colors need be a scaled darker because we will be adding a few more
@@ -1519,7 +1511,11 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   #tabs.choices { grid-template-columns:repeat(6, 1fr); }
   #searchbar_sticky #tabs .choice { padding-left:clamp(10px, 1.6vw, 28px); padding-right:6px; min-width:0; } #searchbar_sticky #tabs .choice:first-child { padding-left:32px; }
   #tabs .choice .t { font-size:clamp(13px, 1.32vw, 21px); letter-spacing:.1em; }
-  #tabs .choice[data-t=sellers] { border-left:5px solid #fff; }
+  /* The divider between the two tab groups (Frans 2026-12-21: liked the band, not white - that read as a
+     rendering glitch against the page's own light background, which is exactly what it was mistaken for.
+     Brass instead, drawn as its own layer on top of both tabs so it can never be mistaken for one again). */
+  #tabs .choice[data-t=sellers] { position:relative; }
+  #tabs .choice[data-t=sellers]::before { content:""; position:absolute; z-index:1; top:0; bottom:-4px; left:0; width:5px; background:var(--brass); }
   .choice[data-t=transactions] { background:var(--k6); color:var(--k0); } .choice[data-t=transactions] .d { color:var(--k2); }
   #tabs .choice[data-t=transactions]:is(:hover, :active), #tabs .choice[data-t=transactions]:is(:hover, :active) .d { color:var(--brass); }
   .actionbar.tx { background:var(--k6); } .actionbar.tx .sortbar, .actionbar.tx .bartitle { color:var(--k0); }
@@ -1536,7 +1532,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .ddetail .lnk.lead { padding:0; font-size:16px; color:var(--ink); } .ddetail .txend { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:30px; }
   .txask { display:inline-flex; gap:10px; align-items:center; padding:0; } .txask > input { width:150px; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; } .txask .btn { padding:8px 18px; } .txask .nfield { width:230px; }
   .nform.offer { padding-left:0; padding-right:0; } .nform.offer select:disabled { color:var(--ink); opacity:1; background-image:none; } .nform .nrow[hidden] { display:none; } #tx_form .nform.offer { padding:6px 24px 26px; }
-  @media (max-width:760px) { #tabs.choices { grid-template-columns:repeat(3, 1fr); } #searchbar_sticky #tabs .choice, #searchbar_sticky #tabs .choice:first-child { padding-left:9px; padding-right:0; } #tabs .choice .t { font-size:min(12px, 2.8vw); letter-spacing:0; } #tabs .choice[data-t=sellers] { border-left:0; }
+  @media (max-width:760px) { #tabs.choices { grid-template-columns:repeat(3, 1fr); } #searchbar_sticky #tabs .choice, #searchbar_sticky #tabs .choice:first-child { padding-left:9px; padding-right:0; } #tabs .choice .t { font-size:min(12px, 2.8vw); letter-spacing:0; } #tabs .choice[data-t=sellers]::before { display:none; }
     .drow[data-tx] .prog { padding-left:0; } .find { order:3; flex:1 1 100%; max-width:none; } }
 </style>
 </head>
@@ -7721,6 +7717,6 @@ sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
 sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
 </script>
 <footer>Early preview. Sales and rental listings are not loaded yet. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
-<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", {updateViaCache: "none"});</script>
 </body>
 </html>
