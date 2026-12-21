@@ -1515,7 +1515,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
      rendering glitch against the page's own light background, which is exactly what it was mistaken for.
      Brass instead, drawn as its own layer on top of both tabs so it can never be mistaken for one again). */
   #tabs .choice[data-t=sellers] { position:relative; }
-  #tabs .choice[data-t=sellers]::before { content:""; position:absolute; z-index:1; top:0; bottom:0; left:0; width:5px; background:var(--brass); }
+  #tabs .choice[data-t=sellers]::before { content:""; position:absolute; z-index:1; top:0; bottom:-4px; left:0; width:5px; background:var(--brass); }
   .choice[data-t=transactions] { background:var(--k6); color:var(--k0); } .choice[data-t=transactions] .d { color:var(--k2); }
   #tabs .choice[data-t=transactions]:is(:hover, :active), #tabs .choice[data-t=transactions]:is(:hover, :active) .d { color:var(--brass); }
   .actionbar.tx { background:var(--k6); } .actionbar.tx .sortbar, .actionbar.tx .bartitle { color:var(--k0); }
