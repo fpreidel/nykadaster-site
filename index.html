@@ -5654,7 +5654,10 @@ async function calMove(x, patch) {
     const p = {on: x.on, to_on: x.to_on, from: x.from || null, to: x.to || null, ...patch};
     const s = await rpc("kad_outside_move_set", {p_uid: x.uid, p_starts_at: x.starts_at, p_on: p.on, p_to_on: p.to_on, p_from: p.from, p_to: p.to});
     if (!s || !s.ok) return alert("Not moved: " + ((s && s.message) || "no answer"));
-    return calDraw();                           // shows at its old time still, marked "moving", until his Mac writes it to Outlook and the next reading confirms it
+    // shows at its new slot right away (Frans 2026-12-21: waiting minutes for his Mac to write it to Outlook "doesn't work") - x.starts_at
+    // is untouched, since that is still how a second drag or the real reading finds this same pending move
+    Object.assign(x, {on: p.on, to_on: p.to_on, from: p.from || "", to: p.to || "", moving: true});
+    return calPaint();
   }
   const p = {id: x.id, kind: x.kind, title: x.title, on: x.on, to_on: x.to_on || x.on, from: x.from || "", to: x.to || "", place: x.place, notes: x.notes, repeats: x.repeats, repeats_until: x.repeats_until, team_id: x.team_id, deal_id: x.deal_id, transaction_id: x.transaction_id, contact_id: x.contact_id, ...patch};
   if (x.repeats && confirm(`Move only ${dayOf(x.on)}? Cancel moves the whole series instead.`)) p.only = x.on;
