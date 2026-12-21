@@ -2403,11 +2403,11 @@ const pctx = p => (p * 100).toFixed(p < .001 ? 3 : 2) + "%";
 // the carbon fine on the building, now and from 2030; none when the filing covers more than this building
 function lawFines(e) { if (!e || e.lots > 1 || e.buildings > 1 || e.tons_2024 == null) return null; const f = (t, l) => t == null || l == null ? 0 : Math.max(0, Math.round((t - l) * 268)); return {a: f(e.tons_2024, e.limit_2024), b: f(e.tons_2030, e.limit_2030), year: e.year}; }
 function partsSay(T, coop, F, E) {
-  return `Share of building: the apartment’s ${coop ? "maintenance" : "common charges"} in the offering plan, as a part of all apartments in it together. ${coop ? "In a co-op the maintenance is set by the shares, so this is its part of the shares" : "In a condominium the common charges follow each unit’s percentage of common interest"}. Stores, offices and apartments the plan does not give a charge for are not counted${T.miss ? ` (${some(T.miss, "apartment")} here without one)` : ""}${T.open ? `, nor about ${some(T.open, "line")} of the schedule that could not be read` : ""}, so each part can be a little too high.${F && (F.a || F.b) ? ` The carbon fine is our Local Law 97 estimate from the ${F.year} filing (Energy), split the same way, if the board passes it on by shares.` : E && E.lots > 1 ? " The carbon fine is not split here: the energy filing covers more than this building." : ""}`;
+  return `Share of building: the apartment’s ${coop ? "maintenance" : "common charges"} in the offering plan, as a part of all apartments in it together. ${coop ? "In a co-op the maintenance is set by the shares, so this is its part of the shares" : "In a condominium the common charges follow each unit’s percentage of common interest"}. Stores, offices and apartments the plan does not give a charge for are not counted${T.miss ? ` (${some(T.miss, "apartment")} here without one)` : ""}${T.open ? `, nor about ${some(T.open, "line")} of the schedule that could not be read` : ""}, so each part can be a little too high.${F && (F.a || F.b) ? ` The carbon fine is our Local Law 97 estimate from the ${F.year} filing (Energy), split the same way, if the board passes it on by shares.` : E && (E.lots > 1 || E.buildings > 1) ? " The carbon fine is not split here: the energy filing covers more than this building." : ""}`;
 }
 function partLine(t, coop, F, m) {
   const a = [`${pctx(t.pct)} of the building${t.shares ? `, about ${num(t.shares)} of ${num(t.of)} shares` : ""}, by its ${coop ? "maintenance" : "common charges"} in the offering plan.`];
-  if (F) a.push(F.a || F.b ? `Local Law 97: about ${F.a ? money(F.a * t.pct / 12) + " a month now and " : "nothing now, "}${F.b ? money(F.b * t.pct / 12) + " a month from 2030" : "nothing from 2030"}, if the board passes the fine on by shares.` : "Local Law 97: no fine expected now or from 2030.");
+  if (F) a.push(F.a || F.b ? `Local Law 97: ${F.a ? "about " + money(F.a * t.pct / 12) + " a month now" : "nothing now"}, ${F.b ? "about " + money(F.b * t.pct / 12) + " a month from 2030" : "nothing from 2030"}, if the board passes the fine on by shares.` : "Local Law 97: no fine expected now or from 2030.");
   if (coop && m && m.top) a.push(`Underlying mortgage: about ${money(m.top.amount * t.pct)} of the ${money(m.top.amount)} recorded ${cityDay(m.top.date || m.top.recorded)}. What is owed today may be less (Mortgage).`);
   return a.join(" ");
 }
@@ -2423,7 +2423,7 @@ function mortgageNow(l) {
   const asg = l.filter(x => x.type === "ASST" && mday(x) >= d && (x.two || []).length).pop(), sat = l.filter(x => x.type === "SAT" && mday(x) > d);
   return {top, asg, sat: sat.pop(), together: m.filter(x => mday(x) === d)};
 }
-const mnames = l => (l || []).map(nice).join(", ") || "—";
+const mnames = l => (l || []).map(x => nice(x).replace(/\bJpmorgan\b/g, "JPMorgan")).join(", ") || "—";
 async function mortgageTab(b, alive) {
   const l = await b.mtgP; if (!alive() || !Array.isArray(l) || !l.length) return;
   const t = $("#view [data-bt=mtg]"); if (t) t.hidden = false; const box = $("#b_mtg"), m = mortgageNow(l), top = m.top;
