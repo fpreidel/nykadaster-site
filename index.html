@@ -2511,7 +2511,11 @@ const dotsCell = o => LDOTS.map(([k, n]) => o[k] && o[k].c ? dotSpan(o[k].c, `${
 // night with the same rules, so a list can be sorted by them; the building's own page still judges live, so the two can differ by up to a day
 async function listDots(box, bbls) {
   const cells = () => [...box.querySelectorAll("[data-ld]")]; if (!bbls.length || !cells().length) return;
-  const x = await rpc("kad_building_dot", {p_bbls: bbls.slice(0, 60)}).catch(() => null); if (!x || x.code || !box.isConnected) return;
+  // EVERY BUILDING IN THE LIST, NOT THE FIRST 60 (950 stretches hold more than 60 buildings, up to 414; the database answers 60 at a
+  // time, so the list asks in parts of 60, all at once; a part that fails leaves only its own rows without dots)
+  const parts = []; for (let i = 0; i < bbls.length; i += 60) parts.push(bbls.slice(i, i + 60));
+  const got = await Promise.all(parts.map(p => rpc("kad_building_dot", {p_bbls: p}).catch(() => null))); if (!box.isConnected) return;
+  const x = Object.assign({}, ...got.filter(g => g && !g.code)); if (!Object.keys(x).length) return;
   cells().forEach(td => { const d = x[td.dataset.ld]; if (!d) return; const o = {}; LDOTS.forEach(([k]) => { if (d[k] && d[k][0]) o[k] = {c: d[k][0], say: d[k][1]}; }); td.innerHTML = dotsCell(o); });
   const at = Object.values(x).map(d => d.at).filter(Boolean).sort()[0], el = box.querySelector(".dotsat"); if (el && at) el.textContent = ` Checks as of ${cityDay(at)}.`;
   if (typeof resList !== "undefined" && resList && resList.html && box === $("#view") && box.querySelector("[data-ld]")) resList.html = box.innerHTML;
