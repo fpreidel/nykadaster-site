@@ -2592,7 +2592,7 @@ async function apartmentsTab(b, alive) {
 // building goes to them until someone opens it. Wikipedia's text is theirs (CC BY-SA 4.0: shown with credit and a link); Wikidata's
 // facts are free (CC0). The press: a news search for the building opens in a new tab - publications' own terms do not allow us to
 // collect their headlines, so we keep nothing of theirs.
-const WIKI_FILE = "/geo/wiki-v250.json";
+const WIKI_FILE = "/geo/wiki.json";
 let wikiIx = null;
 const wikiIndex = () => wikiIx || (wikiIx = fetch(WIKI_FILE).then(r => r.ok ? r.json() : {b: {}, a: {}}).catch(() => ({b: {}, a: {}})));
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbgetentities&languages=en&";
