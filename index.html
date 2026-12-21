@@ -2717,6 +2717,11 @@ function setTab(t, keepOpen) {
     workTab(t); if (t === "transactions") renderTransactions(); else renderPipeline(t === "sellers" ? "seller" : "buyer");
     return;
   }
+  // leaving Sellers/Buyers/Transactions for a search tab (Frans 2026-12-21: the sellers pipeline was still on screen,
+  // under the Buildings panel) - workTab() always resets the panel before it shows a pipeline, but nothing reset the
+  // pipeline before a search tab showed its panel. Only when the pipeline was actually there: switching or toggling
+  // among Sales/Rentals/Buildings themselves must not wipe out a search already on screen.
+  if (tab === "sellers" || tab === "buyers" || tab === "transactions") { $("#view").innerHTML = ""; $("#dash").hidden = false; }
   const panel = $("#panel"), qmain = $("#qmain");
   $("#panelbar").hidden = true;   // a tab click always means the real panel, never the collapsed one-line bar
   if (t === tab && !panel.hidden && !keepOpen) { tab = null; panel.hidden = true; qmain.hidden = true; }   // a second click closes it
