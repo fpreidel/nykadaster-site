@@ -2478,6 +2478,42 @@ function violDot(d) {
   if (!d) return null; const s = swoNow(d), c = +(d.h.find(r => r.class === "C") || {}).n || 0;
   return s.length ? {c: "bad", say: `${s.some(x => x.disposition_code === "A3") ? "Full" : "Partial"} stop work order`} : c ? {c: "warn", say: `${num(c)} open immediately hazardous housing ${c === 1 ? "violation" : "violations"}`} : {c: "good", say: "No stop work order, no open immediately hazardous housing violations"};
 }
+// THE DOTS IN THE BUILDING LISTS AND SEARCH (Frans 2026-12-21: "Draft the dots in the building lists and search"). The same five as on the building's
+// tabs, judged by the same functions from the same records (kad_building_dots: up to 60 buildings at once); violations from the city in one request
+// for the whole list. A grey ring: nothing to judge, or not known.
+const LDOTS = [["plans", "Offering plan"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["mtg", "Mortgage"]];
+const goodBin = b => /^\d{7}$/.test(b || "") && !/000000$/.test(b) ? b : null;
+async function cityDots(list) {   // list: [{bbl, bin}] -> {bbl: {h, swo}} or null when the city did not answer
+  const bins = [...new Set(list.map(x => goodBin(x.bin)).filter(Boolean))], q = a => a.map(x => `'${x}'`).join(",");
+  const today = new Date(Date.now() - 6e4 * new Date().getTimezoneOffset()).toISOString().slice(0, 10), two = (+today.slice(0, 4) - 2) + today.slice(4);
+  const iso = t => { const m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(t || ""); return m ? `${m[3]}-${m[1]}-${m[2]}` : (t || "").slice(0, 10); };
+  try {
+    const [swo, c] = await Promise.all([bins.length ? cityData("eabe-havv", {$select: "bin,complaint_number,disposition_code,disposition_date", $where: `bin in (${q(bins)}) and disposition_code in ('A3','L1','L3')`, $limit: 2000}) : [],
+      cityData("wvxf-dwi5", {$select: "bbl,bin,count(*) as n", $where: `(bbl in (${q(list.map(x => x.bbl))})${bins.length ? ` or bin in (${q(bins)})` : ""}) and violationstatus='Open' and class='C'`, $group: "bbl,bin", $limit: 5000})]);
+    const out = {}; list.forEach(x => { const bin = goodBin(x.bin);
+      out[x.bbl] = {h: [{class: "C", n: c.filter(y => y.bbl === x.bbl || (bin && y.bin === bin)).reduce((t, y) => t + +y.n, 0)}],
+        swo: swo.filter(y => bin && y.bin === bin).map(y => ({...y, disposition_date: iso(y.disposition_date), recent: iso(y.disposition_date) >= two}))}; });
+    return out;
+  } catch (e) { return null; }
+}
+function dotsOf(bbl, x, cv) {
+  const own = ownershipOf(x.cls), floors = Math.round(+x.floors || 0), big = +x.area > 25000, two = new Date(Date.now() - 2 * 365.25 * 864e5).toISOString().slice(0, 10), o = {};
+  if (["coop", "condo", "condop"].includes(own)) o.plans = !+x.plans ? {c: "bad", say: "No offering plan on file"} : x.fin && x.fin >= two ? {c: "good", say: `Offering plan, and financial statements to ${cityDay(x.fin)}`} : {c: "warn", say: x.fin ? `Offering plan; the latest financial statement is to ${cityDay(x.fin)}` : "Offering plan, but no financial statement on file"};
+  o.energy = energyDot(x.energy && x.energy.length ? energyOf(x.energy) : null, big);
+  o.facade = facadeDot(facadeState({facade: x.facade || []}, bbl, floors));
+  o.viol = cv ? violDot(cv) : null;
+  const rf = refiOf(mortgageNow(x.mtg || [])); o.mtg = rf && rf.dot ? {c: rf.dot, say: "Refinancing due: " + DOTSAY[rf.dot]} : null;
+  return o;
+}
+const ring = say => `<span title="${esc(say)}" style="display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--k6);margin-right:5px"></span>`;
+const dotsCell = o => LDOTS.map(([k, n]) => o[k] && o[k].c ? dotSpan(o[k].c, `${n}: ${o[k].say}`).replace("margin-right:7px", "margin-right:5px") : ring(`${n}: nothing to judge`)).join("");
+async function listDots(box, bbls) {
+  const cells = () => [...box.querySelectorAll("[data-ld]")]; if (!bbls.length || !cells().length) return;
+  const [x] = await Promise.all([rpc("kad_building_dots", {p_bbls: bbls.slice(0, 60)}).catch(() => null), tsyP()]); if (!x || x.code || !box.isConnected) return;
+  const cv = await cityDots(bbls.filter(b => x[b]).map(b => ({bbl: b, bin: x[b].bin}))); if (!box.isConnected) return;
+  cells().forEach(td => { const b = td.dataset.ld; if (x[b]) td.innerHTML = dotsCell(dotsOf(b, x[b], cv ? cv[b] : null)); });
+  if (typeof resList !== "undefined" && resList && resList.html && box === $("#view") && box.querySelector("[data-ld]")) resList.html = box.innerHTML;
+}
 const SWOK = {A3: "Full stop work order", L1: "Partial stop work order", L3: "Stop work order, partly lifted"};
 function swoHtml(d) {
   const l = d && d.swo || []; if (!l.length) return ""; const a = l.filter(x => x.recent), o = l.filter(x => !x.recent);
@@ -2626,9 +2662,9 @@ async function showStretch(id, hl, inside) {
     const seen = new Set();
     const body = list.filter(r => !seen.has(r.address) && seen.add(r.address)).map(r => `<tr${r.bbl === hl ? ' class="hl"' : ""}>
       <td><a data-b="${r.bbl}">${r.address}</a></td><td class="n">${plain(v(r.facts, "year_built"))}</td>
-      <td class="n">${num(v(r.facts, "floors"))}</td><td class="n">${num(v(r.facts, "units_res"))}</td><td>${plain(v(r.facts, "building_class"))}</td></tr>`).join("");
+      <td class="n">${num(v(r.facts, "floors"))}</td><td class="n">${num(v(r.facts, "units_res"))}</td><td>${plain(v(r.facts, "building_class"))}</td><td data-ld="${r.bbl}" style="white-space:nowrap"></td></tr>`).join("");
     return `<div><h3 class="${name}">${name === "odd" ? "Odd" : "Even"} side · ${list.length} addresses</h3>
-      <table><tr><th>Address</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Units</th><th>Class</th></tr>${body || '<tr><td colspan="5" class="sub">No addresses on this side</td></tr>'}</table></div>`;
+      <table><tr><th>Address</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Units</th><th>Class</th><th title="Offering plan, energy, facade, violations, mortgage refinancing">Checks</th></tr>${body || '<tr><td colspan="6" class="sub">No addresses on this side</td></tr>'}</table></div>`;
   };
   box.innerHTML = `<div class="card"><div class="head"><span class="lbl">Stretch</span><h2>${s.street} — ${s.ends.join(" to ")}</h2>
     <div class="sub">${s.code}</div></div>
@@ -2642,6 +2678,7 @@ async function showStretch(id, hl, inside) {
     <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
       DOF market value is the city's assessment figure, not a sale price.</p></div>`;
   document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  listDots(box, bl.map(r => r.bbl));
   if (inside) return d;
   try { await mapLib(); } catch (e) { $("#map").innerHTML = '<span class="maperr">The map did not load.</span>'; return; }
   if (!box.isConnected || !$("#map")) return;
@@ -3246,15 +3283,15 @@ async function search(p) {
   const n = d.count, from = page * 50 + 1, to = page * 50 + d.rows.length;
   const rows = d.rows.map(r => `<tr><td><a data-b="${r.bbl}">${r.address || "BBL " + r.bbl}</a>${r.city_range ? `<div class="sub">also ${esc(r.city_range)}</div>` : ""}${r.name ? `<div class="sub">${r.name}</div>` : ""}</td><td>${BORO[r.boro]}${r.area && r.area !== BORO[r.boro] ? `<div class="sub">${esc(r.area)}</div>` : ""}</td>
     <td>${KIND[r.ownership] || "—"}</td><td class="n">${plain(r.year_built)}</td><td class="n">${num(r.floors)}</td>
-    <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td></tr>`).join("");
+    <td class="n">${num(r.units_res)}</td><td>${plain(r.building_class)}</td><td>${r.historic_district || r.landmark_status ? "Yes" : ""}</td><td class="ldots" data-ld="${r.bbl}" style="white-space:nowrap"></td></tr>`).join("");
   $("#view").innerHTML = `<div class="card"><div class="head"><span class="lbl">Buildings${quick && quick.p === lastP ? " · " + quick.label : ""}</span>
       <h2 class="num">${n.toLocaleString("en-US")} ${n === 1 ? "building" : "buildings"}</h2>
       <div class="sub">${n ? `Showing ${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} · ` : ""}answered in ${secs} s</div></div>
-    ${n ? `<div class="body" style="padding-top:4px; overflow-x:auto"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th></tr>${rows}</table></div>
+    ${n ? `<div class="body" style="padding-top:4px; overflow-x:auto"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th><th title="Offering plan, energy, facade, violations, mortgage refinancing: green, amber or red as on the building's page">Checks</th></tr>${rows}</table></div>
     <div class="pager">${page ? '<button id="prev">‹ Previous 50</button>' : ""}${to < n ? '<button id="next">Next 50 ›</button>' : ""}</div>` : '<div class="nodata">No building matches all of these.</div>'}
-    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). A condop shows only where the city lists a co-op inside a condominium. Laundry, parking, fitness center and pool come from the owners' own energy filings, mostly buildings over 25,000 sq ft; loft and brownstone from the Landmarks Commission, historic districts only. A building without the information is not shown.</p></div>`;
+    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). A condop shows only where the city lists a co-op inside a condominium. Laundry, parking, fitness center and pool come from the owners' own energy filings, mostly buildings over 25,000 sq ft; loft and brownstone from the Landmarks Commission, historic districts only. A building without the information is not shown. Checks, in order: offering plan, energy, facade, violations, mortgage refinancing; green, amber or red as on the building’s page, a grey ring where there is nothing to judge. Point at a dot for the reason.</p></div>`;
   resList = {rows: d.rows.map(r => ({bbl: r.bbl})), page, n, q: lastP.q, p: lastP, html: $("#view").innerHTML};
-  wireList();
+  wireList(); listDots($("#view"), d.rows.map(r => r.bbl));
   if ($("#prev")) $("#prev").onclick = () => { page--; search(lastP); };
   if ($("#next")) $("#next").onclick = () => { page++; search(lastP); };
   const bars = $(".band").offsetHeight + $("#searchbar_sticky").offsetHeight;   // they stay at the top of the window: the heading must land below them
