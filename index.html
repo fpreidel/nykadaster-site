@@ -7668,6 +7668,6 @@ sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
 sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
 </script>
 <footer>Early preview. Sales and rental listings are not loaded yet. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
-<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", {updateViaCache: "none"});</script>
 </body>
 </html>
