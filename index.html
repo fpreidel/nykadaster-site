@@ -1443,6 +1443,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .cxwords button:hover { color:var(--brass); } .cxwords button.on { color:#fff; border-bottom-color:var(--brass); } .cxwords button:focus-visible { outline:2px solid var(--brass); outline-offset:-2px; }
   /* MARKETING (Frans 2026-12-19): requests to the marketing department */
   #contactsview.mkt :is(#cx_filters, .cx-heading, #contactsbody) { display:none !important; } #contactsview:not(.mkt) #cx_mkt { display:none; }
+  #contactsview.listings :is(#cx_filters, .cx-heading, #contactsbody) { display:none !important; } #contactsview:not(.listings) #cx_listings { display:none; }
   #cx_mkt { padding-top:22px; color:var(--ink); } #cx_mkt h2 { margin:16px 0 4px; font-size:24px; font-weight:500; } #cx_mkt h3 { margin:30px 0 0; padding:0 0 8px; font-size:13px; font-weight:500; color:var(--k3); border-bottom:1px solid var(--k5); }
   #cx_mkt .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } #cx_mkt .btn.ghost { color:var(--k2); border-color:var(--k5); } #cx_mkt .btn:disabled { opacity:.5; cursor:default; }
   .mkr { display:flex; flex-wrap:wrap; gap:3px 24px; width:100%; box-sizing:border-box; padding:13px 12px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; font-size:15px; text-align:left; color:var(--ink); cursor:pointer; } .mkr:hover { background:var(--k9); } .mkr > span { flex:1 1 300px; min-width:0; } .mkr b { display:block; font-size:16px; font-weight:600; } .mkr i { font-style:normal; font-size:14px; color:var(--k3); } .mkr em { font-style:normal; font-size:14px; color:var(--k2); align-self:center; } .mkr em.now { font-weight:600; color:var(--ink); } .mkr em.bad, .mkst .bad { color:var(--bad); }
@@ -1805,7 +1806,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
     </div>
     <button class="slideover-close" id="cx_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="cxwords" id="cx_words" role="group" aria-label="Contacts"><button type="button" data-cv="people" class="on">People</button><button type="button" data-cv="msgs">Messages <span class="badge" id="msgword" hidden></span></button><button type="button" data-cv="mkt">Marketing</button></div>
+  <div class="cxwords" id="cx_words" role="group" aria-label="Contacts"><button type="button" data-cv="people" class="on">People</button><button type="button" data-cv="msgs">Messages <span class="badge" id="msgword" hidden></span></button><button type="button" data-cv="mkt">Marketing</button><button type="button" data-cv="listings" hidden>Listings</button></div>
   <div class="choices stabs-cx" id="cx_filters"></div>
   <div class="cx-heading" id="so_heading" hidden>
     <div class="brbox" id="so_box"><button type="button" class="brcar" id="so_car" tabindex="-1" aria-label="Show the choices"></button><span class="brchips" id="so_chips"></span>
@@ -1820,6 +1821,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   <div id="contactsbody"></div>
   <div id="cx_msgs"></div>
   <div id="cx_mkt"></div>
+  <div id="cx_listings"></div>
 </section>
 <main>
   <div id="view"></div>
@@ -5074,16 +5076,29 @@ function showSignIn(note) {
   $("#si_go").onclick = go;
   $("#si_email").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
 }
-let started = false;
-function startApp() {
+let started = false, MARKETING = false;
+// Frans 2026-12-21: marketing signs in to "no real access to anything except for the listings ... and to
+// the brokers' individual information" - kad_department() is already granted to authenticated for this.
+// A visibly narrower shell, not just empty screens behind the ordinary one: no Sales/Rentals/Buildings/
+// Sellers/Buyers/Transactions, no Dashboard, no Calendar, no client search; Contacts opens straight to
+// Listings, with People and Messages taken off its own switcher too (Marketing - brand shelves - stays).
+function marketingShell() {
+  $("#tabs").hidden = true; $("#nav_dash").hidden = true; $("#nav_cal").hidden = true; $("#find").hidden = true;
+  $("#cx_words [data-cv='people']").hidden = true; $("#cx_words [data-cv='msgs']").hidden = true; $("#cx_words [data-cv='listings']").hidden = false;
+  if (!$("#nav_contacts").classList.contains("on")) openContacts();   // openContacts toggles closed if it is already open - home must never close this, only land on Listings
+  cxView("listings");
+}
+async function startApp() {
   if (started) return; started = true;
   $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_cal").hidden = false; $("#cal_day").textContent = +cityToday().slice(8); $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
-  dashboard();
+  MARKETING = (await rpc("kad_department", {})) === "marketing";
+  if (MARKETING) marketingShell(); else dashboard();
 }
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
   if (!started) return;
+  if (MARKETING) { marketingShell(); return; }
   tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
@@ -5875,12 +5890,23 @@ const MSG = {n: 0, rows: [], total: 0, q: "", open: null, ask: 0};
 const onMsgs = () => $("#contactsview").classList.contains("msgs");
 const onMkt = () => $("#contactsview").classList.contains("mkt");
 function cxView(v, req) {
-  const on = v === "msgs", mk = v === "mkt"; $("#contactsview").classList.toggle("msgs", on); $("#contactsview").classList.toggle("mkt", mk); mktTidy();
-  document.querySelectorAll("#cx_words [data-cv]").forEach(b => { const me = b.dataset.cv === (on ? "msgs" : mk ? "mkt" : "people"); b.classList.toggle("on", me); b.setAttribute("aria-pressed", String(me)); });
+  const on = v === "msgs", mk = v === "mkt", lst = v === "listings"; $("#contactsview").classList.toggle("msgs", on); $("#contactsview").classList.toggle("mkt", mk); $("#contactsview").classList.toggle("listings", lst); mktTidy();
+  document.querySelectorAll("#cx_words [data-cv]").forEach(b => { const me = b.dataset.cv === v; b.classList.toggle("on", me); b.setAttribute("aria-pressed", String(me)); });
   const f = $("#cx_collapsed_search"); f.value = ""; f.placeholder = on ? "Find a conversation, or write to someone" : "Search all contacts…"; $("#cx_collapsed_results").hidden = true;
   MSG.q = ""; MSG.open = null; $("#contactsview").scrollTop = 0;
   if (on) { $("#cx_msgs").innerHTML = `<div class="loading">Loading</div>`; msgList(); } else $("#cx_msgs").innerHTML = "";
   if (mk) req ? mktOpen(req) : mktList(); else $("#cx_mkt").innerHTML = "";
+  if (lst) lstList(); else $("#cx_listings").innerHTML = "";
+}
+// LISTINGS (Frans 2026-12-21: marketing's own narrow view - "no real access to anything except for the
+// listings and all its information"). Every signed exclusive that is marked public, across every broker;
+// never the file itself, never a private or not-yet-exclusive one - kad_marketing_listings keeps that line.
+async function lstList() {
+  const box = $("#cx_listings"), n = ++MK.ask; box.innerHTML = `<div class="loading">Loading</div>`;
+  const r = await rpc("kad_marketing_listings", {}); if (n !== MK.ask || !$("#contactsview").classList.contains("listings")) return;
+  if (!Array.isArray(r)) { box.innerHTML = `<p class="nodata">These did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
+  const line = x => { const l = x.listing || {}; return `<div class="mkr"><span><b>${escHtml(x.headline)}</b><i>${escHtml([x.agent_name, l.bedrooms ? l.bedrooms + " bed" : "", l.bathrooms ? l.bathrooms + " bath" : "", l.square_feet ? Number(l.square_feet).toLocaleString("en-US") + " sq ft" : "", l.price ? "$" + l.price : ""].filter(Boolean).join(", "))}</i></span></div>`; };
+  box.innerHTML = `<h2>Listings</h2><p class="mkn" style="max-width:62ch">Every signed, public listing at the firm.</p>${r.length ? r.map(line).join("") : `<p class="mkn">None yet.</p>`}`;
 }
 function msgCount(r) {
   MSG.n = r.waiting; [$("#msgcount"), $("#msgword")].forEach(b => { b.textContent = MSG.n; b.hidden = !MSG.n; });
@@ -5980,12 +6006,217 @@ function mktTidy() { const l = MK.loose.splice(0); if (l.length) sbc.storage.fro
 const mkSay = m => m.mail === "failed" ? ["The last e-mail did not go out", "bad"] : m.answered ? [`Marketing answered ${dayOf(m.answered)}`, "now"] : {draft: ["Not asked yet", ""], asked: [`With Marketing since ${dayOf(m.state_on)}`, ""], ready: ["Waiting for your approval", "now"], approved: [`Approved ${dayOf(m.state_on)}`, ""], sent: [`Went out ${dayOf(m.state_on)}`, ""]}[m.state];
 async function mktList() {
   const box = $("#cx_mkt"), n = ++MK.ask; MK.open = null; mktTidy(); box.innerHTML = `<div class="loading">Loading</div>`;
+  // Frans 2026-12-21: marketing's own sign-in reaches this same screen only to manage the shelves and to push a
+  // suggestion - none of a broker's own asking/building/tracking means anything to them.
+  if (MARKETING) { mktMarketingView(box); return; }
   const r = await mktLoad(); if (n !== MK.ask || !onMkt()) return;
   if (!Array.isArray(r)) { box.innerHTML = `<p class="nodata">The requests did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
   MK.rows = r; const line = m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkName(m))}</b><i>${escHtml([m.title && m.kind !== "other" ? mkKind(m) : "", m.count ? mkPeople(m.count) : "nobody chosen yet", m.send_on ? "to go out " + dayOf(m.send_on) : ""].filter(Boolean).join(", "))}</i></span><em class="${c}">${t}</em></button>`; };
   const now = r.filter(m => m.state !== "sent"), done = r.filter(m => m.state === "sent");
-  box.innerHTML = `<button type="button" class="btn" data-mknew>New request</button>${r.length ? "" : `<p class="mkn" style="max-width:62ch">Ask Marketing to make a mailer and send it: a Christmas card, an announcement, tickets for a game.</p>`}${now.length ? `<h3>Under way</h3>${now.map(line).join("")}` : ""}${done.length ? `<h3>Sent</h3>${done.map(line).join("")}` : ""}<div data-shelves></div>`; bfShelves(box.querySelector("[data-shelves]"));
-  box.querySelector("[data-mknew]").onclick = () => mktOpen(null); box.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => mktOpen(MK.rows.find(m => m.id === b.dataset.mk)));
+  // Frans 2026-12-21: "there's a couple of things that should be living next to one another - the building
+  // blocks ... the ability to contact the marketing department, and the ability to send out emails" - the
+  // shelves (blocks), Ask Marketing (contact) and Build a mailer (send) now open this screen together; what
+  // is under way or sent, and anything marketing has pushed, follow below.
+  box.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px"><button type="button" class="btn" data-mlr>Build a mailer</button><button type="button" class="btn ghost" data-mknew>Ask Marketing instead</button></div>${r.length ? "" : `<p class="mkn" style="max-width:62ch">Build one yourself from a header, a footer and a style already on a shelf - no request, nothing to ask. Ask Marketing only for a special header, footer or e-blast.</p>`}<div data-shelves style="margin-top:14px"></div><div data-sug></div>${now.length ? `<h3>Under way</h3>${now.map(line).join("")}` : ""}${done.length ? `<h3>Sent</h3>${done.map(line).join("")}` : ""}`;
+  bfShelves(box.querySelector("[data-shelves]")); sugShow(box.querySelector("[data-sug]"));
+  box.querySelector("[data-mlr]").onclick = mlrList; box.querySelector("[data-mknew]").onclick = () => mktOpen(null); box.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => mktOpen(MK.rows.find(m => m.id === b.dataset.mk)));
+}
+// SUGGESTED EMAILS, the broker's side (Frans 2026-12-21: "the marketing department can push certain ideas
+// towards us ... would you like to send out any of these samples ... also, they make email blasts for reports
+// ... Greg Heim's emails do not have to come in emails anymore ... it will just get into the same bucket").
+// Shown only while he is still looking at it (onMkt(), same guard as everything else on this screen) - a
+// suggestion he used or dismissed drops off the next time this loads, same as kad_marketing's "sent" split.
+async function sugShow(box) {
+  if (!box.isConnected || !onMkt()) return;
+  const r = await rpc("kad_suggestion_list", {}); if (!box.isConnected || !onMkt()) return;
+  if (!Array.isArray(r) || !r.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h3>Suggested e-mails</h3><p class="nnote" data-sugmsg role="status"></p>${r.map(s => `<div class="mkr" data-sg="${s.id}" style="cursor:default">
+      <span><b>${escHtml(s.title)}</b><i>${s.kind === "report" ? "Report" : "Sample"} from ${escHtml(s.by)}, ${dayOf(s.on.slice(0, 10))}${s.note ? " \u2014 " + escHtml(s.note.slice(0, 140)) : ""}</i></span>
+      <span style="display:flex;gap:14px;flex:none;align-items:center"><button type="button" class="btn ghost" data-use="${s.id}">Use this</button><button type="button" class="lnk" data-skip="${s.id}">Not for me</button></span>
+    </div>`).join("")}`;
+  box.querySelectorAll("[data-use]").forEach(b => b.onclick = () => sugUse(r.find(s => s.id === b.dataset.use), b));
+  box.querySelectorAll("[data-skip]").forEach(b => b.onclick = async () => { box.querySelectorAll("button").forEach(x => x.disabled = true); await rpc("kad_suggestion_mark", {p_id: b.dataset.skip, p_state: "dismissed"}); sugShow(box); });
+}
+// turns a suggestion into a mailer of his own: the picture, if there is one, is copied into his own
+// mailer-images folder (it has to be, to be signed and sent the same way any other mailer picture is); a
+// report stays put in suggestion-files, which every broker at the firm can already read, so nothing copies it
+async function sugUse(s, btn) {
+  const box = btn.closest("[data-sug]"), msg = box.querySelector("[data-sugmsg]");
+  box.querySelectorAll("button").forEach(b => b.disabled = true); msg.textContent = "Working\u2026"; msg.classList.remove("bad");
+  try {
+    const items = await mlrShelfItems(); const styles = items ? items.filter(i => i.kind === "style") : [];
+    if (!items || !styles.length) throw new Error("make an e-mail style on a shelf first, under Logos and e-mail styles");
+    let image_path = "";
+    if (s.image_path) {
+      const su = await sbc.storage.from("suggestion-files").createSignedUrl(s.image_path, 300); if (!su.data || !su.data.signedUrl) throw new Error("could not read the picture");
+      const blob = await (await fetch(su.data.signedUrl)).blob(), myId = USER_ID_OF(await sbc.auth.getSession());
+      image_path = `${myId}/${crypto.randomUUID()}.${s.image_mime === "image/jpeg" ? "jpg" : "png"}`;
+      const up = await sbc.storage.from("mailer-images").upload(image_path, blob, {contentType: s.image_mime}); if (up.error) throw new Error(up.error.message);
+    }
+    const mailer = await rpc("kad_mailer_save", {p: {style_id: styles[0].id, title: s.title, body: s.note, images: image_path ? [image_path] : [], file_path: s.file_path || null, file_name: s.file_name || null}});
+    if (!mailer || !mailer.id) throw new Error((mailer && mailer.message) || "no answer");
+    await rpc("kad_suggestion_mark", {p_id: s.id, p_state: "used", p_mailer_id: mailer.id});
+    mlrOpen(mailer);
+  } catch (e) { msg.textContent = "Not used: " + e.message; msg.classList.add("bad"); box.querySelectorAll("button").forEach(b => b.disabled = false); }
+}
+// SUGGESTED EMAILS, marketing's side: push one to every broker at the firm. No targeting, no style choice -
+// the broker always picks their own style when they use it, the same as building any other mailer.
+async function mktMarketingView(box) {
+  box.innerHTML = `<h2>Push a suggestion</h2><p class="mkn" style="max-width:62ch">Goes to every broker at the firm, into their Suggested e-mails. They can personalize it, or let it be, before they send it themselves - nothing goes out from here.</p>
+    <div class="wform" style="margin-top:18px">
+      <div class="wrow"><label class="wl wide">Kind<select data-kind><option value="sample">Sample (a card, an idea to send)</option><option value="report">Report (the economist's reports, and the like)</option></select></label></div>
+      <div class="wrow"><label class="wl wide">Title<input type="text" data-title maxlength="200" autocomplete="off"></label></div>
+      <div class="wrow"><label class="wl wide">Your note<textarea data-note rows="4" maxlength="4000" placeholder="Here\u2019s a few ideas for the holidays\u2026"></textarea></label></div>
+      <div class="wrow"><label class="wl wide">Picture, optional<input type="file" data-img accept="image/png,image/jpeg"></label></div>
+      <div class="wrow"><label class="wl wide">File, optional (PDF)<input type="file" data-file accept="application/pdf"></label></div>
+      <div class="wend" style="margin-top:12px"><button type="button" class="btn" data-push>Push to brokers</button><span class="nnote" role="status"></span></div>
+    </div><div data-shelves style="margin-top:18px"></div>`;
+  bfShelves(box.querySelector("[data-shelves]"));
+  const g = q => box.querySelector(q), say = (t, bad) => { const p = g(".nnote"); p.textContent = t; p.classList.toggle("bad", !!bad); };
+  g("[data-push]").onclick = async () => {
+    const title = g("[data-title]").value.trim(); if (!title) { say("Give it a title.", true); return; }
+    g("[data-push]").disabled = true; say("Sending\u2026");
+    try {
+      const firm = await rpc("kad_firm_id", {}); if (!firm) throw new Error("no answer");
+      const p = {kind: g("[data-kind]").value, title, note: g("[data-note]").value.trim()};
+      const imgF = g("[data-img]").files[0], fileF = g("[data-file]").files[0];
+      if (imgF) {
+        if (!["image/png", "image/jpeg"].includes(imgF.type)) throw new Error("the picture must be a PNG or JPG");
+        const z = await bfSize(imgF); if (!z) throw new Error("this picture cannot be opened");
+        const path = `${firm}/${crypto.randomUUID()}.${BF_MIME[imgF.type]}`, up = await sbc.storage.from("suggestion-files").upload(path, imgF, {contentType: imgF.type}); if (up.error) throw new Error(up.error.message);
+        Object.assign(p, {image_path: path, image_w: z.w, image_h: z.h});
+      }
+      if (fileF) {
+        if (fileF.type !== "application/pdf") throw new Error("the file must be a PDF");
+        const path = `${firm}/${crypto.randomUUID()}.pdf`, up = await sbc.storage.from("suggestion-files").upload(path, fileF, {contentType: "application/pdf"}); if (up.error) throw new Error(up.error.message);
+        Object.assign(p, {file_path: path, file_name: fileF.name.slice(0, 200)});
+      }
+      const r = await rpc("kad_suggestion_push", {p}); if (!r || !r.ok) throw new Error((r && r.message) || "no answer");
+      say("Pushed. Every broker at the firm will see it in their Suggested e-mails."); g("[data-title]").value = ""; g("[data-note]").value = ""; g("[data-img]").value = ""; g("[data-file]").value = "";
+    } catch (e) { say("Not sent: " + e.message, true); }
+    g("[data-push]").disabled = false;
+  };
+}
+// THE SELF-SERVE MAILER (Frans 2026-12-21: "90% of all emails can be done directly by assembling a couple of
+// pre-created building blocks, like the header, the title, the images, the text, and the footer"). Every
+// header, footer, logo and style it uses is one already on a shelf he can see (kad_brand); nothing here is
+// asked of Marketing, because for this it does not need to be. One record; the e-mail is composed from it
+// when shown, never stored a second time.
+async function mlrShelfItems() {
+  const shelves = await rpc("kad_brand_shelves", {}); if (!Array.isArray(shelves)) return null;
+  const withStyle = shelves.filter(s => s.n.style);
+  const lists = await Promise.all(withStyle.map(s => rpc("kad_brand_list", {p_level: s.level, p_scope: s.scope})));
+  const items = [], seen = new Set();
+  lists.forEach(r => { if (r && r.items) r.items.forEach(i => { if (!seen.has(i.id)) { seen.add(i.id); items.push(i); } }); });
+  return items;
+}
+async function mlrList() {
+  const box = $("#cx_mkt"), n = ++MK.ask; MK.open = "mailers"; mktTidy(); box.innerHTML = `<div class="loading">Loading</div>`;
+  const r = await rpc("kad_mailer_list", {}); if (n !== MK.ask || !onMkt()) return;
+  if (!Array.isArray(r)) { box.innerHTML = `<button type="button" class="lnk" data-back>&lsaquo; Back to Marketing</button><p class="nodata">These did not load: ${escHtml((r && r.message) || "no answer")}</p>`; box.querySelector("[data-back]").onclick = mktList; return; }
+  const line = m => `<button type="button" class="mkr" data-ml="${m.id}"><span><b>${escHtml(m.title || "Untitled")}</b><i>${m.images.length ? m.images.length + " picture" + (m.images.length === 1 ? "" : "s") : "no pictures yet"}</i></span><em>${dayOf(m.updated_at.slice(0, 10))}</em></button>`;
+  box.innerHTML = `<button type="button" class="lnk" data-back>&lsaquo; Back to Marketing</button><h2>Build a mailer</h2><p class="mkn" style="max-width:62ch">Pick a header, a footer and a style already on a shelf, add a title, your own words and a picture or two.</p><button type="button" class="btn" data-new>New mailer</button>${r.map(line).join("")}`;
+  box.querySelector("[data-back]").onclick = mktList; box.querySelector("[data-new]").onclick = () => mlrOpen(null);
+  box.querySelectorAll("[data-ml]").forEach(b => b.onclick = () => mlrOpen(r.find(m => m.id === b.dataset.ml)));
+}
+async function mlrOpen(m) {
+  const n = ++MK.ask; MK.open = m ? m.id : "new-mailer"; mktTidy(); const box = $("#cx_mkt"); $("#contactsview").scrollTop = 0; box.innerHTML = `<div class="loading">Loading</div>`;
+  const items = await mlrShelfItems(); if (n !== MK.ask || !onMkt()) return;
+  const styles = items ? items.filter(i => i.kind === "style") : [];
+  if (!items || !styles.length) { box.innerHTML = `<button type="button" class="lnk" data-back>&lsaquo; Back</button><p class="nodata">${items ? "No e-mail style is on a shelf yet. Make one under Logos and e-mail styles first." : "The shelves did not load."}</p>`; box.querySelector("[data-back]").onclick = mlrList; return; }
+  const u = await bfUrls(items); if (n !== MK.ask || !onMkt()) return;
+  const v = {style_id: (m && m.style_id) || styles[0].id, title: (m && m.title) || "", body: (m && m.body) || "", images: (m && [...m.images]) || [], file_path: (m && m.file_path) || null, file_name: (m && m.file_name) || null};
+  if (v.images.length) { const {data} = await sbc.storage.from("mailer-images").createSignedUrls(v.images, 3600); (data || []).forEach(x => { if (x.signedUrl) u[x.path] = x.signedUrl; }); }
+  const myId = USER_ID_OF(await sbc.auth.getSession()), sig = await mySignature(); if (n !== MK.ask || !onMkt()) return;
+  box.innerHTML = `<button type="button" class="lnk" data-back>&lsaquo; Back to Marketing</button><h2>${m ? "Edit mailer" : "New mailer"}</h2><div class="wform" style="margin-top:18px">
+    <div class="wrow"><label class="wl wide">Style<select data-style>${styles.map(s => `<option value="${s.id}" ${s.id === v.style_id ? "selected" : ""}>${escHtml(s.name)}</option>`).join("")}</select></label></div>
+    <div class="wrow"><label class="wl wide">Title<input type="text" data-title maxlength="200" value="${escHtml(v.title)}" autocomplete="off"></label></div>
+    <div class="wrow"><label class="wl wide">Your words<textarea data-body rows="6" maxlength="10000">${escHtml(v.body)}</textarea></label></div>
+    <div class="wrow"><label class="wl wide">Pictures<input type="file" data-img accept="image/png,image/jpeg" multiple></label></div>
+    <div class="wl wide" data-pics></div>
+    <div class="wl wide" data-file></div>
+    <div class="wend" style="margin-bottom:24px"><button type="button" class="btn" data-save>Save</button>${m ? `<button type="button" class="btn ghost" data-get>Get the e-mail</button><button type="button" class="lnk" data-off>Delete this mailer</button>` : ""}<span class="nnote" role="status"></span></div>
+    <div class="wl wide"><i>How it looks</i><div class="bfmail" data-mail></div></div></div>`;
+  const g = q => box.querySelector(q), say = (t, bad) => { const p = g(".nnote"); if (!p) return; p.textContent = t; p.classList.toggle("bad", !!bad); };
+  const pic = k => { const sty = styles.find(s => s.id === v.style_id), x = sty && items.find(y => y.id === sty.design[k]); return x && u[x.path]; };
+  const drawPics = () => { g("[data-pics]").innerHTML = v.images.map((p, idx) => `<button type="button" class="lnk" data-rm="${idx}" style="display:inline-block;margin-right:14px">Remove picture ${idx + 1}</button>`).join("");
+    g("[data-pics]").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { v.images.splice(+b.dataset.rm, 1); drawPics(); draw(); }); };
+  // a report a suggestion handed him keeps its name on screen; removing it here only takes it off this mailer,
+  // never off the suggestion itself, and never deletes the file
+  const drawFile = () => { g("[data-file]").innerHTML = v.file_path ? `Attached report: ${escHtml(v.file_name || "a file")} <button type="button" class="lnk" data-rmfile style="margin-left:8px">Remove</button>` : "";
+    if (g("[data-rmfile]")) g("[data-rmfile]").onclick = () => { v.file_path = null; v.file_name = null; drawFile(); draw(); }; };
+  const draw = () => { const h = pic("header"), f = pic("footer"), l = pic("logo"), sty = styles.find(s => s.id === v.style_id), mm = g("[data-mail]");
+    mm.innerHTML = `${h ? `<img class="top" src="${escHtml(h)}" alt="Header">` : ""}<div class="tx">${v.title ? `<p><b>${escHtml(v.title)}</b></p>` : ""}${(v.body || "").split(/\n+/).filter(Boolean).map(p => `<p>${escHtml(p)}</p>`).join("")}${v.images.map(p => `<p><img src="${escHtml(u[p] || "")}" style="max-width:100%;display:block"></p>`).join("")}${v.file_path ? `<p><b>Attached:</b> ${escHtml(v.file_name || "a file")}</p>` : ""}<div style="white-space:pre-line">${escHtml(sig)}</div>${l ? `<img class="lg" src="${escHtml(l)}" alt="Logo">` : ""}</div>${f ? `<img class="foot" src="${escHtml(f)}" alt="Footer">` : ""}`;
+    mm.style.fontFamily = `"${(sty && sty.design.font) || "Arial"}", sans-serif`; };
+  drawPics(); drawFile(); draw();
+  g("[data-back]").onclick = mlrList; g("[data-style]").onchange = e => { v.style_id = e.target.value; draw(); };
+  g("[data-title]").onchange = e => { v.title = e.target.value; draw(); }; g("[data-body]").onchange = e => { v.body = e.target.value; draw(); };
+  g("[data-img]").onchange = async () => { const files = [...g("[data-img]").files]; g("[data-img]").value = ""; say("Adding\u2026"); let bad = false;
+    for (const f of files) { if (v.images.length >= 12) { say("At most 12 pictures.", true); bad = true; break; } if (!["image/png", "image/jpeg"].includes(f.type)) { say(`${f.name} is not a PNG or JPG.`, true); bad = true; continue; } if (f.size > 10 * MB) { say(`${f.name} is larger than 10 MB.`, true); bad = true; continue; }
+      const path = `${myId}/${crypto.randomUUID()}.${f.type === "image/png" ? "png" : "jpg"}`, up = await sbc.storage.from("mailer-images").upload(path, f, {contentType: f.type}); if (up.error) { say(up.error.message, true); bad = true; continue; }
+      const su = await sbc.storage.from("mailer-images").createSignedUrl(path, 3600); if (su.data && su.data.signedUrl) u[path] = su.data.signedUrl; v.images.push(path); }
+    if (n === MK.ask) { if (!bad) say(""); drawPics(); draw(); } };
+  g("[data-save]").onclick = async e => { e.target.disabled = true; const x = await rpc("kad_mailer_save", {p: {...(m ? {id: m.id} : {}), style_id: v.style_id, title: v.title.trim(), body: v.body.trim(), images: v.images, file_path: v.file_path, file_name: v.file_name}});
+    if (n !== MK.ask) return; e.target.disabled = false; if (x && x.id) mlrOpen(x); else say("Not saved: " + ((x && x.message) || "no answer"), true); };
+  if (g("[data-off]")) g("[data-off]").onclick = async () => { if (!confirm("Delete this mailer? It cannot be brought back.")) return; const x = await rpc("kad_mailer_delete", {p_id: m.id}); if (x && x.ok) mlrList(); else say("Not deleted: " + ((x && x.message) || "no answer"), true); };
+  if (g("[data-get]")) g("[data-get]").onclick = async () => { g("[data-get]").disabled = true; say("Putting it together\u2026");
+    const html = await mlrEmailHtml(v, styles, items, sig); if (n !== MK.ask) return; g("[data-get]").disabled = false;
+    if (!html) { say("It did not come together. Try again.", true); return; }
+    const blob = new Blob([html], {type: "text/html"}), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = (v.title || "mailer").replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 80) + ".html"; a.click(); URL.revokeObjectURL(url);
+    say("Downloaded. Open it to see exactly what it will look like, then attach or paste it into your own e-mail."); };
+}
+// Frans 2026-12-21: "all I have to do on the broker side is just combine the building blocks in the perfect
+// way and go and get a perfect email every time" - this is the "go get it": one standalone, table-based,
+// inline-styled HTML file, the way e-mail actually has to be built (not the page's own CSS, which most mail
+// clients strip), so it renders the same wherever it lands - never the three hours of by-hand fixing TTE
+// took. Marketing never sends anything; this only hands the finished file to the broker, who does.
+async function mlrEmailHtml(v, styles, items, sig) {
+  const sty = styles.find(s => s.id === v.style_id); if (!sty) return null;
+  const paths = ["header", "footer", "logo"].map(k => items.find(x => x.id === sty.design[k])).filter(Boolean).map(x => x.path).concat(v.images);
+  const {data} = await sbc.storage.from("mailer-images").createSignedUrls(v.images, 15552000);   // 180 days: long enough for an e-mail that may sit unopened a while, unlike the 1-hour preview links
+  const mine = Object.fromEntries((data || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]));
+  const brandPaths = paths.filter(p => !v.images.includes(p));
+  const brand = brandPaths.length ? await bfUrls(items.filter(i => brandPaths.includes(i.path))) : {};
+  const at = k => { const x = items.find(y => y.id === sty.design[k]); return x && brand[x.path]; };
+  const font = sty.design.font || "Arial", accent = sty.design.accent || "#003052", esc = escHtml;
+  const sigLines = (sig || "").split(/\n+/).filter(Boolean), sigName = sigLines[0] || "", sigRest = sigLines.slice(1);
+  const bar = (src, alt) => src ? `<tr><td style="padding:0;line-height:0;font-size:0;"><img src="${esc(src)}" width="600" alt="${esc(alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;text-decoration:none;"></td></tr>` : "";
+  const paras = (v.body || "").split(/\n+/).filter(Boolean).map(p => `<p style="margin:0 0 16px;padding:0;">${esc(p)}</p>`).join("");
+  const pics = v.images.map(p => mine[p]).filter(Boolean).map(src => `<p style="margin:0 0 16px;padding:0;line-height:0;"><img src="${esc(src)}" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;border-radius:6px;border:1px solid #e3e3e6;"></p>`).join("");
+  // a report that came by way of a suggestion stays in suggestion-files - every broker at the firm can already
+  // read it, so this signs the original, never a copy; same 180-day duration as the pictures above
+  let fileUrl = null; if (v.file_path) { const fs = await sbc.storage.from("suggestion-files").createSignedUrl(v.file_path, 15552000); fileUrl = fs.data && fs.data.signedUrl; }
+  const fileBlock = fileUrl ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr><td style="border:1px solid ${esc(accent)};border-radius:4px;">
+<a href="${esc(fileUrl)}" style="display:block;padding:12px 20px;font-family:'${esc(font)}',Arial,sans-serif;font-size:14px;font-weight:700;color:${esc(accent)};text-decoration:none;">Download: ${esc(v.file_name || "Report")}</a>
+</td></tr></table>` : "";
+  const logoUrl = at("logo"), preheader = ((v.title ? v.title + " \u2014 " : "") + (v.body || "")).replace(/\s+/g, " ").trim().slice(0, 140);
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${esc(v.title || "")}</title>
+<style>@media screen and (max-width:620px){ .mlr-pad{padding-left:22px !important;padding-right:22px !important;} }</style></head>
+<body style="margin:0;padding:0;background:#eceef1;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eceef1;"><tr><td align="center" style="padding:32px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden;">
+${bar(at("header"), "Header")}
+<tr><td class="mlr-pad" style="padding:40px 40px 32px;font-family:'${esc(font)}',Arial,sans-serif;font-size:16px;line-height:1.6;color:#2c2c30;">
+${v.title ? `<p style="margin:0 0 10px;font-size:25px;line-height:1.3;font-weight:700;color:#1b1b1f;">${esc(v.title)}</p><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="height:3px;width:56px;background:${esc(accent)};font-size:0;line-height:0;">&nbsp;</td></tr></table><div style="height:22px;line-height:22px;font-size:0;">&nbsp;</div>` : ""}
+${paras}${pics}${fileBlock}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;"><tr><td style="border-top:1px solid #e6e6ea;font-size:0;line-height:0;">&nbsp;</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;"><tr>
+<td style="width:4px;background:${esc(accent)};font-size:0;line-height:0;">&nbsp;</td>
+<td style="padding:2px 0 2px 16px;font-family:'${esc(font)}',Arial,sans-serif;">
+${sigName ? `<p style="margin:0 0 3px;font-size:15px;font-weight:700;letter-spacing:0.01em;color:#1b1b1f;">${esc(sigName)}</p>` : ""}
+${sigRest.length ? `<p style="margin:0;font-size:13px;line-height:1.6;color:#6b6b72;">${sigRest.map(esc).join("<br>")}</p>` : ""}
+</td></tr></table>
+${logoUrl ? `<img src="${esc(logoUrl)}" width="160" alt="Logo" style="display:block;width:auto;height:auto;max-width:160px;max-height:64px;border:0;margin-top:20px;">` : ""}
+</td></tr>
+${bar(at("footer"), "Footer")}
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;"><tr><td class="mlr-pad" style="padding:18px 40px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#9a9aa2;text-align:center;">Sent by ${esc(sigName || "your agent")}. Not an offer; all facts should be independently verified.</td></tr></table>
+</td></tr></table>
+</body></html>`;
 }
 // BRAND SHELVES (Frans 2026-12-19: "corporate, team, or broker level visuals that can be used and reused over and over again quickly and easily and be represented correctly").
 // The file is kept and shown exactly as it was put there. Who may see or fill a shelf is decided in the database (kad_brand_can): the marketing department reaches every shelf at the firm.
@@ -5995,7 +6226,13 @@ async function bfShelves(box) {
   const r = await rpc("kad_brand_shelves", {}); if (!box.isConnected) return; if (!Array.isArray(r)) { box.innerHTML = `<h3>Logos and e-mail styles</h3><p class="mkn">These did not load.</p>`; return; }
   const held = s => ["logo", "header", "footer", "style"].filter(k => s.n[k]).map(k => `${s.n[k]} ${k}${s.n[k] > 1 ? "s" : ""}`).join(", ") || "nothing yet", row = s => `<button type="button" class="mkr" data-sh="${r.indexOf(s)}"><span><b>${escHtml(bfWhose(s))}</b><i>${s.level === "company" ? "for everybody at the firm" : s.level === "team" ? "for the team" : s.mine ? "for you" : "for this broker"}</i></span><em>${held(s)}</em></button>`;
   const others = r.filter(s => s.level === "person" && !s.mine), near = r.filter(s => !others.includes(s));
-  box.innerHTML = `<h3>Logos and e-mail styles</h3>${near.map(row).join("")}${others.length ? `<h3>For a broker</h3><div class="wform" style="padding-top:12px"><input type="text" data-who placeholder="Find a broker" aria-label="Find a broker" autocomplete="off" spellcheck="false"></div><div data-brs></div>` : ""}`;
+  // Frans 2026-12-21: "these should be collapsible and expandable ... a card so that you can open up and then
+  // you can see these things" - more keeps landing underneath (suggested emails), so this stays closed by
+  // default; same .dcard/.dchead/.dctoggle/.dcbody shell as every other collapsible card on this page.
+  box.innerHTML = `<div class="dcard" id="bf_root"><div class="dchead">
+      <button type="button" class="dctoggle" id="bf_toggle" aria-expanded="false" aria-controls="bf_body"><span>Logos and e-mail styles</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div><div class="dcbody" id="bf_body" hidden>${near.map(row).join("")}${others.length ? `<h3>For a broker</h3><div class="wform" style="padding-top:12px"><input type="text" data-who placeholder="Find a broker" aria-label="Find a broker" autocomplete="off" spellcheck="false"></div><div data-brs></div>` : ""}</div></div>`;
+  box.querySelector("#bf_toggle").onclick = () => { const body = box.querySelector("#bf_body"), on = body.hidden; body.hidden = !on; box.querySelector("#bf_toggle").setAttribute("aria-expanded", String(on)); };
   const wire = () => box.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => bfOpen(r[+b.dataset.sh])); wire();
   const w = box.querySelector("[data-who]"); if (w) { const show = () => { const q = w.value.trim().toLowerCase(), l = others.filter(s => s.name.toLowerCase().includes(q)); box.querySelector("[data-brs]").innerHTML = l.slice(0, 12).map(row).join("") + (l.length > 12 ? `<p class="mkn">${l.length - 12} more. Type a name.</p>` : l.length ? "" : `<p class="mkn">Nobody of this name.</p>`); wire(); }; w.oninput = show; show(); }
 }
