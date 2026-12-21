@@ -1746,7 +1746,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
       <div class="grp"><span class="lbl">Year built</span><div class="pair"><input type="number" id="f_ymin" placeholder="From"><input type="number" id="f_ymax" placeholder="To"></div></div>
       <div class="grp"><span class="lbl">Floors</span><div class="pair"><input type="number" id="f_fmin" placeholder="Min"><input type="number" id="f_fmax" placeholder="Max"></div></div>
       <div class="grp"><span class="lbl">Apartments in the building</span><div class="pair"><input type="number" id="f_umin" placeholder="Min"><input type="number" id="f_umax" placeholder="Max"></div></div>
-      <div class="grp" data-for="buildings"><span class="lbl">Sort by</span><select id="f_sort"><option value="address">Address</option><option value="units">Most apartments</option><option value="floors">Tallest</option><option value="year">Oldest</option></select></div>
+      <div class="grp" data-for="buildings"><span class="lbl">Sort by</span><select id="f_sort"><option value="address">Address</option><option value="units">Most apartments</option><option value="floors">Tallest</option><option value="year">Oldest</option><option value="checks">Worst checks first</option></select></div>
     </div>
     <div class="more" data-for="all" id="bmore">
       <h3>Location</h3>
@@ -2507,11 +2507,13 @@ function dotsOf(bbl, x, cv) {
 }
 const ring = say => `<span title="${esc(say)}" style="display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--k6);margin-right:5px"></span>`;
 const dotsCell = o => LDOTS.map(([k, n]) => o[k] && o[k].c ? dotSpan(o[k].c, `${n}: ${o[k].say}`).replace("margin-right:7px", "margin-right:5px") : ring(`${n}: nothing to judge`)).join("");
+// the lists show the dots stored in building_dot (Frans 2026-12-21: "Yes, add the building_dot table and draft it"): the database works them out every
+// night with the same rules, so a list can be sorted by them; the building's own page still judges live, so the two can differ by up to a day
 async function listDots(box, bbls) {
   const cells = () => [...box.querySelectorAll("[data-ld]")]; if (!bbls.length || !cells().length) return;
-  const [x] = await Promise.all([rpc("kad_building_dots", {p_bbls: bbls.slice(0, 60)}).catch(() => null), tsyP()]); if (!x || x.code || !box.isConnected) return;
-  const cv = await cityDots(bbls.filter(b => x[b]).map(b => ({bbl: b, bin: x[b].bin}))); if (!box.isConnected) return;
-  cells().forEach(td => { const b = td.dataset.ld; if (x[b]) td.innerHTML = dotsCell(dotsOf(b, x[b], cv ? cv[b] : null)); });
+  const x = await rpc("kad_building_dot", {p_bbls: bbls.slice(0, 60)}).catch(() => null); if (!x || x.code || !box.isConnected) return;
+  cells().forEach(td => { const d = x[td.dataset.ld]; if (!d) return; const o = {}; LDOTS.forEach(([k]) => { if (d[k] && d[k][0]) o[k] = {c: d[k][0], say: d[k][1]}; }); td.innerHTML = dotsCell(o); });
+  const at = Object.values(x).map(d => d.at).filter(Boolean).sort()[0], el = box.querySelector(".dotsat"); if (el && at) el.textContent = ` Checks as of ${cityDay(at)}.`;
   if (typeof resList !== "undefined" && resList && resList.html && box === $("#view") && box.querySelector("[data-ld]")) resList.html = box.innerHTML;
 }
 const SWOK = {A3: "Full stop work order", L1: "Partial stop work order", L3: "Stop work order, partly lifted"};
@@ -3315,7 +3317,7 @@ async function search(p) {
       <div class="sub">${n ? `Showing ${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} · ` : ""}answered in ${secs} s</div></div>
     ${n ? `<div class="body" style="padding-top:4px; overflow-x:auto"><table><tr><th>Address</th><th>Borough</th><th>Kind</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Apartments</th><th>Class</th><th>Landmark</th><th title="Offering plan, energy, facade, violations, mortgage refinancing: green, amber or red as on the building's page">Checks</th></tr>${rows}</table></div>
     <div class="pager">${page ? '<button id="prev">‹ Previous 50</button>' : ""}${to < n ? '<button id="next">Next 50 ›</button>' : ""}</div>` : '<div class="nodata">No building matches all of these.</div>'}
-    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). A condop shows only where the city lists a co-op inside a condominium. Laundry, parking, fitness center and pool come from the owners' own energy filings, mostly buildings over 25,000 sq ft; loft and brownstone from the Landmarks Commission, historic districts only. A building without the information is not shown. Checks, in order: offering plan, energy, facade, violations, mortgage refinancing; green, amber or red as on the building’s page, a grey ring where there is nothing to judge. Point at a dot for the reason.</p></div>`;
+    <p class="note">Kind of building is read from the city's building class (Department of Finance / PLUTO). A condop shows only where the city lists a co-op inside a condominium. Laundry, parking, fitness center and pool come from the owners' own energy filings, mostly buildings over 25,000 sq ft; loft and brownstone from the Landmarks Commission, historic districts only. A building without the information is not shown. Checks, in order: offering plan, energy, facade, violations, mortgage refinancing; green, amber or red as on the building’s page, a grey ring where there is nothing to judge. Point at a dot for the reason. “Worst checks first” sorts by them: a red dot first, then the most red, then the most amber.<span class="dotsat"></span></p></div>`;
   resList = {rows: d.rows.map(r => ({bbl: r.bbl})), page, n, q: lastP.q, p: lastP, html: $("#view").innerHTML};
   wireList(); listDots($("#view"), d.rows.map(r => r.bbl));
   if ($("#prev")) $("#prev").onclick = () => { page--; search(lastP); };
