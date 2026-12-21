@@ -317,7 +317,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .place { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:28px; }
   .topics { height:600px; overflow-y:auto; border-top:1px solid #6d737a; } .topic { border-bottom:1px solid #6d737a; } .tbody { display:none; padding:2px 2px 18px 0; } .topic.on .tbody { display:block; }
   .thead { display:flex; justify-content:space-between; width:100%; background:none; border:0; color:inherit; padding:13px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; text-align:left; cursor:pointer; opacity:.85; }
-  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; }
+  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; } .thead b.clr { float:right; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px 0 10px; cursor:pointer; } .thead b.clr:hover { text-decoration:underline; text-underline-offset:3px; }
   .thead:focus { outline:none; } .thead:focus-visible { text-decoration:underline; text-underline-offset:4px; }
   .say { margin:0 0 14px; font-size:13px; line-height:1.45; opacity:.85; }
   .lines { display:grid; grid-template-columns:repeat(auto-fill, 38px); gap:8px; } .panel .lines label { position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; box-sizing:border-box; margin:0; padding:0; border:2px solid transparent; border-radius:50%; background:var(--c); background-clip:padding-box; color:#fff; font:600 15px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -2929,15 +2929,18 @@ async function drawPlaces() {
   catch (e) { $("#area_n").textContent = "The map did not load."; return; }
   if (run !== drawing) return;
   // what is chosen, each with its own way off
-  const list = [];
-  for (const m of ["boro", "area", "zip", "school", "stop"]) if (any[m]) for (const x of lists[m]) if (picked(m, x)) list.push([nameOf(m, x), () => toggle(m, x)]);
-  for (const l of rails) list.push([l + (l === "SIR" ? "" : " line"), () => { boxOf("lines", l).checked = false; linesChanged(); }]);
-  if (commute) list.push([`${commute.min} minutes to ${commute.label}`, () => { $("#c_q").value = ""; setCommute(null); }]);
+  const list = [], named = {boro: [], area: [], zip: [], school: [], stop: [], ride: [], draw: []};
+  for (const m of ["boro", "area", "zip", "school", "stop"]) if (any[m]) for (const x of lists[m]) if (picked(m, x)) { list.push([nameOf(m, x), () => toggle(m, x)]); named[m].push(nameOf(m, x)); }
+  for (const l of rails) { list.push([l + (l === "SIR" ? "" : " line"), () => { boxOf("lines", l).checked = false; linesChanged(); }]); named.stop.push(l + (l === "SIR" ? "" : " line")); }
+  if (commute) { list.push([`${commute.min} minutes to ${commute.label}`, () => { $("#c_q").value = ""; setCommute(null); }]); named.ride.push(`${commute.min} minutes`); }
+  if (corners.length > 2) named.draw.push("Your area");
   if (corners.length) { if (mode === "draw") list.push(["Undo last corner", () => { corners.pop(); drawPlaces(); }]); list.push([corners.length > 2 ? "Your area" : "Your corners", () => { corners = []; drawPlaces(); }]); }
   $("#picks").innerHTML = list.map((x, i) => `<button type="button" data-i="${i}">${esc(x[0])}${x[0] === "Undo last corner" ? "" : " ×"}</button>`).join("");
   $("#picks").querySelectorAll("button").forEach(b => b.onclick = () => list[+b.dataset.i][1]());
   const count = {boro: document.querySelectorAll("[name=boro]:checked").length, area: document.querySelectorAll("[name=area]:checked").length, zip: zipList().length, school: schoolSel.length, stop: rails.length + stopSel.length, ride: commute ? 1 : 0, draw: corners.length > 2 ? 1 : 0};
-  document.querySelectorAll("#modes .topic").forEach(b => { const on = b.dataset.m === mode; b.classList.toggle("on", on); b.firstElementChild.setAttribute("aria-expanded", on); b.querySelector(".thead b").textContent = count[b.dataset.m] || ""; });
+  document.querySelectorAll("#modes .topic").forEach(b => { const on = b.dataset.m === mode; b.classList.toggle("on", on); b.firstElementChild.setAttribute("aria-expanded", on); const n = count[b.dataset.m] || 0, w = named[b.dataset.m] || [], t = b.querySelector(".thead b");
+    // what is chosen shows on the heading - one by its name, more by the first name and how many others - and a click on it clears it
+    t.textContent = n ? (w.length ? w[0] + (n > 1 ? ` +${n - 1}` : "") : n) + " ×" : ""; t.classList.toggle("clr", !!n); t.title = n ? "Clear this" : ""; });
   if (!onMap) return;
   $("#area_n").textContent = (mode === "draw" && corners.length && corners.length < 3 ? `${corners.length} of at least 3 corners.` : HINT[mode] || "") + (small.size ? ` Searching only the places chosen inside ${[...small].map(b => BORO[b]).join(" and ")}.` : "") + (commute && (any.boro || any.area || any.zip || any.school || any.stop || corners.length > 2) ? " With another place chosen too, the search takes where the two overlap." : "");
   const act = [], chosen = [], dots = [], names = [];
@@ -3148,7 +3151,8 @@ async function linesChanged() {
   const on = linesOn(); if (on.length) stopSel = stopSel.filter(x => x[2].some((c, i) => railsAt(x, i).some(l => on.includes(l))));
   await drawPlaces(); fitPlaces();
 }
-// a click on the criterion that is open clears it and closes it (Frans 2026-12-13); the other criteria stay as they are
+// A HEADING ONLY OPENS AND CLOSES ITS CRITERION (Frans 2026-12-21: "Borough should just open or close that drop down"; before, a click on the
+// open criterion emptied it, Frans 2026-12-13). What is chosen shows on the heading by name ("Manhattan ×"); a click on that name clears it.
 function clearTopic(m) {
   const off = q => document.querySelectorAll(q).forEach(i => i.checked = false);
   if (m === "boro") { off("[name=boro]"); areasFollow(); }
@@ -3160,9 +3164,9 @@ function clearTopic(m) {
   else if (m === "draw") corners = [];
   $("#gonote").textContent = "";
 }
-document.querySelectorAll("#modes .thead").forEach(b => b.onclick = async () => {
-  const same = mode === b.dataset.m; if (same) clearTopic(mode);
-  mode = same ? "" : b.dataset.m; await drawPlaces(); if (same || (mode === "ride" && commute)) fitPlaces(); });
+document.querySelectorAll("#modes .thead").forEach(b => b.onclick = async e => {
+  if (e.target.closest(".clr")) { clearTopic(b.dataset.m); await drawPlaces(); fitPlaces(); return; }
+  mode = mode === b.dataset.m ? "" : b.dataset.m; await drawPlaces(); if (mode === "ride" && commute) fitPlaces(); });
 { // the place of the commute: the same suggestions as the address box, any building, and every school
   const inp = $("#c_q"), box = inp.parentElement.querySelector(".sug"); let t, rows = [], hi = -1;
   const hide = () => { box.hidden = true; rows = []; hi = -1; };
