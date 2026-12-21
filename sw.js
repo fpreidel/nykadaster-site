@@ -5,7 +5,11 @@ const SHELL = "nyk-shell-v2";
 const page = "/index.html";
 const whole = async (r, html) => { if (!r || !r.ok) return false; const t = await r.clone().text(); return html ? t.includes("</html>") : t.trim().length > 0; };
 async function fresh(url, html) {
-  const ask = [() => fetch(url), () => fetch(url + (url.includes("?") ? "&" : "?") + "again=" + Date.now(), {cache: "reload"})];
+  // The first try used to be a bare fetch(url), with no cache option - the browser's own HTTP cache could
+  // answer it without ever reaching the network, so a stale-but-complete old page passed whole() and got
+  // served and re-cached forever (Frans 2026-12-17, then again 2026-12-21: "nothing changed" after a real
+  // fix had gone live). no-store on both tries is what the top comment already claimed this did.
+  const ask = [() => fetch(url, {cache: "no-store"}), () => fetch(url + (url.includes("?") ? "&" : "?") + "again=" + Date.now(), {cache: "reload"})];
   for (const go of ask) { try { const r = await go(); if (await whole(r, html)) return r; if (r.status === 404) return r; } catch (e) { /* no connection: try again, then the kept copy */ } }
   return null;
 }
