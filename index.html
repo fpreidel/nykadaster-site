@@ -317,7 +317,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .place { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:28px; }
   .topics { height:600px; overflow-y:auto; border-top:1px solid #6d737a; } .topic { border-bottom:1px solid #6d737a; } .tbody { display:none; padding:2px 2px 18px 0; } .topic.on .tbody { display:block; }
   .thead { display:flex; justify-content:space-between; width:100%; background:none; border:0; color:inherit; padding:13px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; text-align:left; cursor:pointer; opacity:.85; }
-  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; } .thead b.clr { float:right; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px 0 10px; cursor:pointer; } .thead b.clr:hover { text-decoration:underline; text-underline-offset:3px; }
+  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; } .wpx p { max-width:72ch; line-height:1.5; } .wph { margin:16px 0 6px; font-weight:500; } .thead b.clr { float:right; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px 0 10px; cursor:pointer; } .thead b.clr:hover { text-decoration:underline; text-underline-offset:3px; }
   .thead:focus { outline:none; } .thead:focus-visible { text-decoration:underline; text-underline-offset:4px; }
   .say { margin:0 0 14px; font-size:13px; line-height:1.45; opacity:.85; }
   .lines { display:grid; grid-template-columns:repeat(auto-fill, 38px); gap:8px; } .panel .lines label { position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; box-sizing:border-box; margin:0; padding:0; border:2px solid transparent; border-radius:50%; background:var(--c); background-clip:padding-box; color:#fff; font:600 15px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -2099,7 +2099,7 @@ function stretchPick(d, id, sts, bbl, turn) {
 }
 
 
-const BTABS = [["sales", "Sales"], ["apts", "Apartments"], ["plans", "Offering plan"], ["mtg", "Mortgage"], ["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["near", "Nearby"], ["addrs", "Addresses and stretches"]];
+const BTABS = [["sales", "Sales"], ["apts", "Apartments"], ["plans", "Offering plan"], ["mtg", "Mortgage"], ["general", "General"], ["energy", "Energy"], ["facade", "Facade"], ["viol", "Violations"], ["work", "Permits"], ["near", "Nearby"], ["about", "About"], ["addrs", "Addresses and stretches"]];
 // WHAT THE CITY KNOWS, ON THE BUILDING PAGE (Frans 2026-12-13: "info is missing, we need the building energy grade, and an explanation
 // of what a bad grade could mean. we also need the LL11 cycles for the buildings included ... and anything else that can be of use").
 // Energy and facade come from our own tables (kad_building_more), which the database refreshes itself (kad_city_refresh). Violations, permits, sales and the
@@ -2584,6 +2584,65 @@ async function apartmentsTab(b, alive) {
     fp.innerHTML = u.length ? u.map(x => `<a href="${esc(x.signedUrl)}" target="_blank" rel="noopener"><img alt="Floor plan of ${esc(a.label)}" src="${esc(x.signedUrl)}"></a>`).join("") : "<p>The floor plan did not load. Close the line and open it again.</p>"; };
   body.onclick = e => { const tr = e.target.closest("tr.ap"); if (tr) open(tr); }; body.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.ap")) { e.preventDefault(); open(e.target); } };
 }
+// ABOUT: WHAT THE WORLD KNOWS (Frans 2026-12-21: "a general knowledge page for a building and its neighborhood... I definitely want
+// the Wikipedia and Wikidata information"; "draft the Wikipedia, Wikidata, and in the press"). Which Wikidata item is which lot, and which
+// Wikipedia article is which neighborhood, is in WIKI_FILE (tools/build_wiki_links.py: the city's building number on Wikidata, the
+// Landmarks Commission's number through its own lot list, and a neighborhood article only where its place lies inside our outline).
+// What they say is read from Wikipedia and Wikidata when the tab is opened, so it is never older than theirs - and nothing about the
+// building goes to them until someone opens it. Wikipedia's text is theirs (CC BY-SA 4.0: shown with credit and a link); Wikidata's
+// facts are free (CC0). The press: a news search for the building opens in a new tab - publications' own terms do not allow us to
+// collect their headlines, so we keep nothing of theirs.
+const WIKI_FILE = "/geo/wiki.json";
+let wikiIx = null;
+const wikiIndex = () => wikiIx || (wikiIx = fetch(WIKI_FILE).then(r => r.ok ? r.json() : {b: {}, a: {}}).catch(() => ({b: {}, a: {}})));
+const WIKIDATA_API = "https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbgetentities&languages=en&";
+async function wdGet(ids, props) { const r = await fetch(WIKIDATA_API + new URLSearchParams({ids: ids.join("|"), props})); if (!r.ok) throw new Error(r.status); return (await r.json()).entities || {}; }
+async function wpSummary(title) { const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_"))); if (!r.ok) throw new Error(r.status); return r.json(); }
+const WDFACTS = [["P1448", "Official name"], ["P84", "Architect"], ["P149", "Style"], ["P571", "Built"], ["P1619", "Opened"], ["P1101", "Floors"], ["P2048", "Height"], ["P631", "Structural engineer"], ["P88", "Commissioned by"], ["P138", "Named after"], ["P1435", "Designation"]];
+function wdValue(c, labels) {
+  const v = c.mainsnak && c.mainsnak.datavalue; if (!v) return null;
+  if (v.type === "wikibase-entityid") return labels[v.value.id] || null;
+  if (v.type === "time") { const m = /^\+?(-?\d+)-(\d\d)-(\d\d)/.exec(v.value.time); if (!m) return null; return v.value.precision >= 11 && +m[2] ? cityDay(`${m[1]}-${m[2]}-${m[3]}`) : m[1].replace(/^0+/, ""); }
+  if (v.type === "quantity") { const n = +v.value.amount, u = v.value.unit || ""; if (/Q11573$/.test(u)) return `${num(Math.round(n * 3.28084))} feet`; if (/Q3710$/.test(u)) return `${num(Math.round(n))} feet`; return num(Math.round(n)); }
+  if (v.type === "monolingualtext") return v.value.language === "en" ? v.value.text : null;
+  if (v.type === "string") return v.value;
+  return null;
+}
+async function wdFacts(qid) {
+  const e = (await wdGet([qid], "labels|claims|sitelinks"))[qid]; if (!e) return null;
+  const want = WDFACTS.flatMap(([p]) => (e.claims[p] || []).filter(c => c.rank !== "deprecated")), ids = [...new Set(want.map(c => c.mainsnak.datavalue && c.mainsnak.datavalue.type === "wikibase-entityid" ? c.mainsnak.datavalue.value.id : null).filter(Boolean))];
+  const lab = {}; for (let i = 0; i < ids.length; i += 50) { const l = await wdGet(ids.slice(i, i + 50), "labels"); for (const [k, x] of Object.entries(l)) if (x.labels && x.labels.en) lab[k] = x.labels.en.value; }
+  const rows = WDFACTS.map(([p, n]) => [n, [...new Set((e.claims[p] || []).filter(c => c.rank !== "deprecated").map(c => wdValue(c, lab)).filter(Boolean))].slice(0, 4).join(", ")]).filter(x => x[1]);
+  return {qid, label: e.labels.en ? e.labels.en.value : qid, title: e.sitelinks && e.sitelinks.enwiki ? e.sitelinks.enwiki.title : null, rows};
+}
+const wpBox = (w, title) => w && w.extract ? `<div class="wpx"><p>${esc(w.extract)}</p><p class="note">From Wikipedia, <a href="${esc(w.content_urls && w.content_urls.desktop ? w.content_urls.desktop.page : "https://en.wikipedia.org/wiki/" + encodeURIComponent(title))}" target="_blank" rel="noopener noreferrer">${esc(w.title || title)} ↗</a>, as it reads today; text under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p></div>` : "";
+function aboutWire(b, place) {
+  const btn = document.querySelector('#view [data-bt="about"]'); if (!btn) return; let done = false;
+  btn.addEventListener("click", () => { if (!done) { done = true; fillAbout(b, place); } });
+}
+async function fillAbout(b, place) {
+  const el = $("#b_about"); if (!el) return; el.innerHTML = '<p class="lead">Reading Wikipedia and Wikidata…</p>';
+  const ix = await wikiIndex(), qids = (ix.b || {})[b.bbl] || [], areaKey = b.bbl[0] + "|" + (place && place.area || ""), areas = (ix.a || {})[areaKey] || [];
+  // the press writes "32 East 12th Street", not the city's "32 EAST 12 STREET"
+  const spoken = a => a.toLowerCase().replace(/\b(\d+)(?= (street|avenue|road|place|drive|terrace|lane)\b)/g, n => n + (/1[123]$/.test(n) ? "th" : ({1: "st", 2: "nd", 3: "rd"}[n.slice(-1)] || "th"))).replace(/\b[a-z]/g, c => c.toUpperCase());
+  const name = (b.names || [])[0] ? b.names[0].name : "", addr = b.addresses && b.addresses[0] ? spoken(b.addresses[0].address) : "";
+  const labels = [];
+  const pressP = () => { const q = [...new Set([name, ...labels, addr].filter(Boolean))].map(x => `"${x}"`).join(" OR ") + " New York";
+    return `<h3 class="sech">In the press</h3><p>Articles that mention ${esc(name || addr || "this building")}: <a href="https://news.google.com/search?${new URLSearchParams({q, hl: "en-US", gl: "US", ceid: "US:en"})}" target="_blank" rel="noopener noreferrer">search the news ↗</a> (opens Google News in a new tab; nothing is kept here).</p>`; };
+  let bh = "", ah = "";
+  try {
+    for (const qid of qids.slice(0, 2)) {
+      const f = await wdFacts(qid); if (!f) continue; if (f.label && f.label !== qid) labels.push(f.label); const w = f.title ? await wpSummary(f.title).catch(() => null) : null;
+      bh += `<h3 class="sech">${esc(f.label)}</h3>${wpBox(w, f.title)}${f.rows.length ? `<div class="grid">${f.rows.map(([k, v]) => `<div class="fact"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div><p class="note">Facts from <a href="https://www.wikidata.org/wiki/${qid}" target="_blank" rel="noopener noreferrer">Wikidata ${qid} ↗</a>, free to use (CC0).</p>` : ""}`;
+    }
+  } catch (e) { bh = '<p class="lead">Wikidata or Wikipedia did not answer. Open the tab again later.</p>'; }
+  if (!qids.length) bh = `<p class="lead">Neither Wikipedia nor Wikidata has an entry for this building.</p>`;
+  try {
+    for (const [t] of areas.slice(0, 3)) { const w = await wpSummary(t).catch(() => null); if (w) ah += `<h4 class="wph">${esc(w.title)}</h4>${wpBox(w, t)}`; }
+  } catch (e) {}
+  if (!$("#b_about")) return;
+  el.innerHTML = `<div class="pane-in">${bh}${place && place.area ? `<h3 class="sech">The neighborhood: ${esc(place.area)}</h3>${ah || '<p class="lead">Wikipedia has no article we could match to this neighborhood.</p>'}` : ""}${pressP()}</div>`;
+}
 async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
   const glance = (k, t, s, c) => { const g = card.querySelector(`[data-g=${k}]`); g.textContent = t; g.className = c || ""; card.querySelector(`[data-gs=${k}]`).textContent = s; };
@@ -2614,7 +2673,7 @@ async function fillBuilding(b, at) {
   if (!alive()) return;
   if (x && !x.code) {
     const e = energyOf(x.energy), s = facadeState(x, b.bbl, floors), place = x.place || {}, has = [["elevator", "Elevator"], ["laundry", "Laundry"], ["gym", "Gym"], ["pool", "Pool"], ["garage", "Garage"], ["parking", "Parking"]].filter(y => place[y[0]] === true).map(y => y[1]);
-    $("#b_energy").innerHTML = energyTab(x, units, big) + feedNote(x, "energy"); if (b.partsP) b.partsP.then(t => { const at = $("#b_energy .duo"); if (t && at && alive()) at.insertAdjacentHTML("afterend", t); }); $("#b_facade").innerHTML = facadeTab(s, floors) + feedNote(x, "facade"); tabDot("energy", energyDot(e, big)); tabDot("facade", facadeDot(s)); $("#b_near").innerHTML = nearbyTab(x, at, f); fillSubway(at);
+    $("#b_energy").innerHTML = energyTab(x, units, big) + feedNote(x, "energy"); if (b.partsP) b.partsP.then(t => { const at = $("#b_energy .duo"); if (t && at && alive()) at.insertAdjacentHTML("afterend", t); }); $("#b_facade").innerHTML = facadeTab(s, floors) + feedNote(x, "facade"); tabDot("energy", energyDot(e, big)); tabDot("facade", facadeDot(s)); $("#b_near").innerHTML = nearbyTab(x, at, f); fillSubway(at); aboutWire(b, place);
     glance("energy", e ? e.grade || "No grade" : big ? "Not filed" : "Not required", e ? e.score ? `Score ${e.score}, ${e.year}` : `Filed for ${e.year}` : big ? "No filing found" : "25,000 sq ft or less", e && e.grade ? {A: "ok", B: "ok", C: "mid", D: "bad"}[e.grade] : "");
     glance("facade", s.st ? s.st[0] : s.must ? "No report yet" : "Not required", s.each.length > 1 ? `Worst of ${s.each.length} buildings` : s.must ? s.filed ? `Filed for cycle ${s.w.cycle}` : s.w.open ? `Next due by ${cityDay(s.w.to.toISOString())}` : `Cycle ${s.w.cycle} overdue` : "Six stories or fewer", s.st ? s.st[1] : "");
     const extra = [has.length && ["On record", has.join(", "), "From city records (permits, certificates and registrations); a feature missing here may still exist", 1], place.area && ["Neighborhood", place.area, "City neighborhood map"], place.converted && ["New apartments from conversion", place.converted, "City housing database"],
