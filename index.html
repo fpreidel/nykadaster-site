@@ -223,7 +223,15 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   #searchbar_sticky.stuck .choice .d { display:none; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
-    display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease; }
+    display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease;
+    /* A 1fr grid of N tabs rarely divides the row width evenly (Frans 2026-12-21: a hairline white seam
+       between two tabs, "still there" after a reload - not a markup gap, the boxes computed perfectly
+       adjacent (getBoundingClientRect confirmed it), the browser's own pixel rasterizer rounded each tab's
+       fractional-width edge independently and left a sub-pixel sliver of the page behind it showing through
+       at one boundary). Each tab overlapping its right neighbor by 1px - invisible, since both are opaque -
+       guarantees no such seam regardless of which boundary the rounding lands on, here or in any other row
+       of .choice tabs (.stabs6, .stabs-cx). */
+    margin-right:-1px; }
   .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
   .choice .d { display:block; font-size:13px; letter-spacing:.04em; margin-top:6px; }
   /* Frans, 2026-12-09: "the three colors need be a scaled darker because we will be adding a few more
