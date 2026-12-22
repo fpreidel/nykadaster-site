@@ -2582,7 +2582,7 @@ function dotRecHtml(bbl, k, r) {
     if (!st.must) return `<p>No facade reports, and none required: the city has the building at ${some(floors, "floor")}; only buildings of more than six stories file.</p>`;
     const word = f => (STATUS[(f.current_status || f.filing_status || "").toUpperCase()] || [f.current_status || f.filing_status || "no status"])[0];
     const rk = f => ({ok: 0, mid: 1, bad: 2}[(STATUS[(f.current_status || f.filing_status || "").toUpperCase()] || [])[1]] ?? 1), each = st.each.slice().sort((p, q) => rk(q) - rk(p));
-    return (each.length ? li(each.slice(0, 6).map(f => `${esc(f.tr6_no || "Report")}${st.each.length > 1 && f.address ? `, ${esc(nice(f.address))}` : ""}: cycle ${f.cycle}, ${f.filed_on ? "filed " + cityDay(f.filed_on) : "not filed"}, <b>${esc(word(f))}</b>${f.engineer ? `, by ${esc(nice(f.engineer))}` : ""}`).concat(each.length > 6 ? [`and ${some(each.length - 6, "more building")}, worst first above`] : [])) : "<p>No facade report on file.</p>")
+    return (each.length ? li(each.slice(0, 6).map(f => `${esc(f.tr6_no || "Report")}${st.each.length > 1 && f.address ? `, ${esc(nice(f.address))}` : ""}: cycle ${f.cycle}, ${f.filed_on ? "filed " + cityDay(f.filed_on) : "not filed"}, <b>${esc(word(f))}</b>${f.engineer ? `, by ${esc(nice(f.engineer).replace(/[\s,;.]+$/, ""))}` : ""}`).concat(each.length > 6 ? [`and ${some(each.length - 6, "more building")}, worst first above`] : [])) : "<p>No facade report on file.</p>")
       + `<p>Cycle ${w.cycle} reports for this block ${w.open ? "are due" : "were due"} ${long(w.from)} to ${long(w.to)}: ${st.each.length ? `${st.done} of ${some(st.each.length, "building")} filed` : "none filed"}.</p>`;
   }
   if (k === "viol") {
