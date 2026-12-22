@@ -6160,7 +6160,10 @@ function mktDue(r) {
 }
 async function mktLoad() { const r = await rpc("kad_marketing_list", {}); if (Array.isArray(r)) mktDue(r); return r; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("#d_mail")) mktLoad(); });   // an answer that came while he was elsewhere
-const MK_KIND = [["christmas", "Christmas card"], ["holiday", "Holiday card"], ["announcement", "Announcement"], ["event", "Event or tickets"], ["other", "Something else"]], MK_HOW = [["email", "By e-mail"], ["post", "Printed and mailed"]];
+const MK_KIND = [["christmas", "Christmas card"], ["holiday", "Holiday card"], ["announcement", "Announcement"], ["event", "Event or tickets"], ["other", "Something else"]];
+// Frans 2026-12-22: "How" is the format it comes out in (postcard, bifold...), not the channel - each has its own production configuration. A short list to
+// start from, typed over freely: more formats get added as Marketing makes them, and this never needs a code change for that.
+const MK_HOW = ["E-mail", "Postcard", "Bifold", "Fourfold", "Letter"];
 // FROM A LISTING (Frans 2026-12-19: "starting a mailer from a listing", "look at TTE for examples"). The reasons and the pieces are the ones he settled for the e-mail builder in
 // The Terrace Experts. Its "Private sale" and "Coming soon" are not here: those are private, for one buyer at a time. The seller's file with a signed exclusive stands in for the listing.
 const MK_WHY = [["listed", "Just listed"], ["price", "Price reduced"], ["back", "Back on market"], ["open_house", "Open house"], ["contract", "In contract"], ["sold", "Just sold"]],
@@ -6173,10 +6176,8 @@ function mkFacts(m) { const l = m.listing || {}, on = k => (l.pieces || []).incl
   return [on("apartment") && [has(l.beds) ? mkCount(l.beds, "bedroom") : "", has(l.baths) ? mkCount(l.baths, "bathroom") : "", l.sf ? mkSf(l.sf) : ""].filter(Boolean).join(", "), on("outdoor") && l.out ? mkSf(l.out) + " outdoors" : "",
     on("price") && [l.price ? money(l.price) : "", l.monthly ? money(l.monthly) + " a month" : ""].filter(Boolean).join(", "), m.kind === "open_house" && l.open ? "Open house: " + l.open : ""].filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1)); }
 const mkKind = m => (MK_WHY.find(k => k[0] === m.kind) || MK_KIND.find(k => k[0] === m.kind) || MK_KIND[4])[1], mkName = m => m.title || (m.kind === "other" ? "Mailer" : mkKind(m));
-const MK_GROUP = {seller: "Sellers", buyer: "Buyers", broker: "Brokers", other: "Other"}, mkGroup = g => MK_GROUP[g] || BUCKET_LABEL[g] || g;
 const mkDay = x => new Date(x + "T12:00").toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric", year: "numeric"});
 const mkPeople = n => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
-const mkWho = m => [...m.groups.map(mkGroup), ...(m.people.length ? [`${mkPeople(m.people.length)} by name`] : [])].join(", ");
 // files that were made for an e-mail that was never sent do not stay behind
 function mktTidy() { const l = MK.loose.splice(0); if (l.length) sbc.storage.from("outbox-files").remove(l); }
 const mkSay = m => m.mail === "failed" ? ["The last e-mail did not go out", "bad"] : m.answered ? [`Marketing answered ${dayOf(m.answered)}`, "now"] : {draft: ["Not asked yet", ""], asked: [`With Marketing since ${dayOf(m.state_on)}`, ""], ready: ["Waiting for your approval", "now"], approved: [`Approved ${dayOf(m.state_on)}`, ""], sent: [`Went out ${dayOf(m.state_on)}`, ""]}[m.state];
@@ -6187,7 +6188,7 @@ async function mktList() {
   if (MARKETING) { mktMarketingView(box); return; }
   const r = await mktLoad(); if (n !== MK.ask || !onMkt()) return;
   if (!Array.isArray(r)) { box.innerHTML = `<p class="nodata">The requests did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
-  MK.rows = r; const line = m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkName(m))}</b><i>${escHtml([m.title && m.kind !== "other" ? mkKind(m) : "", m.count ? mkPeople(m.count) : "nobody chosen yet", m.send_on ? "to go out " + dayOf(m.send_on) : ""].filter(Boolean).join(", "))}</i></span><em class="${c}">${t}</em></button>`; };
+  MK.rows = r; const line = m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkName(m))}</b><i>${escHtml([m.title && m.kind !== "other" ? mkKind(m) : "", m.count ? mkPeople(m.count) : "", m.send_on ? "to go out " + dayOf(m.send_on) : ""].filter(Boolean).join(", "))}</i></span><em class="${c}">${t}</em></button>`; };
   const now = r.filter(m => m.state !== "sent"), done = r.filter(m => m.state === "sent");
   // Frans 2026-12-21: "there's a couple of things that should be living next to one another - the building
   // blocks ... the ability to contact the marketing department, and the ability to send out emails" - the
@@ -6473,40 +6474,32 @@ function mktOpen(m, form, seed) {
 }
 // the request itself. It saves by itself.
 async function mktForm(box, m, back, seed) {
-  const v = {kind: "", title: "", message: "", channel: "email", send_on: null, groups: [], people: [], skip: [], ...(seed || {}), ...(m || {})}, L = v.deal_id ? v.listing = {pieces: MK_IN, ...(v.listing || {})} : null; let id = m ? m.id : null, who = {groups: {}, rows: []}, queue = Promise.resolve(), ask = 0, open = false;
-  box.innerHTML = `<div class="loading">Loading</div>`; const first = await rpc("kad_marketing_people", {p: v}); if (!box.isConnected) return;
-  if (!first || !first.rows) { box.innerHTML = `<p class="nodata">Your contacts did not load: ${escHtml((first && first.message) || "no answer")}</p>`; return; } who = first;
+  // Frans 2026-12-22: this never says who the finished piece goes to - that is his own call, later, once he likes
+  // what comes back. It only carries what he wants made, in what format, and who at Marketing it goes to.
+  const v = {kind: "", title: "", message: "", channel: "E-mail", send_on: null, staff_id: null, attachments: [], ...(seed || {}), ...(m || {})}, L = v.deal_id ? v.listing = {pieces: MK_IN, ...(v.listing || {})} : null; let id = m ? m.id : null, queue = Promise.resolve();
+  box.innerHTML = `<div class="loading">Loading</div>`; const staffR = await rpc("kad_office_people", {}); if (!box.isConnected) return;
+  const team = (Array.isArray(staffR) ? staffR : []).filter(p => p.group === "marketing" && p.email), full = p => [p.name_first, p.name_last].filter(Boolean).join(" ");
+  v.staff_id = v.staff_id || (team.find(p => !/design/i.test(p.title || "")) || team[0] || {}).id || null;   // the one who plans, before the one who designs
   const pills = (n, all, on, type) => `<div class="wpills">${all.map(([x, l]) => `<label><input type="${type}" name="${n}" value="${x}" ${on.includes(x) ? "checked" : ""}>${escHtml(l)}</label>`).join("")}</div>`;
-  const gs = Object.keys(who.groups).sort((a, b) => who.groups[b] - who.groups[a]).sort((a, b) => ["seller", "buyer"].includes(b) - ["seller", "buyer"].includes(a));
   box.innerHTML = `<h2>${m && m.state !== "draft" ? "Change the request" : L ? "Market " + escHtml(v.title || "this listing") : "New request"}</h2><div class="wform" style="margin-top:18px">
     <div class="wrow"><div class="wl wide" role="group" aria-label="What"><i>What</i>${pills("mk_kind", L ? MK_WHY : MK_KIND, [v.kind], "radio")}</div></div>
     ${L ? `<div class="wrow"><div class="wl wide" role="group" aria-label="Is this listing public"><i>Is this listing public?</i>${pills("mk_public", [["yes", "Yes, public"], ["no", "No, private (PSO)"]], [L.public], "radio")}<p class="mkn" data-pub role="status"></p></div></div>` : ""}
     <div class="wrow"><label class="wl wide">${L ? "Address" : "Name of the mailer"}<input type="text" data-k="title" maxlength="200" value="${escHtml(v.title)}" placeholder="${L ? "" : "Holiday wishes 2026"}" autocomplete="off"></label></div>
+    <div class="wrow"><label class="wl" style="flex:1 1 220px">How<input list="mk_how_opts" data-k="channel" maxlength="60" value="${escHtml(v.channel)}" placeholder="E-mail" autocomplete="off"><datalist id="mk_how_opts">${MK_HOW.map(h => `<option value="${escHtml(h)}">`).join("")}</datalist></label><label class="wl">To go out on<input type="date" data-k="send_on" value="${v.send_on || ""}" style="display:block;width:100%;height:38px;box-sizing:border-box;border:0;border-bottom:1px solid var(--k4);background:none;font:400 16px Helvetica Neue,Arial,sans-serif;color:var(--ink)"></label></div>
     ${L ? `<div class="wrow"><div class="wl wide" role="group" aria-label="What goes in"><i>What goes in</i>${pills("mk_piece", MK_PIECE, L.pieces, "checkbox")}</div></div>
     <div class="wrow">${[["price", "Asking price"], ["monthly", "Monthlies"], ["beds", "Bedrooms"], ["baths", "Bathrooms"], ["sf", "Square feet"], ["out", "Outdoor square feet"]].map(([k, t]) => `<label class="wl">${t}<input type="text" inputmode="decimal" data-l="${k}" value="${L[k] == null ? "" : ["price", "monthly"].includes(k) ? money(L[k]) : escHtml(Number(L[k]).toLocaleString("en-US"))}"></label>`).join("")}</div>
     <p class="mkn" data-src style="margin:-12px 0 22px" ${L.src ? "" : "hidden"}>${escHtml(L.src || "")}</p>
     <div class="wrow" data-oh ${v.kind === "open_house" ? "" : "hidden"}><label class="wl wide">Open house, day and time<input type="text" data-l="open" maxlength="200" value="${escHtml(L.open || "")}" placeholder="Sunday, January 10, 1 to 3 PM" autocomplete="off"></label></div>` : ""}
     <div class="wrow"><label class="wl wide">${L ? "What else it should say" : "What it should say or show"}<textarea rows="5" data-k="message" maxlength="10000">${escHtml(v.message)}</textarea></label></div>
-    <div class="wrow"><div class="wl wide" role="group" aria-label="To whom"><i>To whom</i>${pills("mk_group", gs.map(g => [g, `${mkGroup(g)} ${who.groups[g].toLocaleString("en-US")}`]), v.groups, "checkbox")}
-      <div class="wareas" style="margin-top:12px"><input type="text" data-add placeholder="Add someone by name" aria-label="Add someone by name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"><div class="sug" hidden></div><div class="wchips"></div></div>
-      <p class="mkn" data-n role="status"></p><div data-l></div></div></div>
-    <div class="wrow"><div class="wl" role="group" aria-label="How" style="flex:1 1 300px"><i>How</i>${pills("mk_how", MK_HOW, [v.channel], "radio")}</div><label class="wl">To go out on<input type="date" data-k="send_on" value="${v.send_on || ""}" style="display:block;width:100%;height:38px;box-sizing:border-box;border:0;border-bottom:1px solid var(--k4);background:none;font:400 16px Helvetica Neue,Arial,sans-serif;color:var(--ink)"></label></div>
+    <div class="wrow"><div class="wl wide"><i>Pictures to attach</i><input type="file" accept="image/png,image/jpeg" multiple data-att><div class="wchips" data-attchips></div><p class="mkn" data-attsay role="status"></p></div></div>
+    ${team.length ? `<div class="wrow"><label class="wl" style="flex:0 1 420px">Which Marketing person this goes to<select data-staff>${team.map(p => `<option value="${p.id}" ${p.id === v.staff_id ? "selected" : ""}>${escHtml(full(p))}${p.title ? ", " + escHtml(p.title) : ""}</option>`).join("")}</select></label></div>` : `<p class="mkn">Nobody in Marketing is on record. Add them under Settings, Office.</p>`}
     ${L ? `<div class="wrow"><div class="wl wide"><i>Roughly what it will say. Marketing makes the design.</i><div class="mkprev" data-prev></div></div></div>` : ""}
     <div class="wend"><button type="button" class="btn" data-next>${m && m.state !== "draft" ? "Done" : "Next: write to Marketing"}</button><button type="button" class="lnk" data-del ${id ? "" : "hidden"}>Remove this request</button><span class="nnote" role="status">Saves by itself</span></div></div><div data-ask></div>`;
   const g = q => box.querySelector(q), say = (t, bad) => { const n = g(".wend .nnote"); n.textContent = t; n.classList.toggle("bad", !!bad); };
-  const mine = () => ({...(v.kind ? {kind: v.kind} : {}), title: v.title, message: v.message, channel: v.channel, send_on: v.send_on || null, groups: v.groups, people: v.people, skip: v.skip, ...(L ? {listing: L, ...(id ? {} : {deal_id: v.deal_id})} : {})}); let last = JSON.stringify(mine());
+  const mine = () => ({...(v.kind ? {kind: v.kind} : {}), title: v.title, message: v.message, channel: v.channel, send_on: v.send_on || null, staff_id: v.staff_id || null, attachments: v.attachments, ...(L ? {listing: L, ...(id ? {} : {deal_id: v.deal_id})} : {})}); let last = JSON.stringify(mine());
   const save = () => queue = queue.then(async () => { const p = mine(), now = JSON.stringify(p); if (now === last) return true; say("Saving\u2026");
     const r = await rpc("kad_marketing_save", {p: id ? {id, ...p} : p}); if (!r || !r.id) { say("Not saved: " + ((r && r.message) || "no answer"), true); return false; }
     last = now; id = r.id; m = {...(m || {}), ...r}; if (MK.open === "new" && box.isConnected) MK.open = id; g("[data-del]").hidden = false; say("Saved"); return true; }).catch(() => { say("Not saved: no answer", true); return false; });
-  const count = () => { const l = who.rows.filter(c => !v.skip.includes(c.id)), k = v.channel === "post" ? "address" : "email", ok = l.filter(c => c[k]).length;
-    g("[data-n]").innerHTML = !who.rows.length ? "Nobody chosen yet." : `<b>${mkPeople(l.length)}</b>${ok < l.length ? `, ${ok.toLocaleString("en-US")} with ${k === "email" ? "an e-mail" : "a mailing"} address` : ""}. <button type="button" class="lnk">${open ? "Close the list" : "See the list"}</button>`;
-    const b = g("[data-n] button"); if (b) b.onclick = () => { open = !open; count(); list(); }; };
-  const list = () => { const l = g("div[data-l]"); if (!open || !who.rows.length) { l.innerHTML = ""; return; } const k = v.channel === "post" ? "address" : "email";
-    l.innerHTML = `<div class="mkl">${who.rows.map(c => `<label><input type="checkbox" value="${c.id}" ${v.skip.includes(c.id) ? "" : "checked"}>${escHtml(c.name)}<i>${escHtml((c[k] || (k === "email" ? "no e-mail address" : "no mailing address")).replace(/\s*\n\s*/g, ", "))}</i></label>`).join("")}</div>`;
-    l.querySelectorAll("input").forEach(i => i.onchange = e => { e.stopPropagation(); v.skip = i.checked ? v.skip.filter(x => x !== i.value) : [...v.skip, i.value]; count(); save(); }); };
-  const chips = () => { g(".wchips").innerHTML = v.people.map(x => who.rows.find(c => c.id === x)).filter(Boolean).map(c => `<button type="button" data-x="${c.id}" aria-label="Remove ${escHtml(c.name)}">${escHtml(c.name)} &times;</button>`).join("");
-    g(".wchips").querySelectorAll("button").forEach(b => b.onclick = () => { v.people = v.people.filter(x => x !== b.dataset.x); again(); }); };
-  const again = async () => { const n = ++ask; save(); const r = await rpc("kad_marketing_people", {p: v}); if (n !== ask || !box.isConnected) return; if (r && r.rows) who = r; else say("The list did not load. Try again.", true); chips(); count(); list(); };
   // the listing part: the same picture of it under the form as he ticks, as in his own builder
   const prev = () => { if (!L) return; const p = k => L.pieces.includes(k), f = mkFacts(v), also = MK_PIECE.filter(x => ["plan", "building"].includes(x[0]) && p(x[0])).map(x => x[1].toLowerCase());
     g("[data-oh]").hidden = v.kind !== "open_house"; g("[data-pub]").innerHTML = L.public === "no" ? "<b>A private listing is never sent as a mailer.</b> You can send it to one buyer yourself, from their file." : L.public === "yes" ? "" : "Until you say so, Kadaster takes it as private and does not write to Marketing.";
@@ -6515,19 +6508,29 @@ async function mktForm(box, m, back, seed) {
     box.querySelectorAll("[name=mk_public]").forEach(i => i.onchange = () => { L.public = i.value; keep(); }); box.querySelectorAll("[name=mk_piece]").forEach(i => i.onchange = () => { L.pieces = [...box.querySelectorAll("[name=mk_piece]:checked")].map(x => x.value); keep(); });
     box.querySelectorAll("[data-l]:not(div)").forEach(i => { const k = i.dataset.l; if (k === "price" || k === "monthly") wireDollars(i); i.onchange = () => { const n = parseFloat(i.value.replace(/[^\d.]/g, "")); L[k] = k === "open" ? i.value.trim() : isNaN(n) ? null : n; keep(); }; });
     box.querySelector(".wform").addEventListener("change", () => setTimeout(prev, 0)); prev(); }
-  box.querySelectorAll("[name=mk_kind]").forEach(i => i.onchange = () => { v.kind = i.value; save(); }); box.querySelectorAll("[name=mk_how]").forEach(i => i.onchange = () => { v.channel = i.value; count(); list(); save(); });
-  box.querySelectorAll("[name=mk_group]").forEach(i => i.onchange = () => { v.groups = [...box.querySelectorAll("[name=mk_group]:checked")].map(x => x.value); again(); });
+  box.querySelectorAll("[name=mk_kind]").forEach(i => i.onchange = () => { v.kind = i.value; save(); });
   box.querySelectorAll("[data-k]").forEach(i => i.onchange = () => { v[i.dataset.k] = i.value.trim() || (i.dataset.k === "send_on" ? null : ""); save(); });
-  const inp = g("[data-add]"), sug = g(".sug"); let t, hits = [], hi = 0; const shut = () => { sug.hidden = true; inp.setAttribute("aria-expanded", "false"); }, take = i => { const c = hits[i]; if (!c) return; inp.value = ""; shut(); v.people = [...new Set([...v.people, c.id])]; v.skip = v.skip.filter(x => x !== c.id); again(); };
-  const show = () => { sug.hidden = false; inp.setAttribute("aria-expanded", "true"); sug.innerHTML = hits.map((c, i) => `<div class="${i === hi ? "hi" : ""}" data-i="${i}">${escHtml(c.name)}<small>${escHtml(c.email || "no e-mail address")}</small></div>`).join("") || `<div>Nobody by that name in your contacts.</div>`; sug.querySelectorAll("[data-i]").forEach(x => x.onmousedown = e => { e.preventDefault(); take(+x.dataset.i); }); };
-  inp.oninput = () => { clearTimeout(t); const q = inp.value.trim(); if (q.length < 2) return shut(); t = setTimeout(async () => { const l = await rpc("kad_contact_suggest", {q}); if (inp.value.trim() !== q || !inp.isConnected) return; hits = (Array.isArray(l) ? l : []).filter(c => !v.people.includes(c.id)).slice(0, 8); hi = 0; show(); }, 200); }; inp.onblur = shut;
-  inp.onkeydown = e => { if (sug.hidden) return; if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) { e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; show(); } else if (e.key === "Enter") { e.preventDefault(); take(hi); } else if (e.key === "Escape") { e.stopPropagation(); shut(); } };
+  if (g("[data-staff]")) g("[data-staff]").onchange = () => { v.staff_id = g("[data-staff]").value; save(); };
+  const attChips = () => { g("[data-attchips]").innerHTML = v.attachments.map((a, i) => `<button type="button" data-attx="${i}" aria-label="Remove ${escHtml(a.name)}">${escHtml(a.name)} &times;</button>`).join("");
+    g("[data-attchips]").querySelectorAll("[data-attx]").forEach(b => b.onclick = () => { const a = v.attachments[+b.dataset.attx]; v.attachments = v.attachments.filter((_, j) => j !== +b.dataset.attx); attChips(); save(); sbc.storage.from("marketing-files").remove([a.path]); }); };
+  g("[data-att]").onchange = async e => { const files = [...e.target.files]; e.target.value = ""; const say2 = g("[data-attsay]");
+    for (const f of files) {
+      if (v.attachments.length >= 10) { say2.textContent = "At most 10 pictures."; say2.classList.add("bad"); break; }
+      if (!["image/png", "image/jpeg"].includes(f.type)) { say2.textContent = `${f.name} must be a PNG or JPG.`; say2.classList.add("bad"); continue; }
+      if (f.size > 10 * MB) { say2.textContent = `${f.name} is too large (10 MB at most).`; say2.classList.add("bad"); continue; }
+      say2.textContent = `Adding ${f.name}\u2026`; say2.classList.remove("bad");
+      const myId = USER_ID_OF(await sbc.auth.getSession()), path = `${myId}/${crypto.randomUUID()}.${f.type === "image/jpeg" ? "jpg" : "png"}`;
+      const up = await sbc.storage.from("marketing-files").upload(path, f, {contentType: f.type});
+      if (up.error) { say2.textContent = `${f.name} was not added: ${up.error.message}`; say2.classList.add("bad"); continue; }
+      v.attachments = [...v.attachments, {path, name: f.name.slice(0, 200)}]; attChips(); save(); say2.textContent = "";
+    }
+  };
   back.onclick = async () => { if (await save()) mktList(); };
   g("[data-del]").onclick = () => mktDrop(id, e => say(e, true), queue);
   g("[data-next]").onclick = async () => { if (L && L.public === "no") { say("A private listing is never sent as a mailer.", true); return; }
-    const miss = [!v.kind && "what it is", L && !L.public && "whether the listing is public", !v.message && !v.title && "what it should say", L && L.pieces.includes("price") && !L.price && !["contract", "sold"].includes(v.kind) && "the asking price", L && v.kind === "open_house" && !L.open && "the day and time of the open house", !who.rows.some(c => !v.skip.includes(c.id)) && "to whom it goes"].filter(Boolean); if (miss.length) { say("Still missing: " + miss.join(", ") + ".", true); return; }
+    const miss = [!v.kind && "what it is", L && !L.public && "whether the listing is public", !v.message && !v.title && "what it should say", L && L.pieces.includes("price") && !L.price && !["contract", "sold"].includes(v.kind) && "the asking price", L && v.kind === "open_house" && !L.open && "the day and time of the open house"].filter(Boolean); if (miss.length) { say("Still missing: " + miss.join(", ") + ".", true); return; }
     if (!await save()) return; if (m.state !== "draft") return mktOpen(m); g("[data-next]").hidden = true; mktAsk(g("[data-ask]"), m, "ask"); };
-  chips(); count();
+  attChips();
 }
 async function mktDrop(id, say, queue) { if (!confirm("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) mktList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
 // a request that is with the department: where it stands, what he can do now, and what was asked
@@ -6538,7 +6541,7 @@ function mktShow(box, m) {
     sent: [`It went out ${dayOf(m.state_on)}`, m.count ? `It is noted on the ${m.count === 1 ? "card" : "cards"} of ${mkPeople(m.count)}. Undo takes the ${m.count === 1 ? "note" : "notes"} off again.` : "Nobody on the list had an address to send it to, so it is on no card.", `<button type="button" class="lnk" data-to="approved">Undo</button>`]}[m.state];
   if (m.answered) { S[0] = `Marketing answered ${dayOf(m.answered)}`; S[1] = "Is the mailer in that e-mail? Then press the button."; }
   box.innerHTML = `<h2>${escHtml(mkName(m))}</h2><div class="mkst"><b>${S[0]}</b><p>${S[1]}</p>${m.mail === "failed" ? `<p class="bad">Your last e-mail to Marketing did not go out${m.mail_error ? ": " + escHtml(m.mail_error) : ""}. Write to them again.</p>` : ""}<div class="wend">${S[2]}<span class="nnote" role="status"></span></div></div><div data-ask></div>
-    <dl class="mksum"><dt>What</dt><dd>${escHtml(mkKind(m))}</dd>${m.listing ? `${mkFacts(m).length ? `<dt>Listing</dt><dd>${escHtml(mkFacts(m).join("\n"))}</dd>` : ""}<dt>In it</dt><dd>${escHtml(names(MK_PIECE, m.listing.pieces).join(", "))}</dd>` : ""}${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}<dt>To whom</dt><dd>${escHtml(mkWho(m))}${m.count != null ? ` (${mkPeople(m.count)})` : ""}</dd><dt>How</dt><dd>${MK_HOW.find(h => h[0] === m.channel)[1]}</dd>${m.send_on ? `<dt>To go out on</dt><dd>${mkDay(m.send_on)}</dd>` : ""}</dl>
+    <dl class="mksum"><dt>What</dt><dd>${escHtml(mkKind(m))}</dd>${m.listing ? `${mkFacts(m).length ? `<dt>Listing</dt><dd>${escHtml(mkFacts(m).join("\n"))}</dd>` : ""}<dt>In it</dt><dd>${escHtml(names(MK_PIECE, m.listing.pieces).join(", "))}</dd>` : ""}${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}${m.attachments && m.attachments.length ? `<dt>Pictures</dt><dd>${escHtml(m.attachments.map(a => a.name).join(", "))}</dd>` : ""}<dt>How</dt><dd>${escHtml(m.channel || "")}</dd>${m.send_on ? `<dt>To go out on</dt><dd>${mkDay(m.send_on)}</dd>` : ""}${m.count ? `<dt>To whom</dt><dd>${mkPeople(m.count)}</dd>` : ""}</dl>
     <p style="margin:22px 0 0;display:flex;gap:20px">${m.state === "sent" ? "" : `<button type="button" class="lnk" data-change>Change the request</button>`}<button type="button" class="lnk" data-del>Remove this request</button></p>`;
   const say = t => { const n = box.querySelector(".mkst .nnote"); n.textContent = t; n.classList.add("bad"); };
   box.querySelectorAll("[data-to]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await rpc("kad_marketing_save", {p: {id: m.id, state: b.dataset.to, ...(b.dataset.to === "sent" && box.querySelector("[data-on]").value ? {sent_on: box.querySelector("[data-on]").value} : {})}}); if (r && r.id) { const l = await mktLoad(); mktOpen((Array.isArray(l) && l.find(x => x.id === m.id)) || {...m, ...r, answered: null}); } else { b.disabled = false; say("Not saved: " + ((r && r.message) || "no answer")); } });
@@ -6548,37 +6551,40 @@ function mktShow(box, m) {
 }
 const cityToday = () => new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"});
 const MK_LETTER = {
-  ask: (m, n, list) => ({subject: `Mailer: ${mkName(m)}`, text: `Could you make a mailer for me and send it out?\n\nWhat: ${mkKind(m)}${m.title ? `, "${m.title}"` : ""}\nTo: ${mkWho(m)}, ${mkPeople(n)}${list ? " (list attached)" : " (list to follow)"}\nHow: ${m.channel === "post" ? "printed and mailed" : "by e-mail"}${m.send_on ? `\nTo go out on: ${mkDay(m.send_on)}` : ""}${m.listing ? `${mkFacts(m).length ? "\n\n" + mkFacts(m).join("\n") : ""}\n\nWhat goes in: ${names(MK_PIECE, m.listing.pieces).join(", ").toLowerCase()}` : ""}${m.message ? `\n\nWhat it should say${m.listing ? "" : " or show"}:\n${m.message}` : ""}\n\nPlease let me see it before it goes out.` }),
-  approve: (m, n, list) => ({subject: `Approved: ${mkName(m)}`, text: `The mailer "${mkName(m)}" is approved. Please send it out${m.send_on ? ` on ${mkDay(m.send_on)}` : ""}${list ? ` to the ${mkPeople(n)} on the attached list` : ""}, and let me know when it has gone.`}),
+  ask: m => ({subject: `Mailer: ${mkName(m)}`, text: `Could you make this for me?\n\nWhat: ${mkKind(m)}${m.title ? `, "${m.title}"` : ""}\nHow: ${m.channel || "not said"}${m.send_on ? `\nTo go out on: ${mkDay(m.send_on)}` : ""}${m.listing ? `${mkFacts(m).length ? "\n\n" + mkFacts(m).join("\n") : ""}\n\nWhat goes in: ${names(MK_PIECE, m.listing.pieces).join(", ").toLowerCase()}` : ""}${m.message ? `\n\nWhat it should say${m.listing ? "" : " or show"}:\n${m.message}` : ""}${m.attachments && m.attachments.length ? `\n\n${m.attachments.length === 1 ? "A picture is" : m.attachments.length + " pictures are"} attached.` : ""}\n\nPlease let me see it before it goes out.` }),
+  approve: m => ({subject: `Approved: ${mkName(m)}`, text: `The mailer "${mkName(m)}" is approved. Please send it out${m.send_on ? ` on ${mkDay(m.send_on)}` : ""}, and let me know when it has gone.`}),
   change: m => ({subject: `Change: ${mkName(m)}`, text: `Thank you for the mailer "${mkName(m)}". Could you change the following?\n\n\n\nPlease let me see it again before it goes out.`})};
-// one line per address; a couple with one address is one line. A value that looks like a formula is kept as text.
-function mktCsv(m, rows) {
-  const k = m.channel === "post" ? "address" : "email", by = new Map(); rows.filter(c => c[k]).forEach(c => { const a = c[k].replace(/\s*\n\s*/g, ", ").trim(), x = a.toLowerCase(); if (by.has(x)) by.get(x)[0] += " / " + c.name; else by.set(x, [c.name, a]); });
-  const cell = x => '"' + (/^[=+\-@\t]/.test(x) ? "'" : "") + x.replace(/"/g, '""') + '"'; return {n: by.size, text: "\ufeff" + [["Name", k === "email" ? "E-mail" : "Address"], ...by.values()].map(l => l.map(cell).join(",")).join("\r\n")};
-}
 async function mktAsk(box, m, why) {
   mktTidy(); if (m.listing && m.deal_id && m.listing.public !== "yes" && why !== "change") { box.innerHTML = `<div class="mkask"><p class="nodata">A private listing is never sent as a mailer.</p></div>`; return; }
   box.innerHTML = `<div class="mkask"><div class="loading">Loading</div></div>`;
-  const [staff, who] = await Promise.all([rpc("kad_office_people", {}), rpc("kad_marketing_people", {p: m})]); if (!box.isConnected) return;
-  const team = (Array.isArray(staff) ? staff : []).filter(p => p.group === "marketing" && p.email), w = box.firstElementChild, rows = ((who && who.rows) || []).filter(c => !c.skip), csv = mktCsv(m, rows), k = m.channel === "post" ? "mailing" : "e-mail";
+  const staff = await rpc("kad_office_people", {}); if (!box.isConnected) return;
+  const team = (Array.isArray(staff) ? staff : []).filter(p => p.group === "marketing" && p.email), w = box.firstElementChild;
   if (!team.length) { w.innerHTML = `<p class="nodata">Nobody in Marketing is on record. Add them under Settings, Office.</p>`; return; }
-  const pre = team.find(p => !/design/i.test(p.title || "")) || team[0], full = p => [p.name_first, p.name_last].filter(Boolean).join(" ");   // the one who plans, before the one who designs
+  const pre = team.find(p => p.id === m.staff_id) || team.find(p => !/design/i.test(p.title || "")) || team[0], full = p => [p.name_first, p.name_last].filter(Boolean).join(" ");   // what he picked on the request, else the one who plans, before the one who designs
   w.innerHTML = `<div class="wform"><div class="wrow"><label class="wl" style="flex:0 1 420px">To<select data-p>${team.map(p => `<option value="${p.id}" ${p === pre ? "selected" : ""}>${escHtml(full(p))}${p.title ? ", " + escHtml(p.title) : ""}</option>`).join("")}</select></label></div></div>
     ${why === "ask" && m.listing && ["photos", "plan"].some(k => m.listing.pieces.includes(k)) ? `<p class="mkn"><b>Attach ${names([["photos", "the pictures"], ["plan", "the floor plan"]], m.listing.pieces).join(" and ")}</b> with "Attach files" below. They do not go along by themselves.</p>` : ""}
-    ${why === "change" || !csv.n ? "" : `<label class="tick"><input type="checkbox" data-csv><span>Attach the list: names and ${k} addresses of ${csv.n.toLocaleString("en-US")}<small>Your clients' details then go to Marketing.</small></span></label>`}<div data-card></div><div class="compose"></div>`;
+    <div data-card></div><div class="compose"></div>`;
   let n = 0; const write = async () => {
-    const mine = ++n, p = team.find(x => x.id === w.querySelector("[data-p]").value), cw = document.createElement("div"), card = w.querySelector("[data-card]"), tick = w.querySelector("[data-csv]"); cw.className = "compose"; w.querySelector(".compose").replaceWith(cw); cw.innerHTML = `<div class="loading">Loading</div>`; card.innerHTML = ""; mktTidy();
+    const mine = ++n, p = team.find(x => x.id === w.querySelector("[data-p]").value), cw = document.createElement("div"), card = w.querySelector("[data-card]"); cw.className = "compose"; w.querySelector(".compose").replaceWith(cw); cw.innerHTML = `<div class="loading">Loading</div>`; card.innerHTML = ""; mktTidy();
     const f = await rpc("kad_contact_page", {p: {q: p.email, limit: 10}}); if (mine !== n || !cw.isConnected) return; const c0 = ((f && f.rows) || []).find(c => c.mine && (c.email || "").trim().toLowerCase() === p.email.trim().toLowerCase());
     if (!c0) { cw.innerHTML = ""; card.innerHTML = `<p class="mkn" style="margin-bottom:12px">${escHtml(full(p))} has no card in your contacts yet, and Kadaster only writes to people who do.</p><button type="button" class="btn">Add ${escHtml(p.name_first || full(p))} and go on</button> <span class="mkn" role="status"></span>`;
       card.querySelector("button").onclick = async e => { e.target.disabled = true; const r = await rpc("kad_contact_save", {p: {name: full(p), email: p.email, phone: p.phone || ""}}); if (r && r.id) write(); else { e.target.disabled = false; card.querySelector("[role=status]").textContent = "Not added: " + ((r && r.message) || "no answer"); } }; return; }
     const c = await rpc("kad_contact_get", {p_id: c0.id}); if (mine !== n || !cw.isConnected) return; if (!c || !c.id) { cw.innerHTML = `<p class="nodata">This did not load. Try again.</p>`; return; }
-    const files = []; let bad = ""; if (tick && tick.checked) { await addFiles([new File([csv.text], `${mkName(m).replace(/[^\w ]+/g, "").trim() || "Mailer"} list.csv`, {type: "text/csv"})], files, t => bad = t, () => {}); if (mine !== n || !cw.isConnected) { if (files.length) sbc.storage.from("outbox-files").remove(files.map(x => x.path)); return; } MK.loose = files.map(x => x.path); }
-    const l = MK_LETTER[why](m, rows.length, files.length > 0), own = {kind: "email", subject: l.subject, email: `Hi ${p.name_first || ""},\n\n${l.text}`, text: "", to: {email: c0.email}, files: {text: [], email: files}, reply: null, from: ""};
-    const was = {state: m.state, outbox_id: m.outbox_id || null}, put = async x => { const r = await rpc("kad_marketing_save", {p: {id: m.id, ...x}}); const st = w.querySelector("[data-card]"); if (r && r.id) { Object.assign(m, r, {answered: null}); mktLoad(); st.innerHTML = `<p class="mkn"><b>${x.outbox_id === was.outbox_id ? "Taken back." : why === "approve" ? "Approved." : "Asked."}</b> ${x.outbox_id === was.outbox_id ? "" : `<button type="button" class="lnk">Done</button>`}</p>`; const b = st.querySelector("button"); if (b) b.onclick = () => mktList(); } else st.innerHTML = `<p class="mkn">The e-mail goes out, but the request was not updated: ${escHtml((r && r.message) || "no answer")}</p>`; };
+    // the pictures he attached to the request go along with the real e-mail automatically; he does not re-attach them himself
+    const files = []; let bad = "";
+    for (const a of (m.attachments || [])) {
+      const su = await sbc.storage.from("marketing-files").createSignedUrl(a.path, 300); if (mine !== n || !cw.isConnected) { if (files.length) sbc.storage.from("outbox-files").remove(files.map(x => x.path)); return; }
+      if (!su.data || !su.data.signedUrl) { bad = `${a.name} could not be attached.`; continue; }
+      const blob = await (await fetch(su.data.signedUrl)).blob(); await addFiles([new File([blob], a.name, {type: blob.type})], files, t => bad = t, () => {});
+      if (mine !== n || !cw.isConnected) { if (files.length) sbc.storage.from("outbox-files").remove(files.map(x => x.path)); return; }
+    }
+    if (files.length) MK.loose = files.map(x => x.path);
+    const l = MK_LETTER[why](m), own = {kind: "email", subject: l.subject, email: `Hi ${p.name_first || ""},\n\n${l.text}`, text: "", to: {email: c0.email}, files: {text: [], email: files}, reply: null, from: ""};
+    const was = {state: m.state, outbox_id: m.outbox_id || null}, put = async x => { const r = await rpc("kad_marketing_save", {p: {id: m.id, staff_id: p.id, ...x}}); const st = w.querySelector("[data-card]"); if (r && r.id) { Object.assign(m, r, {answered: null}); mktLoad(); st.innerHTML = `<p class="mkn"><b>${x.outbox_id === was.outbox_id ? "Taken back." : why === "approve" ? "Approved." : "Asked."}</b> ${x.outbox_id === was.outbox_id ? "" : `<button type="button" class="lnk">Done</button>`}</p>`; const b = st.querySelector("button"); if (b) b.onclick = () => mktList(); } else st.innerHTML = `<p class="mkn">The e-mail goes out, but the request was not updated: ${escHtml((r && r.message) || "no answer")}</p>`; };
     own.sent = o => { MK.loose = []; m.mail = null; put({state: why === "approve" ? "approved" : "asked", outbox_id: o}); }; own.undone = o => { if (o === m.outbox_id) { MK.loose = own.files.email.map(x => x.path); put(was); } };
     await drawCompose(cw, c, () => {}, null, own); if (mine !== n || !cw.isConnected) return; if (cw.querySelector(".loading")) cw.innerHTML = `<p class="sub">No Mac is set up to send for you yet.</p>`; if (bad) card.innerHTML = `<p class="mkn">${escHtml(bad)}</p>`;
   };
-  w.querySelector("[data-p]").onchange = write; if (w.querySelector("[data-csv]")) w.querySelector("[data-csv]").onchange = write; await write(); if (box.isConnected) box.scrollIntoView({block: "start", behavior: "smooth"});
+  w.querySelector("[data-p]").onchange = write; await write(); if (box.isConnected) box.scrollIntoView({block: "start", behavior: "smooth"});
 }
 // AN AGREEMENT MADE FROM A LISTING (Frans 2026-12-19: "Draft making an agreement from a listing"). Plan: docs/all-in-one-plan.md, pieces 6 and 7.
 // The database chooses the wording, fills in the blanks and names what is missing (kad_agreement_save); here are only the questions, and how a number or a date reads. A finished one keeps its text and forms.
@@ -6864,7 +6870,7 @@ function agMail(box, x, d, form, after, low) {
 async function dealMarketing(d) {
   const box = $("#deal_mk"); if (!box) return; const signed = d.step_ord >= (d.steps.find(x => x.step === "exclusive_signed") || {}).ord, r = await mktLoad(); if (!box.isConnected) return;
   const mine = Array.isArray(r) ? r.filter(m => m.deal_id === d.id) : [], go = async (m, seed) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt"); mktOpen(m, false, seed); };
-  box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : "nobody chosen yet"}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
+  box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : ""}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
     ${signed ? `<button type="button" class="btn" data-mkgo>Market this listing</button>` : `<p class="nnote">A mailer can start here once the exclusive is signed.</p>`}`;
   box.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => go(mine.find(m => m.id === b.dataset.mk)));
   if (signed) box.querySelector("[data-mkgo]").onclick = async e => { e.target.disabled = true; const l = {};
