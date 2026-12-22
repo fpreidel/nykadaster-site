@@ -170,9 +170,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .sides { display:grid; grid-template-columns:1fr 1fr; gap:0; }
   .sides > div { padding:18px 24px; }
   .sides > div + div { border-left:1px solid var(--line); }
-  .sttab th, .sttab td { padding-left:5px; padding-right:5px; } .sttab th:not(:first-child), .sttab td:not(:first-child) { width:1%; white-space:nowrap; }
+  .sttab th, .sttab td { padding-left:4px; padding-right:4px; } .sttab th:not(:first-child), .sttab td:not(:first-child) { width:1%; white-space:nowrap; }
   .sttab .c { text-align:center; font-variant-numeric:tabular-nums; } .sttab th:first-child, .sttab td:first-child { padding-left:0; }
   .sttab .ck { text-align:right; padding-right:0; padding-left:8px; } .sttab td.ck > :last-child { margin-right:0 !important; }
+  .sides > div:has(.sttab) { padding-left:16px; padding-right:16px; }
   .sides h3 { margin:0 0 8px; font-size:13px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; }
   .stats { display:grid; grid-template-columns:repeat(5, 1fr); }
   .stats div { padding:16px 20px; }
@@ -2876,7 +2877,7 @@ function stArrive(mail) {
 // word or the one before a direction or letter, never a street's name (Court Street is COURT ST). The full address is in the hover.
 const ST_KIND = {STREET: "ST", AVENUE: "AVE", ROAD: "RD", PLACE: "PL", BOULEVARD: "BLVD", COURT: "CT", DRIVE: "DR", PARKWAY: "PKWY", LANE: "LN", TERRACE: "TER", HIGHWAY: "HWY", EXPRESSWAY: "EXPY",
   PLAZA: "PLZ", SQUARE: "SQ", TURNPIKE: "TPKE", CIRCLE: "CIR", GARDENS: "GDNS"};
-const stShort = a => String(a || "").replace(/ ([A-Z]+)(?= (?:NORTH|SOUTH|EAST|WEST|[A-Z])$|$)/, (m, w) => ST_KIND[w] ? " " + ST_KIND[w] : m);
+const stShort = a => String(a || "").replace(/ ([A-Z]+)(?= (?:NORTH|SOUTH|EAST|WEST|[A-Z])$|$)/, (m, w) => ST_KIND[w] ? " " + ST_KIND[w] : m).replace(" AVENUE OF THE AMERICAS", " AVE OF THE AMERICAS");
 async function showStretch(id, hl, inside) {
   $("#dash").hidden = true;   // reached standalone (a map marker, no enclosing building page) as well as nested inside one
   const box = $("#stretchview") || $("#view");
