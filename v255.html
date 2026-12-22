@@ -2555,7 +2555,7 @@ function dotRecs(bbl, k) {
   DOTREC.set(key, p); return p;
 }
 const dotIso = t => { const m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(t || ""); return m ? `${m[3]}-${m[1]}-${m[2]}` : (t || "").slice(0, 10); };
-const novText = t => (t || "").replace(/^§?.*?(ADM CODE|HMC:?|MULT DWELL LAW)\s*/i, "").toLowerCase().replace(/^./, c => c.toUpperCase()).slice(0, 170);
+const novText = t => (t || "").replace(/^§?.*?(ADM CODE|HMC:?|MULT DWELL LAW)\s*/i, "").replace(/^(&\s*)?\d+\s*(M\/D|MULT DWELL) LAW\s*/i, "").toLowerCase().replace(/^./, c => c.toUpperCase()).slice(0, 170);
 function dotRecHtml(bbl, k, r) {
   const x = r && r.x; if (!x) return '<p>The records did not load. Point at the dot again.</p>';
   const li = a => `<ul>${a.filter(Boolean).map(t => `<li>${t}</li>`).join("")}</ul>`, two = new Date(Date.now() - 2 * 365.25 * 864e5).toISOString().slice(0, 10);
@@ -2581,7 +2581,8 @@ function dotRecHtml(bbl, k, r) {
     const floors = Math.round(+x.floors || 0), st = facadeState({facade: x.facade || []}, bbl, floors), w = st.w;
     if (!st.must) return `<p>No facade reports, and none required: the city has the building at ${some(floors, "floor")}; only buildings of more than six stories file.</p>`;
     const word = f => (STATUS[(f.current_status || f.filing_status || "").toUpperCase()] || [f.current_status || f.filing_status || "no status"])[0];
-    return (st.each.length ? li(st.each.map(f => `${esc(f.tr6_no || "Report")}${st.each.length > 1 && f.address ? `, ${esc(nice(f.address))}` : ""}: cycle ${f.cycle}, ${f.filed_on ? "filed " + cityDay(f.filed_on) : "not filed"}, <b>${esc(word(f))}</b>${f.engineer ? `, by ${esc(nice(f.engineer))}` : ""}`)) : "<p>No facade report on file.</p>")
+    const rk = f => ({ok: 0, mid: 1, bad: 2}[(STATUS[(f.current_status || f.filing_status || "").toUpperCase()] || [])[1]] ?? 1), each = st.each.slice().sort((p, q) => rk(q) - rk(p));
+    return (each.length ? li(each.slice(0, 6).map(f => `${esc(f.tr6_no || "Report")}${st.each.length > 1 && f.address ? `, ${esc(nice(f.address))}` : ""}: cycle ${f.cycle}, ${f.filed_on ? "filed " + cityDay(f.filed_on) : "not filed"}, <b>${esc(word(f))}</b>${f.engineer ? `, by ${esc(nice(f.engineer))}` : ""}`).concat(each.length > 6 ? [`and ${some(each.length - 6, "more building")}, worst first above`] : [])) : "<p>No facade report on file.</p>")
       + `<p>Cycle ${w.cycle} reports for this block ${w.open ? "are due" : "were due"} ${long(w.from)} to ${long(w.to)}: ${st.each.length ? `${st.done} of ${some(st.each.length, "building")} filed` : "none filed"}.</p>`;
   }
   if (k === "viol") {
