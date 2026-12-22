@@ -1547,8 +1547,8 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   @media (max-width:760px) { #tabs.choices { grid-template-columns:repeat(3, 1fr); } #searchbar_sticky #tabs .choice, #searchbar_sticky #tabs .choice:first-child { padding-left:9px; padding-right:0; } #tabs .choice .t { font-size:min(12px, 2.8vw); letter-spacing:0; } #tabs .choice[data-t=sellers]::before { display:none; }
     .drow[data-tx] .prog { padding-left:0; } .find { order:3; flex:1 1 100%; max-width:none; } }
   /* HELP (Frans 2026-12-22): the floating help button, on every page, above everything else */
-  #help_fab { position:fixed; right:22px; bottom:22px; z-index:1400; width:52px; height:52px; border-radius:50%; border:0; background:rgba(21,23,26,.62); backdrop-filter:blur(2px); color:var(--brass); font:700 22px/1 "Helvetica Neue", Arial, sans-serif; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.3); }
-  #help_fab:hover { background:rgba(21,23,26,.8); }
+  #help_fab { position:fixed; right:22px; bottom:22px; z-index:1400; width:52px; height:52px; border-radius:50%; border:1px solid var(--brass); background:rgba(195,201,207,.5); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:var(--brass); font:700 22px/1 "Helvetica Neue", Arial, sans-serif; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.2); }
+  #help_fab:hover { background:rgba(195,201,207,.65); }
   #help_menu { position:fixed; right:22px; bottom:84px; z-index:1400; width:220px; background:#fff; color:var(--ink); border:1px solid var(--k6); border-radius:8px; box-shadow:0 14px 40px rgba(0,0,0,.28); padding:8px; display:flex; flex-direction:column; }
   #help_menu button { display:block; width:100%; text-align:left; background:none; border:0; padding:10px 10px; font:500 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); border-radius:5px; cursor:pointer; }
   #help_menu button:hover { background:var(--k9); }
