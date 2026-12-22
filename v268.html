@@ -2654,7 +2654,9 @@ function salesIndex(L) {
     if (m = /^\d{2,5}-(\d+[A-Z]+|PH.*)$/.exec(n)) s.add(norm(m[1]));
     s.forEach(x => add(alt, k(a.bbl, x), a)); });
   return (bbl, apt, house) => { if (!apt) return null; const c = own.get(k(bbl, apt)); if (c) return c;
-    let l = [...(alt.get(k(bbl, norm(apt))) || [])]; if (l.length > 1 && house) { const no = /^\d+/.exec(house); l = no ? l.filter(a => a.label.startsWith(no[0] + "-")) : []; } if (l.length > 1 || !l.length) (alt.get(k(bbl, norm(apt))) || new Set()).forEach(a => { a.maybe = apt; }); return l.length === 1 ? l[0] : null; };
+    // a name that starts with a house number ("340-10A") takes a sale only from that house: the plan may list one of the four 2Cs of a building
+    const no = (/^\d+/.exec(house || "") || [""])[0], num1 = a => (/^(\d{2,5})-/.exec(a.apt) || [])[1], all = [...(alt.get(k(bbl, norm(apt))) || [])], l = all.filter(a => !num1(a) || num1(a) === no);
+    if (l.length !== 1 && (l.length || !no)) all.forEach(a => { a.maybe = apt; }); return l.length === 1 ? l[0] : null; };
 }
 // The sales of the building, and of the other doors its apartments stand at
 const saleRows = (d, bbl) => d.rows.map(r => ({bbl, several: d.several, lot: r[0], apt: r[1], kind: r[2], since: r[3], buyer: r[4], c: r[5], d1: r[6], p1: r[7], n1: r[8], s1: r[9], w1: r[10], d2: r[11], p2: r[12], n2: r[13], s2: r[14], w2: r[15], sf: r[16], cls: r[17], hs: r[18]}));
@@ -2693,6 +2695,8 @@ async function apartmentsTab(b, glance, alive) {
   const extra = r => r.kind === "extra" || !!XCLASS[r.cls], find = salesIndex(A), of = new Map(), L = [];
   A.forEach(a => { const o = {a, apt: a.apt, bbl: a.bbl, spot: at(a.bbl, a.label), r: []}; of.set(a, o); L.push(o); });
   R.forEach(r => { const a = extra(r) || !r.apt ? null : find(r.bbl, r.apt, r.hs), o = a && of.get(a); if (o) o.r.push(r); else L.push({a: null, apt: r.apt, bbl: r.bbl, spot: at(r.bbl), r: [r], x: extra(r)}); });
+  // two condominium lots of the city with one name are two apartments (a PH on 11th Street and one on 12th): which of them the plan means is not known
+  L.filter(o => o.a && new Set(o.r.filter(r => r.cls).map(r => r.lot)).size > 1).forEach(o => { o.r.forEach(r => L.push({a: null, apt: r.apt, bbl: r.bbl, spot: o.spot, r: [r]})); o.r = []; o.a.maybe = o.a.label; });
   L.forEach(o => { o.r.sort((x, y) => (y.d1 || y.since || "") < (x.d1 || x.since || "") ? -1 : 1); o.r0 = o.r.find(r => r.p1) || o.r[0] || null; });
   const none = o => !o.apt, hs = o => (o.r0 && o.r0.hs) || ""; L.sort((x, y) => x.spot - y.spot || none(x) - none(y) || !!x.x - !!y.x || (aptKey(x.apt) < aptKey(y.apt) ? -1 : aptKey(x.apt) > aptKey(y.apt) ? 1 : hs(x) < hs(y) ? -1 : 1));
   const twice = {}; L.forEach(o => { const k = o.bbl + "|" + o.apt; twice[k] = (twice[k] || 0) + 1; });
