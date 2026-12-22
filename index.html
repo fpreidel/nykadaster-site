@@ -317,7 +317,12 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .place { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:28px; }
   .topics { height:600px; overflow-y:auto; border-top:1px solid #6d737a; } .topic { border-bottom:1px solid #6d737a; } .tbody { display:none; padding:2px 2px 18px 0; } .topic.on .tbody { display:block; }
   .thead { display:flex; justify-content:space-between; width:100%; background:none; border:0; color:inherit; padding:13px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; text-align:left; cursor:pointer; opacity:.85; }
-  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; } .wpx p { max-width:72ch; line-height:1.5; } .wph { margin:16px 0 6px; font-weight:500; } ul.press { list-style:none; padding:0; margin:6px 0 10px; max-width:90ch; } ul.press li { padding:6px 0; border-bottom:1px solid var(--line); line-height:1.4; } ul.press li .sub { display:block; margin-top:2px; } .pressmore summary { cursor:pointer; color:var(--brass); margin:4px 0 8px; } .thead b.clr { float:right; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px 0 10px; cursor:pointer; } .thead b.clr:hover { text-decoration:underline; text-underline-offset:3px; }
+  .topic.on .thead, .thead:hover { opacity:1; } .topic.on .thead { font-weight:500; box-shadow:inset 2px 0 0 var(--brass); padding-left:12px; } .topic.on .tbody { padding-left:12px; } .thead b { color:var(--brass); font-weight:500; } .wpx p { max-width:72ch; line-height:1.5; } .wph { margin:16px 0 6px; font-weight:500; }
+  /* the box under a list dot: what the dot stands on (2026-12-21) */
+  [data-ld] [data-dk] { cursor:help; }
+  .dotbox { position:fixed; z-index:1300; width:min(460px, calc(100vw - 16px)); background:#fff; color:var(--ink); border:1px solid var(--k6); border-radius:8px; box-shadow:0 14px 40px rgba(0,0,0,.28); padding:10px 14px; font-size:13px; line-height:1.45; text-align:left; white-space:normal; }
+  .dotbox .dbh { font-size:14px; margin-bottom:4px; } .dotbox i { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:7px; vertical-align:-1px; } .dotbox i.ring { box-sizing:border-box; border:1.5px solid var(--k6); }
+  .dotbox ul { margin:4px 0; padding-left:18px; } .dotbox li { margin:2px 0; } .dotbox p { margin:4px 0; } .dotbox .sub { color:var(--muted); } ul.press { list-style:none; padding:0; margin:6px 0 10px; max-width:90ch; } ul.press li { padding:6px 0; border-bottom:1px solid var(--line); line-height:1.4; } ul.press li .sub { display:block; margin-top:2px; } .pressmore summary { cursor:pointer; color:var(--brass); margin:4px 0 8px; } .thead b.clr { float:right; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px 0 10px; cursor:pointer; } .thead b.clr:hover { text-decoration:underline; text-underline-offset:3px; }
   .thead:focus { outline:none; } .thead:focus-visible { text-decoration:underline; text-underline-offset:4px; }
   .say { margin:0 0 14px; font-size:13px; line-height:1.45; opacity:.85; }
   .lines { display:grid; grid-template-columns:repeat(auto-fill, 38px); gap:8px; } .panel .lines label { position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; box-sizing:border-box; margin:0; padding:0; border:2px solid transparent; border-radius:50%; background:var(--c); background-clip:padding-box; color:#fff; font:600 15px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
@@ -2508,7 +2513,8 @@ function dotsOf(bbl, x, cv) {
   return o;
 }
 const ring = say => `<span title="${esc(say)}" style="display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--k6);margin-right:5px"></span>`;
-const dotsCell = o => LDOTS.map(([k, n]) => o[k] && o[k].c ? dotSpan(o[k].c, `${n}: ${o[k].say}`).replace("margin-right:7px", "margin-right:5px") : ring(`${n}: nothing to judge`)).join("");
+const dotsCell = o => LDOTS.map(([k, n]) => { const say = o[k] && o[k].c ? o[k].say : "nothing to judge";
+  return (o[k] && o[k].c ? dotSpan(o[k].c, "").replace("margin-right:7px", "margin-right:5px") : ring("")).replace(' title=""', ` data-dk="${k}" data-say="${esc(say)}" aria-label="${esc(n + ": " + say)}"`); }).join("");
 // the lists show the dots stored in building_dot (Frans 2026-12-21: "Yes, add the building_dot table and draft it"): the database works them out every
 // night with the same rules, so a list can be sorted by them; the building's own page still judges live, so the two can differ by up to a day
 async function listDots(box, bbls) {
@@ -2527,6 +2533,103 @@ function swoHtml(d) {
   const l = d && d.swo || []; if (!l.length) return ""; const a = l.filter(x => x.recent), o = l.filter(x => !x.recent);
   return `<ul class="flags">${a.map(x => `<li><b>${SWOK[x.disposition_code]}</b>, ${cityDay(x.disposition_date)} (Buildings Department complaint ${esc(x.complaint_number)}).</li>`).join("")}${o.length ? `<li>${some(o.length, "older stop work order")} (${o.map(x => cityDay(x.disposition_date)).join(", ")}) never marked lifted in the city’s data. The Buildings Department’s own map counts only the last two years, and so do we.</li>` : ""}</ul>`;
 }
+// WHAT A LIST DOT STANDS ON (Frans 2026-12-21: "When I hover with the mouse over one of these buttons, I should be able to see what record has
+// issues or deficiencies"). The dot's words were a verdict only ("Energy grade D"), in the browser's slow tooltip. Now a box opens at once: the
+// verdict, then the records it rests on - the energy filing, the facade reports, the violations, the offering plan, the loan - read for that one
+// building the first time it is asked, with the same functions as the building's own page. Where today's records judge differently from the
+// stored dot (worked out each night), the box says so.
+const DOTREC = new Map();
+function dotRecs(bbl, k) {
+  const key = bbl + "|" + k; if (DOTREC.has(key)) return DOTREC.get(key);
+  if (!DOTREC.has(bbl)) DOTREC.set(bbl, rpc("kad_building_dots", {p_bbls: [bbl]}).then(r => r && !r.code ? r[bbl] || null : null).catch(() => null));
+  const base = DOTREC.get(bbl); let p;
+  if (k === "plans") p = Promise.all([base, rpc("kad_building_plans", {p_bbl: bbl}).catch(() => null)]).then(([x, pl]) => ({x, pl}));
+  else if (k === "mtg") p = Promise.all([base, rpc("kad_building_mortgages", {p_bbl: bbl}).catch(() => null), tsyP()]).then(([x, l]) => ({x, l}));
+  else if (k === "viol") p = base.then(async x => { if (!x) return {x};
+    const bin = goodBin(x.bin), both = (bin ? `(bin='${bin}' or bbl='${bbl}')` : `bbl='${bbl}'`) + " and violationstatus='Open' and class='C'";
+    try { const [n, h, swo] = await Promise.all([cityData("wvxf-dwi5", {$select: "count(*) as n", $where: both}),
+        cityData("wvxf-dwi5", {$select: "violationid,inspectiondate,apartment,novdescription", $where: both, $order: "inspectiondate desc", $limit: 6}),
+        bin ? cityData("eabe-havv", {$select: "complaint_number,disposition_code,disposition_date", $where: `bin='${bin}' and disposition_code in ('A3','L1','L3')`, $limit: 200}) : []]);
+      return {x, n: +(n[0] || {}).n || 0, h, swo}; } catch (e) { return {x, err: true}; } });
+  else p = base.then(x => ({x}));
+  DOTREC.set(key, p); return p;
+}
+const dotIso = t => { const m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(t || ""); return m ? `${m[3]}-${m[1]}-${m[2]}` : (t || "").slice(0, 10); };
+const novText = t => (t || "").replace(/^§?.*?(ADM CODE|HMC:?|MULT DWELL LAW)\s*/i, "").replace(/^(&\s*)?\d+\s*(M\/D|MULT DWELL) LAW\s*/i, "").toLowerCase().replace(/^./, c => c.toUpperCase()).slice(0, 170);
+function dotRecHtml(bbl, k, r) {
+  const x = r && r.x; if (!x) return '<p>The records did not load. Point at the dot again.</p>';
+  const li = a => `<ul>${a.filter(Boolean).map(t => `<li>${t}</li>`).join("")}</ul>`, two = new Date(Date.now() - 2 * 365.25 * 864e5).toISOString().slice(0, 10);
+  if (k === "plans") {
+    const own = ownershipOf(x.cls);
+    if (!["coop", "condo", "condop"].includes(own)) return `<p>Not a co-op or condominium by the city’s building class (${esc(x.cls || "none")}), so there is no offering plan to judge.</p>`;
+    const by = new Map(); (Array.isArray(r.pl) ? r.pl : []).filter(p => p.plan).forEach(p => { const o = by.get(p.plan) || {p, n: 0}; o.n++; by.set(p.plan, o); });
+    return (by.size ? li([...by.values()].map(({p, n}) => `Offering plan <b>${esc(p.plan)}</b>${p.name ? `, ${esc(p.name)}` : ""}: ${some(n, "document")}${p.source ? `, from the ${esc(p.source)}` : ""}`))
+        : `<p>No offering plan on file for this lot${own === "condo" ? " or the other lots of its condominium" : own === "coop" ? " or the other lots of its co-op" : ""}.</p>`)
+      + `<p>${x.fin ? `Latest financial statement: the year to ${cityDay(x.fin)}.` : "No financial statement on file."} Green needs a plan and a statement from the last two years.</p>`;
+  }
+  if (k === "energy") {
+    const l = x.energy || [], e = l.length ? energyOf(l) : null, area = +x.area || 0;
+    if (!e) return area > 25000 ? `<p>No energy filing (Local Law 84) on file. The city has the building at ${num(area)} sq ft; above 25,000 it must file every year, and one that does not gets an F.</p>`
+      : `<p>No energy filing, and none is required: the city has the building at ${num(area)} sq ft, 25,000 or less.</p>`;
+    const fine = (t, lim) => t == null || lim == null ? 0 : Math.max(0, (t - lim) * 268), f24 = fine(e.tons_2024, e.limit_2024), f30 = fine(e.tons_2030, e.limit_2030);
+    return li([`The <b>${e.year}</b> filing, property ${esc(e.property_id)}${e.name ? ` (“${esc(e.name)}”)` : ""}: grade <b>${esc(e.grade || "none")}</b>${e.score != null ? `, Energy Star score ${e.score}` : ""}.`,
+      e.eui && e.median_eui ? `${num(e.eui)} kBtu a sq ft a year; the median for its kind of building is ${num(e.median_eui)}.` : "",
+      e.sqft > 25000 && !(e.lots > 1) && e.tons_2024 != null ? `Carbon (Local Law 97): ${num(Math.round(e.tons_2024))} t a year against a limit of ${num(Math.round(e.limit_2024))} t now${f24 ? `, a fine of about ${money(f24)} a year` : ", within it"}; the 2030 limit is ${num(Math.round(e.limit_2030))} t${f30 ? `, a fine of about ${money(f30)} a year from 2030` : ", within it"}.`
+        : e.lots > 1 ? `Filed for ${e.lots} lots together, so no carbon judgement for this one.` : ""]);
+  }
+  if (k === "facade") {
+    const floors = Math.round(+x.floors || 0), st = facadeState({facade: x.facade || []}, bbl, floors), w = st.w;
+    if (!st.must) return `<p>No facade reports, and none required: the city has the building at ${some(floors, "floor")}; only buildings of more than six stories file.</p>`;
+    const word = f => (STATUS[(f.current_status || f.filing_status || "").toUpperCase()] || [f.current_status || f.filing_status || "no status"])[0];
+    const rk = f => ({ok: 0, mid: 1, bad: 2}[(STATUS[(f.current_status || f.filing_status || "").toUpperCase()] || [])[1]] ?? 1), each = st.each.slice().sort((p, q) => rk(q) - rk(p));
+    return (each.length ? li(each.slice(0, 6).map(f => `${esc(f.tr6_no || "Report")}${st.each.length > 1 && f.address ? `, ${esc(nice(f.address))}` : ""}: cycle ${f.cycle}, ${f.filed_on ? "filed " + cityDay(f.filed_on) : "not filed"}, <b>${esc(word(f))}</b>${f.engineer ? `, by ${esc(nice(f.engineer).replace(/[\s,;.]+$/, ""))}` : ""}`).concat(each.length > 6 ? [`and ${some(each.length - 6, "more building")}, worst first above`] : [])) : "<p>No facade report on file.</p>")
+      + `<p>Cycle ${w.cycle} reports for this block ${w.open ? "are due" : "were due"} ${long(w.from)} to ${long(w.to)}: ${st.each.length ? `${st.done} of ${some(st.each.length, "building")} filed` : "none filed"}.</p>`;
+  }
+  if (k === "viol") {
+    if (r.err) return "<p>The city’s violation records did not answer. Point at the dot again later.</p>";
+    const swo = (r.swo || []).map(y => ({...y, d: dotIso(y.disposition_date)})).filter(y => y.d >= two).sort((a, b) => a.d < b.d ? 1 : -1);
+    return (swo.length ? li(swo.map(y => `<b>${SWOK[y.disposition_code]}</b>, ${cityDay(y.d)} (Buildings Department complaint ${esc(y.complaint_number)})`)) : "<p>No stop work order in the last two years.</p>")
+      + (r.n ? `<p>${some(r.n, "open immediately hazardous (class C) housing violation")}${r.n > r.h.length ? `; the latest ${r.h.length}` : ""}:</p>` + li(r.h.map(v => `Violation ${esc(v.violationid)}, ${cityDay(v.inspectiondate)}${v.apartment ? `, apartment ${esc(v.apartment)}` : ""}: ${esc(novText(v.novdescription))}`))
+        : "<p>No open immediately hazardous (class C) housing violations.</p>");
+  }
+  if (k === "mtg") {
+    const m = mortgageNow(Array.isArray(r.l) ? r.l : x.mtg || []), t = m.top, rf = refiOf(m);
+    if (!t) return "<p>No loan with an amount is recorded on this lot in ACRIS, so there is no refinancing date to estimate.</p>";
+    return li([`${esc(MTGK[t.type] || t.type)} of <b>${money(t.amount)}</b>, ${cityDay(mday(t))}${t.two ? `; lender ${esc(mnames(t.two))}` : ""}${t.id ? ` (<a href="https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentImageView?doc_id=${encodeURIComponent(t.id)}" target="_blank" rel="noopener">ACRIS</a>)` : ""}.`,
+      m.sat ? `A satisfaction was recorded after it, on ${cityDay(mday(m.sat))}: the loan may be paid off, so nothing to judge.` : rf && rf.due ? `Refinancing due, by our estimate, on ${cityDay(rf.due)}: ${rf.term} years from the loan’s date.` : "More than ten years since the loan’s date: no refinancing date to estimate."]);
+  }
+  return "";
+}
+function dotLive(bbl, k, r) {   // today's verdict from the same records, to compare with the stored dot
+  if (!r || !r.x) return null;
+  const cv = k === "viol" && !r.err ? {h: [{class: "C", n: r.n}], swo: (r.swo || []).map(y => ({...y, recent: dotIso(y.disposition_date) >= new Date(Date.now() - 2 * 365.25 * 864e5).toISOString().slice(0, 10)}))} : null;
+  if (k === "viol" && !cv) return null;
+  const o = dotsOf(bbl, k === "mtg" && Array.isArray(r.l) ? {...r.x, mtg: r.l} : r.x, cv)[k]; return o && o.c ? o.say : "nothing to judge";
+}
+(function dotBox() {
+  let box, timer, cur;
+  const place = el => { const rc = el.getBoundingClientRect(), h = box.offsetHeight, w = box.offsetWidth;
+    box.style.left = Math.max(8, Math.min(rc.left - 14, innerWidth - w - 8)) + "px"; box.style.top = (rc.bottom + 8 + h < innerHeight || rc.top < h + 16 ? rc.bottom + 8 : rc.top - h - 8) + "px"; };
+  const hide = () => { clearTimeout(timer); timer = setTimeout(() => { if (box) box.hidden = true; cur = null; }, 300); };
+  const show = async el => {
+    clearTimeout(timer); const td = el.closest("[data-ld]"), bbl = td && td.dataset.ld, k = el.dataset.dk, id = bbl + "|" + k; if (!bbl || !k || cur === id && !box.hidden) return;
+    if (!box) { box = document.createElement("div"); box.className = "dotbox"; box.setAttribute("role", "tooltip"); document.body.appendChild(box);
+      box.addEventListener("mouseenter", () => clearTimeout(timer)); box.addEventListener("mouseleave", hide); }
+    cur = id; const name = (LDOTS.find(([a]) => a === k) || [])[1], say = el.dataset.say || "";
+    box.innerHTML = `<div class="dbh">${el.classList.contains("tdot") ? `<i style="background:${el.style.background}"></i>` : '<i class="ring"></i>'}<b>${esc(name)}</b>: ${esc(say)}</div><div class="dbb sub">Reading the records…</div>`;
+    box.hidden = false; place(el);
+    const r = await dotRecs(bbl, k); if (cur !== id || box.hidden) return;
+    const now = dotLive(bbl, k, r);
+    box.querySelector(".dbb").outerHTML = `<div class="dbb">${dotRecHtml(bbl, k, r)}${now && now !== say ? `<p class="sub">Today’s records say: ${esc(now)}. The dot is from the nightly check, so the two can differ by a day.</p>` : ""}</div>`;
+    place(el);
+  };
+  const dot = e => e.target && e.target.closest ? e.target.closest("[data-ld] [data-dk]") : null;
+  document.addEventListener("mouseover", e => { const el = dot(e); if (el) show(el); });
+  document.addEventListener("mouseout", e => { const el = dot(e); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) hide(); });
+  // a phone has no pointer to hover with: a tap on the dot opens the box, a tap elsewhere closes it
+  document.addEventListener("click", e => { const el = dot(e); if (el) { e.preventDefault(); e.stopPropagation(); cur = null; show(el); } else if (box && !box.hidden && !box.contains(e.target)) { box.hidden = true; cur = null; } }, true);
+  addEventListener("scroll", e => { if (box && !box.hidden && !box.contains(e.target)) { box.hidden = true; cur = null; } }, true);
+})();
 const updown = v => (v < 0 ? "−" : "+") + money(Math.abs(v));
 const inmonths = n => n < 24 ? `in about ${some(Math.max(1, Math.round(n)), "month")}` : `in about ${some(Math.round(n / 12), "year")}`;
 function refiBox(r) {
@@ -2623,8 +2726,11 @@ async function wdFacts(qid) {
 }
 const wpBox = (w, title) => w && w.extract ? `<div class="wpx"><p>${esc(w.extract)}</p><p class="note">From Wikipedia, <a href="${esc(w.content_urls && w.content_urls.desktop ? w.content_urls.desktop.page : "https://en.wikipedia.org/wiki/" + encodeURIComponent(title))}" target="_blank" rel="noopener noreferrer">${esc(w.title || title)} ↗</a>, as it reads today; text under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p></div>` : "";
 function aboutWire(b, place) {
+  // The About button is drawn with the building, but this runs only once the building's facts are in (it needs the neighborhood).
+  // A click in between opened an empty tab that stayed on "Loading…" (2026-12-21): so if the tab is already open, fill it now.
   const btn = document.querySelector('#view [data-bt="about"]'); if (!btn) return; let done = false;
-  btn.addEventListener("click", () => { if (!done) { done = true; fillAbout(b, place); } });
+  const go = () => { if (!done) { done = true; fillAbout(b, place); } };
+  btn.addEventListener("click", go); if (btn.classList.contains("on")) go();
 }
 async function fillAbout(b, place) {
   const el = $("#b_about"); if (!el) return; el.innerHTML = '<p class="lead">Reading Wikipedia and Wikidata…</p>';
