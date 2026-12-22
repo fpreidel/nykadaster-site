@@ -170,6 +170,10 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .sides { display:grid; grid-template-columns:1fr 1fr; gap:0; }
   .sides > div { padding:18px 24px; }
   .sides > div + div { border-left:1px solid var(--line); }
+  .sttab { font-size:14px; } .sttab th, .sttab td { padding-left:4px; padding-right:4px; } .sttab th:not(:first-child), .sttab td:not(:first-child) { width:1%; white-space:nowrap; }
+  .sttab .c { text-align:center; font-variant-numeric:tabular-nums; } .sttab th:first-child, .sttab td:first-child { padding-left:0; }
+  .sttab .ck { text-align:right; padding-right:0; padding-left:8px; } .sttab td.ck > :last-child { margin-right:0 !important; }
+  .sides > div:has(.sttab) { padding-left:16px; padding-right:16px; }
   .sides h3 { margin:0 0 8px; font-size:13px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; }
   .stats { display:grid; grid-template-columns:repeat(5, 1fr); }
   .stats div { padding:16px 20px; }
@@ -491,6 +495,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .sug small { display:block; color:#b4bac0; font-size:12px; letter-spacing:.08em; margin-top:2px; }
   .sug .kind { float:right; color:var(--brass); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin-left:12px; }
   .bname { font-size:16px; color:var(--muted); margin-top:2px; }
+  .stlink { font-size:13px; margin-top:4px; } .stlink [role=status] { margin-left:10px; }
   .doorline { font-size:16px; margin-top:4px; } .doors { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 8px; } .doorsmore { margin:8px 0; } .doorsmore summary { cursor:pointer; font-size:13px; }
   .doors button { background:none; border:1px solid var(--k5); border-radius:6px; padding:8px 16px; min-height:40px; font:inherit; font-size:15px; color:inherit; cursor:pointer; } .doors button.on { border-color:#9a7420; box-shadow:inset 0 -3px 0 #9a7420; font-weight:500; cursor:default; }
   .stable tr.doorcut td { padding-top:22px; border-bottom:1px solid #9a7420; color:var(--muted); text-align:left; } .stable tr.doorcut b { color:var(--ink); font-weight:500; margin-right:8px; } .stable tr.doorcut:first-child td { padding-top:8px; }
@@ -1855,6 +1860,7 @@ let map, layer, timer;
 const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
 // OWNER ONLY (Frans 2026-12-06: "lock it down to only the app. I am the only one with access"). The data answers
 // only a signed-in owner account; the public key alone gets "permission denied".
+const byMail = location.hash.includes("access_token");   // this page was opened from a sign-in link (read before the sign-in clears it)
 const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
 // TTE's own public photo bucket (Frans 2026-12-07: "add the building images from the TTE.app ... I collected it
 // myself") - a straight hotlink to tte-platform's public `unit_media` bucket, confirmed public (storage.buckets,
@@ -1933,7 +1939,7 @@ async function showBuilding(bbl, asked, viaList) {
   // been executed, make sure you bring the field back to empty"). Unconditional: every building view, not just
   // the first, and regardless of which tab/panel state got you here.
   $("#f_q").value = "";
-  $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>';
+  $("#view").innerHTML = '<div class="card"><div class="loading">Loading building</div></div>'; leaveStretch({b: bbl});
   const b = await rpc("kad_building", {p_bbl: bbl});
   if (!b) { $("#view").innerHTML = '<div class="card">Not found.</div>'; return; }
   // Building managers (2026-12-18, site/versions/v3.html): every signed-in agent sees every building's own
@@ -1973,7 +1979,7 @@ async function showBuilding(bbl, asked, viaList) {
     // every one of twenty-odd tiles.
     `<div class="fact${WIDE.has(k) ? " wide" : ""}" title="${esc(f[k].src)}${f[k].date ? " · " + esc(f[k].date) : ""}"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div>${k === "bldg_area_sqft" ? buildableLine : ""}</div>`).join("");
   const rangeOf = a => (b.ranges || []).filter(r => r.low + " " + r.street === a.address.toUpperCase())[0];
-  const addrs = b.addresses.map(a => `<div class="addr">${rangeOf(a) ? `${rangeOf(a).low}–${rangeOf(a).high} ${rangeOf(a).street}` : a.address} ${a.code ? `→ <a data-s="${a.stretch_id}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
+  const addrs = b.addresses.map(a => `<div class="addr">${rangeOf(a) ? `${rangeOf(a).low}–${rangeOf(a).high} ${rangeOf(a).street}` : a.address} ${a.code ? `→ <a data-s="${a.stretch_id}" href="${esc(stUrl(a.stretch_id, a.code))}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   const hit = askedAddress(asked, b);
   const addrLine = hit ? hit.line : main ? main.address : "BBL " + b.bbl;
   const searchQ = encodeURIComponent(addrLine + ", " + BORO[b.bbl[0]] + ", NY");
@@ -2020,6 +2026,7 @@ async function showBuilding(bbl, asked, viaList) {
     <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
     <p class="note">Facts come from the city's own records: hover a fact to see its source and date. Not in any city record, so not here: doorman, financing, pet, sublet and washer rules.</p></div>
     <div id="stretchview"></div>`;
+  onB = {b: bbl, el: $("#stretchview")};
   const openTab = k => {
     document.querySelectorAll("#view [data-bt]").forEach(b2 => b2.classList.toggle("on", b2.dataset.bt === k));
     document.querySelectorAll("#view [data-btp]").forEach(p => p.hidden = p.dataset.btp !== k);
@@ -2046,7 +2053,7 @@ async function showBuilding(bbl, asked, viaList) {
   fillBuilding(b, at);
   wireListNav();
   taxPhotos(b, addrLine);
-  document.querySelectorAll("[data-s]").forEach(a => a.onclick = () => showStretch(a.dataset.s));
+  document.querySelectorAll("#view [data-btp=addrs] [data-s]").forEach(a => a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openStretch(a.dataset.s, a.getAttribute("href")); });
   if (own) turn(own.stretch_id); else if (mapped) mapped.then(m => m && m.stretch(null));
 }
 // EVERY PHOTO WE HOLD OF THE BUILDING (Frans 2026-12-17: "please add them to the buildings"; 2026-12-18: "upload more pictures
@@ -2826,12 +2833,59 @@ function ownershipOf(bc) {
   if (/^S/.test(bc)) return "mixed";
   return null;
 }
+// EVERY STRETCH HAS ITS OWN WEB ADDRESS (Frans 2026-12-22): /?stretch=<words>-<id>. Only the id at the end counts; the words are for
+// people. The id is permanent, and kad_stretch leads an id the street map has since replaced to the stretch that stands there now.
+// Buildings, lists and the other screens have no address yet: leaving a stretch for one puts the plain address back, so the
+// address bar never names something that is not on the screen, and Back returns to the stretch.
+const ST_ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const stUrl = (id, code) => `${location.pathname}?stretch=${code ? code.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" : ""}${id}`;
+const stAsked = () => new URLSearchParams(location.search).get("stretch");   // null: the address names no stretch
+let stOn = false;   // the address has been read: from here on it follows the screen (not before: starting up clears the screen too)
+let onB = null;   // the building last drawn, and an element of its page: still on screen while that element is
+function openStretch(id, url) {   // a click on a stretch: its own page, one step further in the browser's history
+  history.replaceState(onB && onB.el.isConnected ? {b: onB.b} : null, "");
+  history.pushState(null, "", url); drawStretchPage(); window.scrollTo({top: 0});
+}
+function drawStretchPage() {
+  const id = (stAsked() || "").trim().match(ST_ID); $("#view").innerHTML = "";
+  if (id) return showStretch(id[0]);
+  $("#dash").hidden = true; $("#view").innerHTML = '<div class="card" data-stpage><div class="nodata">No stretch has this address. Part of it may have been lost when it was copied.</div></div>';
+}
+function leaveStretch(state) {
+  if (!stOn || stAsked() === null) return;
+  history.pushState(state, "", location.pathname); document.title = "New York Kadaster";
+}
+new MutationObserver(() => { if (!document.querySelector("#view [data-stpage], #view .signin")) leaveStretch(null); }).observe($("#view"), {childList: true});
+window.addEventListener("popstate", e => {
+  if (!stOn) return;
+  const shown = document.querySelector("#view [data-stpage]"); if (stAsked() === null && !shown) return;
+  if ($("#nav_set").classList.contains("on")) showSettings(false); if ($("#nav_contacts").classList.contains("on")) showContacts(false); if ($("#nav_cal").classList.contains("on")) showCalendar(false);
+  if (stAsked() !== null) { drawStretchPage(); return; }
+  document.title = "New York Kadaster";
+  if (e.state && e.state.b) showBuilding(e.state.b); else $("#home").click();
+});
+// Someone signed out opens a stretch's address: the sign-in link comes by mail and opens the plain address in a new tab, so the
+// stretch asked for is kept in this browser until then (an hour, the life of the link).
+const stKeep = () => { try { const q = stAsked(); if (q) localStorage.setItem("nyk_stretch", JSON.stringify({q, t: Date.now()})); else localStorage.removeItem("nyk_stretch"); } catch (e) { /* no storage: the plain page opens */ } };
+function stArrive(mail) {
+  let k = null; if (mail && stAsked() === null) try { k = JSON.parse(localStorage.getItem("nyk_stretch")); localStorage.removeItem("nyk_stretch"); } catch (e) { /* none kept */ }
+  if (k && k.q && Date.now() - k.t < 36e5) history.replaceState(null, "", `${location.pathname}?stretch=${encodeURIComponent(k.q)}`);
+  if (stAsked() !== null) drawStretchPage();
+  stOn = true;
+}
+// The stretch table writes the kind of street short, so an address stays on one line (Frans 2026-12-22): only the kind itself, the last
+// word or the one before a direction or letter, never a street's name (Court Street is COURT ST). The full address is in the hover.
+const ST_KIND = {STREET: "ST", AVENUE: "AVE", ROAD: "RD", PLACE: "PL", BOULEVARD: "BLVD", COURT: "CT", DRIVE: "DR", PARKWAY: "PKWY", LANE: "LN", TERRACE: "TER", HIGHWAY: "HWY", EXPRESSWAY: "EXPY",
+  PLAZA: "PLZ", SQUARE: "SQ", TURNPIKE: "TPKE", CIRCLE: "CIR", GARDENS: "GDNS"};
+const stShort = a => String(a || "").replace(/ ([A-Z]+)(?= (?:NORTH|SOUTH|EAST|WEST|[A-Z])$|$)/, (m, w) => ST_KIND[w] ? " " + ST_KIND[w] : m).replace(" AVENUE OF THE AMERICAS", " AVE OF THE AMERICAS");
 async function showStretch(id, hl, inside) {
   $("#dash").hidden = true;   // reached standalone (a map marker, no enclosing building page) as well as nested inside one
   const box = $("#stretchview") || $("#view");
-  box.innerHTML = '<div class="card"><div class="loading">Loading stretch</div></div>';
-  const d = await rpc("kad_stretch", {p_id: id});
-  if (!box.isConnected || !d || !d.stretch) return null;
+  box.innerHTML = `<div class="card"${inside ? "" : " data-stpage"}><div class="loading">Loading stretch</div></div>`;
+  const wait = box.firstElementChild, d = await rpc("kad_stretch", {p_id: id}).catch(() => ({code: "net"}));
+  if (!wait.isConnected) return null;   // something else was opened meanwhile: leave it alone
+  if (!d || !d.stretch || (d.retired && !d.rows.length)) {
+    wait.innerHTML = `<div class="nodata">${d && d.stretch ? `${esc(lowTo(stName(d.stretch)))} is no longer a stretch in the city’s street map, and no other stretch took its place.` : d && d.code ? "The stretch did not load. Reload the page to try again." : "No stretch has this address. Part of it may have been lost when it was copied."}</div>`; return null; }
   const s = d.stretch, rows = d.rows;
   const byB = {}; rows.forEach(r => { (byB[r.bbl] = byB[r.bbl] || {...r, addrs:[]}).addrs.push(r.address); });
   const bl = Object.values(byB);
@@ -2844,13 +2898,16 @@ async function showStretch(id, hl, inside) {
     const list = rows.filter(r => r.side === name);
     const seen = new Set();
     const body = list.filter(r => !seen.has(r.address) && seen.add(r.address)).map(r => `<tr${r.bbl === hl ? ' class="hl"' : ""}>
-      <td><a data-b="${r.bbl}">${r.address}</a></td><td class="n">${plain(v(r.facts, "year_built"))}</td>
-      <td class="n">${num(v(r.facts, "floors"))}</td><td class="n">${num(v(r.facts, "units_res"))}</td><td>${plain(v(r.facts, "building_class"))}</td><td data-ld="${r.bbl}" style="white-space:nowrap"></td></tr>`).join("");
+      <td><a data-b="${r.bbl}" title="${esc(r.address)}">${stShort(r.address)}</a></td><td class="n">${plain(v(r.facts, "year_built"))}</td>
+      <td class="c">${num(v(r.facts, "floors"))}</td><td class="c">${num(v(r.facts, "units_res"))}</td><td class="c">${plain(v(r.facts, "building_class"))}</td><td class="ck" data-ld="${r.bbl}"></td></tr>`).join("");
     return `<div><h3 class="${name}">${name === "odd" ? "Odd" : "Even"} side · ${list.length} addresses</h3>
-      <table><tr><th>Address</th><th class="n">Built</th><th class="n">Floors</th><th class="n">Units</th><th>Class</th><th title="Offering plan, energy, facade, violations, mortgage refinancing">Checks</th></tr>${body || '<tr><td colspan="6" class="sub">No addresses on this side</td></tr>'}</table></div>`;
+      <table class="sttab"><tr><th>Address</th><th class="n">Built</th><th class="c" title="Floors" aria-label="Floors">Fl</th><th class="c">Units</th><th class="c">Class</th><th class="ck" title="Offering plan, energy, facade, violations, mortgage refinancing">Checks</th></tr>${body || '<tr><td colspan="6" class="sub">No addresses on this side</td></tr>'}</table></div>`;
   };
-  box.innerHTML = `<div class="card"><div class="head"><span class="lbl">Stretch</span><h2>${s.street} — ${s.ends.join(" to ")}</h2>
-    <div class="sub">${s.code}</div></div>
+  const url = stUrl(s.id, s.code);
+  if (!inside && stAsked() !== null) { history.replaceState(history.state, "", url); document.title = lowTo(stName(s)) + " · New York Kadaster"; }
+  box.innerHTML = `<div class="card"${inside ? "" : " data-stpage"}><div class="head"><span class="lbl">Stretch</span><h2>${s.street} — ${s.ends.join(" to ")}</h2>
+    <div class="sub">${s.code}</div>
+    <div class="stlink">${inside ? `<a href="${esc(url)}" data-stopen>Open this stretch on its own page</a>` : `<button type="button" class="plainbtn" data-stcopy>Copy link</button><span role="status"></span>`}</div></div>
     <div class="stats"><div><b>${bl.length}</b><span>buildings</span></div><div><b>${num(units)}</b><span>residential units</span></div>
       <div><b>${med || "—"}</b><span>median year built</span></div><div><b>${money(mv)}</b><span>DOF market value, total</span></div>
       <div><b>${area ? money(mv / area) : "—"}</b><span>DOF market value per sq ft</span></div></div>
@@ -2861,6 +2918,9 @@ async function showStretch(id, hl, inside) {
     <p class="note">${d.same_street} stretches on ${s.street}. Built ${s.source_date}. Rules: ${s.method_version}.
       DOF market value is the city's assessment figure, not a sale price.</p></div>`;
   document.querySelectorAll("[data-b]").forEach(a => a.onclick = () => showBuilding(a.dataset.b));
+  const op = box.querySelector("[data-stopen]"), cp = box.querySelector("[data-stcopy]");
+  if (op) op.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openStretch(s.id, url); };
+  if (cp) cp.onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(location.origin + url); } catch (e) { ok = false; } cp.nextElementSibling.textContent = ok ? "Copied." : "Not copied: copy it from the address bar."; };
   listDots(box, bl.map(r => r.bbl));
   if (inside) return d;
   try { await mapLib(); } catch (e) { $("#map").innerHTML = '<span class="maperr">The map did not load.</span>'; return; }
@@ -5173,7 +5233,7 @@ function showSignIn(note) {
     <div class="msg" id="si_msg">${note || ""}</div></div>`;
   const go = async () => {
     const email = $("#si_email").value.trim(); if (!email) return;
-    $("#si_go").disabled = true; $("#si_msg").textContent = "Sending…";
+    $("#si_go").disabled = true; $("#si_msg").textContent = "Sending…"; stKeep();
     const {error} = await sbc.auth.signInWithOtp({email, options: {shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname}});
     $("#si_go").disabled = false;
     $("#si_msg").textContent = error ? "Not sent: " + error.message
@@ -5199,7 +5259,7 @@ async function startApp() {
   $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_cal").hidden = false; $("#cal_day").textContent = +cityToday().slice(8); $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   MARKETING = (await rpc("kad_department", {})) === "marketing";
-  if (MARKETING) marketingShell(); else dashboard();
+  if (MARKETING) marketingShell(); else { dashboard(); stArrive(byMail); }
 }
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
