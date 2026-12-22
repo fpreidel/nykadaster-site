@@ -2654,7 +2654,7 @@ function salesIndex(L) {
     if (m = /^\d{2,5}-(\d+[A-Z]+|PH.*)$/.exec(n)) s.add(norm(m[1]));
     s.forEach(x => add(alt, k(a.bbl, x), a)); });
   return (bbl, apt, house) => { if (!apt) return null; const c = own.get(k(bbl, apt)); if (c) return c;
-    let l = [...(alt.get(k(bbl, norm(apt))) || [])]; if (l.length > 1 && house) { const no = /^\d+/.exec(house); l = no ? l.filter(a => a.label.startsWith(no[0] + "-")) : []; } return l.length === 1 ? l[0] : null; };
+    let l = [...(alt.get(k(bbl, norm(apt))) || [])]; if (l.length > 1 && house) { const no = /^\d+/.exec(house); l = no ? l.filter(a => a.label.startsWith(no[0] + "-")) : []; } if (l.length > 1 || !l.length) (alt.get(k(bbl, norm(apt))) || new Set()).forEach(a => { a.maybe = apt; }); return l.length === 1 ? l[0] : null; };
 }
 // The sales of the building, and of the other doors its apartments stand at
 const saleRows = (d, bbl) => d.rows.map(r => ({bbl, several: d.several, lot: r[0], apt: r[1], kind: r[2], since: r[3], buyer: r[4], c: r[5], d1: r[6], p1: r[7], n1: r[8], s1: r[9], w1: r[10], d2: r[11], p2: r[12], n2: r[13], s2: r[14], w2: r[15], sf: r[16], cls: r[17], hs: r[18]}));
@@ -2751,7 +2751,7 @@ async function apartmentsTab(b, glance, alive) {
       const before = pre.map(deal).join(""); if (plan.length) was = null;
       const top = plan.map(p => { const s = sched(p), sp = (a.owners || []).find(w => w.role === "sponsor"); const c = step(+p.price || 0, true, p.when); return `<tr class="scha"><td>${s ? "<b>Schedule A</b>" : when(p.when)}</td><td class="txt">${sp ? esc(sp.owner) + '<span class="w">sponsor</span>' : "—"}</td><td class="txt">—</td><td class="n">${p.price ? `<b>${money(p.price)}</b><span class="w">${s ? "Schedule A price" : ""}</span>` : esc(p.note || "No price")}${c}</td><td>${p.cc != null ? `${cc} ${cash2(p.cc)}/mt` : ""}${p.tax != null ? `<span class="w">Taxes ${cash2(p.tax)}/mt</span>` : ""}</td></tr>`; }).join("");
       const low = post.map(deal).join("");
-      h.querySelector(".hs").innerHTML = `<div class="hsx"><table><tr><th>Date</th><th>From</th><th>To</th><th class="n">Price</th><th>${a ? "Terms or document" : "Document"}</th></tr>${before}${top}${low}</table></div>${bad ? "<p>Some of the sales did not load. Close the line and open it again.</p>" : a && !y.length ? "<p>No sale of this apartment is recorded in the city’s register.</p>" : ""}`; };
+      h.querySelector(".hs").innerHTML = `<div class="hsx"><table><tr><th>Date</th><th>From</th><th>To</th><th class="n">Price</th><th>${a ? "Terms or document" : "Document"}</th></tr>${before}${top}${low}</table></div>${bad ? "<p>Some of the sales did not load. Close the line and open it again.</p>" : a && !y.length ? `<p>${a.maybe ? `The city’s register has sales of a ${esc(a.maybe)} that could be this apartment or another of the same name. They stand on a line of their own.` : "No sale of this apartment is recorded in the city’s register."}</p>` : ""}`; };
     deals(); pics(); };
   body.onclick = e => { const tr = e.target.closest("tr.ap"); if (tr && !e.target.closest("a")) open(tr); }; body.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.ap")) { e.preventDefault(); open(e.target); } };
   more(100); if (whole && L.length === 1) open(body.firstElementChild);
