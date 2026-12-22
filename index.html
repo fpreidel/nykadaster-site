@@ -173,6 +173,7 @@ with a plain global/UMD build (later releases are ESM-only), matching how Supaba
   .sttab { font-size:14px; } .sttab th, .sttab td { padding-left:4px; padding-right:4px; } .sttab th:not(:first-child), .sttab td:not(:first-child) { width:1%; white-space:nowrap; }
   .sttab .c { text-align:center; font-variant-numeric:tabular-nums; } .sttab th:first-child, .sttab td:first-child { padding-left:0; }
   .sttab .ck { text-align:right; padding-right:0; padding-left:8px; } .sttab td.ck > :last-child { margin-right:0 !important; }
+  .sttab tr.hl td:first-child { box-shadow:-6px 0 0 #f3e6c4; } .sttab tr.hl td:last-child { box-shadow:6px 0 0 #f3e6c4; }
   .sides > div:has(.sttab) { padding-left:16px; padding-right:16px; }
   .sides h3 { margin:0 0 8px; font-size:13px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; }
   .stats { display:grid; grid-template-columns:repeat(5, 1fr); }
@@ -2873,11 +2874,20 @@ function stArrive(mail) {
   if (stAsked() !== null) drawStretchPage();
   stOn = true;
 }
-// The stretch table writes the kind of street short, so an address stays on one line (Frans 2026-12-22): only the kind itself, the last
-// word or the one before a direction or letter, never a street's name (Court Street is COURT ST). The full address is in the hover.
+// The stretch table writes the street short, so an address stays on one line, and the same way as the heading above it (Frans 2026-12-22:
+// "W Houston is fine"). An address on the stretch's own street, or on the street at either end, takes that name letter for letter: so
+// W HOUSTON ST, but WEST END AVE, as the city writes them. Any other street: only its kind (the last word, or the one before a direction
+// or letter) and a direction before a number, never a name (Court Street is COURT ST). The full address is in the hover.
 const ST_KIND = {STREET: "ST", AVENUE: "AVE", ROAD: "RD", PLACE: "PL", BOULEVARD: "BLVD", COURT: "CT", DRIVE: "DR", PARKWAY: "PKWY", LANE: "LN", TERRACE: "TER", HIGHWAY: "HWY", EXPRESSWAY: "EXPY",
-  PLAZA: "PLZ", SQUARE: "SQ", TURNPIKE: "TPKE", CIRCLE: "CIR", GARDENS: "GDNS"};
-const stShort = a => String(a || "").replace(/ ([A-Z]+)(?= (?:NORTH|SOUTH|EAST|WEST|[A-Z])$|$)/, (m, w) => ST_KIND[w] ? " " + ST_KIND[w] : m).replace(" AVENUE OF THE AMERICAS", " AVE OF THE AMERICAS");
+  PLAZA: "PLZ", SQUARE: "SQ", TURNPIKE: "TPKE", CIRCLE: "CIR", GARDENS: "GDNS",
+  CRESCENT: "CRES", ALLEY: "ALY", TRAIL: "TRL"};
+const ST_WORD = {...ST_KIND, NORTH: "N", SOUTH: "S", EAST: "E", WEST: "W", SOUTHWEST: "SW", SAINT: "ST", FORT: "FT", MOUNT: "MT", BEACH: "BCH", GREEN: "GRN", CONCOURSE: "CONC", PROMENADE: "PROM", HEIGHTS: "HTS",
+  POINT: "PT", COVE: "CV", THRUWAY: "TRWY", RIDGE: "RDG"};
+const stShort = (a, names) => {
+  const w = String(a || "").split(" "), hit = names.map(n => n.split(" ")).filter(n => n.length < w.length && n.every((x, i) => { const y = w[w.length - n.length + i]; return x === y || x === ST_WORD[y]; })).sort((x, y) => y.length - x.length)[0];
+  if (hit) return [...w.slice(0, -hit.length), ...hit].join(" ");
+  return w.join(" ").replace(/ ([A-Z]+)(?= (?:NORTH|SOUTH|EAST|WEST|[A-Z])$|$)/, (m, k) => ST_KIND[k] ? " " + ST_KIND[k] : m).replace(/ (NORTH|SOUTH|EAST|WEST)(?= \d)/, (m, k) => " " + k[0]).replace(" AVENUE OF THE AMERICAS", " AVE OF THE AMERICAS");
+};
 async function showStretch(id, hl, inside) {
   $("#dash").hidden = true;   // reached standalone (a map marker, no enclosing building page) as well as nested inside one
   const box = $("#stretchview") || $("#view");
@@ -2898,9 +2908,9 @@ async function showStretch(id, hl, inside) {
     const list = rows.filter(r => r.side === name);
     const seen = new Set();
     const body = list.filter(r => !seen.has(r.address) && seen.add(r.address)).map(r => `<tr${r.bbl === hl ? ' class="hl"' : ""}>
-      <td><a data-b="${r.bbl}" title="${esc(r.address)}">${stShort(r.address)}</a></td><td class="n">${plain(v(r.facts, "year_built"))}</td>
+      <td><a data-b="${r.bbl}" title="${esc(r.address)}">${stShort(r.address, [s.street, ...s.ends])}</a></td><td class="n">${plain(v(r.facts, "year_built"))}</td>
       <td class="c">${num(v(r.facts, "floors"))}</td><td class="c">${num(v(r.facts, "units_res"))}</td><td class="c">${plain(v(r.facts, "building_class"))}</td><td class="ck" data-ld="${r.bbl}"></td></tr>`).join("");
-    return `<div><h3 class="${name}">${name === "odd" ? "Odd" : "Even"} side · ${list.length} addresses</h3>
+    return `<div><h3 class="${name}">${name === "odd" ? "Odd" : "Even"} side · ${some(list.length, "address", "addresses")}</h3>
       <table class="sttab"><tr><th>Address</th><th class="n">Built</th><th class="c" title="Floors" aria-label="Floors">Fl</th><th class="c">Units</th><th class="c">Class</th><th class="ck" title="Offering plan, energy, facade, violations, mortgage refinancing">Checks</th></tr>${body || '<tr><td colspan="6" class="sub">No addresses on this side</td></tr>'}</table></div>`;
   };
   const url = stUrl(s.id, s.code);
