@@ -16,6 +16,9 @@
 read"). Text extraction only, client-side - no server to run OCR on. 3.11.174 is the last pdf.js release
 with a plain global/UMD build (later releases are ESM-only), matching how Supabase is loaded above. -->
 <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<!-- Help button screenshot (Frans 2026-12-22: "IT should be able to see what I was looking at"). Draws
+only this page's own DOM into an image, client-side - never the screen or other windows/apps. -->
+<script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7;
@@ -6701,7 +6704,7 @@ async function itForm(box, m, back, seed) {
     </div>
     <div class="wform" style="margin-top:18px">
     <div class="wrow"><label class="wl wide">What's it about<input type="text" data-k="title" maxlength="200" value="${escHtml(v.title)}" placeholder="A link that goes nowhere" autocomplete="off"></label></div>
-    ${v.context ? `<p class="mkn" style="margin:-8px 0 14px">From: ${escHtml(v.context.title || "")}${v.context.url ? " (" + escHtml(v.context.url) + ")" : ""}</p>` : ""}
+    ${v.context ? `<p class="mkn" style="margin:-8px 0 14px">From: ${escHtml(v.context.view || v.context.title || "")}${!v.context.view && v.context.url ? " (" + escHtml(v.context.url) + ")" : ""}${v.context.device ? " \u2014 " + escHtml(v.context.device) : ""}</p>` : ""}
     <div class="wrow"><label class="wl wide">Message<textarea rows="7" data-k="message" placeholder="${(staffOf(v.staff_id) || {}).name_first ? `Hi ${escHtml(staffOf(v.staff_id).name_first)},` : ""}" maxlength="10000">${escHtml(v.message)}</textarea></label></div>
     <div class="wrow"><div class="wl wide"><i>Pictures to attach</i><input type="file" accept="image/png,image/jpeg" multiple data-att><div class="wchips" data-attchips></div><p class="mkn" data-attsay role="status"></p></div></div>
     <div class="wend"><button type="button" class="btn" data-next>${m && m.state !== "draft" ? "Done" : "Next: write to IT"}</button><button type="button" class="lnk" data-del ${id ? "" : "hidden"}>Remove this request</button><span class="nnote" role="status">Saves by itself</span></div></div><div data-ask></div>
@@ -6757,7 +6760,7 @@ async function itAsk(box, m) {
       if (mine !== n || !cw.isConnected) { if (files.length) sbc.storage.from("outbox-files").remove(files.map(x => x.path)); return; }
     }
     if (files.length) ITR.loose = files.map(x => x.path);
-    const ctx = m.context ? `\n\nPage: ${m.context.title || ""}${m.context.url ? " (" + m.context.url + ")" : ""}${m.context.userAgent ? `\nBrowser: ${m.context.userAgent}` : ""}` : "";
+    const ctx = m.context ? `\n\nPage: ${m.context.view || m.context.title || ""}${!m.context.view && m.context.url ? " (" + m.context.url + ")" : ""}${m.context.device ? `\nComputer: ${m.context.device}` : ""}${m.context.userAgent ? `\nFull browser string: ${m.context.userAgent}` : ""}${(m.attachments || []).some(a => a.name === "Screenshot.png") ? "\n(a screenshot of the page is attached)" : ""}` : "";
     const own = {kind: "email", subject: `IT: ${m.title || "Question"}`, email: `Hi ${p.name_first || ""},\n\n${m.message || ""}${ctx}`, text: "", to: {email: c0.email}, files: {text: [], email: files}, reply: null, from: ""};
     const was = {state: m.state, outbox_id: m.outbox_id || null}, put = async x => { const r = await rpc("kad_marketing_save", {p: {id: m.id, staff_id: p.id, ...x}}); const st = w.querySelector("[data-card]"); if (r && r.id) { Object.assign(m, r); itLoad(); st.innerHTML = `<p class="mkn"><b>Asked.</b> <button type="button" class="lnk">Done</button></p>`; st.querySelector("button").onclick = () => itList(); } else st.innerHTML = `<p class="mkn">The e-mail goes out, but the request was not updated: ${escHtml((r && r.message) || "no answer")}</p>`; };
     own.sent = o => { ITR.loose = []; put({state: "asked", outbox_id: o}); }; own.undone = o => { if (o === m.outbox_id) { ITR.loose = own.files.email.map(x => x.path); put(was); } };
@@ -6767,7 +6770,7 @@ async function itAsk(box, m) {
 }
 function itShow(box, m) {
   box.innerHTML = `<h2>${escHtml(m.title || "Untitled")}</h2><div class="mkst"><b>${m.answered ? `IT answered ${dayOf(m.answered)}` : `With IT since ${dayOf(m.state_on)}`}</b><p>They will write back by e-mail.</p>${m.mail === "failed" ? `<p class="bad">Your last e-mail to IT did not go out${m.mail_error ? ": " + escHtml(m.mail_error) : ""}. Write to them again.</p>` : ""}<div class="wend"><button type="button" class="lnk" data-w>Write to IT again</button><span class="nnote" role="status"></span></div></div><div data-ask></div>
-    <dl class="mksum">${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}${m.attachments && m.attachments.length ? `<dt>Pictures</dt><dd>${escHtml(m.attachments.map(a => a.name).join(", "))}</dd>` : ""}${m.context ? `<dt>From</dt><dd>${escHtml(m.context.title || "")}${m.context.url ? " (" + escHtml(m.context.url) + ")" : ""}</dd>` : ""}</dl>
+    <dl class="mksum">${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}${m.attachments && m.attachments.length ? `<dt>Pictures</dt><dd>${escHtml(m.attachments.map(a => a.name).join(", "))}</dd>` : ""}${m.context ? `<dt>From</dt><dd>${escHtml(m.context.view || m.context.title || "")}${!m.context.view && m.context.url ? " (" + escHtml(m.context.url) + ")" : ""}${m.context.device ? " \u2014 " + escHtml(m.context.device) : ""}</dd>` : ""}</dl>
     <p style="margin:22px 0 0;display:flex;gap:20px"><button type="button" class="lnk" data-del>Remove this request</button></p>`;
   const say = t => { const n = box.querySelector(".mkst .nnote"); n.textContent = t; n.classList.add("bad"); };
   box.querySelector("[data-w]").onclick = () => itAsk(box.querySelector("[data-ask]"), m);
@@ -8548,7 +8551,13 @@ sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (locati
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", {updateViaCache: "none"});</script>
 <!-- HELP (Frans 2026-12-22: "a question mark icon that floats ... on the bottom right of every page ... ask AI,
   or communicate with IT ... keep track of the page I was on" - stays outside every view so it is never hidden
-  by a tab switch; "Talk to IT" carries the page and a little device metadata into a fresh IT draft. -->
+  by a tab switch; "Talk to IT" carries the current tab name, device metadata, and a screenshot of just this
+  page's own DOM (html2canvas - never the real screen or other windows/apps) into a fresh IT draft, as a normal
+  attachment so staff can still see and remove it before sending. -->
+<!-- Frans 2026-12-22, asked directly "what information... are you sharing with them": title/url only ever carry
+  the public listing pages' own address info (the logged-in dashboard never changes either), so "view" (the
+  current tab name) is the one field added on purpose to say what staff were doing. Nothing in context names a
+  client, buyer, or record - only the screenshot can, since it is a picture of whatever was on screen. -->
 <button type="button" id="help_fab" aria-haspopup="true" aria-expanded="false" aria-label="Get help">?</button>
 <div id="help_menu" role="menu" aria-label="Get help" hidden>
   <button type="button" role="menuitem" data-help="ai">Ask AI</button>
@@ -8562,11 +8571,52 @@ sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (locati
   fab.onclick = () => { const open = menu.hidden; if (open) { menu.hidden = false; fab.setAttribute("aria-expanded", "true"); } else closeMenu(); };
   document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== fab) closeMenu(); });
   menu.querySelector('[data-help="ai"]').onclick = () => { menu.querySelectorAll("[data-help]").forEach(b => b.hidden = true); note.hidden = false; note.textContent = "Ask AI is not here yet."; };
+  const VIEW_NAMES = {people: "Contacts", msgs: "Messages", mkt: "Marketing", it: "IT", listings: "Listings"};
+  const currentView = () => {
+    if ($("#nav_set") && $("#nav_set").classList.contains("on")) return "Settings";
+    if ($("#nav_cal") && $("#nav_cal").classList.contains("on")) return "Calendar";
+    if ($("#nav_contacts") && $("#nav_contacts").classList.contains("on")) {
+      const cv = document.querySelector("#cx_words [data-cv].on");
+      return cv ? VIEW_NAMES[cv.dataset.cv] || "Contacts" : "Contacts";
+    }
+    if ($("#nav_dash") && $("#nav_dash").classList.contains("on")) return "Dashboard";
+    return "";
+  };
+  // Frans 2026-12-22, asked directly "what can I share... like operating system": a page cannot see the
+  // printer, Mail/Outlook, or anything outside its own tab - only its OS/browser, read off the UA string
+  // and written out plainly (that string alone, e.g. "Mozilla/5.0 (Macintosh...)", means nothing to IT).
+  const osFrom = ua => { let m;
+    if ((m = ua.match(/Windows NT (\d+\.\d+)/))) return "Windows " + ({"10.0": "10 or 11", "6.3": "8.1", "6.2": "8", "6.1": "7"}[m[1]] || m[1]);
+    if ((m = ua.match(/Mac OS X (\d+[_.]\d+(?:[_.]\d+)?)/))) return "macOS " + m[1].replace(/_/g, ".");
+    if ((m = ua.match(/iPhone OS (\d+[_.]\d+)/)) || (m = ua.match(/CPU OS (\d+[_.]\d+)/))) return "iOS " + m[1].replace(/_/g, ".");
+    if ((m = ua.match(/Android (\d+(?:\.\d+)?)/))) return "Android " + m[1];
+    if (/CrOS/.test(ua)) return "ChromeOS"; if (/Linux/.test(ua)) return "Linux"; return "a computer"; };
+  const browserFrom = ua => { let m;
+    if ((m = ua.match(/Edg\/(\d+)/))) return "Edge " + m[1];
+    if ((m = ua.match(/OPR\/(\d+)/))) return "Opera " + m[1];
+    if ((m = ua.match(/Firefox\/(\d+)/))) return "Firefox " + m[1];
+    if (/Chrome\//.test(ua) && !/Edg\//.test(ua) && (m = ua.match(/Chrome\/(\d+)/))) return "Chrome " + m[1];
+    if (/Safari\//.test(ua) && /Version\//.test(ua) && (m = ua.match(/Version\/(\d+)/))) return "Safari " + m[1];
+    return ""; };
   menu.querySelector('[data-help="it"]').onclick = async () => {
-    const context = {title: document.title, url: location.href, userAgent: navigator.userAgent, platform: navigator.platform, screen: `${screen.width}\u00d7${screen.height}`, when: new Date().toISOString()};
+    const view = currentView(), device = [osFrom(navigator.userAgent), browserFrom(navigator.userAgent)].filter(Boolean).join(", ");
+    const context = {title: document.title, url: location.href, view, device, userAgent: navigator.userAgent, platform: navigator.platform, screen: `${screen.width}\u00d7${screen.height}`, when: new Date().toISOString()};
     closeMenu();
+    let attachments = [];
+    try {
+      if (window.html2canvas) {
+        const canvas = await html2canvas(document.body, {logging: false, backgroundColor: "#fff"});
+        const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+        const myId = blob && USER_ID_OF(await sbc.auth.getSession());
+        if (blob && myId) {
+          const path = `${myId}/${crypto.randomUUID()}.png`;
+          const up = await sbc.storage.from("it-files").upload(path, blob, {contentType: "image/png"});
+          if (!up.error) attachments = [{path, name: "Screenshot.png"}];
+        }
+      }
+    } catch (e) {}
     if (!$("#nav_contacts").classList.contains("on")) await openContacts();
-    cxView("it"); itOpen(null, false, {context});
+    cxView("it"); itOpen(null, false, {context, attachments});
   };
 })();
 </script>
