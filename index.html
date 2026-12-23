@@ -1361,6 +1361,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .ddetail h3 { margin:30px 0 12px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
   .ddetail .dline { display:flex; flex-wrap:wrap; gap:14px 40px; margin-top:14px; font-size:16px; }
   .ddetail .dcell .l { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .ddetail .ownname { font-size:22px; font-weight:600; }
   .ddetail .fuform { padding:0; } .ddetail .fuform .nrow { margin-bottom:0; } .ddetail .fuform .nrow[hidden] { display:none; }
   .ddetail .funow { font-size:16px; } .ddetail .funow .fn { color:var(--muted); } .ddetail .funow + .nrow { margin-top:16px; }
   .ddetail .lnk { border:0; background:none; padding:4px 6px; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
@@ -1400,6 +1401,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .now .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
   .steps3 .todo .lnk:not(.nx) { opacity:0; } .steps3 .todo:hover .lnk, .steps3 .todo .lnk:focus-visible { opacity:1; }
   .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
+  .steps3 .ask .askl { font-weight:600; font-size:15px; color:var(--ink); }
   .steps3 .ask .btn { padding:8px 18px; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
@@ -4526,16 +4528,19 @@ async function renderDealDetail(side, dealId) {
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
+  // The full "how you know them" story (referral by whom, which campaign) - shown only on the Initial
+  // contact step's own hover/click detail now (Frans 2026-12-23: "that information is available on the
+  // initial contact line"), not as its own dline cell anymore.
+  const leadDetail = d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
+    + (d.lead_source === "referral" && d.lead_source_contact_name ? ", by " + escHtml(d.lead_source_contact_name) : "")
+    + (d.lead_source === "marketing_campaign" && d.lead_source_detail ? ", " + escHtml(d.lead_source_detail) : "") : "";
+  const fullDayOf = x => { if (!x) return ""; const dt = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
+    return dt.toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"}); };
   // No "Buyer" cell here on the buyer side - h2 above already shows that name, and repeating it in
   // the dline, and again in a disabled Name field, was three copies of one name (2026-12-16: "there's
   // just so much redundancy"). The seller side keeps "Owner", since its h2 is the listing, not a name.
   const dlineHtml = `<div class="dline">
-      ${side === "seller" ? cell("Owner", d.contact_name ? escHtml(d.contact_name) : "No contact") : ""}
-      ${cell("How you know them", d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
-        + (d.lead_source === "referral" && d.lead_source_contact_name ? ", by " + escHtml(d.lead_source_contact_name) : "")
-        + (d.lead_source === "marketing_campaign" && d.lead_source_detail ? ", " + escHtml(d.lead_source_detail) : "") : "")}
-      ${cell("First contact", fc.on ? METHOD[fc.method] + ", " + dayOf(fc.on) : "")}
-      ${cell("Notes", fc.notes ? escHtml(fc.notes) : "")}
+      ${side === "seller" ? cell("Owner", d.contact_name ? `<span class="ownname">${escHtml(d.contact_name)}</span>` : "No contact") : ""}
     </div>`;
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
     <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
@@ -4565,9 +4570,9 @@ async function renderDealDetail(side, dealId) {
       return `<li class="${state}"><div class="sthead">
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
-          : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + dayOf(fc.on) : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
+          : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + fullDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
-        <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
+        <span class="sd">${x.ord <= d.step_ord ? (x.on ? (x.step === "first_contact" ? fullDayOf(x.on) : dayOf(x.on)) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${!evalSched && state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}
         ${isNext ? `<form class="fuform" id="fu_form" novalidate>
@@ -4785,7 +4790,7 @@ async function renderDealDetail(side, dealId) {
   if ($("#eval_sched")) { const b = $("#eval_sched"), wrap = b.parentElement;
     const addHour = v => { const [h, m] = v.split(":").map(Number), t = (h * 60 + m + 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
     b.onclick = () => { b.hidden = true;
-      wrap.insertAdjacentHTML("beforeend", `<span class="ask"><input type="date" value="${todayIso()}"><input type="time" value="10:00"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
+      wrap.insertAdjacentHTML("beforeend", `<span class="ask"><span class="askl">Evaluation pitch</span><input type="date" value="${todayIso()}"><input type="time" value="10:00"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
       const ask = wrap.querySelector(".ask"), [day, time] = ask.querySelectorAll("input"), [save, no] = ask.querySelectorAll("button");
       save.onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: day.value, to_on: day.value, from: time.value, to: addHour(time.value),
         place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
