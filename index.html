@@ -1376,6 +1376,26 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps2 .ask { display:flex; gap:10px; align-items:center; } .steps2 .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   .steps2 .ask .btn { padding:8px 18px; }
   @media (max-width:760px) { .drow { flex-wrap:wrap; } .drow .prog { flex:1 1 100%; padding-left:56px; box-sizing:border-box; } .steps2 .todo .lnk:not(.nx) { opacity:1; } }
+  /* Frans 2026-12-22: "progress should be front and center... the follow up should be an option in the progress
+    stage we are currently on, and the agreements and disclosure are part of progress" - a step's own row can now
+    hold the Follow-up form (the step we are on) or the Agreement/Disclosure lists (the Exclusive step), so the
+    dot's connecting line can no longer assume every row is the same short height - a separate class from .steps2
+    (whose other two uses, the transaction tracker and the per-agreement signing tracker, stay flat rows exactly
+    as before). The dot/label/date/button row moves into its own .sthead so the line's top:21px still lands on the
+    dot regardless of how tall the rest of the <li> grows under it. */
+  .steps3 { list-style:none; margin:0; padding:0; }
+  .steps3 li { position:relative; font-size:16px; color:var(--k4); }
+  .steps3 .sthead { display:flex; align-items:center; gap:14px; min-height:42px; flex-wrap:wrap; }
+  .steps3 .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
+  .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-21px; width:2px; background:var(--k6); }
+  .steps3 .sl { flex:0 1 270px; } .steps3 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); }
+  .steps3 .past, .steps3 .now { color:var(--ink); } .steps3 .past .dot { background:var(--k3); border-color:var(--k3); } .steps3 li.past::after { background:var(--k3); }
+  .steps3 .now .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
+  .steps3 .todo .lnk:not(.nx) { opacity:0; } .steps3 .todo:hover .lnk, .steps3 .todo .lnk:focus-visible { opacity:1; }
+  .steps3 .ask { display:flex; gap:10px; align-items:center; } .steps3 .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
+  .steps3 .ask .btn { padding:8px 18px; }
+  .steps3 .stepfu, .steps3 .stepdocs { margin:10px 0 18px 28px; }
+  @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
   .nudge { margin-top:24px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--yel); }
   .nudge .nq { font-size:17px; font-weight:500; color:var(--ink); }
@@ -4528,31 +4548,34 @@ async function renderDealDetail(side, dealId) {
       + blindPacketCardHtml(d)
       + dealLogCardHtml() : dlineHtml}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
-    ${docCardHtml(docsByCat, d.mine)}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
       <div class="nb"><button type="button" class="btn" id="nudge_yes" disabled>Yes, text ${escHtml(firstName(d.nudge.to))}</button><button type="button" class="btn ghost" id="nudge_no">No</button><span class="tst" id="nudge_to">Looking up the number</span></div></div>`
       : d.thanks ? (() => { const t = d.thanks, n = escHtml(t.to || "them"); return `<div class="nudge done"><div class="nq">${t.state === "sent" ? `You thanked ${n}, ${dayOf(t.on)}.` : t.state === "failed" ? `Not sent to ${n}.` : t.mac_on ? `Your text to ${n} is going out.` : `Your text to ${n} is waiting for your Mac.`}</div>
         ${t.body ? `<div class="bubble">${escHtml(t.body)}</div>` : ""}${t.error ? `<div class="tst">${escHtml(t.error)}</div>` : ""}${t.state === "waiting" || t.state === "failed" ? `<button type="button" class="lnk" id="nudge_again">${t.state === "waiting" ? "Undo" : "Back to writing"}</button>` : ""}</div>`; })() : ""}
-    <h3>Follow-up</h3>
-    <form class="nform fuform" id="fu_form" novalidate>
-      ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
-        <button type="button" class="lnk" id="fu_done">Done</button> <button type="button" class="lnk" id="fu_change">Change</button></div>` : ""}
-      <div class="nrow" id="fu_new" ${fu ? "hidden" : ""}>
-        <label class="w1">What<select id="fu_type" required>${followOpts}</select></label>
-        <label class="w1">When<input type="date" id="fu_on" required></label>
-        <label class="w3">Notes<input type="text" id="fu_notes"></label>
-        <button type="submit" class="btn">Save</button>
-      </div>
-    </form>
-    <h3>Calendar</h3><div id="deal_cal"></div>
     <h3>Progress</h3>
-    <ol class="steps2">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
-      return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span>
+    <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
+      return `<li class="${state}"><div class="sthead"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span>
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
-        ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
-    ${side === "seller" && d.mine ? `<h3>Agreements</h3><div id="deal_ag"></div><h3>Disclosure forms</h3><div id="deal_fm"></div><h3>Marketing</h3><div id="deal_mk"></div>` : d.mine ? `<h3>Agreements</h3><div id="deal_ag"></div><h3>Disclosure forms</h3><div id="deal_fm"></div>` : ""}
+        ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</div>
+        ${x.ord === d.step_ord ? `<div class="stepfu">
+          <form class="nform fuform" id="fu_form" novalidate>
+            ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
+              <button type="button" class="lnk" id="fu_done">Done</button> <button type="button" class="lnk" id="fu_change">Change</button></div>` : ""}
+            <div class="nrow" id="fu_new" ${fu ? "hidden" : ""}>
+              <label class="w1">What<select id="fu_type" required>${followOpts}</select></label>
+              <label class="w1">When<input type="date" id="fu_on" required></label>
+              <label class="w3">Notes<input type="text" id="fu_notes"></label>
+              <button type="submit" class="btn">Save</button>
+            </div>
+          </form>
+        </div>` : ""}
+        ${x.step === "exclusive_sent" && d.mine ? `<div class="stepdocs"><div id="deal_ag"></div><div id="deal_fm"></div></div>` : ""}
+      </li>`; }).join("")}</ol>
+    <h3>Calendar</h3><div id="deal_cal"></div>
+    ${side === "seller" && d.mine ? `<h3>Marketing</h3><div id="deal_mk"></div>` : ""}
+    ${docCardHtml(docsByCat, d.mine)}
     <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
@@ -4560,7 +4583,7 @@ async function renderDealDetail(side, dealId) {
   clientTransactions(d, side, txs);
   if (side === "buyer") { wishCard(d); sharedListingsCard(d); if (d.mine) blindPacketCard(d); } else if (d.mine) dealMarketing(d); if (d.mine) dealAgreements(d, side);
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
-    if (!fu) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
+    if (!fu && $("#fu_form")) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
     if ($("#pfsg_pfs_root")) $("#pfsg_pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
     if ($("#dcard_root")) $("#dcard_root").querySelectorAll("input, select, textarea, button:not(.dciopen)").forEach(el => el.disabled = true);
@@ -4727,10 +4750,10 @@ async function renderDealDetail(side, dealId) {
     document.querySelectorAll(".dcmention [data-role]").forEach(b => b.onclick = () => act("kad_mention_resolve", {p_id: b.closest(".dcmention").dataset.id, p_action: "accept", p_role: b.dataset.role}));
     document.querySelectorAll(".dcmention [data-dismiss]").forEach(b => b.onclick = () => act("kad_mention_resolve", {p_id: b.closest(".dcmention").dataset.id, p_action: "dismiss"}));
   }
-  $("#fu_form").onsubmit = ev => { ev.preventDefault();
+  if ($("#fu_form")) $("#fu_form").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
-  if (fu) {
+  if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
     $("#fu_change").onclick = () => { $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); };
   }
