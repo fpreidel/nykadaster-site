@@ -1396,7 +1396,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .past, .steps3 .now { color:var(--ink); } .steps3 .past .dot { background:var(--k3); border-color:var(--k3); } .steps3 li.past::after { background:var(--k3); }
   .steps3 .now .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
   .steps3 .todo .lnk:not(.nx) { opacity:0; } .steps3 .todo:hover .lnk, .steps3 .todo .lnk:focus-visible { opacity:1; }
-  .steps3 .ask { display:flex; gap:10px; align-items:center; } .steps3 .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
+  .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   .steps3 .ask .btn { padding:8px 18px; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
@@ -4566,16 +4566,17 @@ async function renderDealDetail(side, dealId) {
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${x.step === "first_contact" && state === "now" && side === "seller" && d.mine && (d.contact_phone || d.contact_email) ? `<span class="pcp"><button type="button" class="lnk" data-ph="${esc(d.contact_phone || "")}" data-email="${esc(d.contact_email || "")}" ${usPhone(d.contact_phone || "") ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Contact ${esc(d.contact_name || "")}">Contact</button></span>` : ""}
         ${!evalSched && state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}
-        ${isNext ? `<form class="nform fuform" id="fu_form" novalidate>
+        ${isNext ? `<form class="fuform" id="fu_form" novalidate>
           ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
             <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></div>`
             : `<button type="button" class="lnk nx" id="fu_toggle">Follow-up</button>`}
-          <div class="nrow" id="fu_new" hidden>
-            <label class="w1">What<select id="fu_type" required>${followOpts}</select></label>
-            <label class="w1">When<input type="date" id="fu_on" required></label>
-            <label class="w3">Notes<input type="text" id="fu_notes"></label>
+          <span class="ask" id="fu_new" hidden>
+            <select id="fu_type" required>${followOpts}</select>
+            <input type="date" id="fu_on" required>
+            <input type="text" id="fu_notes" placeholder="Notes">
             <button type="submit" class="btn">Save</button>
-          </div>
+            <button type="button" class="lnk" id="fu_cancel">Cancel</button>
+          </span>
         </form>` : ""}</div>
       </li>`; }).join("")}</ol>
     ${side === "seller" && d.mine ? `<h3>Marketing</h3><div id="deal_mk"></div>` : ""}
@@ -4763,6 +4764,7 @@ async function renderDealDetail(side, dealId) {
   // Follow-up is a "side step", not a step of its own (Frans 2026-12-22) - collapsed behind its own toggle
   // next to whatever is up next, not shown open by default.
   if ($("#fu_toggle")) $("#fu_toggle").onclick = () => { $("#fu_new").hidden = false; $("#fu_toggle").hidden = true; $("#fu_type").focus(); };
+  if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { $("#fu_new").hidden = true; if ($("#fu_toggle")) $("#fu_toggle").hidden = false; };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
