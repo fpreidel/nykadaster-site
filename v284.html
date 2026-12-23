@@ -3578,7 +3578,7 @@ async function devBox() {
   DEV.d = DEV.got[key]; devDraw();
 }
 async function devGo(boros, area) {      // area not given: the neighborhoods ticked in a borough that stays on are kept
-  await loadChoices(); document.querySelectorAll("input[name=boro]").forEach(i => i.checked = boros.includes(i.value));
+  const tick = () => document.querySelectorAll("input[name=boro]").forEach(i => i.checked = boros.includes(i.value)); tick(); if (!$("#f_areas details[data-r]")) { await loadChoices(); tick(); }
   $("#f_areas").querySelectorAll("details[data-r]").forEach(d => { if (area === undefined && boros.includes(AREA_BORO[d.dataset.r])) return; d.querySelectorAll("input").forEach(i => i.checked = false); d.querySelector("summary b").textContent = ""; });
   areasFollow();
   const a = area && document.querySelector(`input[name=area][value="${area}"]`); if (a) { a.checked = true; $("#f_areas").onchange({target: a}); }
