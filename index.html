@@ -1385,7 +1385,9 @@ only this page's own DOM into an image, client-side - never the screen or other 
     dot regardless of how tall the rest of the <li> grows under it. */
   .steps3 { list-style:none; margin:0; padding:0; }
   .steps3 li { position:relative; font-size:16px; color:var(--k4); }
-  .steps3 .sthead { display:flex; align-items:center; gap:14px; min-height:42px; flex-wrap:wrap; }
+  .steps3 .sthead { display:flex; align-items:flex-start; gap:14px; min-height:42px; flex-wrap:wrap; }
+  .steps3 .sthead .dot { margin-top:14px; }
+  .steps3 .sthead > :is(.sl, .sd, .lnk, .pcp, .fuform) { margin-top:13px; }
   .steps3 .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
   .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-21px; width:2px; background:var(--k6); }
   .steps3 .sl { flex:0 1 270px; } .steps3 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); }
@@ -1394,10 +1396,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .todo .lnk:not(.nx) { opacity:0; } .steps3 .todo:hover .lnk, .steps3 .todo .lnk:focus-visible { opacity:1; }
   .steps3 .ask { display:flex; gap:10px; align-items:center; } .steps3 .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   .steps3 .ask .btn { padding:8px 18px; }
-  .steps3 .stepfu, .steps3 .stepdocs { margin:10px 0 18px 28px; }
-  .steps3 .stepact { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:10px 0 18px 28px; }
-  .steps3 .stepact .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .steps3 .stepact .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
+  .steps3 .stepdocs { margin:10px 0 18px 28px; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
   .nudge { margin-top:24px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--yel); }
@@ -1520,7 +1519,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .calwk { display:grid; grid-template-columns:58px repeat(7, minmax(0,1fr)); background:#fff; border:1px solid var(--k6); } .caldh { height:40px; border-left:1px solid var(--k7); background:var(--k7); } .caldh b { padding:3px 6px; font-weight:500; } .calhr, .calhs span { font-size:12px; color:var(--muted); padding:5px 6px 0 0; text-align:right; } .calall { min-height:30px; padding:3px 2px; border-left:1px solid var(--k7); border-bottom:1px solid var(--k5); cursor:pointer; } .calall.dragover { background:var(--k8); } .calhr { border-bottom:1px solid var(--k5); } .calhs { position:relative; } .calhs span { position:absolute; right:0; padding-top:2px; white-space:nowrap; }
   .calcol { position:relative; border-left:1px solid var(--k7); background-image:linear-gradient(var(--k7) 1px, transparent 1px); cursor:pointer; } .calcol.dragover { background-color:var(--k8); } .calcol hr { position:absolute; left:0; right:0; margin:0; border:0; border-top:2px solid var(--bad); pointer-events:none; } .calt { position:absolute; margin:1px 1px 0; white-space:normal; border-color:#fff; }
   .calh { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin:24px 0 0; padding:0 0 7px; font-size:16px; font-weight:600; color:var(--ink); border-bottom:1px solid var(--k5); } .calh.now span { box-shadow:inset 0 -8px 0 var(--brass); } .calr { display:flex; align-items:baseline; gap:12px; width:100%; padding:11px 8px; border:0; border-bottom:1px solid var(--line); background:none; font:400 15px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .calr:hover { background:var(--k9); } .calr em { flex:0 0 150px; font-style:normal; font-size:14px; color:var(--k2); } .calr em:empty { flex-basis:150px; } .calr span { min-width:0; overflow-wrap:anywhere; } .calr b { font-weight:500; } .calr small { display:block; font-size:13px; color:var(--k3); }
-  .calfm { max-width:760px; padding:22px 0 0; } .calfm h2 { margin:16px 0 0; font-size:22px; font-weight:500; } .calfm :is([hidden]) { display:none !important; } .calfm :is(input[type=date], input[type=time]) { display:block; width:100%; height:38px; box-sizing:border-box; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; padding:0 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); outline:0; } .calt1 { display:inline-flex; align-items:center; gap:9px; margin:-8px 0 22px; font-size:15px; cursor:pointer; } .calt1 input { width:17px; height:17px; margin:0; accent-color:var(--ink); } #deal_cal .mkr, #tx_cal .mkr { padding-left:0; padding-right:0; } #deal_cal .btn, #tx_cal .btn { margin-top:14px; }
+  .calfm { max-width:760px; padding:22px 0 0; } .calfm h2 { margin:16px 0 0; font-size:22px; font-weight:500; } .calfm :is([hidden]) { display:none !important; } .calfm :is(input[type=date], input[type=time]) { display:block; width:100%; height:38px; box-sizing:border-box; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; padding:0 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); outline:0; } .calt1 { display:inline-flex; align-items:center; gap:9px; margin:-8px 0 22px; font-size:15px; cursor:pointer; } .calt1 input { width:17px; height:17px; margin:0; accent-color:var(--ink); } #tx_cal .mkr { padding-left:0; padding-right:0; } #tx_cal .btn { margin-top:14px; }
   @media (max-width:760px) { .calview.slideover { width:100vw; padding-left:16px; padding-right:16px; } .calview .slideover-topbar { margin:0 -16px; padding:0 12px; gap:4px; } .calview .cxwords { margin:0 -16px !important; padding:0 16px !important; } #cal_title { font-size:19px; } .cald { min-height:54px; } .cald.pick { box-shadow:inset 0 0 0 2px var(--k1); } .caldots { display:flex; flex-wrap:wrap; gap:3px; padding:2px 4px; } .caldots .calm { width:8px; height:8px; } .calr { flex-wrap:wrap; gap:2px 10px; } .calr em { flex:1 1 calc(100% - 24px); } .calr em:empty { display:none; } .calr span { flex:1 1 calc(100% - 24px); padding-left:22px; } .calr em:empty + span { padding-left:0; flex-basis:0; } .calf { gap:2px 16px; } .navb.icon { width:38px; height:38px; } .nav { gap:8px; } }
   /* BRAND SHELVES (Frans 2026-12-19): the files themselves, on the background they are made for */
   .bfg { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:18px; margin:16px 0 0; } .bfg.wide { grid-template-columns:repeat(auto-fill, minmax(min(100%, 400px), 1fr)); } .bft { min-width:0; border:1px solid var(--k6); background:#fff; }
@@ -4558,35 +4557,31 @@ async function renderDealDetail(side, dealId) {
         ${t.body ? `<div class="bubble">${escHtml(t.body)}</div>` : ""}${t.error ? `<div class="tst">${escHtml(t.error)}</div>` : ""}${t.state === "waiting" || t.state === "failed" ? `<button type="button" class="lnk" id="nudge_again">${t.state === "waiting" ? "Undo" : "Back to writing"}</button>` : ""}</div>`; })() : ""}
     <h3>Progress</h3>
     <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
+      const isNext = next && x.step === next.step && state !== "past";
       return `<li class="${state}"><div class="sthead"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span>
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
-        ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</div>
-        ${x.step === "first_contact" && x.ord === d.step_ord && side === "seller" && d.mine ? `<div class="stepact">
-          ${d.contact_phone || d.contact_email ? `<span class="pcp"><button type="button" class="btn" data-ph="${esc(d.contact_phone || "")}" data-email="${esc(d.contact_email || "")}" ${usPhone(d.contact_phone || "") ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Contact ${esc(d.contact_name || "")}">Contact</button></span>` : ""}
-          <span class="pcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">Schedule evaluation</button></span>
-        </div>` : ""}
-        ${x.ord === d.step_ord ? `<div class="stepfu">
-          <form class="nform fuform" id="fu_form" novalidate>
-            ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
-              <button type="button" class="lnk" id="fu_done">Done</button> <button type="button" class="lnk" id="fu_change">Change</button></div>` : ""}
-            <div class="nrow" id="fu_new" ${fu ? "hidden" : ""}>
-              <label class="w1">What<select id="fu_type" required>${followOpts}</select></label>
-              <label class="w1">When<input type="date" id="fu_on" required></label>
-              <label class="w3">Notes<input type="text" id="fu_notes"></label>
-              <button type="submit" class="btn">Save</button>
-            </div>
-          </form>
-        </div>` : ""}
+        ${x.step === "first_contact" && state === "now" && side === "seller" && d.mine && (d.contact_phone || d.contact_email) ? `<span class="pcp"><button type="button" class="btn" data-ph="${esc(d.contact_phone || "")}" data-email="${esc(d.contact_email || "")}" ${usPhone(d.contact_phone || "") ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Contact ${esc(d.contact_name || "")}">Contact</button></span>` : ""}
+        ${x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine ? `<span class="pcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">Schedule evaluation</button></span>`
+          : state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}
+        ${isNext ? `<form class="nform fuform" id="fu_form" novalidate>
+          ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
+            <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></div>`
+            : `<button type="button" class="lnk nx" id="fu_toggle">Follow-up</button>`}
+          <div class="nrow" id="fu_new" hidden>
+            <label class="w1">What<select id="fu_type" required>${followOpts}</select></label>
+            <label class="w1">When<input type="date" id="fu_on" required></label>
+            <label class="w3">Notes<input type="text" id="fu_notes"></label>
+            <button type="submit" class="btn">Save</button>
+          </div>
+        </form>` : ""}</div>
         ${x.step === "exclusive_sent" && d.mine ? `<div class="stepdocs"><div id="deal_ag"></div><div id="deal_fm"></div></div>` : ""}
       </li>`; }).join("")}</ol>
-    <h3>Calendar</h3><div id="deal_cal"></div>
     ${side === "seller" && d.mine ? `<h3>Marketing</h3><div id="deal_mk"></div>` : ""}
     ${docCardHtml(docsByCat, d.mine)}
     <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
-  calFor($("#deal_cal"), {p_deal: d.id, p_transaction: null}, d.mine && {deal_id: d.id, about: side === "seller" ? d.headline : combinedBuyerName(d.contact_name || d.headline, d.co_contact_name), place: side === "seller" ? mkStreet(d.headline) : ""});
   clientTransactions(d, side, txs);
   if (side === "buyer") { wishCard(d); sharedListingsCard(d); if (d.mine) blindPacketCard(d); } else if (d.mine) dealMarketing(d); if (d.mine) dealAgreements(d, side);
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
@@ -4764,6 +4759,9 @@ async function renderDealDetail(side, dealId) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
     $("#fu_change").onclick = () => { $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); };
   }
+  // Follow-up is a "side step", not a step of its own (Frans 2026-12-22) - collapsed behind its own toggle
+  // next to whatever is up next, not shown open by default.
+  if ($("#fu_toggle")) $("#fu_toggle").onclick = () => { $("#fu_new").hidden = false; $("#fu_toggle").hidden = true; $("#fu_type").focus(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
