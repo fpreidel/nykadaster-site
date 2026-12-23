@@ -1402,10 +1402,23 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .past, .steps3 .now { color:var(--ink); } .steps3 .past .dot { background:var(--k3); border-color:var(--k3); } .steps3 li.past::after { background:var(--k3); }
   .steps3 .now .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
   .steps3 .todo .lnk:not(.nx) { opacity:0; } .steps3 .todo:hover .lnk, .steps3 .todo .lnk:focus-visible { opacity:1; }
+  .steps3 .slbtn { background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; }
+  .steps3 .slbtn:is(:hover, :focus-visible) { text-decoration:underline; }
+  .steps3 li.skip .sl { color:var(--k4); }
   .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
-  .steps3 .ask .askl { font-weight:600; font-size:15px; color:var(--ink); }
   .steps3 .ask .btn { padding:8px 18px; }
   .steps3 .ask .notesf { flex:1 1 220px; }
+  .steps3 .mktprep { margin-top:12px; padding-top:12px; border-top:1px solid var(--k6); }
+  .steps3 .mktprep #mkt_toggle { font-size:14px; }
+  .steps3 .mktchoice { display:flex; gap:8px; margin:10px 0; }
+  .steps3 .mktchoice[hidden] { display:none; }
+  .steps3 .mkbtn { padding:7px 14px; border:1px solid var(--k5); border-radius:6px; background:#fff; font:400 14px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .steps3 .mkbtn.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .steps3 .mklist { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .steps3 .mklist label { display:flex; align-items:center; gap:8px; font:400 14px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .steps3 .mkprop { max-width:480px; padding:14px 16px; background:#fff; border:1px solid var(--k6); border-radius:6px; }
+  .steps3 .mkprop b { display:block; font-size:16px; margin-bottom:8px; }
+  .steps3 .mkprop p { margin:0 0 8px; font:400 14px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
   .steps3 .trigbtn.plain { background:none; border:0; padding:0; color:var(--ink); font:600 16px "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; text-transform:none; cursor:pointer; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
@@ -4593,6 +4606,16 @@ async function renderDealDetail(side, dealId) {
   const msgPeople = participants.filter(p => !(p.kind === "agent" && p.id === myId));
   const docs = (await rpc("kad_deal_documents_list", {p_deal_id: d.id})) || [];
   const docsByCat = {}; docs.forEach(doc => (docsByCat[doc.category] = docsByCat[doc.category] || []).push(doc));
+  // Marketing proposal to bring to the evaluation visit (Frans 2026-12-23: "that's usually a perfect
+  // moment to bring a marketing proposal") - either a checklist of pre-printed company materials, or
+  // a personalized one (kad_marketing_prep_save/_get, migration 20261223010000).
+  const mktPrep = (await rpc("kad_marketing_prep_get", {p_id: d.id})) || {};
+  const MKT_ITEMS = [["folder", "Folder"], ["brochures", "Brochures"], ["floorplan", "Floor plan print"], ["comps", "Comp / market report"], ["cards", "Business cards"]];
+  const mktPrintedHtml = checklist => `<ul class="mklist">${MKT_ITEMS.map(([k, l]) => `<li><label><input type="checkbox" data-item="${k}"${checklist[k] ? " checked" : ""}> ${l}</label></li>`).join("")}</ul>`;
+  const mktPersonalizedHtml = () => `<div class="mkprop"><b>${escHtml(mkStreet(d.headline))}</b>
+    <p>Why list with TTE: a dedicated agent, a marketing plan built for this building, and a buyer network that already knows the block.</p>
+    <p>Our plan: professional photography, a floor plan, a listing on every major site, and an open-house series in the first two weeks.</p>
+    <p>Next: once we agree on pricing, we aim to be live within two weeks of a signed exclusive.</p></div>`;
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
@@ -4635,27 +4658,40 @@ async function renderDealDetail(side, dealId) {
     <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       const isNext = next && x.step === next.step && state !== "past";
       const evalSched = x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine;
-      return `<li class="${state}"><div class="sthead">
+      // Frans, 2026-12-23: going straight to a later step ("if I go to exclusive") makes the ones before
+      // it irrelevant, whether they truly happened or not - so there is no separate "Mark reached" button
+      // any more, only the step's own name, clickable while it's still todo. A step passed this way (no
+      // date of its own) keeps its dot black like any other past step, but its label stays the dim .todo
+      // color ("skip") so a glance still shows which ones were actually lived through.
+      const skipped = x.ord < d.step_ord && !x.on;
+      return `<li class="${state}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + fullDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
+          : state === "todo" ? `<button type="button" class="sl slbtn" data-step="${x.step}">${escHtml(x.label)}</button>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${isNext
             ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
                 <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></span>`
               : `<button type="button" class="lnk nx" id="fu_toggle" aria-haspopup="true" aria-expanded="false">Follow-up</button>`)
             : (x.ord <= d.step_ord ? `<span class="sddate">${x.on ? (x.step === "first_contact" ? fullDayOf(x.on) : dayOf(x.on)) : "no date"}</span>` : "")}</span>
-        <span class="stact">${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>`
-          : !evalSched && state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</span>
+        <span class="stact">${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}</span>
       </div>
       ${evalSched ? `<div class="stdrop" id="eval_ask_row" hidden>
         <span class="ask">
-          <span class="askl">${escHtml(FOLLOW.evaluation)}</span>
           <input type="date" id="eval_on" value="${todayIso()}">
           <input type="time" id="eval_time" value="10:00">
           <button type="button" class="btn" id="eval_save">Save</button>
           <button type="button" class="lnk" id="eval_cancel">Cancel</button>
         </span>
+        <div class="mktprep">
+          <button type="button" class="lnk" id="mkt_toggle" aria-expanded="${mktPrep.kind ? "true" : "false"}">${mktPrep.kind ? "\u2212" : "+"} Marketing proposal</button>
+          <div class="mktchoice" id="mkt_choice"${mktPrep.kind ? "" : " hidden"}>
+            <button type="button" class="mkbtn${mktPrep.kind === "printed" ? " on" : ""}" data-mkt="printed">Pre-printed materials</button>
+            <button type="button" class="mkbtn${mktPrep.kind === "personalized" ? " on" : ""}" data-mkt="personalized">Personalized proposal</button>
+          </div>
+          <div id="mkt_panel">${mktPrep.kind === "printed" ? mktPrintedHtml(mktPrep.checklist || {}) : mktPrep.kind === "personalized" ? mktPersonalizedHtml() : ""}</div>
+        </div>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
@@ -4887,6 +4923,15 @@ async function renderDealDetail(side, dealId) {
     $("#eval_save").onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: $("#eval_on").value, to_on: $("#eval_on").value, from: $("#eval_time").value, to: addHour($("#eval_time").value),
       place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
     $("#eval_cancel").onclick = () => { closeEval(); syncTrig(); };
+  }
+  const mktToggle = $("#mkt_toggle");
+  if (mktToggle) {
+    const mktChoice = $("#mkt_choice"), mktPanel = $("#mkt_panel");
+    mktToggle.onclick = () => { const open = mktChoice.hidden; mktChoice.hidden = !open;
+      mktToggle.setAttribute("aria-expanded", String(open)); mktToggle.textContent = (open ? "\u2212" : "+") + " Marketing proposal"; };
+    mktPanel.querySelectorAll("[data-item]").forEach(cb => cb.onclick = () =>
+      act("kad_marketing_prep_save", {p_id: d.id, p_kind: "printed", p_checklist: {[cb.dataset.item]: cb.checked}}));
+    mktChoice.querySelectorAll("[data-mkt]").forEach(b => b.onclick = () => act("kad_marketing_prep_save", {p_id: d.id, p_kind: b.dataset.mkt}));
   }
   if (side === "buyer") { wirePfs(d, "", "pfs", "buyer", "kad_deal_pfs_save");
     if (pfsHasGuarantor(d)) wirePfs(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save"); }
