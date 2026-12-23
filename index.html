@@ -8551,7 +8551,7 @@ sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (locati
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", {updateViaCache: "none"});</script>
 <!-- HELP (Frans 2026-12-22: "a question mark icon that floats ... on the bottom right of every page ... ask AI,
   or communicate with IT ... keep track of the page I was on" - stays outside every view so it is never hidden
-  by a tab switch; "Talk to IT" carries the current tab name, device metadata, and a screenshot of just this
+  by a tab switch; "Contact IT" carries the current tab name, device metadata, and a screenshot of just this
   page's own DOM (html2canvas - never the real screen or other windows/apps) into a fresh IT draft, as a normal
   attachment so staff can still see and remove it before sending. -->
 <!-- Frans 2026-12-22, asked directly "what information... are you sharing with them": title/url only ever carry
@@ -8561,7 +8561,7 @@ sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (locati
 <button type="button" id="help_fab" aria-haspopup="true" aria-expanded="false" aria-label="Get help">?</button>
 <div id="help_menu" role="menu" aria-label="Get help" hidden>
   <button type="button" role="menuitem" data-help="ai">Ask AI</button>
-  <button type="button" role="menuitem" data-help="it">Talk to IT</button>
+  <button type="button" role="menuitem" data-help="it">Contact IT</button>
   <p class="mkn" data-help-note hidden></p>
 </div>
 <script>
@@ -8587,7 +8587,7 @@ sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (locati
   // and written out plainly (that string alone, e.g. "Mozilla/5.0 (Macintosh...)", means nothing to IT).
   const osFrom = ua => { let m;
     if ((m = ua.match(/Windows NT (\d+\.\d+)/))) return "Windows " + ({"10.0": "10 or 11", "6.3": "8.1", "6.2": "8", "6.1": "7"}[m[1]] || m[1]);
-    if ((m = ua.match(/Mac OS X (\d+[_.]\d+(?:[_.]\d+)?)/))) return "macOS " + m[1].replace(/_/g, ".");
+    if (/Mac OS X \d+[_.]\d+/.test(ua)) return "macOS";
     if ((m = ua.match(/iPhone OS (\d+[_.]\d+)/)) || (m = ua.match(/CPU OS (\d+[_.]\d+)/))) return "iOS " + m[1].replace(/_/g, ".");
     if ((m = ua.match(/Android (\d+(?:\.\d+)?)/))) return "Android " + m[1];
     if (/CrOS/.test(ua)) return "ChromeOS"; if (/Linux/.test(ua)) return "Linux"; return "a computer"; };
@@ -8598,8 +8598,30 @@ sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (locati
     if (/Chrome\//.test(ua) && !/Edg\//.test(ua) && (m = ua.match(/Chrome\/(\d+)/))) return "Chrome " + m[1];
     if (/Safari\//.test(ua) && /Version\//.test(ua) && (m = ua.match(/Version\/(\d+)/))) return "Safari " + m[1];
     return ""; };
+  // Frans 2026-12-22, follow-up "most of these people don't even know... operating system": the plain UA
+  // string above is frozen by every browser (macOS always reads "10.15.7", even on macOS 26) to stop
+  // fingerprinting, so osFrom() is honest but version-less for Mac/Windows. Chrome and Edge expose a real
+  // version through a separate, newer API (User-Agent Client Hints) - used here when present. Safari and
+  // Firefox implement no such API, so for them we report the OS family only, never a guessed number.
+  const deviceString = async () => {
+    const uad = navigator.userAgentData;
+    if (uad && uad.getHighEntropyValues) {
+      try {
+        const hv = await uad.getHighEntropyValues(["platformVersion", "fullVersionList"]);
+        const major = parseInt((hv.platformVersion || "0").split(".")[0], 10) || 0;
+        const os = uad.platform === "Windows"
+          ? (major >= 13 ? "Windows 11" : major >= 1 ? "Windows 10" : "Windows")
+          : hv.platformVersion ? `${uad.platform} ${hv.platformVersion}` : uad.platform;
+        const named = b => !/Not.*Brand/i.test(b.brand) && b.brand !== "Chromium";
+        const brand = (hv.fullVersionList || []).find(named) || (hv.fullVersionList || []).find(b => !/Not.*Brand/i.test(b.brand));
+        const browser = brand ? `${brand.brand} ${brand.version.split(".")[0]}` : browserFrom(navigator.userAgent);
+        return [os, browser].filter(Boolean).join(", ");
+      } catch (e) {}
+    }
+    return [osFrom(navigator.userAgent), browserFrom(navigator.userAgent)].filter(Boolean).join(", ");
+  };
   menu.querySelector('[data-help="it"]').onclick = async () => {
-    const view = currentView(), device = [osFrom(navigator.userAgent), browserFrom(navigator.userAgent)].filter(Boolean).join(", ");
+    const view = currentView(), device = await deviceString();
     const context = {title: document.title, url: location.href, view, device, userAgent: navigator.userAgent, platform: navigator.platform, screen: `${screen.width}\u00d7${screen.height}`, when: new Date().toISOString()};
     closeMenu();
     let attachments = [];
