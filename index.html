@@ -1405,6 +1405,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   .steps3 .ask .askl { font-weight:600; font-size:15px; color:var(--ink); }
   .steps3 .ask .btn { padding:8px 18px; }
+  .steps3 .ask .notesf { flex:1 1 220px; }
+  .steps3 .trigbtn.plain { background:none; border:0; padding:0; color:var(--ink); font:600 16px "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; text-transform:none; cursor:pointer; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
   .nudge { margin-top:24px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--yel); }
@@ -4613,13 +4615,13 @@ async function renderDealDetail(side, dealId) {
       const evalSched = x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine;
       return `<li class="${state}"><div class="sthead">
         <span class="dot"></span>
-        ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+        ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + fullDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${isNext
             ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
                 <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></span>`
-              : `<button type="button" class="lnk nx" id="fu_toggle">Follow-up</button>`)
+              : `<button type="button" class="lnk nx" id="fu_toggle" aria-haspopup="true" aria-expanded="false">Follow-up</button>`)
             : (x.ord <= d.step_ord ? `<span class="sddate">${x.on ? (x.step === "first_contact" ? fullDayOf(x.on) : dayOf(x.on)) : "no date"}</span>` : "")}</span>
         <span class="stact">${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>`
           : !evalSched && state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</span>
@@ -4637,7 +4639,7 @@ async function renderDealDetail(side, dealId) {
         <span class="ask">
           <select id="fu_type" required>${followOpts}</select>
           <input type="date" id="fu_on" required>
-          <input type="text" id="fu_notes" placeholder="Notes">
+          <input type="text" id="fu_notes" class="notesf" placeholder="Notes">
           <button type="submit" class="btn">Save</button>
           <button type="button" class="lnk" id="fu_cancel">Cancel</button>
         </span>
@@ -4821,15 +4823,28 @@ async function renderDealDetail(side, dealId) {
   // "the step should remain where it is, and the input should come stylistically underneath it"), instead
   // of replacing the step's button/link in place - so the button (Schedule evaluation, Follow-up) stays
   // put, and only the row below toggles open/closed.
+  // Schedule evaluation is the row's main choice (stays the black-on-yellow button); Follow-up is
+  // the alternative and stays its plain understated self (Frans 2026-12-23: "the follow-up should
+  // look the way it has looked from the beginning... unless we make it the main choice by clicking
+  // on it, then it swaps. Never should they both be black on yellow.") - so Follow-up only swaps to
+  // the button look while ITS OWN drop is open, and that's also the only time Schedule evaluation
+  // steps down to plain text. The two drops are mutually exclusive too ("only one choice should be
+  // available... never should they both be open") - opening either closes the other first.
+  const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
+  const syncTrig = () => { if (trigEval) trigEval.classList.toggle("plain", !!(rowFu && !rowFu.hidden)); };
+  const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
+  const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
+    if (trigFu) { trigFu.setAttribute("aria-expanded", "false"); trigFu.classList.remove("btn", "trigbtn"); trigFu.classList.add("lnk", "nx"); } } };
   if ($("#fu_new")) $("#fu_new").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
   if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
-    $("#fu_change").onclick = () => { $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); };
+    $("#fu_change").onclick = () => { closeEval(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
   }
-  if ($("#fu_toggle")) $("#fu_toggle").onclick = () => { $("#fu_new").hidden = false; $("#fu_toggle").hidden = true; $("#fu_type").focus(); };
-  if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { $("#fu_new").hidden = true; if ($("#fu_toggle")) $("#fu_toggle").hidden = false; };
+  if (trigFu) trigFu.onclick = () => { closeEval(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
+    trigFu.classList.remove("lnk", "nx"); trigFu.classList.add("btn", "trigbtn"); syncTrig(); $("#fu_type").focus(); };
+  if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { closeFu(); syncTrig(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
@@ -4843,12 +4858,13 @@ async function renderDealDetail(side, dealId) {
   // field" - this is the same calendar save the Calendar section's own "Add to the calendar" button uses
   // (kad_event_save), which already moves Initial contact -> Evaluation meeting scheduled by itself for a
   // seller deal (see kad_event_save, "moved"). One start time is asked for; the end is an hour later.
-  if ($("#eval_sched")) { const b = $("#eval_sched"), row = $("#eval_ask_row");
+  if (trigEval) {
     const addHour = v => { const [h, m] = v.split(":").map(Number), t = (h * 60 + m + 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
-    b.onclick = () => { const open = row.hidden; row.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) $("#eval_on").focus(); };
+    trigEval.onclick = () => { const open = rowEval.hidden; if (open) closeFu();
+      rowEval.hidden = !open; trigEval.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#eval_on").focus(); };
     $("#eval_save").onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: $("#eval_on").value, to_on: $("#eval_on").value, from: $("#eval_time").value, to: addHour($("#eval_time").value),
       place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
-    $("#eval_cancel").onclick = () => { row.hidden = true; b.setAttribute("aria-expanded", "false"); };
+    $("#eval_cancel").onclick = () => { closeEval(); syncTrig(); };
   }
   if (side === "buyer") { wirePfs(d, "", "pfs", "buyer", "kad_deal_pfs_save");
     if (pfsHasGuarantor(d)) wirePfs(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save"); }
