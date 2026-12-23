@@ -1390,13 +1390,12 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 { list-style:none; margin:0; padding:0; }
   .steps3 li { position:relative; font-size:16px; color:var(--k4); }
   .steps3 li:not(:last-child) { margin-bottom:21px; }
-  .steps3 .sthead { display:flex; align-items:flex-start; gap:14px; min-height:42px; flex-wrap:wrap; }
-  .steps3 .sthead .dot { margin-top:14px; }
-  .steps3 .sthead > :is(.sl, .sd, .lnk, .pcp, .fuform) { margin-top:13px; }
-  .steps3 .sthead > :is(.evalpcp, .fuform) { align-self:center; margin-top:0; }
-  .steps3 .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
+  .steps3 .sthead { display:grid; grid-template-columns:14px 1fr 200px auto; align-items:center; column-gap:14px; min-height:42px; }
+  .steps3 .dot { width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
   .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-42px; width:2px; background:var(--k6); }
-  .steps3 .sl { flex:0 1 270px; } .steps3 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); }
+  .steps3 .sddate { font-size:14px; color:var(--muted); }
+  .steps3 .stdrop { margin:10px 0 0 28px; padding:14px 16px; background:#fafbfc; border:1px solid var(--k6); border-radius:6px; }
+  .steps3 .stdrop[hidden] { display:none; }
   .steps3 .fchover { position:relative; cursor:default; }
   .steps3 .fcdetail { display:none; position:absolute; left:0; top:100%; margin-top:8px; z-index:2; padding:10px 14px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); font-size:14px; font-weight:400; color:var(--k3); white-space:nowrap; }
   .steps3 .fchover:is(:hover, :focus-visible) .fcdetail { display:block; }
@@ -3574,11 +3573,11 @@ function devDraw() {
   const {d, by, kind} = DEV, Y = new Map(); d.rows.filter(r => r.by === by && (r.kind === kind || kind === -1 && r.kind == null)).forEach(r => { const y = Y.get(r.year) || {year: r.year, d: 0, dn: 0}; y.d += r.d; y.dn += r.dn; if (r.kind != null) for (const k of ["n", "sized", "sf", "priced", "price", "p_price", "p_sf", "closed", "c_priced", "c_price", "cp_price", "cp_sf"]) y[k] = r[k]; Y.set(r.year, y); });
   const R = [...Y.values()].sort((a, b) => (b.year || 0) - (a.year || 0)), T = {d: 0, dn: 0}; R.forEach(r => Object.keys(r).forEach(k => { if (k !== "year" && r[k] != null) T[k] = (T[k] || 0) + r[k]; }));
   const b = (g, v, n) => `<button type="button" data-${g}="${v}" class="${String(DEV[g]) === String(v) ? "on" : ""}" aria-pressed="${String(DEV[g]) === String(v)}">${n}</button>`;
-  $("#devs").innerHTML = `<div class="card"><div class="head"><span class="lbl">New development</span><h2 class="num">${num(d.plans)} developments</h2><div class="sub">All of New York City. Schedule A read for ${num(d.read)}, first closings recorded for ${num(d.closings)}.</div></div>
+  $("#devs").innerHTML = `<div class="card"><div class="head"><span class="lbl">New development</span><h2 class="num">${num(d.plans)} developments</h2><div class="sub">All of New York City. Every one with its Schedule A; first closings recorded for ${num(d.closings)}.</div></div>
     <div class="devbar"><div class="btabs">${b("by", "started", "By project start")}${b("by", "delivered", "By delivery year")}</div><div class="btabs">${[[-1, "All"], [0, "Studio"], [1, "1 bed"], [2, "2 beds"], [3, "3 beds"], [4, "4+ beds"]].map(x => b("kind", ...x)).join("")}</div></div>
-    <div class="body scroll"><table class="devt"><thead><tr class="g"><th></th><th></th><th></th><th class="l" colspan="5">Schedule A, asking prices</th><th class="l" colspan="4">Closing prices, first sales only</th></tr><tr><th>${by === "started" ? "Started" : "Delivered"}</th><th class="n">Projects</th><th class="n">Schedule A</th>${DEVHEAD}</tr></thead>
-    <tbody>${R.map(r => `<tr><td>${r.year || (by === "started" ? "Year not known" : "Not yet, or not recorded")}</td><td class="n">${r.year ? `<button type="button" class="lnk" data-y="${r.year}" title="Show these buildings">${num(r.d)}</button>` : num(r.d)}</td><td class="n">${num(r.dn || null)}</td>${devCells(r)}</tr>`).join("")}<tr class="all"><td>All years</td><td class="n">${num(T.d)}</td><td class="n">${num(T.dn)}</td>${devCells(T)}</tr></tbody></table></div>
-    <p class="note">Started: the year the offering plan was filed. Delivered: the year with the most first closings, sponsor to buyer; resales are left out. The count of projects is complete only for the condominiums of 2025 and 2026, which come from the Attorney General’s full list; every other year holds the plans collected so far. Prices are not adjusted for inflation.</p></div>`;
+    <div class="body scroll"><table class="devt"><thead><tr class="g"><th></th><th></th><th class="l" colspan="5">Schedule A, asking prices</th><th class="l" colspan="4">Closing prices, first sales only</th></tr><tr><th>${by === "started" ? "Started" : "Delivered"}</th><th class="n">Projects</th>${DEVHEAD}</tr></thead>
+    <tbody>${R.map(r => `<tr><td>${r.year || (by === "started" ? "Year not known" : "Not yet, or not recorded")}</td><td class="n">${r.year ? `<button type="button" class="lnk" data-y="${r.year}" title="Show these buildings">${num(r.d)}</button>` : num(r.d)}</td>${devCells(r)}</tr>`).join("")}<tr class="all"><td>All years</td><td class="n">${num(T.d)}</td>${devCells(T)}</tr></tbody></table></div>
+    <p class="note">Started: the year the offering plan was filed. Delivered: the year with the most first closings, sponsor to buyer; resales are left out. Only projects whose Schedule A we hold are counted; a year grows as more offering plans are collected. Prices are not adjusted for inflation.</p></div>`;
 }
 $("#devs").addEventListener("click", e => { const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.by) DEV.by = t.dataset.by; else if (t.dataset.kind) DEV.kind = +t.dataset.kind; else if (t.dataset.y) { page = 0; search({newdev: true, ["dev_" + DEV.by]: +t.dataset.y, sort: "address"}); return; } devDraw(); });
@@ -4617,22 +4616,32 @@ async function renderDealDetail(side, dealId) {
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + fullDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
-        <span class="sd">${x.ord <= d.step_ord ? (x.on ? (x.step === "first_contact" ? fullDayOf(x.on) : dayOf(x.on)) : "no date") : ""}</span>
-        ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
-        ${!evalSched && state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}
-        ${isNext ? `<form class="fuform" id="fu_form" novalidate>
-          ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
-            <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></div>`
-            : `<button type="button" class="lnk nx" id="fu_toggle">Follow-up</button>`}
-          <span class="ask" id="fu_new" hidden>
-            <select id="fu_type" required>${followOpts}</select>
-            <input type="date" id="fu_on" required>
-            <input type="text" id="fu_notes" placeholder="Notes">
-            <button type="submit" class="btn">Save</button>
-            <button type="button" class="lnk" id="fu_cancel">Cancel</button>
-          </span>
-        </form>` : ""}</div>
-      </li>`; }).join("")}</ol>
+        <span class="sd">${isNext
+            ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
+                <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></span>`
+              : `<button type="button" class="lnk nx" id="fu_toggle">Follow-up</button>`)
+            : (x.ord <= d.step_ord ? `<span class="sddate">${x.on ? (x.step === "first_contact" ? fullDayOf(x.on) : dayOf(x.on)) : "no date"}</span>` : "")}</span>
+        <span class="stact">${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>`
+          : !evalSched && state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</span>
+      </div>
+      ${evalSched ? `<div class="stdrop" id="eval_ask_row" hidden>
+        <span class="ask">
+          <span class="askl">${escHtml(FOLLOW.evaluation)}</span>
+          <input type="date" id="eval_on" value="${todayIso()}">
+          <input type="time" id="eval_time" value="10:00">
+          <button type="button" class="btn" id="eval_save">Save</button>
+          <button type="button" class="lnk" id="eval_cancel">Cancel</button>
+        </span>
+      </div>` : ""}
+      ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
+        <span class="ask">
+          <select id="fu_type" required>${followOpts}</select>
+          <input type="date" id="fu_on" required>
+          <input type="text" id="fu_notes" placeholder="Notes">
+          <button type="submit" class="btn">Save</button>
+          <button type="button" class="lnk" id="fu_cancel">Cancel</button>
+        </span>
+      </form>` : ""}</li>`; }).join("")}</ol>
     ${side === "seller" && d.mine ? `<h3>Marketing</h3><div id="deal_mk"></div>` : ""}
     ${docCardHtml(docsByCat, d.mine)}
     <h3>Transaction</h3><div id="deal_tx"></div>
@@ -4808,39 +4817,38 @@ async function renderDealDetail(side, dealId) {
     document.querySelectorAll(".dcmention [data-role]").forEach(b => b.onclick = () => act("kad_mention_resolve", {p_id: b.closest(".dcmention").dataset.id, p_action: "accept", p_role: b.dataset.role}));
     document.querySelectorAll(".dcmention [data-dismiss]").forEach(b => b.onclick = () => act("kad_mention_resolve", {p_id: b.closest(".dcmention").dataset.id, p_action: "dismiss"}));
   }
-  if ($("#fu_form")) $("#fu_form").onsubmit = ev => { ev.preventDefault();
+  // The ask for a step's own detail now drops open in its own row below the head row (Frans 2026-12-23:
+  // "the step should remain where it is, and the input should come stylistically underneath it"), instead
+  // of replacing the step's button/link in place - so the button (Schedule evaluation, Follow-up) stays
+  // put, and only the row below toggles open/closed.
+  if ($("#fu_new")) $("#fu_new").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
   if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
     $("#fu_change").onclick = () => { $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); };
   }
-  // Follow-up is a "side step", not a step of its own (Frans 2026-12-22) - collapsed behind its own toggle
-  // next to whatever is up next, not shown open by default.
   if ($("#fu_toggle")) $("#fu_toggle").onclick = () => { $("#fu_new").hidden = false; $("#fu_toggle").hidden = true; $("#fu_type").focus(); };
   if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { $("#fu_new").hidden = true; if ($("#fu_toggle")) $("#fu_toggle").hidden = false; };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
-    const li = b.parentElement; b.hidden = true;
-    li.insertAdjacentHTML("beforeend", `<span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
-    const ask = li.querySelector(".ask"), [save, no] = ask.querySelectorAll("button");
-    save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: ask.querySelector("input").value || null});
-    no.onclick = () => { ask.remove(); b.hidden = false; };
+    const li = b.closest("li"); b.hidden = true;
+    li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
+    const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
+    save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: drop.querySelector("input").value || null});
+    no.onclick = () => { drop.remove(); b.hidden = false; };
   });
   // Frans 2026-12-22: "the evaluation schedule a drop-down... with a simple calendar pop up, and a time
   // field" - this is the same calendar save the Calendar section's own "Add to the calendar" button uses
   // (kad_event_save), which already moves Initial contact -> Evaluation meeting scheduled by itself for a
   // seller deal (see kad_event_save, "moved"). One start time is asked for; the end is an hour later.
-  if ($("#eval_sched")) { const b = $("#eval_sched"), wrap = b.parentElement;
+  if ($("#eval_sched")) { const b = $("#eval_sched"), row = $("#eval_ask_row");
     const addHour = v => { const [h, m] = v.split(":").map(Number), t = (h * 60 + m + 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
-    b.onclick = () => { b.hidden = true;
-      wrap.insertAdjacentHTML("beforeend", `<span class="ask"><span class="askl">Evaluation pitch</span><input type="date" value="${todayIso()}"><input type="time" value="10:00"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
-      const ask = wrap.querySelector(".ask"), [day, time] = ask.querySelectorAll("input"), [save, no] = ask.querySelectorAll("button");
-      save.onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: day.value, to_on: day.value, from: time.value, to: addHour(time.value),
-        place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
-      no.onclick = () => { ask.remove(); b.hidden = false; };
-    };
+    b.onclick = () => { const open = row.hidden; row.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) $("#eval_on").focus(); };
+    $("#eval_save").onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: $("#eval_on").value, to_on: $("#eval_on").value, from: $("#eval_time").value, to: addHour($("#eval_time").value),
+      place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
+    $("#eval_cancel").onclick = () => { row.hidden = true; b.setAttribute("aria-expanded", "false"); };
   }
   if (side === "buyer") { wirePfs(d, "", "pfs", "buyer", "kad_deal_pfs_save");
     if (pfsHasGuarantor(d)) wirePfs(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save"); }
