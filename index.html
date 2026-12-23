@@ -2677,11 +2677,11 @@ function salesIndex(L) {
   L.forEach(a => { const n = String(a.apt || "").toUpperCase(), s = new Set(); let m; own.set(k(a.bbl, n), a); s.add(norm(n));
     if (m = /^([A-Z]{4,})[- ]?(\d.*)$/.exec(n)) { s.add(m[1][0] + norm(m[2])); s.add(norm(m[2]) + m[1][0]); }
     if (m = /^(\d+[A-Z]{0,2}|PH[A-Z0-9]?)(NORTH|SOUTH|EAST|WEST)$/.exec(n)) { s.add(m[1] + m[2][0]); s.add(m[2][0] + m[1]); }
-    if (m = /^\d{2,5}-(\d+[A-Z]+|PH.*)$/.exec(n)) s.add(norm(m[1]));
+    if (m = /^\d{2,5}-(.+)$/.exec(n)) s.add(norm(m[1]));
     s.forEach(x => add(alt, k(a.bbl, x), a)); });
   return (bbl, apt, house) => { if (!apt) return null; const c = own.get(k(bbl, apt)); if (c) return c;
     // a name that starts with a house number ("340-10A") takes a sale only from that house: the plan may list one of the four 2Cs of a building
-    const no = (/^\d+/.exec(house || "") || [""])[0], num1 = a => (/^(\d{2,5})-/.exec(a.apt) || [])[1], all = [...(alt.get(k(bbl, norm(apt))) || [])], l = all.filter(a => !num1(a) || num1(a) === no);
+    const no = (/^\d+/.exec(house || "") || [""])[0], num1 = a => (/^(\d{2,5})-/.exec(a.apt) || [])[1], all = [...(alt.get(k(bbl, norm(apt))) || [])], l = all.filter(a => !num1(a) || num1(a) === no || norm(a.apt) === norm(apt));      // the last: the whole name, only written without its dash
     if (l.length !== 1 && (l.length || !no)) all.forEach(a => { a.maybe = apt; }); return l.length === 1 ? l[0] : null; };
 }
 // The sales of the building, and of the other doors its apartments stand at
