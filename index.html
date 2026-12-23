@@ -4558,12 +4558,14 @@ async function renderDealDetail(side, dealId) {
     <h3>Progress</h3>
     <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       const isNext = next && x.step === next.step && state !== "past";
-      return `<li class="${state}"><div class="sthead"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span>
+      const evalSched = x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine;
+      return `<li class="${state}"><div class="sthead">
+        <span class="dot"></span>
+        ${evalSched ? `<span class="pcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>` : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
-        ${x.step === "first_contact" && state === "now" && side === "seller" && d.mine && (d.contact_phone || d.contact_email) ? `<span class="pcp"><button type="button" class="btn" data-ph="${esc(d.contact_phone || "")}" data-email="${esc(d.contact_email || "")}" ${usPhone(d.contact_phone || "") ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Contact ${esc(d.contact_name || "")}">Contact</button></span>` : ""}
-        ${x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine ? `<span class="pcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">Schedule evaluation</button></span>`
-          : state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}
+        ${x.step === "first_contact" && state === "now" && side === "seller" && d.mine && (d.contact_phone || d.contact_email) ? `<span class="pcp"><button type="button" class="lnk" data-ph="${esc(d.contact_phone || "")}" data-email="${esc(d.contact_email || "")}" ${usPhone(d.contact_phone || "") ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Contact ${esc(d.contact_name || "")}">Contact</button></span>` : ""}
+        ${!evalSched && state === "todo" ? `<button type="button" class="lnk ${isNext ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}
         ${isNext ? `<form class="nform fuform" id="fu_form" novalidate>
           ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
             <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></div>`
