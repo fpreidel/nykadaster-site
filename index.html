@@ -672,7 +672,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .pc { min-width:0; overflow-wrap:anywhere; font-size:15px; line-height:1.45; color:var(--ink); } .cxcard .cxrow .pc .nm { font:500 16px/1.45 "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; } .pcl { margin-top:5px; } .pcl i { font-style:normal; font-size:13px; color:var(--muted); margin-left:6px; } .pcl > .pcp { margin-right:18px; } .pcl > .pcp + .pcp { margin-top:0; } .pcp { position:relative; display:inline-block; }
   .cxcard .pcw, .cxcard .cxrow .pcw, .dcard .pcw { display:inline; border:0; border-bottom:1px solid var(--k5); border-radius:0; background:none; padding:0 0 1px; margin:0; font:inherit; color:inherit; text-align:left; text-decoration:none; cursor:pointer; } .cxcard .pcw:hover, .cxcard .pcw:focus-visible, .dcard .pcw:hover, .dcard .pcw:focus-visible { border-bottom-color:var(--ink); }
   .pcb { margin-top:9px; font-size:14px; color:var(--k3); } .cxcard .cxrow .pcb .lnk { padding:0; text-align:left; color:inherit; } .pcr { min-width:0; overflow-wrap:anywhere; text-align:right; line-height:1.45; text-wrap:balance; } .pcr .pcb { margin-top:2px; } .cxcard .cxrow .pcr .pcb .lnk { text-align:right; } .pcr .pcside { display:flex; flex-direction:row; align-items:center; justify-content:flex-end; gap:10px; margin:6px 0 0; } .cxcard .cxrow .pcside .cxbin { margin:0; }
-  .pcask { position:absolute; left:0; top:calc(100% + 5px); z-index:30; display:flex; width:max-content; white-space:nowrap; background:#fff; border:1px solid var(--k5); box-shadow:0 10px 28px rgba(0,0,0,.2); } .cxcard .pcask > :is(a, button), .cxcard .cxrow .pcask > :is(a, button), .dcard .pcask > :is(a, button) { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 20px; border:0; border-radius:0; background:none; font:500 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:none; cursor:pointer; } .pcask > * + * { border-left:1px solid var(--line) !important; } .pcask svg { width:15px; height:15px; } .cxcard .pcask > :is(a, button):is(:hover, :focus-visible), .dcard .pcask > :is(a, button):is(:hover, :focus-visible) { background:var(--ink); color:#fff; }
+  .pcask { position:absolute; left:0; top:calc(100% + 5px); z-index:30; display:flex; width:max-content; white-space:nowrap; background:#fff; border:1px solid var(--k5); box-shadow:0 10px 28px rgba(0,0,0,.2); } .cxcard .pcask > :is(a, button), .cxcard .cxrow .pcask > :is(a, button), .dcard .pcask > :is(a, button), .ddetail .pcask > :is(a, button) { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 20px; border:0; border-radius:0; background:none; font:500 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:none; cursor:pointer; } .pcask > * + * { border-left:1px solid var(--line) !important; } .pcask svg { width:15px; height:15px; } .cxcard .pcask > :is(a, button):is(:hover, :focus-visible), .dcard .pcask > :is(a, button):is(:hover, :focus-visible), .ddetail .pcask > :is(a, button):is(:hover, :focus-visible) { background:var(--ink); color:#fff; }
   @media (max-width:760px) { .pcl > .pcp { display:block; width:max-content; max-width:100%; } .pcl > .pcp + .pcp { margin:8px 0 0; } .pcl { margin-top:8px; } .cxcard .cxrow.pcrow { grid-template-columns:44px minmax(0,1fr); gap:0 12px; } .pcr { grid-column:2; text-align:left; } .pcr .pcb { margin-top:9px; } .cxcard .cxrow .pcr .pcb .lnk { text-align:left; } .pcrow .pcside:not(.txt) { position:absolute; right:0; top:15px; margin:0; } .pcrow:not(.still) .nm { padding-right:104px; } .pcrow .pcside.txt { justify-content:flex-start; } }
   .brask .cxaskb { flex-wrap:wrap; } @media (max-width:760px) { .cxmb .lnk { padding:10px 0; } }
   /* the groups of one person */
@@ -1395,6 +1395,9 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ask { display:flex; gap:10px; align-items:center; } .steps3 .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   .steps3 .ask .btn { padding:8px 18px; }
   .steps3 .stepfu, .steps3 .stepdocs { margin:10px 0 18px 28px; }
+  .steps3 .stepact { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:10px 0 18px 28px; }
+  .steps3 .stepact .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .steps3 .stepact .ask input { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
   .nudge { margin-top:24px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--yel); }
@@ -4559,6 +4562,10 @@ async function renderDealDetail(side, dealId) {
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</div>
+        ${x.step === "first_contact" && x.ord === d.step_ord && side === "seller" && d.mine ? `<div class="stepact">
+          ${d.contact_phone || d.contact_email ? `<span class="pcp"><button type="button" class="btn" data-ph="${esc(d.contact_phone || "")}" data-email="${esc(d.contact_email || "")}" ${usPhone(d.contact_phone || "") ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Contact ${esc(d.contact_name || "")}">Contact</button></span>` : ""}
+          <span class="pcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">Schedule evaluation</button></span>
+        </div>` : ""}
         ${x.ord === d.step_ord ? `<div class="stepfu">
           <form class="nform fuform" id="fu_form" novalidate>
             ${fu ? `<div class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
@@ -4766,6 +4773,20 @@ async function renderDealDetail(side, dealId) {
     save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: ask.querySelector("input").value || null});
     no.onclick = () => { ask.remove(); b.hidden = false; };
   });
+  // Frans 2026-12-22: "the evaluation schedule a drop-down... with a simple calendar pop up, and a time
+  // field" - this is the same calendar save the Calendar section's own "Add to the calendar" button uses
+  // (kad_event_save), which already moves Initial contact -> Evaluation meeting scheduled by itself for a
+  // seller deal (see kad_event_save, "moved"). One start time is asked for; the end is an hour later.
+  if ($("#eval_sched")) { const b = $("#eval_sched"), wrap = b.parentElement;
+    const addHour = v => { const [h, m] = v.split(":").map(Number), t = (h * 60 + m + 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+    b.onclick = () => { b.hidden = true;
+      wrap.insertAdjacentHTML("beforeend", `<span class="ask"><input type="date" value="${todayIso()}"><input type="time" value="10:00"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
+      const ask = wrap.querySelector(".ask"), [day, time] = ask.querySelectorAll("input"), [save, no] = ask.querySelectorAll("button");
+      save.onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: day.value, to_on: day.value, from: time.value, to: addHour(time.value),
+        place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
+      no.onclick = () => { ask.remove(); b.hidden = false; };
+    };
+  }
   if (side === "buyer") { wirePfs(d, "", "pfs", "buyer", "kad_deal_pfs_save");
     if (pfsHasGuarantor(d)) wirePfs(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save"); }
   $("#detail_del").onclick = async () => {
@@ -7513,8 +7534,11 @@ function cardHtml(x) {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ph]"), open = document.querySelector(".pcask"), same = open && open.parentNode === (b && b.parentNode);
   if (open) { open.parentNode.querySelector("[data-ph]").setAttribute("aria-expanded", "false"); open.remove(); } if (!b || same) return;
-  const v = b.dataset.ph, x = phoneExt(v), n = x ? x[0] : esc(v.replace(/[^\d+]/g, "")), pop = document.createElement("span"); pop.className = "pcask"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", "Call or text " + phoneText(v));
-  pop.innerHTML = `<a href="tel:${n}${x ? "," + x[1] : ""}">${CALL_SVG}Call</a>${"own" in b.dataset ? `<button type="button" data-write="text" data-to="${usPhone(v)}">${TEXT_SVG}Text</button>` : `<a href="sms:${n}">${TEXT_SVG}Text</a>`}`;
+  const v = b.dataset.ph, x = v && phoneExt(v), n = v && (x ? x[0] : esc(v.replace(/[^\d+]/g, ""))), pop = document.createElement("span"); pop.className = "pcask"; pop.setAttribute("role", "group"); pop.setAttribute("aria-label", v ? "Call or text " + phoneText(v) : "Contact");
+  // the deal card's Contact button (data-email) is the only caller that can arrive with no phone on file,
+  // or with an e-mail at all - every other [data-ph] button (phoneAsk) always has a phone and no e-mail.
+  pop.innerHTML = (v ? `<a href="tel:${n}${x ? "," + x[1] : ""}">${CALL_SVG}Call</a>${"own" in b.dataset ? `<button type="button" data-write="text" data-to="${usPhone(v)}">${TEXT_SVG}Text</button>` : `<a href="sms:${n}">${TEXT_SVG}Text</a>`}` : "")
+    + (b.dataset.email ? `<a href="mailto:${esc(b.dataset.email)}">${MAIL_SVG}Email</a>` : "");
   b.parentNode.append(pop); b.setAttribute("aria-expanded", "true"); pop.firstChild.focus({preventScroll: true}); pop.scrollIntoView({block: "nearest"});
 });
 document.addEventListener("keydown", e => { const p = e.key === "Escape" && document.querySelector(".pcask"); if (!p) return; e.stopPropagation(); const b = p.parentNode.querySelector("[data-ph]"); p.remove(); b.setAttribute("aria-expanded", "false"); b.focus(); }, true);
