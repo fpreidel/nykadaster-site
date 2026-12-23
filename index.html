@@ -1389,7 +1389,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .sthead { display:flex; align-items:flex-start; gap:14px; min-height:42px; flex-wrap:wrap; }
   .steps3 .sthead .dot { margin-top:14px; }
   .steps3 .sthead > :is(.sl, .sd, .lnk, .pcp, .fuform) { margin-top:13px; }
-  .steps3 .sthead > .pcp { align-self:center; margin-top:0; }
+  .steps3 .sthead > :is(.evalpcp, .fuform) { align-self:center; margin-top:0; }
   .steps3 .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
   .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-42px; width:2px; background:var(--k6); }
   .steps3 .sl { flex:0 1 270px; } .steps3 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); }
@@ -4561,7 +4561,7 @@ async function renderDealDetail(side, dealId) {
       const evalSched = x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine;
       return `<li class="${state}"><div class="sthead">
         <span class="dot"></span>
-        ${evalSched ? `<span class="pcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>` : `<span class="sl">${escHtml(x.label)}</span>`}
+        ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>` : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${x.ord <= d.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
         ${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
         ${x.step === "first_contact" && state === "now" && side === "seller" && d.mine && (d.contact_phone || d.contact_email) ? `<span class="pcp"><button type="button" class="lnk" data-ph="${esc(d.contact_phone || "")}" data-email="${esc(d.contact_email || "")}" ${usPhone(d.contact_phone || "") ? "data-own" : ""} aria-haspopup="true" aria-expanded="false" aria-label="Contact ${esc(d.contact_name || "")}">Contact</button></span>` : ""}
