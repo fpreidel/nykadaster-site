@@ -1385,11 +1385,13 @@ only this page's own DOM into an image, client-side - never the screen or other 
     dot regardless of how tall the rest of the <li> grows under it. */
   .steps3 { list-style:none; margin:0; padding:0; }
   .steps3 li { position:relative; font-size:16px; color:var(--k4); }
+  .steps3 li:not(:last-child) { margin-bottom:21px; }
   .steps3 .sthead { display:flex; align-items:flex-start; gap:14px; min-height:42px; flex-wrap:wrap; }
   .steps3 .sthead .dot { margin-top:14px; }
   .steps3 .sthead > :is(.sl, .sd, .lnk, .pcp, .fuform) { margin-top:13px; }
+  .steps3 .sthead > .pcp { align-self:center; margin-top:0; }
   .steps3 .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
-  .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-21px; width:2px; background:var(--k6); }
+  .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-42px; width:2px; background:var(--k6); }
   .steps3 .sl { flex:0 1 270px; } .steps3 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); }
   .steps3 .past, .steps3 .now { color:var(--ink); } .steps3 .past .dot { background:var(--k3); border-color:var(--k3); } .steps3 li.past::after { background:var(--k3); }
   .steps3 .now .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
