@@ -1390,7 +1390,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 { list-style:none; margin:0; padding:0; }
   .steps3 li { position:relative; font-size:16px; color:var(--k4); }
   .steps3 li:not(:last-child) { margin-bottom:21px; }
-  .steps3 .sthead { display:grid; grid-template-columns:14px 1fr 200px auto; align-items:center; column-gap:14px; min-height:42px; }
+  .steps3 .sthead { display:grid; grid-template-columns:14px 1fr 200px 70px; align-items:center; column-gap:14px; min-height:42px; }
   .steps3 .dot { width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
   .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-42px; width:2px; background:var(--k6); }
   .steps3 .sddate { font-size:14px; color:var(--muted); }
@@ -4610,6 +4610,7 @@ async function renderDealDetail(side, dealId) {
   // moment to bring a marketing proposal") - either a checklist of pre-printed company materials, or
   // a personalized one (kad_marketing_prep_save/_get, migration 20261223010000).
   const mktPrep = (await rpc("kad_marketing_prep_get", {p_id: d.id})) || {};
+  const cma = (await rpc("kad_deal_cma_get", {p_id: d.id})) || {};
   const MKT_ITEMS = [["folder", "Folder"], ["brochures", "Brochures"], ["floorplan", "Floor plan print"], ["comps", "Comp / market report"], ["cards", "Business cards"]];
   const mktPrintedHtml = checklist => `<ul class="mklist">${MKT_ITEMS.map(([k, l]) => `<li><label><input type="checkbox" data-item="${k}"${checklist[k] ? " checked" : ""}> ${l}</label></li>`).join("")}</ul>`;
   const mktPersonalizedHtml = () => `<div class="mkprop"><b>${escHtml(mkStreet(d.headline))}</b>
@@ -4658,17 +4659,28 @@ async function renderDealDetail(side, dealId) {
     <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       const isNext = next && x.step === next.step && state !== "past";
       const evalSched = x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine;
+      // Frans, 2026-12-24: reaching Evaluation is where a CMA starts (placeholder only, until RLS comp
+      // data is in) - same black-on-yellow treatment as Schedule evaluation, and for the same reason:
+      // it is the one next thing to do, not just another step you could jump ahead to.
+      const evalDoneTrig = x.step === "evaluation_done" && state === "todo" && x.ord === d.step_ord + 1 && side === "seller" && d.mine;
       // Frans, 2026-12-23: going straight to a later step ("if I go to exclusive") makes the ones before
       // it irrelevant, whether they truly happened or not - so there is no separate "Mark reached" button
       // any more, only the step's own name, clickable while it's still todo. A step passed this way (no
       // date of its own) keeps its dot black like any other past step, but its label stays the dim .todo
       // color ("skip") so a glance still shows which ones were actually lived through.
       const skipped = x.ord < d.step_ord && !x.on;
+      // Frans, 2026-12-23: "generalize the Initial Contact review to every completed step" - just the
+      // date though, made reviewable/correctable, since nothing else is captured for the others. A
+      // click opens the same date-only drop the todo steps use, but saves through kad_deal_step_edit,
+      // which never walks the deal backwards the way jumping to a todo step is supposed to.
+      const canEditOn = x.ord < d.step_ord && x.step !== "first_contact";
       return `<li class="${state}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+          : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + fullDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : state === "todo" ? `<button type="button" class="sl slbtn" data-step="${x.step}">${escHtml(x.label)}</button>`
+          : canEditOn ? `<button type="button" class="sl slbtn" data-step-edit="${x.step}" data-on="${x.on || ""}">${escHtml(x.label)}</button>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${isNext
             ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
@@ -4685,7 +4697,7 @@ async function renderDealDetail(side, dealId) {
           <button type="button" class="lnk" id="eval_cancel">Cancel</button>
         </span>
         <div class="mktprep">
-          <button type="button" class="lnk" id="mkt_toggle" aria-expanded="${mktPrep.kind ? "true" : "false"}">${mktPrep.kind ? "\u2212" : "+"} Marketing proposal</button>
+          <button type="button" class="mkbtn" id="mkt_toggle" aria-expanded="${mktPrep.kind ? "true" : "false"}">${mktPrep.kind ? "\u2212" : "+"} Marketing proposal</button>
           <div class="mktchoice" id="mkt_choice"${mktPrep.kind ? "" : " hidden"}>
             <button type="button" class="mkbtn${mktPrep.kind === "printed" ? " on" : ""}" data-mkt="printed">Pre-printed materials</button>
             <button type="button" class="mkbtn${mktPrep.kind === "personalized" ? " on" : ""}" data-mkt="personalized">Personalized proposal</button>
@@ -4693,6 +4705,15 @@ async function renderDealDetail(side, dealId) {
           <div id="mkt_panel">${mktPrep.kind === "printed" ? mktPrintedHtml(mktPrep.checklist || {}) : mktPrep.kind === "personalized" ? mktPersonalizedHtml() : ""}</div>
         </div>
       </div>` : ""}
+      ${evalDoneTrig ? `<div class="stdrop" id="evaldone_ask_row" hidden>
+        <span class="ask">
+          <input type="date" id="evaldone_on" value="${todayIso()}" max="${todayIso()}">
+          <button type="button" class="btn" id="evaldone_save">Save</button>
+          <button type="button" class="lnk" id="evaldone_cancel">Cancel</button>
+        </span>
+        <p class="nnote" style="margin:8px 0 0">Starts a CMA placeholder for this deal — full pricing comes once RLS/REBNY comp data is connected.</p>
+      </div>` : ""}
+      ${x.step === "evaluation_done" && cma.status === "draft" ? `<p class="nnote" style="margin:6px 0 0">CMA started (draft) — full pricing comes once RLS/REBNY comp data is connected.</p>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
           <select id="fu_type" required>${followOpts}</select>
@@ -4889,8 +4910,11 @@ async function renderDealDetail(side, dealId) {
   // steps down to plain text. The two drops are mutually exclusive too ("only one choice should be
   // available... never should they both be open") - opening either closes the other first.
   const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
-  const syncTrig = () => { if (trigEval) trigEval.classList.toggle("plain", !!(rowFu && !rowFu.hidden)); };
+  const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
+  const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
+    if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
+  const closeEvalDone = () => { if (rowEvalDone && !rowEvalDone.hidden) { rowEvalDone.hidden = true; if (trigEvalDone) trigEvalDone.setAttribute("aria-expanded", "false"); } };
   const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
     if (trigFu) { trigFu.setAttribute("aria-expanded", "false"); trigFu.classList.remove("btn", "trigbtn"); trigFu.classList.add("lnk", "nx"); } } };
   if ($("#fu_new")) $("#fu_new").onsubmit = ev => { ev.preventDefault();
@@ -4898,9 +4922,9 @@ async function renderDealDetail(side, dealId) {
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
   if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
-    $("#fu_change").onclick = () => { closeEval(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
+    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
   }
-  if (trigFu) trigFu.onclick = () => { closeEval(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
+  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
     trigFu.classList.remove("lnk", "nx"); trigFu.classList.add("btn", "trigbtn"); syncTrig(); $("#fu_type").focus(); };
   if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { closeFu(); syncTrig(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
@@ -4910,6 +4934,15 @@ async function renderDealDetail(side, dealId) {
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
     save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: drop.querySelector("input").value || null});
+    no.onclick = () => { drop.remove(); b.hidden = false; };
+  });
+  // a step already past: only its date can be corrected, through kad_deal_step_edit, which (unlike
+  // kad_deal_step_set above) never moves the deal - see the migration's comment for why that matters.
+  document.querySelectorAll("[data-step-edit]").forEach(b => b.onclick = () => {
+    const li = b.closest("li"); b.hidden = true;
+    li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${b.dataset.on || todayIso()}" max="${todayIso()}" required><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
+    const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
+    save.onclick = () => act("kad_deal_step_edit", {p_id: d.id, p_step: b.dataset.stepEdit, p_on: drop.querySelector("input").value || null});
     no.onclick = () => { drop.remove(); b.hidden = false; };
   });
   // Frans 2026-12-22: "the evaluation schedule a drop-down... with a simple calendar pop up, and a time
@@ -4923,6 +4956,12 @@ async function renderDealDetail(side, dealId) {
     $("#eval_save").onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: $("#eval_on").value, to_on: $("#eval_on").value, from: $("#eval_time").value, to: addHour($("#eval_time").value),
       place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
     $("#eval_cancel").onclick = () => { closeEval(); syncTrig(); };
+  }
+  if (trigEvalDone) {
+    trigEvalDone.onclick = () => { const open = rowEvalDone.hidden; if (open) closeFu();
+      rowEvalDone.hidden = !open; trigEvalDone.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#evaldone_on").focus(); };
+    $("#evaldone_save").onclick = () => act("kad_deal_evaluation_done", {p_id: d.id, p_on: $("#evaldone_on").value || null});
+    $("#evaldone_cancel").onclick = () => { closeEvalDone(); syncTrig(); };
   }
   const mktToggle = $("#mkt_toggle");
   if (mktToggle) {
