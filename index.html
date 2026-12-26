@@ -276,6 +276,11 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .go { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:18px; }
   .btn { background:var(--brass); color:#15171a; border:0; padding:11px 30px; font:600 13px "Helvetica Neue", Arial, sans-serif;
     letter-spacing:.18em; text-transform:uppercase; cursor:pointer; }
+  .micbtn { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; margin-left:6px; vertical-align:middle;
+    background:none; border:1px solid var(--k5); border-radius:50%; color:var(--k3); cursor:pointer; padding:0; }
+  .micbtn:is(:hover, :focus-visible) { border-color:var(--ink); color:var(--ink); }
+  .micbtn.rec { background:#c0392b; border-color:#c0392b; color:#fff; animation:micpulse 1.2s ease-in-out infinite; }
+  @keyframes micpulse { 0%, 100% { box-shadow:0 0 0 0 rgba(192,57,43,.4); } 50% { box-shadow:0 0 0 6px rgba(192,57,43,0); } }
   .btn.ghost { background:transparent; color:#dde2e7; border:1px solid #6d737a; font-weight:500; }
   .go .sub { color:#b4bac0; }
   .more { display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--k3); }
@@ -1408,6 +1413,12 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .todo .lnk:not(.nx) { opacity:0; } .steps3 .todo:hover .lnk, .steps3 .todo .lnk:focus-visible { opacity:1; }
   .steps3 .slbtn { background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; }
   .steps3 .slbtn:is(:hover, :focus-visible) { text-decoration:underline; }
+  /* Frans 2026-12-26: "hovering over should make that piece yellow... but it doesn't mean it becomes
+     active" - a jump-ahead preview only, pure CSS, no state change; the click still only opens the
+     same confirm drop it always did. */
+  .steps3 .todo .sl.slbtn:is(:hover, :focus-visible) { background:var(--brass); color:#15171a; border:0; padding:11px 30px;
+    font:600 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.18em; text-transform:uppercase; text-decoration:none; }
+  .steps3 li.todo:has(.sl.slbtn:is(:hover, :focus-visible)) .dot { background:var(--yel); border-color:var(--k0); }
   .steps3 li.skip .sl { color:var(--k4); }
   .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
   .steps3 .ask .btn { padding:8px 18px; }
@@ -1694,7 +1705,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
     <details class="officegrp" id="bio_section" style="background:var(--k5);color:var(--k0)">
       <summary><h3>Bio and images</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="officegrp-body">
-        <div class="bio-bio"><label>Bio<textarea data-k="bio" rows="6" placeholder="A few sentences about yourself - used on your About Me page."></textarea></label></div>
+        <div class="bio-bio"><label>Bio<textarea data-k="bio" rows="6" placeholder="A few sentences about yourself - used on your About Me page."></textarea><button type="button" class="micbtn" aria-label="Dictate" title="Dictate"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button></label></div>
         <p class="sub" style="margin:16px 0 4px;color:var(--brass)">Images</p>
         <div id="bio_images_list" class="bio-imgs"></div>
         <div id="bio_dropzone" class="ce-drop">Drop an image here, or click to choose one - added to the collection below, nothing is overwritten</div>
@@ -1902,6 +1913,31 @@ only this page's own DOM into an image, client-side - never the screen or other 
 </main>
 <script>
 const $ = s => document.querySelector(s);
+// Frans 2026-12-26: "on all the information, all the notes... the ability should be there to activate
+// the microphone so we can speak in a note rather than type it in." One button, dropped next to any
+// notes field (it finds the field itself by walking up to the nearest label/row, not by id - every
+// notes field here identifies itself differently: id, data-c, data-f, data-w...). Chrome-only (webkit
+// speech recognition); the button simply doesn't render where that's not available.
+const micHtml = () => (window.SpeechRecognition || window.webkitSpeechRecognition)
+  ? `<button type="button" class="micbtn" aria-label="Dictate" title="Dictate"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button>` : "";
+let micRec = null, micBtn = null;
+document.addEventListener("click", e => {
+  const btn = e.target.closest(".micbtn");
+  if (!btn) return;
+  e.preventDefault();
+  if (micRec && micBtn === btn) { micRec.stop(); return; }
+  if (micRec) micRec.stop();
+  const prev = btn.previousElementSibling;
+  const field = prev && prev.matches("textarea, input[type=text]") ? prev : btn.closest("label, .wrow, .ask")?.querySelector("textarea, input[type=text]");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!field || !SR) return;
+  micRec = new SR(); micRec.continuous = true; micRec.interimResults = false; micRec.lang = "en-US";
+  micBtn = btn; btn.classList.add("rec");
+  micRec.onresult = ev => { let t = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) t += ev.results[i][0].transcript;
+    t = t.trim(); if (t) { field.value += (field.value && !/\s$/.test(field.value) ? " " : "") + t; field.dispatchEvent(new Event("input", {bubbles: true})); } };
+  micRec.onerror = micRec.onend = () => { btn.classList.remove("rec"); if (micBtn === btn) { micRec = null; micBtn = null; } };
+  micRec.start();
+});
 const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits:0});
 const num = v => v == null || v === "" ? "—" : Number(v).toLocaleString("en-US", {maximumFractionDigits:1});
 const plain = v => v == null || v === "" ? "—" : String(v).replace(/^\+0*/, "");   // DOF writes "+100513"
@@ -3936,7 +3972,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
         <div class="nrow">
           <label class="w1">What<select id="deal_fu_type">${followOpts}</select></label>
           <label class="w1">When<input type="date" id="deal_fu_on"></label>
-          <label class="w3">Notes<input type="text" id="deal_notes"></label>
+          <label class="w3">Notes<input type="text" id="deal_notes">${micHtml()}</label>
         </div>
         <div class="nbtns"><button type="submit" class="btn">Next</button><button type="button" class="btn ghost" id="intake_cancel">Cancel</button>
           <span class="nnote" id="intake_msg"></span></div>
@@ -4459,7 +4495,7 @@ async function wishCard(d) {
     <div class="wrow"><label class="wl">Price from<input type="text" inputmode="numeric" data-w="price_min" value="${w.price_min ? money(w.price_min) : ""}"></label><label class="wl">Price up to<input type="text" inputmode="numeric" data-w="price_max" value="${w.price_max ? money(w.price_max) : ""}"></label><label class="wl">Monthly costs, at most<input type="text" inputmode="numeric" data-w="monthly_max" value="${w.monthly_max ? money(w.monthly_max) : ""}"></label>
       <label class="wl">Bathrooms<select data-w="baths_min"><option value="">Any</option>${[[1, "1+"], [1.5, "1\u00bd+"], [2, "2+"], [3, "3+"]].map(([v, l]) => `<option value="${v}" ${+w.baths_min === v ? "selected" : ""}>${l}</option>`).join("")}</select></label><label class="wl">Square feet, at least<input type="text" inputmode="numeric" data-w="sqft_min" value="${w.sqft_min ? Number(w.sqft_min).toLocaleString("en-US") : ""}"></label></div>
     <div class="wrow"><div class="wl wide" role="group" aria-label="Must have"><i>Must have</i>${pills("musts", WMUSTS, w.musts)}</div></div>
-    <div class="wrow"><label class="wl wide">Anything else<textarea rows="2" data-w="notes" maxlength="2000">${escHtml(w.notes || "")}</textarea></label></div>
+    <div class="wrow"><label class="wl wide">Anything else<textarea rows="2" data-w="notes" maxlength="2000">${escHtml(w.notes || "")}</textarea>${micHtml()}</label></div>
     <div class="wend">${list.length || w.id ? `<button type="button" class="btn" data-wdone>Done</button>` : `<button type="button" class="btn" data-wdone hidden>Done</button>`}<button type="button" class="lnk" data-wdel ${w.id ? "" : "hidden"}>Remove this search</button><span class="nnote" role="status">Saves by itself</span></div></div>`;
   const wire = f => {
     const g = q => f.querySelector(q), say = (t, bad) => { const n = g(".nnote"); n.textContent = t; n.classList.toggle("bad", !!bad); }; let id = f.dataset.id, areas = [...((list.find(w => w.id === id) || {}).areas || [])];
@@ -4502,7 +4538,7 @@ async function sharedListingsCard(d) {
   const form = () => `<div class="wform" id="shl_form">
     <div class="wrow"><label class="wl wide">Address<input type="text" id="shl_address" required></label></div>
     <div class="wrow"><label class="wl">Price<input type="text" inputmode="numeric" id="shl_price"></label><label class="wl wide">Listing URL<input type="text" id="shl_url"></label></div>
-    <div class="wrow"><label class="wl wide">Notes<textarea rows="2" id="shl_notes"></textarea></label></div>
+    <div class="wrow"><label class="wl wide">Notes<textarea rows="2" id="shl_notes"></textarea>${micHtml()}</label></div>
     <div class="wend"><button type="button" class="btn" id="shl_save">Share</button><button type="button" class="lnk" id="shl_cancel">Cancel</button><span class="nnote" id="shl_msg"></span></div></div>`;
   const draw = () => {
     box.innerHTML = (list.length ? list.map(line).join("") : `<p class="sub">Nothing shared yet.</p>`)
@@ -4687,7 +4723,12 @@ async function renderDealDetail(side, dealId) {
       const nowNote = x.step === "evaluation_done" && cma.status === "draft" ? "CMA started (draft) — full pricing comes once RLS/REBNY comp data is connected." : "";
       const nowCanUndo = state === "now" && x.ord > 1 && !inTx;
       const hasPop = state === "now" && (nowNote || nowCanUndo);
-      return `<li class="${state}${skipped ? " skip" : ""}"><div class="sthead">
+      // Frans 2026-12-26: the ball follows the yellow bar, not the raw step position. Initial contact is
+      // complete the instant the deal exists - there's nothing to do there, so it never gets the active
+      // look, "now" or not. evalSched/evalDoneTrig carry the bar while still "todo" by step position, so
+      // their ball needs the same override the other direction.
+      const liState = x.step === "first_contact" ? "past" : (evalSched || evalDoneTrig) ? "now" : state;
+      return `<li class="${liState}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
@@ -4734,7 +4775,7 @@ async function renderDealDetail(side, dealId) {
         <span class="ask">
           <select id="fu_type" required>${followOpts}</select>
           <input type="date" id="fu_on" required>
-          <input type="text" id="fu_notes" class="notesf" placeholder="Notes">
+          <input type="text" id="fu_notes" class="notesf" placeholder="Notes">${micHtml()}
           <button type="submit" class="btn">Save</button>
           <button type="button" class="lnk" id="fu_cancel">Cancel</button>
         </span>
@@ -6312,7 +6353,7 @@ async function calForm(x) {
     <div class="wrow"><label class="wl wareas wide">Client, transaction or contact<input type="text" data-c="about" value="${escHtml(x.about ? calHome(x.about) : "")}" placeholder="Name or address" autocomplete="off"><span class="sug" hidden></span></label></div>
     <div class="wrow"><label class="wl wide">Where<input type="text" data-c="place" maxlength="300" value="${escHtml(x.place || "")}" autocomplete="off"></label></div>
     <div class="wrow"><label class="wl">Repeats<select data-c="repeats">${calOpt(CAL_REP, x.repeats, "No")}</select></label><label class="wl" data-until>Until, empty if it goes on<input type="date" data-c="repeats_until" value="${x.repeats_until || ""}"></label>${Object.keys(teams).length ? `<label class="wl">Who sees it<select data-c="team_id">${calOpt(teams, x.team_id, "Only me")}</select></label>` : ""}</div>
-    <label class="wl">Notes<textarea data-c="notes" rows="3" maxlength="4000">${escHtml(x.notes || "")}</textarea></label>
+    <label class="wl">Notes<textarea data-c="notes" rows="3" maxlength="4000">${escHtml(x.notes || "")}</textarea>${micHtml()}</label>
     ${x.repeats ? `<div class="wl" style="margin-top:20px"><i>Change</i><div class="wpills"><label><input type="radio" name="cal_one" value="1" checked>Only ${dayOf(x.on)}</label><label><input type="radio" name="cal_one" value="">All of them</label></div></div>` : ""}
     <div class="wend" style="margin-top:24px"><button type="submit" class="btn">Save</button>${old ? `<button type="button" class="lnk" data-ics>Put it in my own calendar</button><button type="button" class="lnk" data-del>Remove</button>` : ""}<span class="nnote" role="status"></span></div></form>`;
   const q = k => body.querySelector(`[data-c="${k}"]`), say = (t, bad) => { const m = body.querySelector(".wend .nnote"); m.textContent = t; m.classList.toggle("bad", !!bad); }, one = () => { const i = body.querySelector("[name=cal_one]:checked"); return !!(i && i.value); };
@@ -6559,7 +6600,7 @@ async function mktMarketingView(box) {
     <div class="wform" style="margin-top:18px">
       <div class="wrow"><label class="wl wide">Kind<select data-kind><option value="sample">Sample (a card, an idea to send)</option><option value="report">Report (the economist's reports, and the like)</option></select></label></div>
       <div class="wrow"><label class="wl wide">Title<input type="text" data-title maxlength="200" autocomplete="off"></label></div>
-      <div class="wrow"><label class="wl wide">Your note<textarea data-note rows="4" maxlength="4000" placeholder="Here\u2019s a few ideas for the holidays\u2026"></textarea></label></div>
+      <div class="wrow"><label class="wl wide">Your note<textarea data-note rows="4" maxlength="4000" placeholder="Here\u2019s a few ideas for the holidays\u2026"></textarea>${micHtml()}</label></div>
       <div class="wrow"><label class="wl wide">Picture, optional<input type="file" data-img accept="image/png,image/jpeg"></label></div>
       <div class="wrow"><label class="wl wide">File, optional (PDF)<input type="file" data-file accept="application/pdf"></label></div>
       <div class="wend" style="margin-top:12px"><button type="button" class="btn" data-push>Push to brokers</button><span class="nnote" role="status"></span></div>
@@ -7522,7 +7563,7 @@ function contactFormHtml() {
     <input type="text" id="cx_email" placeholder="Email">
     <input type="text" id="cx_phone" placeholder="Phone">
     <select id="cx_bucket" aria-label="Group">${bucketOptions()}</select>
-    <input type="text" id="cx_notes" placeholder="Notes">
+    <input type="text" id="cx_notes" placeholder="Notes">${micHtml()}
     <button type="submit" class="btn" id="cx_submit">Add contact</button>
     <button type="button" class="btn ghost" id="cx_cancel" hidden>Cancel</button>
   </form>`;
