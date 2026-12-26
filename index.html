@@ -1400,7 +1400,12 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .fcdetail { display:none; position:absolute; left:0; top:100%; margin-top:8px; z-index:2; padding:10px 14px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); font-size:14px; font-weight:400; color:var(--k3); white-space:nowrap; }
   .steps3 .fchover:is(:hover, :focus-visible) .fcdetail { display:block; }
   .steps3 .past, .steps3 .now { color:var(--ink); } .steps3 .past .dot { background:var(--k3); border-color:var(--k3); } .steps3 li.past::after { background:var(--k3); }
-  .steps3 .now .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
+  .steps3 :is(.past, .now) .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
+  .steps3 .now .sl.slnow { background:var(--yel); color:#15171a; border:0; padding:6px 14px; border-radius:4px; font:700 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
+  .steps3 .stpop { position:absolute; left:28px; top:100%; margin-top:6px; z-index:3; min-width:260px; padding:14px 16px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); border-radius:6px; font-weight:400; }
+  .steps3 .stpop[hidden] { display:none; }
+  .steps3 .stpop p { margin:0 0 10px; font:400 14px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
+  .steps3 .stpop .btn { padding:7px 16px; font-size:13px; }
   .steps3 .todo .lnk:not(.nx) { opacity:0; } .steps3 .todo:hover .lnk, .steps3 .todo .lnk:focus-visible { opacity:1; }
   .steps3 .slbtn { background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; }
   .steps3 .slbtn:is(:hover, :focus-visible) { text-decoration:underline; }
@@ -4626,8 +4631,11 @@ async function renderDealDetail(side, dealId) {
   const leadDetail = d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
     + (d.lead_source === "referral" && d.lead_source_contact_name ? ", by " + escHtml(d.lead_source_contact_name) : "")
     + (d.lead_source === "marketing_campaign" && d.lead_source_detail ? ", " + escHtml(d.lead_source_detail) : "") : "";
-  const fullDayOf = x => { if (!x) return ""; const dt = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
-    return dt.toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"}); };
+  // Every date down the Progress list spelled out the same way (Frans 2026-12-26: "the year needs to be shown",
+  // "December 23rd, 2026") - written in full, not the short "Dec 23" used in lists elsewhere on purpose for space.
+  const ordinal = n => { const v = n % 100; return n + (["th", "st", "nd", "rd"][(v - 20) % 10] || ["th", "st", "nd", "rd"][v] || "th"); };
+  const writtenDayOf = x => { if (!x) return ""; const dt = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
+    return `${dt.toLocaleDateString("en-US", {month:"long"})} ${ordinal(dt.getDate())}, ${dt.getFullYear()}`; };
   // No "Buyer" cell here on the buyer side - h2 above already shows that name, and repeating it in
   // the dline, and again in a disabled Name field, was three copies of one name (2026-12-16: "there's
   // just so much redundancy"). The seller side keeps "Owner", since its h2 is the listing, not a name.
@@ -4674,21 +4682,31 @@ async function renderDealDetail(side, dealId) {
       // click opens the same date-only drop the todo steps use, but saves through kad_deal_step_edit,
       // which never walks the deal backwards the way jumping to a todo step is supposed to.
       const canEditOn = x.ord < d.step_ord && x.step !== "first_contact";
+      // Frans 2026-12-26: "Undo" and any in-progress note ("CMA started...") have no business sitting in plain
+      // sight on the collapsed timeline - they belong behind a click, on the step they're about. Only the "now"
+      // step ever has either (Undo: state==="now"; the CMA note: step evaluation_done while it's still a draft).
+      const nowNote = x.step === "evaluation_done" && cma.status === "draft" ? "CMA started (draft) — full pricing comes once RLS/REBNY comp data is connected." : "";
+      const nowCanUndo = state === "now" && x.ord > 1 && !inTx;
+      const hasPop = state === "now" && (nowNote || nowCanUndo);
       return `<li class="${state}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
-          : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + fullDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
+          : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : state === "todo" ? `<button type="button" class="sl slbtn" data-step="${x.step}">${escHtml(x.label)}</button>`
           : canEditOn ? `<button type="button" class="sl slbtn" data-step-edit="${x.step}" data-on="${x.on || ""}">${escHtml(x.label)}</button>`
+          : state === "now" ? `<button type="button" class="sl${hasPop ? " slnow" : ""}"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${isNext
             ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
                 <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></span>`
               : `<button type="button" class="lnk nx" id="fu_toggle" aria-haspopup="true" aria-expanded="false">Follow-up</button>`)
-            : (x.ord <= d.step_ord ? `<span class="sddate">${x.on ? (x.step === "first_contact" ? fullDayOf(x.on) : dayOf(x.on)) : "no date"}</span>` : "")}</span>
-        <span class="stact">${state === "now" && x.ord > 1 && !inTx ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}</span>
+            : (x.ord < d.step_ord ? `<span class="sddate">${x.on ? writtenDayOf(x.on) : "no date"}</span>` : "")}</span>
       </div>
+      ${hasPop ? `<div class="stpop" id="step_now_pop" hidden>
+        ${nowNote ? `<p>${escHtml(nowNote)}</p>` : ""}
+        ${nowCanUndo ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
+      </div>` : ""}
       ${evalSched ? `<div class="stdrop" id="eval_ask_row" hidden>
         <span class="ask">
           <input type="date" id="eval_on" value="${todayIso()}">
@@ -4713,7 +4731,6 @@ async function renderDealDetail(side, dealId) {
         </span>
         <p class="nnote" style="margin:8px 0 0">Starts a CMA placeholder for this deal — full pricing comes once RLS/REBNY comp data is connected.</p>
       </div>` : ""}
-      ${x.step === "evaluation_done" && cma.status === "draft" ? `<p class="nnote" style="margin:6px 0 0">CMA started (draft) — full pricing comes once RLS/REBNY comp data is connected.</p>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
           <select id="fu_type" required>${followOpts}</select>
@@ -4928,6 +4945,13 @@ async function renderDealDetail(side, dealId) {
     trigFu.classList.remove("lnk", "nx"); trigFu.classList.add("btn", "trigbtn"); syncTrig(); $("#fu_type").focus(); };
   if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { closeFu(); syncTrig(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
+  // The "now" step's own Undo/note, behind a click instead of sitting in plain sight (Frans 2026-12-26).
+  if ($("#step_now_toggle")) { const trig = $("#step_now_toggle"), pop = $("#step_now_pop");
+    const close = () => { pop.hidden = true; trig.setAttribute("aria-expanded", "false"); document.removeEventListener("click", onDocNow, true); };
+    var onDocNow = e => { if (!e.target.closest("#step_now_pop, #step_now_toggle")) close(); };
+    trig.onclick = () => { if (!pop.hidden) { close(); return; }
+      pop.hidden = false; trig.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDocNow, true), 0); };
+  }
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
     const li = b.closest("li"); b.hidden = true;
