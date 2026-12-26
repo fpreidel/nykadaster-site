@@ -1401,7 +1401,6 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .fchover:is(:hover, :focus-visible) .fcdetail { display:block; }
   .steps3 .past, .steps3 .now { color:var(--ink); } .steps3 .past .dot { background:var(--k3); border-color:var(--k3); } .steps3 li.past::after { background:var(--k3); }
   .steps3 :is(.past, .now) .sthead { font-weight:600; } .steps3 .now .dot { background:var(--yel); border-color:var(--k0); }
-  .steps3 .now .sl.slnow { background:var(--yel); color:#15171a; border:0; padding:6px 14px; border-radius:4px; font:700 16px "Helvetica Neue", Arial, sans-serif; cursor:pointer; }
   .steps3 .stpop { position:absolute; left:28px; top:100%; margin-top:6px; z-index:3; min-width:260px; padding:14px 16px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); border-radius:6px; font-weight:400; }
   .steps3 .stpop[hidden] { display:none; }
   .steps3 .stpop p { margin:0 0 10px; font:400 14px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
@@ -4670,7 +4669,7 @@ async function renderDealDetail(side, dealId) {
       // Frans, 2026-12-24: reaching Evaluation is where a CMA starts (placeholder only, until RLS comp
       // data is in) - same black-on-yellow treatment as Schedule evaluation, and for the same reason:
       // it is the one next thing to do, not just another step you could jump ahead to.
-      const evalDoneTrig = x.step === "evaluation_done" && state === "todo" && x.ord === d.step_ord + 1 && side === "seller" && d.mine;
+      const evalDoneTrig = x.step === "evaluation_sent" && state === "todo" && x.ord === d.step_ord + 1 && side === "seller" && d.mine;
       // Frans, 2026-12-23: going straight to a later step ("if I go to exclusive") makes the ones before
       // it irrelevant, whether they truly happened or not - so there is no separate "Mark reached" button
       // any more, only the step's own name, clickable while it's still todo. A step passed this way (no
@@ -4694,8 +4693,8 @@ async function renderDealDetail(side, dealId) {
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : state === "todo" ? `<button type="button" class="sl slbtn" data-step="${x.step}">${escHtml(x.label)}</button>`
-          : canEditOn ? `<button type="button" class="sl slbtn" data-step-edit="${x.step}" data-on="${x.on || ""}">${escHtml(x.label)}</button>`
-          : state === "now" ? `<button type="button" class="sl${hasPop ? " slnow" : ""}"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button>`
+          : canEditOn ? `<button type="button" class="sl slbtn" data-step-edit="${x.step}" data-on="${(x.on || "").slice(0, 10)}">${escHtml(x.label)}</button>`
+          : state === "now" ? `<span class="pcp"><button type="button" class="btn trigbtn"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${isNext
             ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
@@ -4964,7 +4963,7 @@ async function renderDealDetail(side, dealId) {
   // kad_deal_step_set above) never moves the deal - see the migration's comment for why that matters.
   document.querySelectorAll("[data-step-edit]").forEach(b => b.onclick = () => {
     const li = b.closest("li"); b.hidden = true;
-    li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${b.dataset.on || todayIso()}" max="${todayIso()}" required><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
+    li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${b.dataset.on || todayIso()}" max="${todayIso()}" required><button type="button" class="btn">Reschedule</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
     save.onclick = () => act("kad_deal_step_edit", {p_id: d.id, p_step: b.dataset.stepEdit, p_on: drop.querySelector("input").value || null});
     no.onclick = () => { drop.remove(); b.hidden = false; };
