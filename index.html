@@ -1429,9 +1429,18 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ask .notesf { flex:1 1 220px; }
   .steps3 .ask #fu_type { flex:0 0 150px; }
   .steps3 .ask #fu_type:invalid { color:var(--muted); }
-  .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
-  .steps3 .lpcheck li { display:flex; align-items:center; gap:10px; font-size:14px; }
+  .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .steps3 .lpcheck li.lpitem { display:flex; align-items:center; gap:10px; font-size:14px; flex-wrap:wrap; }
   .steps3 .lpcheck label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+  .steps3 .lplabel { min-width:88px; }
+  .steps3 .lpdone { color:var(--ink); }
+  .steps3 .lporder { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .steps3 .lporder :is(select, input) { font:400 14px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:4px 2px; outline:none; -webkit-appearance:none; appearance:none; }
+  .steps3 .lporder select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 2px center; padding-right:16px; }
+  .steps3 .lporder select { max-width:160px; }
+  .steps3 .lporder input[type="date"] { width:110px; }
+  .steps3 .lporder input[type="time"] { width:80px; }
+  .steps3 .lporder .btn { padding:5px 14px; font-size:13px; }
   .steps3 .mktprep { margin-top:12px; padding-top:12px; border-top:1px solid var(--k6); }
   .steps3 .mktprep #mkt_toggle { font-size:14px; }
   .steps3 .mktchoice { display:flex; gap:8px; margin:10px 0; }
@@ -1449,6 +1458,25 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 li:has(#fu_toggle.nx:is(:hover, :focus-visible)) .trigbtn { background:none; border:0; padding:0; color:var(--ink); font:600 16px "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; text-transform:none; cursor:pointer; }
   .steps3 li:has(#fu_toggle.nx:is(:hover, :focus-visible)) #fu_toggle { background:var(--brass); color:#15171a; border:0; padding:11px 30px; font:600 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.18em; text-transform:uppercase; text-decoration:none; cursor:pointer; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
+  /* THE EXCLUSIVE, inside its own step (Frans 2026-12-27): every agreement of this seller, and the one being worked on, as in The Terrace Experts */
+  .steps3 .exdrop { position:relative; z-index:2; padding:18px 20px 16px; color:var(--ink); font-weight:400; }
+  .steps3 .exdrop .lnk { opacity:1 !important; padding-left:0; } .steps3 .exdrop [hidden] { display:none !important; }
+  .steps3 li:has(#ex_toggle.btn) > .sthead .dot { background:var(--yel); border-color:var(--k0); }
+  .steps3:has(#ex_toggle.btn[aria-expanded="true"]) li.now:not(:has(#ex_toggle)) > .sthead .dot { background:#fff; border-color:var(--k5); }
+  .exrow { border-bottom:1px solid var(--k6); } .exrow .mkr { border-bottom:0; padding:12px 0; } .exrow .mkr:hover { background:none; } .exrow .mkr:hover b { text-decoration:underline; } .exrow.old .mkr :is(b, em) { font-weight:400; color:var(--muted); }
+  .exrow .mkr[aria-expanded="true"] { pointer-events:auto; } .exhost { padding:4px 0 22px; }
+  .exnew { padding:16px 0 4px; } .exnew .wrow { display:flex; flex-wrap:wrap; gap:14px 26px; align-items:end; }
+  .exnew label { flex:0 1 330px; font-size:13px; color:var(--k3); } .exnew select { display:block; width:100%; height:38px; margin-top:2px; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
+  .exgrid { display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:18px 34px; align-items:start; } .exgrid .agf h3 { font-size:15px; color:var(--ink); } .exgrid .agf h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
+  .exgrid .agf p.exline { font-size:15px; } .exgrid .agf label.f.s2 { grid-column:span 2; } .exgrid .agf p.excap { grid-column:span 6; font-size:14px; color:var(--muted); }
+  .exgo { position:sticky; top:12px; padding:16px 18px 14px; background:#fff; border:1px solid var(--k6); } .exgo h3 { margin:0 0 8px; font-size:15px; font-weight:600; color:var(--ink); }
+  .exck { display:flex; gap:10px; width:100%; padding:5px 0; border:0; background:none; font:400 15px/1.35 "Helvetica Neue", Arial, sans-serif; text-align:left; color:var(--muted); cursor:pointer; } .exck i { flex:0 0 14px; font-style:normal; } .exck.ok { color:var(--ink); } .exck:hover { text-decoration:underline; }
+  .exgo .exwith { margin-top:10px; padding-top:10px; border-top:1px solid var(--k6); font-size:14px; } .exgo .exwith label { display:flex; gap:9px; align-items:baseline; padding:3px 0; } .exgo .exwith input { accent-color:var(--ink); } .exgo dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; } .exgo dt { color:var(--muted); } .exgo dd { margin:0; text-align:right; }
+  .exacts { display:flex; flex-direction:column; align-items:flex-start; gap:11px; margin-top:14px; } .exacts .btn { width:100%; padding-left:8px; padding-right:8px; } .exacts .btn:disabled { opacity:.35; cursor:default; } .exacts .lnk:disabled { opacity:.35 !important; cursor:default; } .exgo .nnote { display:block; margin-top:10px; } .exgo .nnote.bad { color:var(--bad); }
+  .expaper { margin-top:20px; max-height:70vh; overflow:auto; } .exfoot { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; margin-top:14px; font-size:14px; color:var(--muted); }
+  .exrows + .exfoot { padding-top:2px; } .steps3 .exdrop .steps2 li { margin-bottom:0; } .steps3 .exdrop .steps2 li:not(:last-child)::after { bottom:-21px; background:var(--k6); } .steps3 .exdrop .steps2 li.past:not(:last-child)::after { background:var(--k3); }
+  .steps3 .exdrop .steps2 .dot { background:#fff; border-color:var(--k5); } .steps3 .exdrop .steps2 .past .dot { background:var(--k3); border-color:var(--k3); } .steps3 .exdrop .agtrack { margin:4px 0 20px; } .exdrop .card { box-shadow:none; border:0; background:none; } .exdrop .card .body { padding:0; }
+  @media (max-width:900px) { .exgrid { grid-template-columns:minmax(0,1fr); } .exgo { position:static; } .steps3 .exdrop { margin-left:0; padding:14px; } }
   /* the system asks (2026-12-11) */
   .nudge { margin-top:24px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--yel); }
   .nudge .nq { font-size:17px; font-weight:500; color:var(--ink); }
@@ -4675,6 +4703,13 @@ async function renderDealDetail(side, dealId) {
   // checklist underneath (kad_listing_prep_get/_mark, migration 20270415050000).
   const listingPrep = (side === "seller" ? (await rpc("kad_listing_prep_get", {p_id: d.id})) : null) || {};
   const lp = listingPrep.checklist || {};
+  const exAll = side === "seller" && d.mine ? await rpc("kad_agreements", {p_deal: d.id}) : null, exRows = (exAll && exAll.rows) || [];
+  if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
+  // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
+  // list (kind='photographer'/'floorplan') the Contacts search already reads via kad_directory_page.
+  const lpDir = (side === "seller" && (!lp.photos || !(lp.floorplan || lp.floorplan_skip))) ? (await rpc("kad_directory_page", {p: {kinds: ["photographer", "floorplan"], limit: 100}})) || {} : {};
+  const lpPhotogs = (lpDir.rows || []).filter(r => r.kind === "photographer");
+  const lpFloorVendors = (lpDir.rows || []).filter(r => r.kind === "floorplan");
   // Marketing plan (Frans 2026-12-26: nurture a lead with holiday cards, market reports, absorption
   // reports - a client we may know for months or years before they become an active seller). The
   // choice is made right in the dropdown - no separate screen. Comps is deliberately left out here:
@@ -4758,6 +4793,7 @@ async function renderDealDetail(side, dealId) {
       // steps, from day one. Reuses the Calendar system already built for the Transaction page (calFor/
       // calOpen) rather than inventing a second one - deal_id is all kad_calendar_for ever needed.
       const mkPlan = x.step === "first_contact" && side === "seller" && d.mine;
+      const exTrig = x.step === "exclusive_sent" && side === "seller" && d.mine;   // always the way in, before and after it is signed
       // Frans, 2026-12-23: going straight to a later step ("if I go to exclusive") makes the ones before
       // it irrelevant, whether they truly happened or not - so there is no separate "Mark reached" button
       // any more, only the step's own name, clickable while it's still todo. A step passed this way (no
@@ -4774,7 +4810,7 @@ async function renderDealDetail(side, dealId) {
       // step ever has either (Undo: state==="now"; the CMA note: step evaluation_done while it's still a draft).
       const nowNote = x.step === "evaluation_done" && cma.status === "draft" ? "CMA started (draft) — full pricing comes once RLS/REBNY comp data is connected." : "";
       const nowCanUndo = state === "now" && x.ord > 1 && !inTx;
-      const hasPop = state === "now" && (nowNote || nowCanUndo);
+      const hasPop = !exTrig && state === "now" && (nowNote || nowCanUndo);
       // Frans 2026-12-27: "we set a pattern, and you are not following it" - the ball always sits on
       // the next thing to do, never on what's already reached. Reaching a step (raw state "now")
       // reads like Initial contact - black dot, plain text - for EVERY step, not just the evaluation
@@ -4784,7 +4820,8 @@ async function renderDealDetail(side, dealId) {
       const liState = x.step === "first_contact" || reached ? "past" : (evalSched || evalDoneTrig || upNext) ? "now" : state;
       return `<li class="${liState}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
-        ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+        ${exTrig ? `<span class="pcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="ex_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+          : evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : lpTrig ? `<span class="pcp lppcp"><button type="button" class="btn trigbtn" id="lp_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
@@ -4798,6 +4835,7 @@ async function renderDealDetail(side, dealId) {
                 <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></span>`
               : `<button type="button" class="lnk nx" id="fu_toggle" aria-haspopup="true" aria-expanded="false">Follow-up</button>`)
             : mkPlan ? `<button type="button" class="lnk nx" id="mkplan_toggle" aria-haspopup="true" aria-expanded="false">Marketing plan</button>`
+            : exTrig && exRows.length ? `<span class="sddate">${exNow(exRows)}</span>`
             : (x.ord < d.step_ord ? `<span class="sddate">${x.on ? writtenDayOf(x.on) : "no date"}</span>` : "")}</span>
       </div>
       ${hasPop ? `<div class="stpop" id="step_now_pop" hidden>
@@ -4807,6 +4845,9 @@ async function renderDealDetail(side, dealId) {
       ${mkPlan ? `<div class="stdrop" id="mkplan_row" hidden>
         <div class="wpills">${Object.entries(MK_BUCKETS).map(([k, t]) => `<label><input type="checkbox" data-bucket="${k}"${mkBuckets.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div>
       </div>` : ""}
+      ${exTrig ? `<div class="stdrop exdrop" id="ex_row" hidden><div id="ex_box"></div>
+        <div class="exfoot">${state === "todo" ? `<button type="button" class="lnk" id="ex_out" aria-expanded="false">Already sent or signed outside Kadaster</button>` : `<span>Exclusive${x.on ? " since " + writtenDayOf(x.on) : ", no date"}</span>${canEditOn && !inTx ? `<button type="button" class="lnk" id="ex_out" aria-expanded="false">Change the date</button>` : ""}${nowCanUndo ? `<button type="button" class="lnk" id="step_undo">Undo this step</button>` : ""}`}</div>
+        <div id="ex_out_row" data-edit="${state === "todo" ? "" : 1}" hidden style="margin-top:12px"><span class="ask"><input type="date" aria-label="Date of the exclusive" value="${state === "todo" ? todayIso() : (x.on || "").slice(0, 10) || todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button></span></div></div>` : ""}
       ${evalSched ? `<div class="stdrop" id="eval_ask_row" hidden>
         <span class="ask">
           <input type="date" id="eval_on" value="${todayIso()}">
@@ -4834,10 +4875,28 @@ async function renderDealDetail(side, dealId) {
       </div>` : ""}
       ${lpTrig ? `<div class="stdrop" id="lp_ask_row" hidden>
         <ul class="lpcheck">
-          <li><label><input type="checkbox" id="lp_photos"${lp.photos ? " checked" : ""}> Photographs ordered</label></li>
-          <li><label><input type="checkbox" id="lp_floorplan"${lp.floorplan || lp.floorplan_skip ? " checked" : ""}${lp.floorplan_skip ? " disabled" : ""}> Floor plan ${lp.floorplan_skip ? "(using the one on file)" : "ready"}</label>
-            ${lp.floorplan_skip ? `<button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>` : `<button type="button" class="lnk" id="lp_floorplan_skip">Already have one</button>`}</li>
-          <li><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
+          <li class="lpitem">${lp.photos ? `<span class="lpdone">Photographs — ${escHtml(lp.photos_vendor || "")}${lp.photos_when ? `, ${escHtml(lp.photos_when)}` : ""}</span>
+              <button type="button" class="lnk" id="lp_photos_change">Change</button>`
+            : `<span class="lplabel">Photographs</span>
+              <span class="lporder">
+                <select id="lp_photos_vendor"><option value="">Photographer…</option>${lpPhotogs.map(v => `<option value="${v.id}">${escHtml(v.name)}${v.company ? ` (${escHtml(v.company)})` : ""}</option>`).join("")}</select>
+                <input type="date" id="lp_photos_date" value="${todayIso()}">
+                <input type="time" id="lp_photos_time" value="10:00">
+                <button type="button" class="btn" id="lp_photos_order">Order</button>
+              </span>`}</li>
+          <li class="lpitem">${lp.floorplan_skip ? `<span class="lpdone">Floor plan — using the one on file</span>
+              <button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>`
+            : lp.floorplan ? `<span class="lpdone">Floor plan — ${escHtml(lp.floorplan_vendor || "")}${lp.floorplan_when ? `, ${escHtml(lp.floorplan_when)}` : ""}</span>
+              <button type="button" class="lnk" id="lp_floorplan_change">Change</button>`
+            : `<span class="lplabel">Floor plan</span>
+              <span class="lporder">
+                <select id="lp_floorplan_vendor"><option value="">Floor plan vendor…</option>${lpFloorVendors.map(v => `<option value="${v.id}">${escHtml(v.name)}${v.company ? ` (${escHtml(v.company)})` : ""}</option>`).join("")}</select>
+                <input type="date" id="lp_floorplan_date" value="${todayIso()}">
+                <input type="time" id="lp_floorplan_time" value="10:00">
+                <button type="button" class="btn" id="lp_floorplan_order">Order</button>
+              </span>
+              <button type="button" class="lnk" id="lp_floorplan_skip">Already have one</button>`}</li>
+          <li class="lpitem"><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
         </ul>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
@@ -5061,8 +5120,18 @@ async function renderDealDetail(side, dealId) {
   // only knew about the two steps that originally had their own ask-form; a plain step's generic
   // [data-step] ask-row (e.g. Exclusive) wasn't part of it, so it and Follow-up's own row could end up
   // open together on the same row. closeGenericStep folds that trigger into the same exclusivity set.
-  const closeGenericStep = () => document.querySelectorAll(".stdrop:not([id])").forEach(drop => {
-    const b = drop.closest("li").querySelector("[data-step]"); if (b) b.setAttribute("aria-expanded", "false"); drop.remove(); });
+  const closeGenericStep = () => { document.querySelectorAll(".stdrop:not([id])").forEach(drop => {
+    const b = drop.closest("li").querySelector("[data-step]"); if (b) b.setAttribute("aria-expanded", "false"); drop.remove(); }); closeEx(); };
+  const trigEx = $("#ex_toggle"), rowEx = $("#ex_row"), exLook = trigEx && trigEx.className;
+  const exNext = () => document.querySelector(".steps3 .sthead .btn.trigbtn:not(#ex_toggle), .steps3 .sthead .trigbtn[data-exoff]");
+  const closeEx = () => { if (!rowEx || rowEx.hidden) return; if (AG.ex && AG.ex.flush) AG.ex.flush(); rowEx.hidden = true; trigEx.setAttribute("aria-expanded", "false"); trigEx.className = exLook; const b = exNext(); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); }
+    const redo = AG.ex && AG.ex.dirty; AG.ex = null; if (redo) { AG.exStay = true; renderDealDetail(side, dealId); } };
+  // only the step he is in is yellow, so the next one steps back while this is open
+  const openEx = () => { if (exLook !== "trigbtn plain") trigEx.className = "btn trigbtn"; const b = exNext(); if (b && exLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowEx.hidden = false; trigEx.setAttribute("aria-expanded", "true"); if (!AG.ex) AG.ex = {deal: d.id}; exBox($("#ex_box"), d, exAll, () => { if (AG.ex) renderDealDetail(side, dealId); }); };
+  if (trigEx) { const back = !!AG.ex; trigEx.onclick = () => { if (!rowEx.hidden) return closeEx(); closeEval(); closeEvalDone(); closeListingPrep(); closeFu(); closeGenericStep(); syncTrig(); openEx(); };
+    if ($("#ex_out")) $("#ex_out").onclick = () => { const q = $("#ex_out_row"); q.hidden = !q.hidden; $("#ex_out").setAttribute("aria-expanded", String(!q.hidden)); };
+    $("#ex_out_row button").onclick = () => { const on = $("#ex_out_row input").value || null; act(...($("#ex_out_row").dataset.edit ? ["kad_deal_step_edit", {p_id: d.id, p_step: "exclusive_sent", p_on: on}] : ["kad_deal_step_set", {p_id: d.id, p_step: "exclusive_sent", p_on: on}])); };
+    if (back) openEx(); }
   if ($("#fu_new")) $("#fu_new").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
@@ -5126,10 +5195,17 @@ async function renderDealDetail(side, dealId) {
   if (trigLp) {
     trigLp.onclick = () => { const open = rowLp.hidden; if (open) { closeFu(); closeGenericStep(); }
       rowLp.hidden = !open; trigLp.setAttribute("aria-expanded", String(open)); syncTrig(); };
-    // Each checkbox marks itself as it's ticked - no separate Save; the step advances by itself (act's
-    // own re-render) once photos, details and (floorplan or "already have one") are all set.
-    $("#lp_photos").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "photos", p_val: $("#lp_photos").checked});
-    if ($("#lp_floorplan")) $("#lp_floorplan").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan", p_val: $("#lp_floorplan").checked});
+    // Ordering records who and when (Frans, 2026-12-27: "Just record it" - nothing is e-mailed) and
+    // checks the box in the same call; no separate Save. The step advances by itself (act's own
+    // re-render) once photos, details and (floorplan or "already have one") are all set.
+    const lpOrder = (item, vendorSel, dateId, timeId) => { const sel = $(vendorSel);
+      if (!sel.value) { $("#detail_msg").textContent = "Pick a " + (item === "photos" ? "photographer" : "vendor") + " first."; return; }
+      const when = $(dateId).value + ($(timeId).value ? " " + $(timeId).value : "");
+      act("kad_listing_prep_order", {p_id: d.id, p_item: item, p_vendor_id: sel.value, p_vendor_name: sel.selectedOptions[0].textContent, p_when: when}); };
+    if ($("#lp_photos_order")) $("#lp_photos_order").onclick = () => lpOrder("photos", "#lp_photos_vendor", "#lp_photos_date", "#lp_photos_time");
+    if ($("#lp_photos_change")) $("#lp_photos_change").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "photos", p_val: false});
+    if ($("#lp_floorplan_order")) $("#lp_floorplan_order").onclick = () => lpOrder("floorplan", "#lp_floorplan_vendor", "#lp_floorplan_date", "#lp_floorplan_time");
+    if ($("#lp_floorplan_change")) $("#lp_floorplan_change").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan", p_val: false});
     if ($("#lp_floorplan_skip")) $("#lp_floorplan_skip").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: true});
     if ($("#lp_floorplan_undo")) $("#lp_floorplan_undo").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: false});
     $("#lp_details").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "details", p_val: $("#lp_details").checked});
@@ -5150,7 +5226,7 @@ async function renderDealDetail(side, dealId) {
     const r = await rpc("kad_deal_delete", {p_id: d.id}); if (!r || r.code) { $("#detail_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
     renderPipeline(side);
   };
-  $("#view").scrollIntoView({behavior:"smooth", block:"start"});
+  if ((AG.ex || AG.exStay) && $("#ex_toggle")) $("#ex_toggle").closest("li").scrollIntoView({block:"start"}); else $("#view").scrollIntoView({behavior:"smooth", block:"start"}); AG.exStay = false;
 }
 
 // ---- TRANSACTIONS (Frans 2026-12-18). A client's file (Sellers, Buyers) runs to Negotiating; an accepted offer starts a
@@ -7303,7 +7379,7 @@ function dealForms(d, r) {
   r.rows.forEach(a => (a.papers || []).forEach(p => { if (seen.has(p.id) && !a.progress.length) return; seen.add(p.id); const e = (a.progress || []).filter(e => e.step === "signed" && (e.forms || []).includes(p.id)), sent = agStep(a, "sent"), all = a.owners.length && e.length === a.owners.length;
     rows.push({a, n: p.name, sub: `with the ${(AG.buyer ? a.kind.replace(/^Buyer Representation Agreement - /, "").replace(/^1-time.*/, "agreement on one property") : a.kind).toLowerCase().replace("pso", "PSO")}${p.asks && a.fields.dual ? ", " + AG_DUAL[a.fields.dual].toLowerCase().replace("no, the", "as the") : ""}`, s: all && p.signs ? ["Signed " + dayOf(e[e.length - 1].on), ""] : p.signs && e.length ? [`Signed by ${e.length} of ${a.owners.length}`, "now"] : p.signs && a.progress.some(x => x.step === "firm") ? ["Still to sign", "now"] : sent ? [(p.signs ? "Sent " : "Given ") + dayOf(sent.on), p.signs ? "now" : ""] : ["Needed", ""]}); }));
   box.innerHTML = `${rows.map((x, i) => `<button type="button" class="mkr" data-i="${i}"><span><b>${escHtml(x.n)}</b><i>${escHtml(x.sub)}</i></span><em class="${x.s[1]}">${x.s[0]}</em></button>`).join("")}<div data-new><button type="button" class="btn" data-go>Request a form</button></div>`;
-  box.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const x = rows[b.dataset.i]; x.q ? agForm(d, x.q) : agOpen(d, r, x.a.id); });
+  box.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const x = rows[b.dataset.i]; x.q ? agForm(d, x.q) : AG.host ? AG.host.open(x.a.id) : agOpen(d, r, x.a.id); });
   box.querySelector("[data-go]").onclick = async () => { const at = box.querySelector("[data-new]"); at.innerHTML = `<div class="loading">Loading</div>`; const fr = await rpc("kad_forms", {}), sell = new Set(Object.values(r.kinds || {}).flat()), l = ((fr && fr.rows) || []).filter(x => x.on && ((!x.goes_with.length && !AG.buyer) || x.goes_with.some(k => sell.has(k)))), f = agSeed(d, r, ""); if (!at.isConnected) return;
     at.innerHTML = `<form class="wform" novalidate><div class="wl">Which form<div class="wpills">${l.map(x => `<label><input type="radio" name="ag_fm" value="${x.id}">${escHtml(x.name)}</label>`).join("")}</div></div><div data-ask></div></form>${l.length ? "" : `<p class="mkn">There are no forms in use.</p>`}`;
     const w = at.querySelector("form"), ask = w.querySelector("[data-ask]"); w.querySelectorAll("[name=ag_fm]").forEach(i => i.onchange = () => { const x = l.find(y => y.id === i.value); ask.innerHTML = `${x.asks ? agDual(f) : ""}<div class="agrow" style="padding-left:16px"><label style="flex:1 1 260px">Who signs, one name per line<textarea data-o rows="2">${escHtml(f.owners || "")}</textarea></label><label style="flex:1 1 200px">${AG.buyer ? "Buyer\u2019s agent" : "Listing agent"}<input type="text" data-a value="${escHtml(f.agent || "")}" autocomplete="off"></label><button type="submit" class="btn" style="margin:0">Request it</button><span class="nnote" role="status"></span></div>`; agDualWire(ask); });
@@ -7312,7 +7388,7 @@ function dealForms(d, r) {
 }
 function agForm(d, q) {
   agSide(d);
-  const view = $("#view"), back = () => renderDealDetail(AG.buyer ? "buyer" : "seller", d.id); ++AG.ask; window.scrollTo(0, 0);
+  const view = AG.host ? AG.host.el : $("#view"), back = AG.host ? AG.host.back : () => renderDealDetail(AG.buyer ? "buyer" : "seller", d.id); ++AG.ask; if (!AG.host) window.scrollTo(0, 0);
   view.innerHTML = `<div class="card"><div class="body ddetail"><button type="button" class="back">\u2039 Back to ${escHtml(agOf(d))}</button><div class="wd"><h2 style="margin:0">${escHtml(q.paper.name)}</h2><p class="mkn">${escHtml(agOf(d))}.${q.paper.asks ? ` Dual agency: ${escHtml(AG_DUAL[q.fields.dual].toLowerCase().replace("dual agent", "Dual Agent").replace("designated sales agent", "Designated Sales Agent"))}.` : ""}</p>
     <div class="wend" style="margin-top:14px"><button type="button" class="btn" data-mail>E-mail it</button>${q.paper.signs ? `<button type="button" class="lnk" data-sign>Send for signature</button>` : ""}<button type="button" class="lnk" data-print>Print or save as PDF</button><button type="button" class="lnk" data-del>Remove</button><span class="nnote" role="status"></span></div><div data-mailbox></div><div data-signing></div><div data-track></div><div data-copies></div><div data-copymail></div></div></div></div>`;
   const g = x => view.querySelector(x), say = (t, bad) => { const m = g(".wend .nnote"); m.textContent = t; m.classList.toggle("bad", !!bad); }; const track = () => agTrack(g("[data-track]"), q, true); track(); g(".back").onclick = back; const mail = agMail(g("[data-mailbox]"), q, d, true, track, g("[data-copymail]")); g("[data-mail]").onclick = mail.open; const copies = () => agCopies(g("[data-copies]"), q, true, n => g("[data-del]").hidden = n > 0, mail); if (g("[data-sign]")) g("[data-sign]").onclick = agSigning(g("[data-signing]"), q, d, true, () => { track(); copies(); }); copies();
@@ -7380,6 +7456,112 @@ async function agOpen(d, r, id, got) {
     if (s0.missing.length) { b.disabled = false; return say("Still to fill in: " + s0.missing.map(wdBlank).join(", ") + ".", true); }
     const dual = agDualMiss(body, f); if (dual) { b.disabled = false; return say(dual, true); }
     const odd = agOdd(f, asks); if (odd.length) { b.disabled = false; return say(odd.join(" "), true); } const s = await put({finish: true}); if (s) agOpen(d, r, a.id, s); else b.disabled = false; };
+}
+// THE EXCLUSIVE, IN ITS OWN STEP (Frans 2026-12-27: "I need a layout to generate a exclusive ... it might require a few attempts before the seller agrees ... over the time of the relationship it can be that several agreements are used").
+// As in The Terrace Experts: first everything there is, newest on top and kept exactly as it was; then the one being worked on; a new attempt starts from the terms of the one before. The wording, forms, signing and e-mail are the ones that were here already.
+const EX_MAIN = /^(Future |Co-)?Exclusive|^PSO/, EX_KINDS = [["To list it", k => EX_MAIN.test(k) && !/Addendum/.test(k)], ["Later on", k => /^(Extension|Expiration|Termination)/.test(k)], ["Other", () => true]];
+const EX_SEC = [["Owners", ["owners", "salutation", "trust"]], ["Property", ["street", "apt", "city", "state", "zip"]], ["Term", ["original", "start", "end"]], ["Price and commission", ["price", "monthly", "tax", "shares", "bhs", "buyer", "direct", "cap", "deposit", "flip"]], ["Exclusions", ["exclusion", "names", "buyerName"]], ["Agent and firm", ["agent", "admin", "manager"]]];
+const EX_W = {price: 2, monthly: 2, tax: 2, shares: 2, bhs: 2, buyer: 2, direct: 2, deposit: 3, flip: 3, original: 6, salutation: 3, trust: 3};
+const exMain = a => EX_MAIN.test(a.kind) && !/Addendum/.test(a.kind), exSigned = a => a.state === "done" && !agLeft(a).length && !!agStep(a, "firm");
+// what one agreement is worth today; a newer one that is finished takes the place of one that was never signed
+function exSay(a, rows) {
+  if (exSigned(a)) { const e = a.fields.end; if (/^Expiration/.test(a.kind) || !e) return agSay(a); return [e < cityToday() ? "Ended " + dayOf(e) : "Signed, until " + dayOf(e), ""]; }
+  const newer = exMain(a) && a.state === "done" && rows.slice(0, rows.indexOf(a)).some(b => exMain(b) && b.state === "done"), sent = agStep(a, "sent");
+  return newer ? [sent ? `Sent ${dayOf(sent.on)}, not signed` : "Not used", "old"] : agSay(a);
+}
+// what is in force says more than a draft beside it
+const exNow = rows => { const a = rows.find(x => exSigned(x) && (exMain(x) || x.kind === "Extension") && x.fields.end >= cityToday()) || rows.find(x => exSay(x, rows)[1] !== "old"); return a ? exSay(a, rows)[0] : ""; };
+// a term that starts on the 1st ends on the last day of its last month
+function exEnd(start, months) { const n = +months; if (!start || !(n > 0 && n < 100) || n % 1) return ""; const d = new Date(start + "T12:00"), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); d.setDate(d.getDate() - 1); return d.toLocaleDateString("en-CA"); }
+async function exBox(box, d, r, moved) {
+  agSide(d, "seller"); const EX = AG.ex, load = async () => { const q = await rpc("kad_agreements", {p_deal: d.id}); if (q && q.rows) r = q; return q && q.rows; };
+  if (!r || !r.rows) { box.innerHTML = `<div class="loading">Loading</div>`; if (!(await load())) { box.innerHTML = `<p class="nnote">The agreements did not load.</p>`; return; } }
+  const line = a => [a.fields.price ? "$" + agMoney(a.fields.price) : "", agNum(a.fields.cap) || agNum(a.fields.bhs) ? `${agNum(a.fields.cap) || agNum(a.fields.bhs)}%` : "", a.fields.end && !exSigned(a) ? `${a.fields.start ? dayOf(a.fields.start) + " to " : "until "}${dayOf(a.fields.end)}` : "", a.copies ? "signed copy attached" : ""].filter(Boolean).join(", ");
+  const say = () => box.querySelectorAll(".exrow").forEach(q => { const a = r.rows.find(x => x.id === q.dataset.row); if (!a) return; const s = exSay(a, r.rows); q.classList.toggle("old", s[1] === "old"); const e = q.querySelector("em"); e.textContent = s[0]; e.className = s[1]; q.querySelector(".mkr i").textContent = line(a); });
+  // what changed inside one agreement shows on its line; the page itself follows when the file moved
+  const told = async up => { EX.dirty = true; if (up) return moved(); if (await load()) say(); };
+  const mine = a => { const q = r.rows.find(y => y.id === a.id); if (q) { q.fields = a.fields; say(); } };
+  const show = async (id, got, then) => { EX.id = id; draw(); const q = id && box.querySelector(`.exrow[data-row="${id}"]`); if (!q) return; const h = q.querySelector(".exhost"); h.hidden = false; q.querySelector(".mkr").setAttribute("aria-expanded", "true"); await exOne(h, d, r, id, got, {again: async (x, g, t) => { EX.dirty = true; await load(); show(x, g, t); }, told, start, line: mine}, then); };
+  const start = async (kind, prop, f) => { const a = await rpc("kad_agreement_save", {p: {deal_id: d.id, kind, property: prop, fields: f, filled: agFill(f)}}); if (!a || !a.id) return (a && a.message) || "No answer"; EX.dirty = true; await load(); await show(a.id, a); return ""; };
+  const draw = () => { const l = r.rows; box.innerHTML = `<div class="exrows">${l.map(a => `<div class="exrow" data-row="${a.id}"><button type="button" class="mkr" aria-expanded="false"><span><b>${escHtml(a.kind)}</b><i></i></span><em></em></button><div class="exhost" hidden></div></div>`).join("")}</div>
+      <div class="exnew" data-new>${l.length ? `<button type="button" class="${EX.id || l[0].state !== "done" ? "lnk" : "btn"}" data-go>New agreement</button>` : ""}</div><div class="exfoot"><button type="button" class="lnk" data-fm aria-expanded="false">Disclosure forms alone</button></div><div id="deal_fm" hidden></div>`; say();
+    box.querySelectorAll(".exrow > .mkr").forEach(b => b.onclick = () => { const id = b.parentElement.dataset.row; if (EX.flush) EX.flush(); show(EX.id === id ? null : id); });
+    if (l.length) box.querySelector("[data-go]").onclick = () => fresh(box.querySelector("[data-new]")); else fresh(box.querySelector("[data-new]"));
+    const fm = box.querySelector("#deal_fm"), fb = box.querySelector("[data-fm]"); AG.host = {el: fm, back: async () => { await load(); draw(); box.querySelector("[data-fm]").click(); }, open: id => show(id)};
+    fb.onclick = () => { fm.hidden = !fm.hidden; fb.setAttribute("aria-expanded", String(!fm.hidden)); if (!fm.hidden) dealForms(d, r); }; };
+  // the type decides the wording, so it is chosen, never inherited
+  const fresh = at => { let prop = (r.where && r.where.property) || ""; const put = () => { at.innerHTML = `<div class="wrow">${exPick(r, prop, "")}${r.where && r.where.property ? "" : `<label style="flex-basis:160px">Property<select data-p><option value="">Choose</option>${Object.entries(AG_PROP).map(([k, t]) => `<option value="${k}" ${k === prop ? "selected" : ""}>${t}</option>`).join("")}</select></label>`}</div><p class="nnote" role="status">${prop ? "" : "It is not known whether this is a co-op, a condo or a house. Choose that first."}</p>`;
+      const k = at.querySelector("[data-k]"), p = at.querySelector("[data-p]"); k.disabled = !prop; if (p) p.onchange = () => { prop = p.value; put(); };
+      k.onchange = async () => { if (!k.value) return; k.disabled = true; const no = await start(k.value, prop, agSeed(d, r, k.value)); if (no && at.isConnected) { put(); at.querySelector("[role=status]").textContent = "Not started: " + no; } }; }; put(); };
+  const id = EX.id !== undefined ? EX.id : r.rows[0] && r.rows[0].state !== "done" ? r.rows[0].id : null; await show(r.rows.some(a => a.id === id) ? id : null);
+}
+const exPick = (r, prop, on) => { let left = [...(r.kinds[prop] || [])]; if (on && !left.includes(on)) left.push(on); return `<label>Which agreement<select data-k><option value="">Choose</option>${EX_KINDS.map(([t, f]) => { const l = left.filter(f).sort((a, b) => /^Exclusive/.test(b) - /^Exclusive/.test(a)); left = left.filter(x => !l.includes(x)); return l.length ? `<optgroup label="${t}">${l.map(k => `<option ${k === on ? "selected" : ""}>${escHtml(k)}</option>`).join("")}</optgroup>` : ""; }).join("")}</select></label>`; };
+async function exOne(host, d, r, id, got, on, then) {
+  const n = ++AG.ask, EX = AG.ex; host.innerHTML = `<div class="loading">Loading</div>`; EX.flush = null;
+  const [a0, fr, dirs] = await Promise.all([got || rpc("kad_agreement_get", {p_id: id}), rpc("kad_forms", {}), rpc("kad_directors", {})]); if (n !== AG.ask || !host.isConnected) return;
+  if (!a0 || !a0.id) { host.innerHTML = `<p class="nnote">This agreement did not load: ${escHtml((a0 && a0.message) || "no answer")}</p>`; return; }
+  if (a0.state === "done") return exDone(host, d, r, a0, on, then);
+  let a = a0; const f = {...a.fields}, F = Object.fromEntries(AG_F.filter(x => x.length > 1).map(x => [x[0], x])), blanks = k => F[k][3], asks = k => !blanks(k) || blanks(k).some(x => (a.raw || "").includes(`{{${x}}}`)), sum = asks("cap") && asks("bhs") && asks("buyer"), months = asks("end") && !/^Expiration/.test(a.kind);
+  const more = ((fr && fr.rows) || []).filter(x => x.on && !x.by_itself && x.goes_with.includes(a.kind)), must = (a.papers || []).filter(x => x.fixed);
+  const boss = () => { const o = x => `<option value="${esc(x.name)}" ${x.name === f.manager ? "selected" : ""}>${escHtml(x.name)}${x.office ? ", " + escHtml(x.office) : ""}</option>`, mine = (dirs || {}).mine || [], other = (dirs || {}).other || [], gone = f.manager && ![...mine, ...other].some(x => x.name === f.manager);
+    return mine.length + other.length ? `<label class="f">Signs for the firm<select data-f="manager"><option value="">Choose</option>${gone ? `<option selected>${escHtml(f.manager)}</option>` : ""}${mine.length ? `<optgroup label="${esc(dirs.office || "Your office")}">${mine.map(o).join("")}</optgroup>` : ""}${other.length ? `<optgroup label="${mine.length ? "Other managers" : "Managers"}">${other.map(o).join("")}</optgroup>` : ""}</select></label>` : `<p class="mkn">Who signs for the firm is left open: there are no managers under Settings, Office yet.</p>`; };
+  const inp = k => { if (k === "manager") return boss(); const [, l0, t] = F[k], v = escHtml(f[k] || ""), w = EX_W[k] || F[k][4] || 3, l = k === "monthly" ? (a.property === "condo" ? "Common charges a month" : "Maintenance a month") : k === "names" ? "One name per line, at most six" : l0;
+    return `<label class="f" style="grid-column:${k === "bhs" && a.raw.includes("{{commBuyerBroker}}") ? "1 / " : ""}span ${w}">${l}${t === "area" ? `<textarea data-f="${k}" rows="2">${v}</textarea>` : `<input data-f="${k}" type="${t === "date" ? "date" : "text"}" ${t === "money" || t === "pct" ? 'inputmode="decimal"' : ""} value="${t === "money" ? agMoney(f[k]) || v : v}" autocomplete="off">`}</label>`; };
+  const secs = EX_SEC.map(([t, ks]) => ({t: t !== "Exclusions" ? t : /^Expiration/.test(a.kind) ? "Names we are still owed on" : asks("names") ? "Exclusions, no commission is owed on" : "Buyer", ks: ks.filter(k => k === "manager" || k === "owners" || asks(k)).filter(k => !(k === "cap" && sum))})).filter(s => s.ks.length);
+  const where = () => [f.street, f.apt && "#" + f.apt, f.city, [f.state, f.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const body = s => s.t === "Property" ? `<p class="exline"><span data-where>${escHtml(where())}</span> <button type="button" class="lnk" data-prop>Change</button></p><div data-props hidden style="grid-column:1/-1;display:grid;grid-template-columns:subgrid;gap:16px 18px">${s.ks.map(k => inp(k)).join("")}</div>`
+    : s.t === "Term" ? `${s.ks.filter(k => k !== "end").map(k => inp(k)).join("")}${months ? `<label class="f" style="grid-column:span 2">Months<input data-m inputmode="numeric" autocomplete="off" value="${escHtml(f.months || "6")}"></label>` : ""}${s.ks.includes("end") ? inp("end") : ""}` : s.ks.map(k => inp(k) + (k === "direct" && sum ? `<p class="excap" data-cap></p>` : "")).join("");
+  EX_W.start = EX_W.end = asks("start") && months ? 2 : 3;
+  host.innerHTML = `${a.gone ? `<p class="mkn"><b>There is no wording in use for this agreement any more.</b></p>` : a.wrong ? `<p class="mkn"><b>This wording cannot be used yet.</b> It asks for real estate taxes, which a co-op does not have. Legal has to correct it under Settings, Agreements.</p>` : ""}
+    <div class="exgrid"><div class="agf"><h3><i>1</i>Agreement</h3><div class="exnew" style="grid-column:1/-1;padding:0"><div class="wrow">${exPick(r, a.property, a.kind)}<span class="mkn" style="padding-bottom:9px">${AG_PROP[a.property] || ""}</span></div></div>${secs.map((s, i) => `<h3 data-sec="${i}"><i>${i + 2}</i>${s.t}</h3>${body(s)}`).join("")}${[...must, ...more].some(x => x.asks) ? agDual(f) : ""}</div>
+      <aside class="exgo"><h3>Ready to send</h3><div data-cks></div><div class="exwith">${must.length + more.length ? "These go with it" : "No disclosure forms go with it"}${must.map(x => `<label><input type="checkbox" checked disabled>${escHtml(x.name)}</label>`).join("")}${more.map(x => `<label><input type="checkbox" data-x="${x.id}" ${a.forms.includes(x.id) ? "checked" : ""}>${escHtml(x.name)}</label>`).join("")}</div>
+        <div class="exacts"><button type="button" class="btn" data-send="sign">Send for signature</button><button type="button" class="lnk" data-send="mail">E-mail it</button><button type="button" class="lnk" data-read aria-expanded="false">Read it</button><button type="button" class="lnk" data-print>Print the draft</button><button type="button" class="lnk" data-del>Remove</button></div><span class="nnote" role="status">It saves by itself.</span></aside></div>
+    <div class="expaper" hidden><div class="agp" data-paper></div></div>`;
+  const g = q => host.querySelector(q), all = q => host.querySelectorAll(q), say = (t, bad) => { const m = g(".exgo .nnote"); if (m) { m.textContent = t; m.classList.toggle("bad", !!bad); } }, dualOn = () => !!g("[data-dual]") && !g("[data-dual]").hidden;
+  const read = () => { all("[data-f]").forEach(i => f[i.dataset.f] = i.value); if (g("[data-m]")) f.months = g("[data-m]").value.trim(); if (sum) { const x = [agNum(f.bhs), agNum(f.buyer)]; f.cap = x.includes(null) ? "" : String(Math.round((x[0] + x[1]) * 1000) / 1000); } if (dualOn()) agDualRead(host, f); return {id: a.id, fields: f, filled: agFill(f), forms: [...all("[data-x]:checked")].map(x => x.dataset.x)}; };
+  // what is still open, section by section, asked of the same text that is printed and signed
+  const open = () => { const l = secs.map((s, i) => ({t: s.t.replace(/, no commission.*/, ""), i, k: s.ks.filter(k => k === "owners" ? !agLines(f.owners).length : (blanks(k) || []).some(b => (a.missing || []).includes(b)))})), cap = sum && !f.cap && l.find(x => x.t.startsWith("Price")); if (cap && !cap.k.length) cap.k = ["bhs"];
+    if (dualOn()) l.push({t: "Dual agency answered", k: !f.dual || (f.dual === "designated" && !f.dualSeller) ? ["dual"] : []}); return l; };
+  const other = () => (a.missing || []).filter(b => !Object.values(F).some(x => x[3] && x[3].includes(b) && secs.some(s => s.ks.includes(x[0]) || (x[0] === "cap" && sum)))), odd = () => agOdd(f, asks);
+  const checks = () => { const l = open(), bad = l.some(x => x.k.length) || other().length || odd().length || a.gone || a.wrong; g("[data-cks]").innerHTML = l.map((x, i) => `<button type="button" class="exck ${x.k.length ? "" : "ok"}" data-ck="${i}"><i>${x.k.length ? "\u25CB" : "\u2713"}</i><span>${x.t}${x.k.length > 1 ? `, ${x.k.length} to fill in` : ""}</span></button>`).join("") + [...odd(), ...(other().length ? ["Still to fill in: " + other().map(wdBlank).join(", ") + "."] : [])].map(t => `<p class="nnote bad">${escHtml(t)}</p>`).join("");
+    all("[data-send]").forEach(b => b.disabled = !!bad); if (g("[data-cap]")) g("[data-cap]").textContent = f.cap ? `In total, at most ${f.cap}%: ours and the buyer\u2019s broker together.` : "The most in total follows from ours and the buyer\u2019s broker together."; if (g("[data-where]")) g("[data-where]").textContent = where() || "No address yet";
+    all("[data-ck]").forEach(b => b.onclick = () => { const x = l[b.dataset.ck], k = x.k[0]; if (k === "dual") { agDualMiss(host, f); return; } if (secs[x.i].t === "Property" && k) g("[data-props]").hidden = false; const i = g(`[data-f="${k || secs[x.i].ks[0]}"]`); x.k.forEach(y => { const q = g(`[data-f="${y}"]`); if (q) q.closest("label").classList.add("mis"); }); (g(`[data-sec="${x.i}"]`)).scrollIntoView({block: "center"}); if (i) i.focus({preventScroll: true}); }); };
+  const paper = () => { const w = g(".expaper"), t = w.scrollTop; g("[data-paper]").innerHTML = agPaper(a); w.scrollTop = t; }; paper(); read(); checks();
+  let tm = 0, chain = Promise.resolve(), dirty = false; const put = x => { clearTimeout(tm); dirty = false; return chain = chain.then(async () => { const s = await rpc("kad_agreement_save", {p: {...read(), ...x}}); if (s && s.id) { a = s; if (host.isConnected && g("[data-paper]") && !(x && x.finish)) { paper(); checks(); say("Saved"); on.line(a); } return s; } dirty = true; say("Not saved. " + ((s && s.message) || "No answer"), true); return null; }); };
+  const later = () => { dirty = true; say(""); read(); checks(); clearTimeout(tm); tm = setTimeout(() => put(), 700); }; EX.flush = () => { if (dirty) return put(); };
+  const term = () => { const e = g('[data-f="end"]'), m = g("[data-m]"); if (e && m) { const x = exEnd(asks("start") ? (g('[data-f="start"]') || {}).value : cityToday(), m.value.trim()); if (x) { e.value = x; e.closest("label").classList.remove("mis"); } } }; if (months && !f.end && (!asks("start") || f.start)) { term(); later(); }
+  const asked = () => { const q = g("[data-dual]"); if (q) q.hidden = !must.some(x => x.asks) && !more.some(x => x.asks && g(`[data-x="${x.id}"]`).checked); }; asked(); checks(); agDualWire(host, () => later()); all("[data-x]").forEach(i => i.addEventListener("change", asked));
+  if (g("[data-m]")) g("[data-m]").addEventListener("input", term); if (g('[data-f="start"]') && months) g('[data-f="start"]').addEventListener("input", term);
+  all("[data-f], [data-x], [data-dn], [data-m]").forEach(i => i.addEventListener("input", later)); all("[data-f]").forEach(i => i.addEventListener("change", () => { const t = F[i.dataset.f][2]; if (t === "money" && agMoney(i.value)) i.value = agMoney(i.value); i.closest("label").classList.remove("mis"); }));
+  if (g("[data-prop]")) g("[data-prop]").onclick = () => { const q = g("[data-props]"); q.hidden = !q.hidden; };
+  // another type keeps what is filled in; the new draft is there before the old one goes
+  g("[data-k]").onchange = async e => { const k = e.target.value; if (!k) { e.target.value = a.kind; return; } e.target.disabled = true; clearTimeout(tm); await chain; const p = read(), s = await rpc("kad_agreement_save", {p: {deal_id: d.id, kind: k, property: a.property, fields: p.fields, filled: p.filled}}); if (!s || !s.id) { e.target.disabled = false; e.target.value = a.kind; return say("Not changed. " + ((s && s.message) || "No answer"), true); } await rpc("kad_agreement_delete", {p_id: a.id}); on.again(s.id, s); };
+  g("[data-read]").onclick = e => { const w = g(".expaper"); w.hidden = !w.hidden; e.target.setAttribute("aria-expanded", String(!w.hidden)); e.target.textContent = w.hidden ? "Read it" : "Close the text"; if (!w.hidden) w.scrollIntoView({block: "nearest"}); };
+  g("[data-print]").onclick = async () => { const w = window.open("", "_blank"); if (!w) return say("Your browser did not let the page open. Allow pop-ups for Kadaster.", true); if (dirty && !(await put())) { w.close(); return; } await agPrint(w, a, d); };
+  g("[data-del]").onclick = async () => { if (!confirm("Remove this draft? It cannot be brought back.")) return; clearTimeout(tm); await chain; const x = await rpc("kad_agreement_delete", {p_id: a.id}); if (x && x.ok) on.again(null); else say("Not removed. " + ((x && x.message) || "No answer"), true); };
+  // sending fixes the wording first; until it is really out it can be opened again
+  all("[data-send]").forEach(b => b.onclick = async () => { b.disabled = true; if (!(await put())) return checks(); if (open().some(x => x.k.length)) return checks(); const s = await put({finish: true}); if (s) on.again(s.id, s, b.dataset.send); else checks(); });
+}
+function exDone(host, d, r, a, on, then) {
+  const f = a.fields, row = r.rows.find(y => y.id === a.id) || {}, x = {...a, owners: agLines(f.owners), copies: row.copies || 0}, kinds = r.kinds[a.property] || [], pct = k => agNum(f[k]) != null ? agNum(f[k]) + "%" : "", asks = k => (AG_F.find(y => y[0] === k)[3] || []).some(b => (a.filled || {})[b]);
+  const terms = [["Price", f.price && "$" + agMoney(f.price)], ["To us", asks("bhs") && pct("bhs")], ["Buyer\u2019s broker", asks("buyer") && pct("buyer")], ["Direct", asks("direct") && pct("direct")], ["Starts", f.start && dayOf(f.start)], ["Ends", f.end && dayOf(f.end)], ["For the firm", f.manager && escHtml(f.manager)]].filter(t => t[1]);
+  host.innerHTML = `<div class="exgrid"><div><div data-mailbox></div><div data-signing></div><div data-track></div><div data-copies></div><div data-copymail></div></div>
+      <aside class="exgo"><h3>Terms</h3><dl>${terms.map(t => `<dt>${t[0]}</dt><dd>${t[1]}</dd>`).join("")}</dl><div class="exwith">${(a.papers || []).length ? "With it: " + a.papers.map(p => escHtml(p.name)).join("; ") : "No disclosure forms go with it"}</div><div class="exacts" data-acts></div><span class="nnote" role="status"></span></aside></div><div class="expaper" hidden><div class="agp">${agPaper(a)}</div></div>`;
+  const g = q => host.querySelector(q), say = (t, bad) => { const m = g(".exgo .nnote"); m.textContent = t; m.classList.toggle("bad", !!bad); }; let mail, sign;
+  // a paper that is out online is withdrawn before its successor is made, or the seller could still sign the old one
+  const next = async (kind, same) => { const s = same ? await rpc("kad_sign_list", {p_id: a.id}) : []; if (same && !Array.isArray(s)) return say("It could not be checked whether this one is still out for signature. Try again.", true); if (s.some(q => q.mode === "real" && ["out", "sealing"].includes(q.state))) return say("This one is still out for signature. Withdraw it first, so the seller cannot sign the old one.", true);
+    const seed = same ? {...f} : agSeed(d, {...r, rows: [row.id ? row : a, ...r.rows]}, kind); if (same) AG_DUAL_KEYS.forEach(k => delete seed[k]); const no = await on.start(kind, a.property, seed); if (no) say("Not started: " + no, true); };
+  const acts = () => { const out = x.progress.length > 0, signed = exSigned({...x, state: "done"}), main = exMain(a), l = []; g("[data-signing]").hidden = signed && !x.online && x.progress.every(e => e.by !== "signing"); const add = (k, t, y, go) => l.push([k, t, y, go]);
+    if (!signed) { add("sign", "Send for signature", !out, () => sign()); add("mail", "E-mail it", 0, () => mail.open()); if (main && out) add("new", "Make a new version", 1, () => next(a.kind, true)); }
+    if (signed && main) { if (kinds.includes("Extension")) add("ext", "Extend it", 1, () => next("Extension")); if (kinds.includes("Expiration")) add("exp", "Expiration letter", 0, () => next("Expiration")); }
+    add("read", g(".expaper").hidden ? "Read it" : "Close the text", 0, () => { const w = g(".expaper"); w.hidden = !w.hidden; acts(); if (!w.hidden) w.scrollIntoView({block: "nearest"}); });
+    add("print", "Print or save as PDF", 0, async () => { const w = window.open("", "_blank"); if (!w) return say("Your browser did not let the page open. Allow pop-ups for Kadaster.", true); await agPrint(w, a, d); });
+    if (!out && !x.copies) { add("open", "Change it", 0, async () => { const s = await rpc("kad_agreement_save", {p: {id: a.id, open: true}}); if (s && s.id) on.again(a.id, s); else say("Not opened. " + ((s && s.message) || "No answer"), true); });
+      add("del", "Remove", 0, async () => { if (!confirm("Remove this agreement? It cannot be brought back.")) return; const s = await rpc("kad_agreement_delete", {p_id: a.id}); if (s && s.ok) on.again(null); else say("Not removed. " + ((s && s.message) || "No answer"), true); }); }
+    l.sort((p, q) => (q[2] ? 1 : 0) - (p[2] ? 1 : 0)); g("[data-acts]").innerHTML = l.map(([k, t, y]) => `<button type="button" class="${y ? "btn" : "lnk"}" data-act="${k}">${t}</button>`).join(""); l.forEach(([k, , , go]) => g(`[data-act="${k}"]`).onclick = go); };
+  const track = () => { agTrack(g("[data-track]"), x, false, q => { acts(); on.told(q.moved); }); acts(); }; track();
+  mail = agMail(g("[data-mailbox]"), x, d, false, () => { track(); on.told(); }, g("[data-copymail]")); const copies = () => agCopies(g("[data-copies]"), x, false, n => { const was = x.copies; x.copies = n; acts(); if (was !== n) on.told(); }, mail);
+  sign = agSigning(g("[data-signing]"), x, d, false, () => { track(); copies(); on.told(); }); copies(); if (then === "sign") sign(); if (then === "mail") mail.open();
 }
 // the whole agreement on letter paper: the text, the signatures on a page of their own, then each form with the names filled in. From there it is printed, or saved as a PDF.
 const agValues = a => ({...a.filled, propertyAddress: [a.filled.propertyAddress, a.filled.apartment && "Apt. " + a.filled.apartment].filter(Boolean).join(", ")});
