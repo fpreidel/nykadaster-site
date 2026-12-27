@@ -1401,7 +1401,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .dot { width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
   .steps3 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-42px; width:2px; background:var(--k6); }
   .steps3 .sddate { font-size:14px; color:var(--muted); }
-  .steps3 .stdrop { margin:10px 0 0 28px; padding:14px 16px; background:#fafbfc; border:1px solid var(--k6); border-radius:6px; }
+  .steps3 .stdrop { margin:10px 0 0 36px; padding:14px 16px; background:#fafbfc; border:1px solid var(--k6); border-radius:6px; }
   .steps3 .stdrop[hidden] { display:none; }
   .steps3 .fchover { position:relative; cursor:default; }
   .steps3 .fcdetail { display:none; position:absolute; left:0; top:100%; margin-top:8px; z-index:2; padding:10px 14px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); font-size:14px; font-weight:400; color:var(--k3); white-space:nowrap; }
@@ -1437,10 +1437,18 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lporder { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   .steps3 .lporder :is(select, input) { font:400 14px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:4px 2px; outline:none; -webkit-appearance:none; appearance:none; }
   .steps3 .lporder select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 2px center; padding-right:16px; }
-  .steps3 .lporder select { max-width:160px; }
+  .steps3 .lporder select { width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .steps3 .lporder input[type="date"] { width:110px; }
   .steps3 .lporder input[type="time"] { width:80px; }
   .steps3 .lporder .btn { padding:5px 14px; font-size:13px; }
+  .steps3 .lpplanwrap { position:relative; }
+  .steps3 .lpplanpop { position:absolute; left:0; top:100%; margin-top:6px; z-index:3; width:320px; padding:14px 16px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); border-radius:6px; font-weight:400; }
+  .steps3 .lpplanpop[hidden] { display:none; }
+  .steps3 .lpplanlabel { margin:0 0 10px; font-size:13px; color:var(--muted); }
+  .steps3 .lpplangrid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; }
+  .steps3 .lpplanpick { padding:0; border:1px solid var(--k6); border-radius:4px; background:#f6f5f2; cursor:pointer; aspect-ratio:1; overflow:hidden; }
+  .steps3 .lpplanpick:hover { border-color:var(--ink); }
+  .steps3 .lpplanpick img { width:100%; height:100%; object-fit:contain; display:block; }
   .steps3 .mktprep { margin-top:12px; padding-top:12px; border-top:1px solid var(--k6); }
   .steps3 .mktprep #mkt_toggle { font-size:14px; }
   .steps3 .mktchoice { display:flex; gap:8px; margin:10px 0; }
@@ -4710,6 +4718,10 @@ async function renderDealDetail(side, dealId) {
   const lpDir = (side === "seller" && (!lp.photos || !(lp.floorplan || lp.floorplan_skip))) ? (await rpc("kad_directory_page", {p: {kinds: ["photographer", "floorplan"], limit: 100}})) || {} : {};
   const lpPhotogs = (lpDir.rows || []).filter(r => r.kind === "photographer");
   const lpFloorVendors = (lpDir.rows || []).filter(r => r.kind === "floorplan");
+  // Past floor plans on file for this apartment (Schedule A scans, 20270415070000) - "so I can
+  // decide if I have one, use one, or this [order a new one]." Metadata only here; the signed
+  // image URLs are fetched lazily, when the popover is actually opened.
+  const lpPlans = (side === "seller" && !lp.floorplan && !lp.floorplan_skip) ? (await rpc("kad_listing_prep_floor_plans", {p_id: d.id})) || {} : {};
   // Marketing plan (Frans 2026-12-26: nurture a lead with holiday cards, market reports, absorption
   // reports - a client we may know for months or years before they become an active seller). The
   // choice is made right in the dropdown - no separate screen. Comps is deliberately left out here:
@@ -4884,7 +4896,7 @@ async function renderDealDetail(side, dealId) {
                 <input type="time" id="lp_photos_time" value="10:00">
                 <button type="button" class="btn" id="lp_photos_order">Order</button>
               </span>`}</li>
-          <li class="lpitem">${lp.floorplan_skip ? `<span class="lpdone">Floor plan — using the one on file</span>
+          <li class="lpitem">${lp.floorplan_skip ? `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
               <button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>`
             : lp.floorplan ? `<span class="lpdone">Floor plan — ${escHtml(lp.floorplan_vendor || "")}${lp.floorplan_when ? `, ${escHtml(lp.floorplan_when)}` : ""}</span>
               <button type="button" class="lnk" id="lp_floorplan_change">Change</button>`
@@ -4895,7 +4907,15 @@ async function renderDealDetail(side, dealId) {
                 <input type="time" id="lp_floorplan_time" value="10:00">
                 <button type="button" class="btn" id="lp_floorplan_order">Order</button>
               </span>
-              <button type="button" class="lnk" id="lp_floorplan_skip">Already have one</button>`}</li>
+              <span class="lpplanwrap">
+                <button type="button" class="lnk" id="lp_floorplan_seeplans" aria-haspopup="true" aria-expanded="false">See past floor plans</button>
+                <div class="lpplanpop" id="lp_plan_pop" hidden>
+                  ${lpPlans.apartment_label ? `<p class="lpplanlabel">${escHtml(lpPlans.apartment_label)}</p>` : ""}
+                  ${(lpPlans.plans || []).length ? `<div class="lpplangrid">${(lpPlans.plans || []).map(p => `<button type="button" class="lpplanpick" data-key="${escHtml(p.storage_key)}" title="${escHtml(p.opened || "")}"><img data-key="${escHtml(p.storage_key)}" alt="Floor plan${p.opened ? ", " + escHtml(p.opened) : ""}"></button>`).join("")}</div>`
+                    : `<p class="nnote">No floor plans on file for this apartment.</p>`}
+                  <button type="button" class="lnk" id="lp_floorplan_haveone">I have one, not shown here</button>
+                </div>
+              </span>`}</li>
           <li class="lpitem"><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
         </ul>
       </div>` : ""}
@@ -5206,8 +5226,20 @@ async function renderDealDetail(side, dealId) {
     if ($("#lp_photos_change")) $("#lp_photos_change").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "photos", p_val: false});
     if ($("#lp_floorplan_order")) $("#lp_floorplan_order").onclick = () => lpOrder("floorplan", "#lp_floorplan_vendor", "#lp_floorplan_date", "#lp_floorplan_time");
     if ($("#lp_floorplan_change")) $("#lp_floorplan_change").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan", p_val: false});
-    if ($("#lp_floorplan_skip")) $("#lp_floorplan_skip").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: true});
+    // "See past floor plans ... so I can decide if I have one, use one, or this [order a new one]."
+    // Picking a thumbnail (kad_listing_prep_use_plan) and "I have one, not shown here" both count as
+    // the existing floorplan_skip; only picking one also remembers which (floorplan_pick).
+    if ($("#lp_floorplan_seeplans")) { const seeBtn = $("#lp_floorplan_seeplans"), pop = $("#lp_plan_pop");
+      seeBtn.onclick = () => { const open = pop.hidden; pop.hidden = !open; seeBtn.setAttribute("aria-expanded", String(open));
+        if (open) { const imgs = pop.querySelectorAll(".lpplanpick img[data-key]"), keys = [...imgs].map(im => im.dataset.key);
+          if (keys.length) sbc.storage.from("floor-plans").createSignedUrls(keys, 3600).then(({data}) => (data || []).forEach(x => {
+            if (!x.signedUrl) return; const im = pop.querySelector(`img[data-key="${CSS.escape(x.path)}"]`); if (im) im.src = x.signedUrl; })); } }; }
+    if ($("#lp_floorplan_haveone")) $("#lp_floorplan_haveone").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: true});
+    if ($("#lp_plan_pop")) $("#lp_plan_pop").querySelectorAll(".lpplanpick").forEach(btn => btn.onclick = () =>
+      act("kad_listing_prep_use_plan", {p_id: d.id, p_storage_key: btn.dataset.key}));
     if ($("#lp_floorplan_undo")) $("#lp_floorplan_undo").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: false});
+    if ($(".lpplanlink")) $(".lpplanlink").onclick = e => { e.preventDefault();
+      sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
     $("#lp_details").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "details", p_val: $("#lp_details").checked});
   }
   const mktToggle = $("#mkt_toggle");
