@@ -1420,7 +1420,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
     font:600 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.18em; text-transform:uppercase; text-decoration:none; }
   .steps3 li.todo:has(.sl.slbtn:is(:hover, :focus-visible)) .dot { background:var(--yel); border-color:var(--k0); }
   .steps3 li.skip .sl { color:var(--k4); }
-  .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; }
+  .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; outline:none; }
+  .steps3 .ask :is(input, select):focus { border-bottom-color:var(--ink); }
   .steps3 .ask .btn { padding:8px 18px; }
   .steps3 .ask .notesf { flex:1 1 220px; }
   .steps3 .mktprep { margin-top:12px; padding-top:12px; border-top:1px solid var(--k6); }
@@ -1561,6 +1562,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .calcol { position:relative; border-left:1px solid var(--k7); background-image:linear-gradient(var(--k7) 1px, transparent 1px); cursor:pointer; } .calcol.dragover { background-color:var(--k8); } .calcol hr { position:absolute; left:0; right:0; margin:0; border:0; border-top:2px solid var(--bad); pointer-events:none; } .calt { position:absolute; margin:1px 1px 0; white-space:normal; border-color:#fff; }
   .calh { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin:24px 0 0; padding:0 0 7px; font-size:16px; font-weight:600; color:var(--ink); border-bottom:1px solid var(--k5); } .calh.now span { box-shadow:inset 0 -8px 0 var(--brass); } .calr { display:flex; align-items:baseline; gap:12px; width:100%; padding:11px 8px; border:0; border-bottom:1px solid var(--line); background:none; font:400 15px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .calr:hover { background:var(--k9); } .calr em { flex:0 0 150px; font-style:normal; font-size:14px; color:var(--k2); } .calr em:empty { flex-basis:150px; } .calr span { min-width:0; overflow-wrap:anywhere; } .calr b { font-weight:500; } .calr small { display:block; font-size:13px; color:var(--k3); }
   .calfm { max-width:760px; padding:22px 0 0; } .calfm h2 { margin:16px 0 0; font-size:22px; font-weight:500; } .calfm :is([hidden]) { display:none !important; } .calfm :is(input[type=date], input[type=time]) { display:block; width:100%; height:38px; box-sizing:border-box; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; padding:0 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); outline:0; } .calt1 { display:inline-flex; align-items:center; gap:9px; margin:-8px 0 22px; font-size:15px; cursor:pointer; } .calt1 input { width:17px; height:17px; margin:0; accent-color:var(--ink); } #tx_cal .mkr { padding-left:0; padding-right:0; } #tx_cal .btn { margin-top:14px; }
+  #mkplan_cal .mkr { padding-left:0; padding-right:0; } #mkplan_cal .btn { margin-top:14px; }
   @media (max-width:760px) { .calview.slideover { width:100vw; padding-left:16px; padding-right:16px; } .calview .slideover-topbar { margin:0 -16px; padding:0 12px; gap:4px; } .calview .cxwords { margin:0 -16px !important; padding:0 16px !important; } #cal_title { font-size:19px; } .cald { min-height:54px; } .cald.pick { box-shadow:inset 0 0 0 2px var(--k1); } .caldots { display:flex; flex-wrap:wrap; gap:3px; padding:2px 4px; } .caldots .calm { width:8px; height:8px; } .calr { flex-wrap:wrap; gap:2px 10px; } .calr em { flex:1 1 calc(100% - 24px); } .calr em:empty { display:none; } .calr span { flex:1 1 calc(100% - 24px); padding-left:22px; } .calr em:empty + span { padding-left:0; flex-basis:0; } .calf { gap:2px 16px; } .navb.icon { width:38px; height:38px; } .nav { gap:8px; } }
   /* BRAND SHELVES (Frans 2026-12-19): the files themselves, on the background they are made for */
   .bfg { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:18px; margin:16px 0 0; } .bfg.wide { grid-template-columns:repeat(auto-fill, minmax(min(100%, 400px), 1fr)); } .bft { min-width:0; border:1px solid var(--k6); background:#fff; }
@@ -4710,6 +4712,11 @@ async function renderDealDetail(side, dealId) {
       // data is in) - same black-on-yellow treatment as Schedule evaluation, and for the same reason:
       // it is the one next thing to do, not just another step you could jump ahead to.
       const evalDoneTrig = x.step === "evaluation_done" && state === "todo" && x.ord === d.step_ord + 1 && side === "seller" && d.mine;
+      // Frans, 2026-12-26: "we know a client months or years before they become active sellers" - a
+      // nurture schedule (holiday cards, market reports, comps...) that runs in parallel to the actual
+      // steps, from day one. Reuses the Calendar system already built for the Transaction page (calFor/
+      // calOpen) rather than inventing a second one - deal_id is all kad_calendar_for ever needed.
+      const mkPlan = x.step === "first_contact" && side === "seller" && d.mine;
       // Frans, 2026-12-23: going straight to a later step ("if I go to exclusive") makes the ones before
       // it irrelevant, whether they truly happened or not - so there is no separate "Mark reached" button
       // any more, only the step's own name, clickable while it's still todo. A step passed this way (no
@@ -4745,12 +4752,14 @@ async function renderDealDetail(side, dealId) {
             ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
                 <button type="button" class="lnk nx" id="fu_done">Done</button> <button type="button" class="lnk nx" id="fu_change">Change</button></span>`
               : `<button type="button" class="lnk nx" id="fu_toggle" aria-haspopup="true" aria-expanded="false">Follow-up</button>`)
+            : mkPlan ? `<button type="button" class="lnk nx" id="mkplan_toggle" aria-haspopup="true" aria-expanded="false">Marketing plan</button>`
             : (x.ord < d.step_ord ? `<span class="sddate">${x.on ? writtenDayOf(x.on) : "no date"}</span>` : "")}</span>
       </div>
       ${hasPop ? `<div class="stpop" id="step_now_pop" hidden>
         ${nowNote ? `<p>${escHtml(nowNote)}</p>` : ""}
         ${nowCanUndo ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
       </div>` : ""}
+      ${mkPlan ? `<div class="stdrop" id="mkplan_row" hidden><div id="mkplan_cal"></div></div>` : ""}
       ${evalSched ? `<div class="stdrop" id="eval_ask_row" hidden>
         <span class="ask">
           <input type="date" id="eval_on" value="${todayIso()}">
@@ -4973,6 +4982,9 @@ async function renderDealDetail(side, dealId) {
   // available... never should they both be open") - opening either closes the other first.
   const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
   const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
+  if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row"); let mkplanLoaded = false;
+    trigMkplan.onclick = () => { const open = rowMkplan.hidden; rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open));
+      if (open && !mkplanLoaded) { mkplanLoaded = true; calFor($("#mkplan_cal"), {p_deal: d.id, p_transaction: null}, {deal_id: d.id, about: d.headline, kind: "holiday_card"}); } }; }
   const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
     if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
@@ -6217,7 +6229,7 @@ const cxBhsAgentName = a => a.last_name && a.first_name ? `${a.last_name}, ${a.f
 // so a click on one of those goes to its file. Each sort can be put off and on, as in The Terrace Experts' calendar ("that should default to be on").
 const CAL = {view: "month", at: null, off: [], data: null, ask: 0, day: null, dirty: false, pick: null, dragging: null};
 try { CAL.view = ["month", "week", "list"].includes(localStorage.getItem("kad_cal_view")) ? localStorage.getItem("kad_cal_view") : "month"; CAL.off = JSON.parse(localStorage.getItem("kad_cal_off") || "[]") || []; } catch (e) {}
-const CAL_KIND = {meeting: "Meeting", showing: "Showing", open_house: "Open house", evaluation: "Evaluation pitch", appraisal: "Appraisal", inspection: "Inspection", walk_through: "Walk-through", board_interview: "Board interview", closing: "Closing", call: "Call", deadline: "Deadline", personal: "Personal", other: "Other"};
+const CAL_KIND = {meeting: "Meeting", showing: "Showing", open_house: "Open house", evaluation: "Evaluation pitch", appraisal: "Appraisal", inspection: "Inspection", walk_through: "Walk-through", board_interview: "Board interview", closing: "Closing", call: "Call", deadline: "Deadline", personal: "Personal", holiday_card: "Holiday card", market_report: "Market report", comps: "Comps", other: "Other"};
 const CAL_SORT = {mine: "Appointments", outlook: "Outlook", team: "Team", follow_up: "Follow-ups", deadline: "Deadlines", mailer: "Mailers", birthday: "Birthdays", step: "Steps done"};
 const CAL_REP = {day: "Every day", week: "Every week", "2weeks": "Every two weeks", month: "Every month", year: "Every year"};
 const calSort = x => x.src === "event" ? (x.mine ? "mine" : "team") : ["exclusive", "license", "guest"].includes(x.src) ? "deadline" : x.src;
