@@ -1459,8 +1459,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 li:has(#fu_toggle.nx:is(:hover, :focus-visible)) #fu_toggle { background:var(--brass); color:#15171a; border:0; padding:11px 30px; font:600 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.18em; text-transform:uppercase; text-decoration:none; cursor:pointer; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* THE EXCLUSIVE, inside its own step (Frans 2026-12-27): every agreement of this seller, and the one being worked on, as in The Terrace Experts */
-  .steps3 .exdrop { padding:18px 20px 16px; color:var(--ink); font-weight:400; }
-  .steps3 .exdrop .lnk { opacity:1 !important; } .steps3 .exdrop [hidden] { display:none !important; }
+  .steps3 .exdrop { position:relative; z-index:2; padding:18px 20px 16px; color:var(--ink); font-weight:400; }
+  .steps3 .exdrop .lnk { opacity:1 !important; padding-left:0; } .steps3 .exdrop [hidden] { display:none !important; }
   .steps3 li:has(#ex_toggle.btn) > .sthead .dot { background:var(--yel); border-color:var(--k0); }
   .steps3:has(#ex_toggle.btn[aria-expanded="true"]) li.now:not(:has(#ex_toggle)) > .sthead .dot { background:#fff; border-color:var(--k5); }
   .exrow { border-bottom:1px solid var(--k6); } .exrow .mkr { border-bottom:0; padding:12px 0; } .exrow .mkr:hover { background:none; } .exrow .mkr:hover b { text-decoration:underline; } .exrow.old .mkr :is(b, em) { font-weight:400; color:var(--muted); }
@@ -7558,7 +7558,7 @@ function exDone(host, d, r, a, on, then) {
     add("print", "Print or save as PDF", 0, async () => { const w = window.open("", "_blank"); if (!w) return say("Your browser did not let the page open. Allow pop-ups for Kadaster.", true); await agPrint(w, a, d); });
     if (!out && !x.copies) { add("open", "Change it", 0, async () => { const s = await rpc("kad_agreement_save", {p: {id: a.id, open: true}}); if (s && s.id) on.again(a.id, s); else say("Not opened. " + ((s && s.message) || "No answer"), true); });
       add("del", "Remove", 0, async () => { if (!confirm("Remove this agreement? It cannot be brought back.")) return; const s = await rpc("kad_agreement_delete", {p_id: a.id}); if (s && s.ok) on.again(null); else say("Not removed. " + ((s && s.message) || "No answer"), true); }); }
-    g("[data-acts]").innerHTML = l.map(([k, t, y]) => `<button type="button" class="${y ? "btn" : "lnk"}" data-act="${k}">${t}</button>`).join(""); l.forEach(([k, , , go]) => g(`[data-act="${k}"]`).onclick = go); };
+    l.sort((p, q) => (q[2] ? 1 : 0) - (p[2] ? 1 : 0)); g("[data-acts]").innerHTML = l.map(([k, t, y]) => `<button type="button" class="${y ? "btn" : "lnk"}" data-act="${k}">${t}</button>`).join(""); l.forEach(([k, , , go]) => g(`[data-act="${k}"]`).onclick = go); };
   const track = () => { agTrack(g("[data-track]"), x, false, q => { acts(); on.told(q.moved); }); acts(); }; track();
   mail = agMail(g("[data-mailbox]"), x, d, false, () => { track(); on.told(); }, g("[data-copymail]")); const copies = () => agCopies(g("[data-copies]"), x, false, n => { const was = x.copies; x.copies = n; acts(); if (was !== n) on.told(); }, mail);
   sign = agSigning(g("[data-signing]"), x, d, false, () => { track(); copies(); on.told(); }); copies(); if (then === "sign") sign(); if (then === "mail") mail.open();
