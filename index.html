@@ -1378,7 +1378,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps2 li { position:relative; display:flex; align-items:center; gap:14px; min-height:42px; font-size:16px; color:var(--k4); flex-wrap:wrap; }
   .steps2 .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
   .steps2 li:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-21px; width:2px; background:var(--k6); }
-  .steps2 .sl { flex:0 1 270px; } .steps2 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); }
+  .steps2 .sl { flex:0 1 270px; } .steps2 .sd { flex:0 0 90px; font-size:14px; color:var(--muted); text-align:left; }
   .steps2 .past, .steps2 .now { color:var(--ink); } .steps2 .past .dot { background:var(--k3); border-color:var(--k3); } .steps2 li.past::after { background:var(--k3); }
   .steps2 .now { font-weight:600; } .steps2 .now .dot { background:var(--yel); border-color:var(--k0); }
   .steps2 .todo .lnk:not(.nx) { opacity:0; } .steps2 .todo:hover .lnk, .steps2 .todo .lnk:focus-visible { opacity:1; }
@@ -3855,6 +3855,12 @@ const followOpts = `<option value=""></option>` + Object.entries(FOLLOW).map(([k
 const todayIso = () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset()); return n.toISOString().slice(0, 10); };
 const dayOf = x => { if (!x) return ""; const d = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
   return d.toLocaleDateString("en-US", {month:"short", day:"numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : {year:"numeric"})}); };
+// Frans, 2026-12-27: "I always want the day to be shown, but I use 2 versions of date depending on
+// available space 12/27/26 or Dec 27, 2026" - this is the second one, for a step/progress row,
+// which has the room; always shows the year (dayOf above drops it when it's the current year, which
+// is right for its own tighter contexts, but wrong here).
+const writtenDayOf = x => { if (!x) return ""; const d = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
+  return `${d.toLocaleDateString("en-US", {month:"short"})} ${d.getDate()}, ${d.getFullYear()}`; };
 const followLine = f => f ? `<span class="fu${f.on < todayIso() ? " late" : ""}">${FOLLOW[f.type]} ${f.on === todayIso() ? "today" : dayOf(f.on)}${f.on < todayIso() ? ", overdue" : ""}</span>` : "";
 // THE SYSTEM ASKS, HE SAYS YES (2026-12-11). Test: yes goes to HIS phone, through his Mac - never to the contact.
 const firstName = n => (n || "").trim().split(/\s+/)[0];
@@ -4683,11 +4689,6 @@ async function renderDealDetail(side, dealId) {
   const leadDetail = d.lead_source ? escHtml(LEAD_SOURCE_LABEL[d.lead_source] || d.lead_source)
     + (d.lead_source === "referral" && d.lead_source_contact_name ? ", by " + escHtml(d.lead_source_contact_name) : "")
     + (d.lead_source === "marketing_campaign" && d.lead_source_detail ? ", " + escHtml(d.lead_source_detail) : "") : "";
-  // Every date down the Progress list the same way (Frans 2026-12-27: "I always want the day to be
-  // shown, but I use 2 versions of date depending on available space 12/27/26 or Dec 27, 2026" -
-  // the Progress list has room, so it gets the second one, not the short slashes form.
-  const writtenDayOf = x => { if (!x) return ""; const dt = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
-    return `${dt.toLocaleDateString("en-US", {month:"short"})} ${dt.getDate()}, ${dt.getFullYear()}`; };
   const dactRowHtml = a => { const when = a.kind === "follow_up" ? a.scheduled_for : a.occurred_at;
     const label = a.kind === "follow_up" ? (FOLLOW[a.follow_up_type] || "Follow-up") + (a.done_at ? "" : " \u2014 not yet done")
       : a.kind === "step" ? (a.step_label || a.step) : "Initial contact" + (a.method && METHOD[a.method] ? ", " + METHOD[a.method] : "");
@@ -5205,7 +5206,7 @@ async function renderTransaction(id) {
     <h3>Calendar</h3><div id="tx_cal"></div>
     <h3>Progress</h3>
     <ol class="steps2">${t.steps.map(x => { const state = x.ord < t.step_ord ? "past" : x.ord === t.step_ord ? "now" : "todo";
-      return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span><span class="sd">${x.ord <= t.step_ord ? (x.on ? dayOf(x.on) : "no date") : ""}</span>
+      return `<li class="${state}"><span class="dot"></span><span class="sl">${escHtml(x.label)}</span><span class="sd">${x.ord <= t.step_ord ? (x.on ? writtenDayOf(x.on) : "no date") : ""}</span>
         ${t.mine && !t.ended_on && state === "now" && x.ord > 1 ? `<button type="button" class="lnk" id="tx_undo">Undo</button>` : ""}
         ${edit && state === "todo" ? `<button type="button" class="lnk ${next && x.step === next.step ? "nx" : ""}" data-step="${x.step}">Mark reached</button>` : ""}</li>`; }).join("")}</ol>
     ${t.mine ? `<div class="btns txend">${edit ? `<button type="button" class="del" data-end="fell_through">Fell through</button><button type="button" class="del" data-end="withdrawn">Withdrawn</button>` : ""}<button type="button" class="del" id="tx_del">Delete</button><span class="nnote" id="tx_msg"></span></div>
@@ -7184,7 +7185,7 @@ function agTrack(box, x, form, after) {
   const rows = [{l: form ? "Asked for" : "Finished", on: form ? x.asked_on : x.made_on, past: 1}, {l: `${form && !signs ? "Given" : "Sent"} to the ${AG.who}`, on: sent && sent.on, sub: sent ? sent.how : x.progress.length ? "not recorded" : "", past: x.progress.length, mark: !on && !x.progress.length && "sent"},
     ...(signs ? (x.owners || []).map(o => { const e = x.progress.find(e => e.step === "signed" && e.who === o); return {l: `Signed by ${o}`, on: e && e.on, sub: e && e.by === "signing" ? (e.forms && sig.length ? "online, with the disclosures" : "online") : e && e.forms && sig.length ? (e.forms.length === sig.length ? "with the disclosures" : e.forms.length ? "with " + e.forms.map(name).join(", ") : "without the disclosures") : "", past: e, mark: !on && !e && "signed", who: o}; }) : []), ...(form ? [] : [{l: `Signed by the firm${x.fields.manager ? ", " + x.fields.manager : ""}`, on: firm && firm.on, sub: firm && firm.by === "signing" ? "online" : "", past: firm, mark: !on && !firm && !left.length && "firm"}])];
   const last = !on && x.progress.length && (x.progress[x.progress.length - 1] || {}).by !== "signing";
-  box.innerHTML = `<ol class="steps2 agtrack">${rows.map((q, i) => `<li class="${q.past ? "past" : "todo"}" data-i="${i}"><span class="dot"></span><span class="sl">${escHtml(q.l)}</span><span class="sd">${q.on ? dayOf(q.on) : ""}${q.sub ? `${q.on ? ", " : ""}${escHtml(q.sub)}` : ""}</span>${q.mark ? `<button type="button" class="lnk nx" data-mark="${i}">${q.mark === "sent" ? (form && !signs ? "Mark given" : "Mark sent") : "Mark signed"}</button>` : ""}</li>`).join("")}</ol>${last ? `<p class="mkn" style="margin:-14px 0 22px"><button type="button" class="lnk" data-undo>Undo the last step</button> <span role="status"></span></p>` : ""}`;
+  box.innerHTML = `<ol class="steps2 agtrack">${rows.map((q, i) => `<li class="${q.past ? "past" : "todo"}" data-i="${i}"><span class="dot"></span><span class="sl">${escHtml(q.l)}</span><span class="sd">${q.on ? writtenDayOf(q.on) : ""}${q.sub ? `${q.on ? ", " : ""}${escHtml(q.sub)}` : ""}</span>${q.mark ? `<button type="button" class="lnk nx" data-mark="${i}">${q.mark === "sent" ? (form && !signs ? "Mark given" : "Mark sent") : "Mark signed"}</button>` : ""}</li>`).join("")}</ol>${last ? `<p class="mkn" style="margin:-14px 0 22px"><button type="button" class="lnk" data-undo>Undo the last step</button> <span role="status"></span></p>` : ""}`;
   const put = async (p, say) => { const r = await rpc("kad_paper_mark", {p: {what: form ? "form" : "agreement", id: x.id, ...p}}); if (!r || !r.ok) { say((r && r.message) || "Not saved. No answer"); return; } x.progress = r.progress; agOut(); agTrack(box, x, form, after); if (after) after(r); };
   box.querySelectorAll("[data-mark]").forEach(b => b.onclick = () => { box.querySelectorAll(".agrow").forEach(q => q.remove()); box.querySelectorAll("[data-mark]").forEach(q => q.hidden = q === b); const q = rows[b.dataset.mark], li = b.closest("li"), w = document.createElement("form"); w.className = "agrow"; w.noValidate = true;
     w.innerHTML = `<label>When<input type="date" name="on" value="${cityToday()}" max="${cityToday()}"></label>${q.mark === "sent" ? `<label>How<select name="how"><option value="">Choose</option>${["E-mail", "On paper", "In person", "DocuSign"].map(h => `<option>${h}</option>`).join("")}</select></label>` : ""}${q.mark === "signed" && !form && sig.length ? `<fieldset><legend>Signed at the same time. Untick what did not come back.</legend>${sig.map(p => `<label><input type="checkbox" value="${p.id}" checked>${escHtml(p.name)}</label>`).join("")}</fieldset>` : ""}<button type="submit" class="btn">Save</button><button type="button" class="lnk nx" data-no>Cancel</button><span class="nnote" role="status"></span>`;
