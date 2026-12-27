@@ -4729,11 +4729,12 @@ async function renderDealDetail(side, dealId) {
     <h3>Progress</h3>
     <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       const isNext = next && x.step === next.step && state !== "past";
-      const evalSched = x.step === "evaluation_set" && state === "todo" && side === "seller" && d.mine;
+      const upNext = x.ord === d.step_ord + 1 && !inTx;
+      const evalSched = x.step === "evaluation_set" && upNext && side === "seller" && d.mine;
       // Frans, 2026-12-24: reaching Evaluation is where a CMA starts (placeholder only, until RLS comp
       // data is in) - same black-on-yellow treatment as Schedule evaluation, and for the same reason:
       // it is the one next thing to do, not just another step you could jump ahead to.
-      const evalDoneTrig = x.step === "evaluation_done" && state === "todo" && x.ord === d.step_ord + 1 && side === "seller" && d.mine;
+      const evalDoneTrig = x.step === "evaluation_done" && upNext && side === "seller" && d.mine;
       // Frans, 2026-12-26: "we know a client months or years before they become active sellers" - a
       // nurture schedule (holiday cards, market reports, comps...) that runs in parallel to the actual
       // steps, from day one. Reuses the Calendar system already built for the Transaction page (calFor/
@@ -4756,24 +4757,22 @@ async function renderDealDetail(side, dealId) {
       const nowNote = x.step === "evaluation_done" && cma.status === "draft" ? "CMA started (draft) — full pricing comes once RLS/REBNY comp data is connected." : "";
       const nowCanUndo = state === "now" && x.ord > 1 && !inTx;
       const hasPop = state === "now" && (nowNote || nowCanUndo);
-      // Frans 2026-12-26: the ball follows the yellow bar, not the raw step position. Initial contact is
-      // complete the instant the deal exists - there's nothing to do there, so it never gets the active
-      // look, "now" or not. evalSched/evalDoneTrig carry the bar while still "todo" by step position, so
-      // their ball needs the same override the other direction.
-      // Frans 2026-12-27: once Schedule evaluation is actually reached, it's done - the yellow bar has
-      // already moved on to Evaluation (evalDoneTrig, above). It should read like Initial contact:
-      // black dot, plain black text, not still sat there in yellow next to the thing that replaced it.
-      const evalSchedDone = x.step === "evaluation_set" && state === "now";
-      const liState = x.step === "first_contact" || evalSchedDone ? "past" : (evalSched || evalDoneTrig) ? "now" : state;
+      // Frans 2026-12-27: "we set a pattern, and you are not following it" - the ball always sits on
+      // the next thing to do, never on what's already reached. Reaching a step (raw state "now")
+      // reads like Initial contact - black dot, plain text - for EVERY step, not just the evaluation
+      // pair; the step right after it carries the yellow pill instead, whether that's evalSched/
+      // evalDoneTrig's own ask-form or just the generic "click to mark reached" flow (upNext).
+      const reached = state === "now";
+      const liState = x.step === "first_contact" || reached ? "past" : (evalSched || evalDoneTrig || upNext) ? "now" : state;
       return `<li class="${liState}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
-          : evalSchedDone ? `<span class="pcp"><button type="button" class="trigbtn plain"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
+          : reached ? `<span class="pcp"><button type="button" class="trigbtn plain"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
+          : upNext ? `<span class="pcp"><button type="button" class="btn trigbtn" data-step="${x.step}" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : state === "todo" ? `<button type="button" class="sl slbtn" data-step="${x.step}">${escHtml(x.label)}</button>`
           : canEditOn ? `<button type="button" class="sl slbtn" data-step-edit="${x.step}" data-on="${(x.on || "").slice(0, 10)}">${escHtml(x.label)}</button>`
-          : state === "now" ? `<span class="pcp"><button type="button" class="btn trigbtn"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
           : `<span class="sl">${escHtml(x.label)}</span>`}
         <span class="sd">${isNext
             ? (fu ? `<span class="funow">${followLine(fu)}${fu.notes ? ` <span class="fn">${escHtml(fu.notes)}</span>` : ""}
