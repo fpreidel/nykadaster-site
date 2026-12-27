@@ -1422,11 +1422,13 @@ only this page's own DOM into an image, client-side - never the screen or other 
     font:600 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.18em; text-transform:uppercase; text-decoration:none; }
   .steps3 li.todo:has(.sl.slbtn:is(:hover, :focus-visible)) .dot { background:var(--yel); border-color:var(--k0); }
   .steps3 li.skip .sl { color:var(--k4); }
-  .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; outline:none; }
+  .steps3 .ask { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .steps3 .ask[hidden] { display:none; } .steps3 .ask :is(input, select) { font:400 15px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:5px 2px; outline:none; -webkit-appearance:none; appearance:none; }
+  .steps3 .ask select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 4px center; padding-right:18px; }
   .steps3 .ask :is(input, select):focus { border-bottom-color:var(--ink); }
   .steps3 .ask .btn { padding:8px 18px; }
   .steps3 .ask .notesf { flex:1 1 220px; }
   .steps3 .ask #fu_type { flex:0 0 150px; }
+  .steps3 .ask #fu_type:invalid { color:var(--muted); }
   .steps3 .mktprep { margin-top:12px; padding-top:12px; border-top:1px solid var(--k6); }
   .steps3 .mktprep #mkt_toggle { font-size:14px; }
   .steps3 .mktchoice { display:flex; gap:8px; margin:10px 0; }
