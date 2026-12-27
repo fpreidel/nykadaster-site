@@ -5021,8 +5021,14 @@ async function renderDealDetail(side, dealId) {
   if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
     trigMkplan.onclick = () => { const open = rowMkplan.hidden; if (open) closeGenericStep(); rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
     rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
+  // Frans 2026-12-27: "only one item is bright yellow... it either is the default we expect to be
+  // clicked next, or the one hovered, or the one that's been clicked on - never both." The hover case
+  // was already right (the :has() rule below swaps looks on hover alone); this covers the same swap
+  // once Follow-up is actually open, for ANY step's own trigger, not just evaluation_set/_done's.
   const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
-    if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen); };
+    if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen);
+    const stepTrig = rowFu && rowFu.closest("li").querySelector("[data-step].trigbtn");
+    if (stepTrig) stepTrig.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
   const closeEvalDone = () => { if (rowEvalDone && !rowEvalDone.hidden) { rowEvalDone.hidden = true; if (trigEvalDone) trigEvalDone.setAttribute("aria-expanded", "false"); } };
   const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
