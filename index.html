@@ -5016,7 +5016,7 @@ async function renderDealDetail(side, dealId) {
   const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
   const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
   if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
-    trigMkplan.onclick = () => { const open = rowMkplan.hidden; rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
+    trigMkplan.onclick = () => { const open = rowMkplan.hidden; if (open) closeGenericStep(); rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
     rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
   const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
     if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen); };
@@ -5024,14 +5024,20 @@ async function renderDealDetail(side, dealId) {
   const closeEvalDone = () => { if (rowEvalDone && !rowEvalDone.hidden) { rowEvalDone.hidden = true; if (trigEvalDone) trigEvalDone.setAttribute("aria-expanded", "false"); } };
   const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
     if (trigFu) { trigFu.setAttribute("aria-expanded", "false"); trigFu.classList.remove("btn", "trigbtn"); trigFu.classList.add("lnk", "nx"); } } };
+  // Frans 2026-12-27: "only one pop-over at a time" - the rule above (closeEval/closeEvalDone/closeFu)
+  // only knew about the two steps that originally had their own ask-form; a plain step's generic
+  // [data-step] ask-row (e.g. Exclusive) wasn't part of it, so it and Follow-up's own row could end up
+  // open together on the same row. closeGenericStep folds that trigger into the same exclusivity set.
+  const closeGenericStep = () => document.querySelectorAll("[data-step]").forEach(b => { if (b.hidden) {
+    const drop = b.closest("li").querySelector(".stdrop:not([id])"); if (drop) drop.remove(); b.hidden = false; } });
   if ($("#fu_new")) $("#fu_new").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
   if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
-    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
+    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); closeGenericStep(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
   }
-  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
+  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); closeGenericStep(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
     trigFu.classList.remove("lnk", "nx"); trigFu.classList.add("btn", "trigbtn"); syncTrig(); $("#fu_type").focus(); };
   if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { closeFu(); syncTrig(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
@@ -5044,6 +5050,7 @@ async function renderDealDetail(side, dealId) {
   }
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+    closeEval(); closeEvalDone(); closeFu(); syncTrig();
     const li = b.closest("li"); b.hidden = true;
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
@@ -5065,14 +5072,14 @@ async function renderDealDetail(side, dealId) {
   // seller deal (see kad_event_save, "moved"). One start time is asked for; the end is an hour later.
   if (trigEval) {
     const addHour = v => { const [h, m] = v.split(":").map(Number), t = (h * 60 + m + 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
-    trigEval.onclick = () => { const open = rowEval.hidden; if (open) closeFu();
+    trigEval.onclick = () => { const open = rowEval.hidden; if (open) { closeFu(); closeGenericStep(); }
       rowEval.hidden = !open; trigEval.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#eval_on").focus(); };
     $("#eval_save").onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: $("#eval_on").value, to_on: $("#eval_on").value, from: $("#eval_time").value, to: addHour($("#eval_time").value),
       place: mkStreet(d.headline), notes: $("#eval_notes").value, repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
     $("#eval_cancel").onclick = () => { closeEval(); syncTrig(); };
   }
   if (trigEvalDone) {
-    trigEvalDone.onclick = () => { const open = rowEvalDone.hidden; if (open) closeFu();
+    trigEvalDone.onclick = () => { const open = rowEvalDone.hidden; if (open) { closeFu(); closeGenericStep(); }
       rowEvalDone.hidden = !open; trigEvalDone.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#evaldone_on").focus(); };
     $("#evaldone_save").onclick = () => act("kad_deal_evaluation_done", {p_id: d.id, p_on: $("#evaldone_on").value || null});
     $("#evaldone_cancel").onclick = () => { closeEvalDone(); syncTrig(); };
