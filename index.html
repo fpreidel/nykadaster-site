@@ -1435,6 +1435,10 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .mkprop b { display:block; font-size:16px; margin-bottom:8px; }
   .steps3 .mkprop p { margin:0 0 8px; font:400 14px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
   .steps3 .trigbtn.plain { background:none; border:0; padding:0; color:var(--ink); font:600 16px "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; text-transform:none; cursor:pointer; }
+  /* Frans, 2026-12-26: hovering Follow-up previews what picking it would do - the two swap looks,
+     same as they do for real once you click (syncTrig/closeEval in the script). */
+  .steps3 li:has(#fu_toggle.nx:is(:hover, :focus-visible)) .trigbtn { background:none; border:0; padding:0; color:var(--ink); font:600 16px "Helvetica Neue", Arial, sans-serif; letter-spacing:normal; text-transform:none; cursor:pointer; }
+  .steps3 li:has(#fu_toggle.nx:is(:hover, :focus-visible)) #fu_toggle { background:var(--brass); color:#15171a; border:0; padding:11px 30px; font:600 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.18em; text-transform:uppercase; text-decoration:none; cursor:pointer; }
   @media (max-width:760px) { .steps3 .todo .lnk:not(.nx) { opacity:1; } }
   /* the system asks (2026-12-11) */
   .nudge { margin-top:24px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--yel); }
