@@ -4709,7 +4709,7 @@ async function renderDealDetail(side, dealId) {
       // Frans, 2026-12-24: reaching Evaluation is where a CMA starts (placeholder only, until RLS comp
       // data is in) - same black-on-yellow treatment as Schedule evaluation, and for the same reason:
       // it is the one next thing to do, not just another step you could jump ahead to.
-      const evalDoneTrig = x.step === "evaluation_sent" && state === "todo" && x.ord === d.step_ord + 1 && side === "seller" && d.mine;
+      const evalDoneTrig = x.step === "evaluation_done" && state === "todo" && x.ord === d.step_ord + 1 && side === "seller" && d.mine;
       // Frans, 2026-12-23: going straight to a later step ("if I go to exclusive") makes the ones before
       // it irrelevant, whether they truly happened or not - so there is no separate "Mark reached" button
       // any more, only the step's own name, clickable while it's still todo. A step passed this way (no
@@ -4755,6 +4755,7 @@ async function renderDealDetail(side, dealId) {
         <span class="ask">
           <input type="date" id="eval_on" value="${todayIso()}">
           <input type="time" id="eval_time" value="10:00">
+          <input type="text" id="eval_notes" class="notesf" placeholder="Notes">${micHtml()}
           <button type="button" class="btn" id="eval_save">Save</button>
           <button type="button" class="lnk" id="eval_cancel">Cancel</button>
         </span>
@@ -5022,7 +5023,7 @@ async function renderDealDetail(side, dealId) {
     trigEval.onclick = () => { const open = rowEval.hidden; if (open) closeFu();
       rowEval.hidden = !open; trigEval.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#eval_on").focus(); };
     $("#eval_save").onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: $("#eval_on").value, to_on: $("#eval_on").value, from: $("#eval_time").value, to: addHour($("#eval_time").value),
-      place: mkStreet(d.headline), notes: "", repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
+      place: mkStreet(d.headline), notes: $("#eval_notes").value, repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
     $("#eval_cancel").onclick = () => { closeEval(); syncTrig(); };
   }
   if (trigEvalDone) {
