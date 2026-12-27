@@ -4760,12 +4760,17 @@ async function renderDealDetail(side, dealId) {
       // complete the instant the deal exists - there's nothing to do there, so it never gets the active
       // look, "now" or not. evalSched/evalDoneTrig carry the bar while still "todo" by step position, so
       // their ball needs the same override the other direction.
-      const liState = x.step === "first_contact" ? "past" : (evalSched || evalDoneTrig) ? "now" : state;
+      // Frans 2026-12-27: once Schedule evaluation is actually reached, it's done - the yellow bar has
+      // already moved on to Evaluation (evalDoneTrig, above). It should read like Initial contact:
+      // black dot, plain black text, not still sat there in yellow next to the thing that replaced it.
+      const evalSchedDone = x.step === "evaluation_set" && state === "now";
+      const liState = x.step === "first_contact" || evalSchedDone ? "past" : (evalSched || evalDoneTrig) ? "now" : state;
       return `<li class="${liState}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
+          : evalSchedDone ? `<span class="pcp"><button type="button" class="trigbtn plain"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
           : state === "todo" ? `<button type="button" class="sl slbtn" data-step="${x.step}">${escHtml(x.label)}</button>`
           : canEditOn ? `<button type="button" class="sl slbtn" data-step-edit="${x.step}" data-on="${(x.on || "").slice(0, 10)}">${escHtml(x.label)}</button>`
           : state === "now" ? `<span class="pcp"><button type="button" class="btn trigbtn"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
