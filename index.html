@@ -3853,7 +3853,7 @@ function wireBuildingPicker(onPick) {
 // PROGRESS (Frans 2026-12-11: "we need to know where these people are"). The steps live in the database (kad_deal_step) and
 // arrive with each deal; nothing here repeats them.
 const FOLLOW = {call:"Call", email:"E-mail", meeting:"Meeting", evaluation:"Evaluation pitch", other:"Other"};
-const followOpts = `<option value=""></option>` + Object.entries(FOLLOW).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
+const followOpts = `<option value="" disabled selected hidden>Type</option>` + Object.entries(FOLLOW).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
 const todayIso = () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset()); return n.toISOString().slice(0, 10); };
 const dayOf = x => { if (!x) return ""; const d = x.length === 10 ? new Date(x + "T12:00") : new Date(x);
   return d.toLocaleDateString("en-US", {month:"short", day:"numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : {year:"numeric"})}); };
