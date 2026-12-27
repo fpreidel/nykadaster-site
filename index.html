@@ -5028,8 +5028,8 @@ async function renderDealDetail(side, dealId) {
   // only knew about the two steps that originally had their own ask-form; a plain step's generic
   // [data-step] ask-row (e.g. Exclusive) wasn't part of it, so it and Follow-up's own row could end up
   // open together on the same row. closeGenericStep folds that trigger into the same exclusivity set.
-  const closeGenericStep = () => document.querySelectorAll("[data-step]").forEach(b => { if (b.hidden) {
-    const drop = b.closest("li").querySelector(".stdrop:not([id])"); if (drop) drop.remove(); b.hidden = false; } });
+  const closeGenericStep = () => document.querySelectorAll(".stdrop:not([id])").forEach(drop => {
+    const b = drop.closest("li").querySelector("[data-step]"); if (b) b.setAttribute("aria-expanded", "false"); drop.remove(); });
   if ($("#fu_new")) $("#fu_new").onsubmit = ev => { ev.preventDefault();
     const missing = [$("#fu_type"), $("#fu_on")].find(e => !e.value); if (missing) { missing.focus(); return; }
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
@@ -5049,13 +5049,19 @@ async function renderDealDetail(side, dealId) {
       pop.hidden = false; trig.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", onDocNow, true), 0); };
   }
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
+  // Frans 2026-12-27: "where the fuck is the EXCLUSIVE tag" - this used to hide the trigger the
+  // moment its own ask-row opened, same as data-step-edit's past-date correction (where that's
+  // fine - the row below still names the field by context). Here it left nothing on screen saying
+  // what the date being asked for even was. Now it stays put and toggles, like Follow-up/Evaluation.
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
-    closeEval(); closeEvalDone(); closeFu(); syncTrig();
-    const li = b.closest("li"); b.hidden = true;
+    const li = b.closest("li"), already = li.querySelector(".stdrop:not([id])");
+    closeEval(); closeEvalDone(); closeFu(); closeGenericStep(); syncTrig();
+    b.setAttribute("aria-expanded", String(!already));
+    if (already) return;
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
     save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: drop.querySelector("input").value || null});
-    no.onclick = () => { drop.remove(); b.hidden = false; };
+    no.onclick = () => { drop.remove(); b.setAttribute("aria-expanded", "false"); };
   });
   // a step already past: only its date can be corrected, through kad_deal_step_edit, which (unlike
   // kad_deal_step_set above) never moves the deal - see the migration's comment for why that matters.
