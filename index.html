@@ -1562,7 +1562,6 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .calcol { position:relative; border-left:1px solid var(--k7); background-image:linear-gradient(var(--k7) 1px, transparent 1px); cursor:pointer; } .calcol.dragover { background-color:var(--k8); } .calcol hr { position:absolute; left:0; right:0; margin:0; border:0; border-top:2px solid var(--bad); pointer-events:none; } .calt { position:absolute; margin:1px 1px 0; white-space:normal; border-color:#fff; }
   .calh { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin:24px 0 0; padding:0 0 7px; font-size:16px; font-weight:600; color:var(--ink); border-bottom:1px solid var(--k5); } .calh.now span { box-shadow:inset 0 -8px 0 var(--brass); } .calr { display:flex; align-items:baseline; gap:12px; width:100%; padding:11px 8px; border:0; border-bottom:1px solid var(--line); background:none; font:400 15px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .calr:hover { background:var(--k9); } .calr em { flex:0 0 150px; font-style:normal; font-size:14px; color:var(--k2); } .calr em:empty { flex-basis:150px; } .calr span { min-width:0; overflow-wrap:anywhere; } .calr b { font-weight:500; } .calr small { display:block; font-size:13px; color:var(--k3); }
   .calfm { max-width:760px; padding:22px 0 0; } .calfm h2 { margin:16px 0 0; font-size:22px; font-weight:500; } .calfm :is([hidden]) { display:none !important; } .calfm :is(input[type=date], input[type=time]) { display:block; width:100%; height:38px; box-sizing:border-box; border:0; border-bottom:1px solid var(--k4); border-radius:0; background:none; padding:0 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); outline:0; } .calt1 { display:inline-flex; align-items:center; gap:9px; margin:-8px 0 22px; font-size:15px; cursor:pointer; } .calt1 input { width:17px; height:17px; margin:0; accent-color:var(--ink); } #tx_cal .mkr { padding-left:0; padding-right:0; } #tx_cal .btn { margin-top:14px; }
-  #mkplan_cal .mkr { padding-left:0; padding-right:0; } #mkplan_cal .btn { margin-top:14px; }
   @media (max-width:760px) { .calview.slideover { width:100vw; padding-left:16px; padding-right:16px; } .calview .slideover-topbar { margin:0 -16px; padding:0 12px; gap:4px; } .calview .cxwords { margin:0 -16px !important; padding:0 16px !important; } #cal_title { font-size:19px; } .cald { min-height:54px; } .cald.pick { box-shadow:inset 0 0 0 2px var(--k1); } .caldots { display:flex; flex-wrap:wrap; gap:3px; padding:2px 4px; } .caldots .calm { width:8px; height:8px; } .calr { flex-wrap:wrap; gap:2px 10px; } .calr em { flex:1 1 calc(100% - 24px); } .calr em:empty { display:none; } .calr span { flex:1 1 calc(100% - 24px); padding-left:22px; } .calr em:empty + span { padding-left:0; flex-basis:0; } .calf { gap:2px 16px; } .navb.icon { width:38px; height:38px; } .nav { gap:8px; } }
   /* BRAND SHELVES (Frans 2026-12-19): the files themselves, on the background they are made for */
   .bfg { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:18px; margin:16px 0 0; } .bfg.wide { grid-template-columns:repeat(auto-fill, minmax(min(100%, 400px), 1fr)); } .bft { min-width:0; border:1px solid var(--k6); background:#fff; }
@@ -4657,6 +4656,13 @@ async function renderDealDetail(side, dealId) {
   // a personalized one (kad_marketing_prep_save/_get, migration 20261223010000).
   const mktPrep = (await rpc("kad_marketing_prep_get", {p_id: d.id})) || {};
   const cma = (await rpc("kad_deal_cma_get", {p_id: d.id})) || {};
+  // Marketing plan (Frans 2026-12-26: nurture a lead with holiday cards, market reports, absorption
+  // reports - a client we may know for months or years before they become an active seller). The
+  // choice is made right in the dropdown - no separate screen. Comps is deliberately left out here:
+  // it is event-triggered by new listings near the client, not a timer, and needs its own matching
+  // engine - a later, separate task, not this one.
+  const mkBuckets = (await rpc("kad_marketing_bucket_get", {p_id: d.id})) || [];
+  const MK_BUCKETS = {holiday_card: "Holiday card", market_report: "Market report", absorption_report: "Absorption report"};
   const MKT_ITEMS = [["folder", "Folder"], ["brochures", "Brochures"], ["floorplan", "Floor plan print"], ["comps", "Comp / market report"], ["cards", "Business cards"]];
   const mktPrintedHtml = checklist => `<ul class="mklist">${MKT_ITEMS.map(([k, l]) => `<li><label><input type="checkbox" data-item="${k}"${checklist[k] ? " checked" : ""}> ${l}</label></li>`).join("")}</ul>`;
   const mktPersonalizedHtml = () => `<div class="mkprop"><b>${escHtml(mkStreet(d.headline))}</b>
@@ -4759,7 +4765,9 @@ async function renderDealDetail(side, dealId) {
         ${nowNote ? `<p>${escHtml(nowNote)}</p>` : ""}
         ${nowCanUndo ? `<button type="button" class="lnk" id="step_undo">Undo</button>` : ""}
       </div>` : ""}
-      ${mkPlan ? `<div class="stdrop" id="mkplan_row" hidden><div id="mkplan_cal"></div></div>` : ""}
+      ${mkPlan ? `<div class="stdrop" id="mkplan_row" hidden>
+        <div class="wpills">${Object.entries(MK_BUCKETS).map(([k, t]) => `<label><input type="checkbox" data-bucket="${k}"${mkBuckets.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div>
+      </div>` : ""}
       ${evalSched ? `<div class="stdrop" id="eval_ask_row" hidden>
         <span class="ask">
           <input type="date" id="eval_on" value="${todayIso()}">
@@ -4982,9 +4990,9 @@ async function renderDealDetail(side, dealId) {
   // available... never should they both be open") - opening either closes the other first.
   const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
   const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
-  if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row"); let mkplanLoaded = false;
-    trigMkplan.onclick = () => { const open = rowMkplan.hidden; rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open));
-      if (open && !mkplanLoaded) { mkplanLoaded = true; calFor($("#mkplan_cal"), {p_deal: d.id, p_transaction: null}, {deal_id: d.id, about: d.headline, kind: "holiday_card"}); } }; }
+  if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
+    trigMkplan.onclick = () => { const open = rowMkplan.hidden; rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
+    rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
   const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
     if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
