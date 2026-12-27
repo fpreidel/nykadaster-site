@@ -1429,6 +1429,9 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ask .notesf { flex:1 1 220px; }
   .steps3 .ask #fu_type { flex:0 0 150px; }
   .steps3 .ask #fu_type:invalid { color:var(--muted); }
+  .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .steps3 .lpcheck li { display:flex; align-items:center; gap:10px; font-size:14px; }
+  .steps3 .lpcheck label { display:flex; align-items:center; gap:8px; cursor:pointer; }
   .steps3 .mktprep { margin-top:12px; padding-top:12px; border-top:1px solid var(--k6); }
   .steps3 .mktprep #mkt_toggle { font-size:14px; }
   .steps3 .mktchoice { display:flex; gap:8px; margin:10px 0; }
@@ -4667,6 +4670,11 @@ async function renderDealDetail(side, dealId) {
   // a personalized one (kad_marketing_prep_save/_get, migration 20261223010000).
   const mktPrep = (await rpc("kad_marketing_prep_get", {p_id: d.id})) || {};
   const cma = (await rpc("kad_deal_cma_get", {p_id: d.id})) || {};
+  // Listing prep (Frans 2026-12-27, replacing the manual "Exclusive signed" step - digital signing
+  // marks that one by itself now): the 3 things still done by hand before Showing, one step, a small
+  // checklist underneath (kad_listing_prep_get/_mark, migration 20270415050000).
+  const listingPrep = (side === "seller" ? (await rpc("kad_listing_prep_get", {p_id: d.id})) : null) || {};
+  const lp = listingPrep.checklist || {};
   // Marketing plan (Frans 2026-12-26: nurture a lead with holiday cards, market reports, absorption
   // reports - a client we may know for months or years before they become an active seller). The
   // choice is made right in the dropdown - no separate screen. Comps is deliberately left out here:
@@ -4741,6 +4749,10 @@ async function renderDealDetail(side, dealId) {
       // data is in) - same black-on-yellow treatment as Schedule evaluation, and for the same reason:
       // it is the one next thing to do, not just another step you could jump ahead to.
       const evalDoneTrig = x.step === "evaluation_done" && upNext && side === "seller" && d.mine;
+      // Frans, 2026-12-27: "3 things that need to be done once an exclusive is signed ... they do not
+      // need to be individual steps, they can be in one step" - a bespoke trigger+checklist, same
+      // black-on-yellow treatment, for the one step that replaces exclusive_signed.
+      const lpTrig = x.step === "listing_ready" && upNext && side === "seller" && d.mine;
       // Frans, 2026-12-26: "we know a client months or years before they become active sellers" - a
       // nurture schedule (holiday cards, market reports, comps...) that runs in parallel to the actual
       // steps, from day one. Reuses the Calendar system already built for the Transaction page (calFor/
@@ -4774,6 +4786,7 @@ async function renderDealDetail(side, dealId) {
         <span class="dot"></span>
         ${evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+          : lpTrig ? `<span class="pcp lppcp"><button type="button" class="btn trigbtn" id="lp_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : reached ? `<span class="pcp"><button type="button" class="trigbtn plain"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
           : upNext ? `<span class="pcp"><button type="button" class="btn trigbtn" data-step="${x.step}" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
@@ -4818,6 +4831,14 @@ async function renderDealDetail(side, dealId) {
           <button type="button" class="lnk" id="evaldone_cancel">Cancel</button>
         </span>
         <p class="nnote" style="margin:8px 0 0">Starts a CMA placeholder for this deal — full pricing comes once RLS/REBNY comp data is connected.</p>
+      </div>` : ""}
+      ${lpTrig ? `<div class="stdrop" id="lp_ask_row" hidden>
+        <ul class="lpcheck">
+          <li><label><input type="checkbox" id="lp_photos"${lp.photos ? " checked" : ""}> Photographs ordered</label></li>
+          <li><label><input type="checkbox" id="lp_floorplan"${lp.floorplan || lp.floorplan_skip ? " checked" : ""}${lp.floorplan_skip ? " disabled" : ""}> Floor plan ${lp.floorplan_skip ? "(using the one on file)" : "ready"}</label>
+            ${lp.floorplan_skip ? `<button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>` : `<button type="button" class="lnk" id="lp_floorplan_skip">Already have one</button>`}</li>
+          <li><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
+        </ul>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
@@ -5018,6 +5039,7 @@ async function renderDealDetail(side, dealId) {
   // available... never should they both be open") - opening either closes the other first.
   const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
   const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
+  const trigLp = $("#lp_toggle"), rowLp = $("#lp_ask_row");
   if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
     trigMkplan.onclick = () => { const open = rowMkplan.hidden; if (open) closeGenericStep(); rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
     rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
@@ -5027,10 +5049,12 @@ async function renderDealDetail(side, dealId) {
   // once Follow-up is actually open, for ANY step's own trigger, not just evaluation_set/_done's.
   const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
     if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen);
+    if (trigLp) trigLp.classList.toggle("plain", fuOpen);
     const stepTrig = rowFu && rowFu.closest("li").querySelector("[data-step].trigbtn");
     if (stepTrig) stepTrig.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
   const closeEvalDone = () => { if (rowEvalDone && !rowEvalDone.hidden) { rowEvalDone.hidden = true; if (trigEvalDone) trigEvalDone.setAttribute("aria-expanded", "false"); } };
+  const closeListingPrep = () => { if (rowLp && !rowLp.hidden) { rowLp.hidden = true; if (trigLp) trigLp.setAttribute("aria-expanded", "false"); } };
   const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
     if (trigFu) { trigFu.setAttribute("aria-expanded", "false"); trigFu.classList.remove("btn", "trigbtn"); trigFu.classList.add("lnk", "nx"); } } };
   // Frans 2026-12-27: "only one pop-over at a time" - the rule above (closeEval/closeEvalDone/closeFu)
@@ -5044,9 +5068,9 @@ async function renderDealDetail(side, dealId) {
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
   if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
-    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); closeGenericStep(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
+    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeGenericStep(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
   }
-  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); closeGenericStep(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
+  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeGenericStep(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
     trigFu.classList.remove("lnk", "nx"); trigFu.classList.add("btn", "trigbtn"); syncTrig(); $("#fu_type").focus(); };
   if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { closeFu(); syncTrig(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
@@ -5064,7 +5088,7 @@ async function renderDealDetail(side, dealId) {
   // what the date being asked for even was. Now it stays put and toggles, like Follow-up/Evaluation.
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
     const li = b.closest("li"), already = li.querySelector(".stdrop:not([id])");
-    closeEval(); closeEvalDone(); closeFu(); closeGenericStep(); syncTrig();
+    closeEval(); closeEvalDone(); closeListingPrep(); closeFu(); closeGenericStep(); syncTrig();
     b.setAttribute("aria-expanded", String(!already));
     if (already) return;
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
@@ -5098,6 +5122,17 @@ async function renderDealDetail(side, dealId) {
       rowEvalDone.hidden = !open; trigEvalDone.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#evaldone_on").focus(); };
     $("#evaldone_save").onclick = () => act("kad_deal_evaluation_done", {p_id: d.id, p_on: $("#evaldone_on").value || null});
     $("#evaldone_cancel").onclick = () => { closeEvalDone(); syncTrig(); };
+  }
+  if (trigLp) {
+    trigLp.onclick = () => { const open = rowLp.hidden; if (open) { closeFu(); closeGenericStep(); }
+      rowLp.hidden = !open; trigLp.setAttribute("aria-expanded", String(open)); syncTrig(); };
+    // Each checkbox marks itself as it's ticked - no separate Save; the step advances by itself (act's
+    // own re-render) once photos, details and (floorplan or "already have one") are all set.
+    $("#lp_photos").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "photos", p_val: $("#lp_photos").checked});
+    if ($("#lp_floorplan")) $("#lp_floorplan").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan", p_val: $("#lp_floorplan").checked});
+    if ($("#lp_floorplan_skip")) $("#lp_floorplan_skip").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: true});
+    if ($("#lp_floorplan_undo")) $("#lp_floorplan_undo").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: false});
+    $("#lp_details").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "details", p_val: $("#lp_details").checked});
   }
   const mktToggle = $("#mkt_toggle");
   if (mktToggle) {
@@ -7308,7 +7343,11 @@ function agSeed(d, r, kind) {
   if (AG.buyer) return agSeedBuyer(d, r, kind);
   const was = r.rows.find(a => a.state === "done") || r.rows[0], w = r.where || {}, name = k => [d[k + "prefix"], d[k + "first"], d[k + "last"], d[k + "suffix"]].filter(Boolean).join(" "), dear = k => d[k + "prefix"] && d[k + "last"] ? `${d[k + "prefix"]} ${d[k + "last"]}` : d[k + "first"] || d[k + "last"] || "", two = d.co_contact_id && !/guarantor|attorney|agent/i.test(d.co_contact_role || "");
   const f = was ? {...was.fields} : {owners: [name("contact_"), two ? name("co_contact_") : ""].filter(Boolean).join("\n"), salutation: agAnd([dear("contact_"), two ? dear("co_contact_") : ""].filter(Boolean)), street: mkStreet(String(d.headline || "").split(" #")[0]), apt: d.unit || "", city: w.city || "", state: "NY", zip: w.zip || "", agent: r.agent || ""};
-  const before = was && was.fields.end; ["start", "end", "original", "exclusion", "names", "buyerName", ...AG_DUAL_KEYS].forEach(k => delete f[k]); if (kind === "Extension") { const s = d.steps.find(x => x.step === "exclusive_signed"); if (s && s.ord <= d.step_ord && s.on) f.original = String(s.on).slice(0, 10); if (before) f.start = before; } if (kind === "Expiration" && before) f.end = before; return f;
+  const before = was && was.fields.end; ["start", "end", "original", "exclusion", "names", "buyerName", ...AG_DUAL_KEYS].forEach(k => delete f[k]);
+  // The "original" exclusive's own start, for an Extension (the step this used to read, exclusive_signed,
+  // is gone - replaced by the agreement's own record, which digital signing now keeps current by itself).
+  if (kind === "Extension") { const a = r.rows.find(a => a.state === "done" && !/Extension|Expiration|Termination/.test(a.kind)), by = a && (a.progress || []).find(e => e.step === "firm"); if (a) f.original = (by && by.on) || a.made_on; if (before) f.start = before; }
+  if (kind === "Expiration" && before) f.end = before; return f;
 }
 async function agOpen(d, r, id, got) {
   agSide(d); const F = AG.f;
@@ -7425,7 +7464,12 @@ function agMail(box, x, d, form, after, low) {
 }
 // the mailers of one listing, on the seller's file, and the start of a new one
 async function dealMarketing(d) {
-  const box = $("#deal_mk"); if (!box) return; const signed = d.step_ord >= (d.steps.find(x => x.step === "exclusive_signed") || {}).ord, r = await mktLoad(); if (!box.isConnected) return;
+  const box = $("#deal_mk"); if (!box) return;
+  // Same replacement as agSeed's Extension date: a real, done Exclusive agreement stands in for the
+  // removed exclusive_signed step.
+  const [ag, r] = await Promise.all([rpc("kad_agreements", {p_deal: d.id}), mktLoad()]);
+  const signed = !!((ag && ag.rows) || []).find(a => a.state === "done" && !/Extension|Expiration|Termination/.test(a.kind));
+  if (!box.isConnected) return;
   const mine = Array.isArray(r) ? r.filter(m => m.deal_id === d.id) : [], go = async (m, seed) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt"); mktOpen(m, false, seed); };
   box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : ""}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
     ${signed ? `<button type="button" class="btn" data-mkgo>Market this listing</button>` : `<p class="nnote">A mailer can start here once the exclusive is signed.</p>`}`;
