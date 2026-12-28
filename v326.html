@@ -1456,7 +1456,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; }
   .steps3 .lpcheck li.lpitem { position:relative; display:flex; align-items:center; gap:10px; font-size:14px; color:var(--k4); flex-wrap:wrap; }
   .steps3 .lpcheck li.lpitem .dot { flex:0 0 auto; background:#fff; border-color:var(--k5); }
-  .steps3 .lpcheck li.lpitem:not(:last-child)::after { content:""; position:absolute; left:6px; top:18px; bottom:-34px; width:2px; background:var(--k6); }
+  .steps3 .lpcheck li.lpitem:not(:last-child)::after { content:""; position:absolute; left:6px; top:18px; bottom:-55px; width:2px; background:var(--k6); }
   .steps3 .lpcheck li.lpitem .dot { position:relative; z-index:1; } .steps3 .lpcheck :is(.lplabel, .lpdone) { display:inline-flex; align-items:center; min-height:36px; }
   .steps3 .lpcheck li.lpitem.done { color:var(--ink); font-weight:600; }
   .steps3 .lpcheck li.lpitem.done .dot { background:var(--k3); border-color:var(--k3); }
@@ -1491,7 +1491,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lporder input[type="date"] { width:110px; }
   .steps3 .lporder input[type="time"] { width:100px; }
   .steps3 .lporder .btn { padding:5px 0; font-size:13px; width:88px; text-align:center; }
-  .steps3 .lporder #lp_details_toggle { margin-left:398px; } @media (max-width:760px) { .steps3 .lporder #lp_details_toggle { margin-left:0; } }
+  .steps3 .lporder #lp_details_toggle { margin-left:398px; } @media (max-width:640px) { .steps3 .lpcheck li.lpitem { padding-left:24px; } .steps3 .lpcheck li.lpitem .dot { margin-left:-24px; } .steps3 .lporder #lp_details_toggle { margin-left:106px; } }
   .steps3 .lpdetails { margin-top:10px; max-width:640px; }
   .steps3 .lpdetails .hardfacts { display:flex; flex-wrap:wrap; gap:4px 22px; margin-bottom:16px; font-size:13px; color:var(--k4); }
   .steps3 .lpdetails .hardfacts b { color:var(--ink); font-weight:500; }
