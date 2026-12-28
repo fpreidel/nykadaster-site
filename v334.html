@@ -5239,12 +5239,12 @@ async function renderDealDetail(side, dealId, fromList) {
     const outside = e => { if (!pop.isConnected) return document.removeEventListener("click", outside, true); if (!e.target.closest(".ctpop, #dealbar_contact_jump")) close(); };
     const close = () => { pop.hidden = true; jb.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
     const open = () => { load(); pop.hidden = false; jb.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", outside, true), 0); };
-    // asked for when the mouse reaches the name, so the box is filled by the time it is open
+    // asked for once the page stands, or when the mouse reaches the name, so the box is filled by the time it is open
     const load = () => asked || (asked = Promise.all([...pop.querySelectorAll("[data-who]")].map(async box => { const w = box.dataset.who, c = await rpc("kad_contact_get", {p_id: d[w + "_id"]}); if (!box.isConnected) return;
       if (!c || !c.id || !c.mine) { asked = null; box.innerHTML = `<p class="dcwait">${c && c.id ? `This card belongs to ${escHtml(c.owner || "another broker")}; only they can change it.` : "The details did not come through. Close this and open it again."}</p>`; return; }
       drawDetails(box, c, x => { const p = x.phone || "", was = d[w + "_phone"] || ""; Object.assign(d, {[w + "_name"]: x.name, [w + "_email"]: x.email, [w + "_phone"]: x.phone});
         if (w === "contact") jb.querySelector("b").textContent = x.name || "No contact"; if (p !== was) box.closest("section").querySelector(".dcxcall").innerHTML = p ? phoneAsk(p, "", x.name || "", true) : ""; }, {refused: () => { if (pop.hidden) open(); }}); })));
-    jb.onpointerenter = load; jb.onclick = () => pop.hidden ? open() : close(); $("#dc_done").onclick = close;
+    jb.onpointerenter = load; setTimeout(() => { if (pop.isConnected) load(); }, 1000); jb.onclick = () => pop.hidden ? open() : close(); $("#dc_done").onclick = close;
     pop.onkeydown = e => { if (e.key === "Escape" && !document.querySelector(".pcask")) { close(); jb.focus(); } };
     if (dcOpenAfterRender) { dcOpenAfterRender = false; open(); } }
   // Same plain show/hide as the contact-info chevron above - the PFS came down whole with kad_deal_get too.
