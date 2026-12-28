@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="favicon.png">
 <meta name="theme-color" content="#0a0b0d">
-<!-- Where a client signs (Frans 2026-12-20: "can we create our own digital signature system"). He has no account: his link and a one-time code stand for him.
+<!-- Where a client signs (Frans 2026-12-20: "can we create our own digital signature system"). A client comes here from his account (client.html); for the agent and the director a link and a one-time code stand.
      The link's secret is behind the #, so it never reaches a web server's log. Everything is checked again in the database; nothing this page says is believed. -->
 <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" defer></script>
 <style>
@@ -53,7 +53,7 @@ async function start() {
   if (!token || token === "check") return check();
   W = await ask("open"); if (no(W)) return box(`<h1>This page cannot be opened</h1><p>${esc(W && W.message || "Try again later.")}</p>`);
   $("#test").hidden = !W.test; document.title = "Sign: " + W.title;
-  if (!W.in) return enter(); if (W.state === "done" || W.signed) return done(); if (W.wait) return wait(); if (!W.agreed) return agree(); mine();
+  if (W.account && (!W.in || W.signed || W.state === "done")) return home(); if (!W.in) return enter(); if (W.state === "done" || W.signed) return done(); if (W.wait) return wait(); if (!W.agreed) return agree(); mine();
 }
 function enter() {
   box(`<p class="sm">${esc(W.from)}${W.firm ? ", " + esc(W.firm) : ""}</p><h1>${W.state === "done" || W.signed ? "Your signed document" : "Please sign"}: ${esc(W.title)}</h1><p>This is for <b>${esc(W.name)}</b>. If that is not you, please close this page.</p><p>First a code, so that nobody else can open it. ${W.mail ? "It goes to " + esc(W.mail) + "." : "In a practice run the code is not e-mailed. It is shown in Kadaster."}</p>
@@ -65,12 +65,13 @@ function enter() {
 const wait = () => box(`<h1>It is not your turn yet</h1><p>The others sign first. You will hear from ${esc(W.from)} when it is your turn.</p>`);
 // the words he agrees to; the record keeps the fingerprint of exactly this text. Legal has to approve them before anything is signed for real
 const WORDS = () => [`You can sign this here, electronically. That counts the same as signing by hand.`, `You may ask for it on paper instead. That costs nothing. And until you finish you can change your mind: choose "I do not want to sign", or call or write ${W.from}.`,
-  `This covers only this document and the disclosures that are part of it.`, `You need a phone or a computer with an up-to-date browser that can show a PDF, and an e-mail address. If your e-mail address changes, tell ${W.from}.`, `Once everybody has signed you get the whole document as a PDF, to keep or to print.`];
+  `This covers only this document and the disclosures that are part of it.`, `You need a phone or a computer with an up-to-date browser that can show a PDF, and an e-mail address. If your e-mail address changes, tell ${W.from}.`, `${W.account ? "Once everybody has signed you find the whole document as a PDF in your account" : "Once everybody has signed you get the whole document as a PDF"}, to keep or to print.`];
 function agree() {
   const words = WORDS(); box(`<h1>Before you sign</h1>${words.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row"><button class="btn" id="yes">I agree to sign electronically</button><button class="lnk" id="nope">I do not want to sign</button></div>`);
   $("#yes").onclick = e => hold(e.target, async () => { const r = await ask("agree", {text: words.join("\n")}); if (no(r)) return lost(r); W.agreed = true; mine(); }); $("#nope").onclick = decline;
 }
-const lost = r => /new code/i.test(r.message || "") ? (keep(""), W.in = false, enter(), say("It has been a while. Please enter a new code.")) : say(r.message, true);
+const home = () => location.replace("client.html" + (W.signed ? "#signed" : ""));
+const lost = r => W.account && /new code/i.test(r.message || "") ? home() : /new code/i.test(r.message || "") ? (keep(""), W.in = false, enter(), say("It has been a while. Please enter a new code.")) : say(r.message, true);
 function decline() {
   const back = start; box(`<h1>You do not want to sign?</h1><p>Then this is closed for everybody. ${esc(W.from)} sees it, and can send you a new one.</p><label for="why">Why, if you want to say</label><textarea id="why" rows="3" maxlength="400"></textarea><div class="row"><button class="btn" id="sure">Do not sign</button><button class="lnk" id="back">Go back</button></div>`);
   $("#back").onclick = back; $("#sure").onclick = e => hold(e.target, async () => { const r = await ask("decline", {why: $("#why").value}); if (no(r)) return lost(r); box(`<h1>It is closed</h1><p>Nothing was signed. You can close this page.</p>`); });
@@ -110,7 +111,7 @@ async function paper(r) {
   const count = () => { const l = open(), g = l.filter((n, i) => r.places[n].k !== "check" || !l.slice(0, i).some(m => r.places[m].k === "check" && r.places[m].g === r.places[n].g)).length; $("#cnt").textContent = g ? `${g} ${g === 1 ? "place" : "places"} left` : "All done"; $("#cnt").classList.remove("bad"); $("#nx").textContent = g ? "Next place" : "Finish and sign"; };
   els.forEach((_, n) => dress(n)); count();
   $("#nx").onclick = e => { const l = open(); if (l.length) { const b = els.get(l[0]); b.scrollIntoView({block: "center", inline: "center", behavior: "smooth"}); b.focus({preventScroll: true}); return; }
-    hold(e.target, async () => { $("#cnt").textContent = "Signing"; const checks = [...on].filter(n => r.places[n].k === "check"), q = await ask("put", {ink: {sign: ink.sign, initial: ink.initial || null, done: [...on].filter(n => r.places[n].k !== "check"), checks}}); if (no(q)) { if (/new code/i.test(q.message || "")) return lost(q); $("#cnt").textContent = q.message; $("#cnt").classList.add("bad"); return; } W = await ask("open"); done(); }); };
+    hold(e.target, async () => { $("#cnt").textContent = "Signing"; const checks = [...on].filter(n => r.places[n].k === "check"), q = await ask("put", {ink: {sign: ink.sign, initial: ink.initial || null, done: [...on].filter(n => r.places[n].k !== "check"), checks}}); if (no(q)) { if (/new code/i.test(q.message || "")) return lost(q); $("#cnt").textContent = q.message; $("#cnt").classList.add("bad"); return; } W = await ask("open"); W.account ? home() : done(); }); };
 }
 async function done() {
   const all = W.state === "done"; box(`<h1>${all ? "Everybody has signed" : "Thank you, you have signed"}</h1><p>${esc(W.title)}${W.signed ? `, signed by you on ${when(W.signed)}` : ""}.</p>${all ? `<div class="row"><button class="btn" id="get">Open the signed PDF</button></div>` : W.state === "sealing" ? `<p>Everybody has signed. The PDF is being made. Open this link again in a minute.</p>` : `<p>The others still have to sign. ${W.mail ? "Then you get the whole document by e-mail." : "Then you can open the whole document here, with this same link."}</p>`}`);
