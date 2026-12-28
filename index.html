@@ -702,6 +702,14 @@ only this page's own DOM into an image, client-side - never the screen or other 
   /* ONE CARD FOR EVERY TAB (Frans 2026-12-13: "make the card layout uniform across all buckets ... contact info on the left"; "the company info stays on the right, right justified"). On a phone there is no room beside it, so it stands below. */
   .cxcard .cxrow.pcrow { display:grid; grid-template-columns:44px minmax(0,1fr) minmax(0,312px); gap:0 14px; align-items:start; padding:16px 4px; position:relative; } .cxcard .pcrow.still { cursor:default; } .cxcard .pcrow.still:hover { background:none; }
   .brph img, #contactsview img[class$="-ph"], #contactsview [class$="-ph"] img { cursor:zoom-in; } .brph:has(img:focus-visible) { outline:2px solid var(--k3); outline-offset:2px; }
+  .bqd { box-sizing:border-box; width:min(640px, 94vw); max-height:90vh; overflow:auto; margin:auto; padding:26px 28px 28px; border:0; background:#fff; color:var(--ink); font:400 15px/1.5 "Helvetica Neue", Arial, sans-serif; } .bqd.pool { width:min(860px, 94vw); } .bqd::backdrop { background:rgba(10,11,13,.6); }
+  .bqd .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:4px; } .bqd h2 { margin:0; font-size:22px; font-weight:500; line-height:1.3; } .bqd h3 { margin:26px 0 4px; padding-bottom:6px; border-bottom:1px solid var(--k5); font-size:14px; font-weight:600; } .bqd p { margin:0; } .bqd .lead { margin:0 0 16px; color:var(--k3); font-size:15px; }
+  .bqd label.q, .bqd .q { display:block; margin:0 0 16px; font-size:14px; color:var(--k3); } .bqd :is(select, input[type=text], textarea) { display:block; box-sizing:border-box; width:100%; margin:5px 0 0; padding:9px 10px; border:1px solid var(--k5); border-radius:0; background:#fff; font:400 16px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); } .bqd textarea { min-height:76px; resize:vertical; } .bqd :is(select, input, textarea, button):focus-visible { outline:2px solid var(--k3); outline-offset:1px; }
+  .bqd .yn { display:flex; gap:8px; margin-top:6px; } .bqd .yn label { position:relative; padding:8px 18px; border:1px solid var(--k5); color:var(--ink); cursor:pointer; } .bqd .yn input { position:absolute; opacity:0; } .bqd .yn label:has(:checked) { background:var(--k1); border-color:var(--k1); color:#fff; } .bqd .yn label:has(:focus-visible) { outline:2px solid var(--k3); outline-offset:1px; }
+  .bqd .has { margin:-8px 0 16px; font-size:15px; } .bqd .end { display:flex; align-items:center; flex-wrap:wrap; gap:14px; } .bqd .say { font-size:14px; color:var(--k3); } .bqd .say.bad { color:var(--bad); }
+  .bqd .it { padding:14px 0; border-bottom:1px solid var(--k7); } .bqd .it:last-child { border-bottom:0; } .bqd .it .f { font-size:16px; } .bqd .it .f b { font-weight:600; } .bqd .it .f s { color:var(--k4); } .bqd .it .w { color:var(--k3); font-size:14px; overflow-wrap:anywhere; } .bqd .it .end { margin-top:10px; } .bqd .it .end input { flex:1 1 220px; width:auto; margin:0; padding:7px 10px; font-size:15px; } .bqd .it .no { padding:8px 16px; border:1px solid var(--k3); background:#fff; color:var(--ink); font:500 14px "Helvetica Neue", Arial, sans-serif; cursor:pointer; } .bqd .it .no:hover { background:var(--k8); }
+  :is(.bqd, .bqask) .lnk { margin:0; padding:0; border:0; background:none; font:400 14px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } :is(.bqd, .bqask) .lnk:hover { text-decoration-thickness:2px; } .bqd .end > :is(.btn, .say, .lnk, .no) { margin:0; } .bqd .end .say { line-height:1.4; }
+  .bqask { margin:14px 0 0; font-size:14px; color:var(--k3); }
   #bigpic { border:0; outline:none; padding:0; margin:auto; background:transparent; max-width:92vw; max-height:92vh; overflow:visible; cursor:zoom-out; text-align:center; } #bigpic::backdrop { background:rgba(10,11,13,.78); }
   #bigpic img { display:block; margin:0 auto; max-width:92vw; max-height:80vh; object-fit:contain; } #bigpic p { margin:14px 0 0; color:#fff; font-size:17px; }
   .offh { color:var(--k0); margin:30px 0 4px; font-size:19px; font-weight:500; } .cxcard > .offh:first-child { margin-top:4px; } .offh.offd { font-size:16px; margin:16px 0 2px; color:var(--k3); } .offh span { font-size:15px; font-weight:400; color:var(--k4); margin-left:6px; }
@@ -2254,7 +2262,7 @@ async function showBuilding(bbl, asked, viaList) {
     // The value is still held with its source underneath, per CLAUDE.md ("every fact carries where it came from
     // and when, so a source never silently overwrites what is known") - just one hover away, not printed under
     // every one of twenty-odd tiles.
-    `<div class="fact${WIDE.has(k) ? " wide" : ""}" title="${esc(f[k].src)}${f[k].date ? " · " + esc(f[k].date) : ""}"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div>${k === "bldg_area_sqft" ? buildableLine : ""}</div>`).join("");
+    `<div class="fact${WIDE.has(k) ? " wide" : ""}" title="${f[k].src === "kadaster" ? "Checked by Kadaster" : esc(f[k].src)}${f[k].date ? " · " + esc(f[k].date) : ""}"><div class="k">${LABEL[k][0]}</div><div class="v">${LABEL[k][1](f[k].v)}</div>${k === "bldg_area_sqft" ? buildableLine : ""}</div>`).join("");
   const rangeOf = a => (b.ranges || []).filter(r => r.low + " " + r.street === a.address.toUpperCase())[0];
   const addrs = b.addresses.map(a => `<div class="addr">${rangeOf(a) ? `${rangeOf(a).low}–${rangeOf(a).high} ${rangeOf(a).street}` : a.address} ${a.code ? `→ <a data-s="${a.stretch_id}" href="${esc(stUrl(a.stretch_id, a.code))}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   const hit = askedAddress(asked, b);
@@ -2298,7 +2306,7 @@ async function showBuilding(bbl, asked, viaList) {
     ${lat && lon ? `<div class="ovs" id="ovs" role="group" aria-label="Show on the map">${OVS.map(([k, n, c]) => `<button type="button" data-ov="${k}" class="${ovOn.includes(k) ? "on" : ""}" aria-pressed="${ovOn.includes(k)}" style="--c:${c}"><i></i>${n}</button>`).join("")}</div><p class="ovnote" id="ov_note"></p>` : ""}
     <div class="glance">${[["energy", "Energy grade"], ["facade", "Facade, LL11"], ["viol", "Open violations"], ["work", "Sidewalk shed"], ["sales", "Sales, 12 months"]].map(([k, n]) => `<button type="button" data-go="${k}"><span class="lbl">${n}</span><b data-g="${k}">…</b><span class="sub" data-gs="${k}"></span></button>`).join("")}</div>
     <div class="btabs">${BTABS.map(([k, n], i) => `<button type="button" class="${i ? "" : "on"}" data-bt="${k}"${k === "plans" || k === "mtg" || k === "dev" ? " hidden" : ""}>${n}</button>`).join("")}</div>
-    <div data-btp="general" hidden><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><div id="b_block"></div><div id="b_people"></div></div>
+    <div data-btp="general" hidden><div class="grid">${facts}<span id="b_more" style="display:contents"></span></div><p class="bqask">Something wrong or missing? <button type="button" class="lnk" data-bqask="${b.bbl}">Suggest a change</button></p><div id="b_block"></div><div id="b_people"></div></div>
     ${BTABS.slice(0, -1).filter(([k]) => k !== "general").map(([k], i) => `<div data-btp="${k}"${i ? " hidden" : ""}><div class="pane" id="b_${k}"><p class="lead">Loading…</p></div></div>`).join("")}
     <div data-btp="addrs" hidden><div class="body">${addrs}</div></div>
     <p class="note">Facts come from the city's own records: hover a fact to see its source and date. Not in any city record, so not here: doorman, financing, pet, sublet and washer rules.</p></div>
@@ -3099,6 +3107,47 @@ async function fillAbout(b, place) {
   const pr = await prP;
   if (!$("#b_about")) return;
   el.innerHTML = `<div class="pane-in">${bh}${pressP(pr)}${place && place.area ? `<h3 class="sech">The neighborhood: ${esc(place.area)}</h3>${ah || '<p class="lead">Wikipedia has no article we could match to this neighborhood.</p>'}${areaPress(pr)}` : ""}</div>`;
+}
+// BUILDING FACTS ARE KADASTER'S (Frans 2026-12-28: "should not be editable by the agent ... It should go into a questioning pool. And then we need to double check it before the data goes live").
+// Everybody can suggest, on the building's page and in Listing prep; only Kadaster's owner sees the pool, on the Dashboard. Table and rules: migration 20270418120000.
+const BQ_F = {year_built: "Year built", floors: "Floors", units_res: "Apartments", elevator: "Elevator", laundry: "Laundry", parking: "Parking", gym: "Gym", pool: "Pool", land_lease: "Land lease"}, BQ_N = ["year_built", "floors", "units_res"], BQ = {waiting: 0};
+const bqSay = (k, x) => x == null || x === "" ? "nothing on file" : BQ_N.includes(k) ? k === "year_built" ? String(x) : num(x) : String(x) === "true" ? "Yes" : "No";
+function bqOpen(cls, name) {
+  const d = document.createElement("dialog"); d.className = "bqd " + cls; d.setAttribute("aria-label", name); d.onkeydown = e => e.stopPropagation(); d.onclose = () => d.remove();
+  d.addEventListener("click", e => { if (e.target.closest("[data-close]")) d.close(); }); document.body.appendChild(d); return d;
+}
+async function bqAsk(bbl) {
+  const d = bqOpen("", "Suggest a change"), head = '<div class="top"><h2>Suggest a change</h2><button type="button" class="lnk" data-close>Close</button></div>'; d.innerHTML = head + '<p class="lead">Loading</p>'; d.showModal();
+  const got = await rpc("kad_building_ask", {p_bbl: bbl}); if (!d.isConnected) return; if (!got || got.code) { d.querySelector(".lead").textContent = "This did not load. Close it and try again."; return; }
+  const mine = l => l.length ? `<h3>Your suggestions for this building</h3>${l.map(q => `<div class="it"><p class="f">${BQ_F[q.field]}: <b>${esc(bqSay(q.field, q.value))}</b></p><p class="w">${{open: "Waiting to be checked", approved: "Approved, it is live", refused: "Not taken over"}[q.state]}${q.answer ? ". " + esc(q.answer) : ""}</p></div>`).join("")}` : "";
+  d.innerHTML = head + `<p class="lead">Kadaster checks every suggestion before it shows.</p><form novalidate><label class="q">What is wrong or missing?<select data-k>${Object.entries(BQ_F).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label><p class="has"></p><div class="q" data-v></div>
+    <label class="q">How do you know?<textarea data-w maxlength="1000" placeholder="For example: the offering plan, or the superintendent told me"></textarea></label><div class="end"><button type="submit" class="btn">Send</button><span class="say" role="status"></span></div></form><div data-mine>${mine(got.mine)}</div>`;
+  const $q = x => d.querySelector(x), sel = $q("[data-k]"), say = (t, bad) => { $q(".say").textContent = t; $q(".say").classList.toggle("bad", !!bad); };
+  const pick = () => { const k = sel.value; $q(".has").textContent = "Kadaster has: " + bqSay(k, got.now[k]); $q("[data-v]").innerHTML = BQ_N.includes(k) ? '<label>What should it be?<input type="text" inputmode="numeric" autocomplete="off" data-n></label>' : 'What should it be?<div class="yn"><label><input type="radio" name="bq_yn" value="true"> Yes</label><label><input type="radio" name="bq_yn" value="false"> No</label></div>'; };
+  sel.onchange = () => { pick(); say(""); }; pick();
+  $q("form").onsubmit = async e => { e.preventDefault(); const k = sel.value, n = $q("[data-n]"), yn = $q("[name=bq_yn]:checked"), value = n ? n.value.trim() : yn ? yn.value : "", why = $q("[data-w]").value.trim();
+    if (!value) return say(n ? "Fill in what it should be." : "Choose yes or no.", 1); if (why.length < 3) return say("Say how you know.", 1);
+    const b = $q("form .btn"); b.disabled = true; say("Sending"); const a = await rpc("kad_building_suggest", {p_bbl: bbl, p_field: k, p_value: value, p_why: why}).catch(() => null); b.disabled = false;
+    if (!a || a.code) return say("Not sent. " + ((a && a.message) || "Try again."), 1);
+    say("Sent. Thank you."); $q("[data-w]").value = ""; pick(); $q("[data-mine]").innerHTML = mine(a.mine); bqLoad(); };
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bqask]"); if (b) { e.preventDefault(); bqAsk(b.dataset.bqask); } });
+// the tile: the owner's only; it stays when nothing waits, so that a decision can be looked up and undone
+function bqTile(g) { if (!g || g.code) return; BQ.waiting = g.owner ? g.waiting : 0; actionCount(); const t = $("#d_bq"); if (!t) return; t.hidden = !g.owner; if (!g.owner) return; t.querySelector(".v").textContent = g.waiting; const f = g.rows.find(x => x.state === "open"); t.querySelector(".s").textContent = f ? f.address : "Nothing waits"; }
+async function bqLoad() { const g = await rpc("kad_building_questions", {}).catch(() => null); bqTile(g); return g; }
+async function bqPool() {
+  const d = bqOpen("pool", "Building facts to check"); d.innerHTML = '<div class="top"><h2>Building facts to check</h2><button type="button" class="lnk" data-close>Close</button></div><p class="lead">Nothing here shows to anybody until you approve it.</p><p class="say" role="status"></p><div data-l>Loading</div>'; d.showModal();
+  const list = d.querySelector("[data-l]"), say = d.querySelector(".say");
+  const draw = g => { const open = g.rows.filter(x => x.state === "open"), done = g.rows.filter(x => x.state !== "open");
+    const what = q => `<p class="f"><a href="#" data-bb="${esc(q.bbl)}">${esc(q.address || "BBL " + q.bbl)}</a></p><p class="f">${BQ_F[q.field]}: ${q.was == null || q.was === "" ? "nothing on file, should be" : `<s>${esc(bqSay(q.field, q.was))}</s> should be`} <b>${esc(bqSay(q.field, q.value))}</b></p><p class="w">${esc(q.who || "Somebody")}, ${writtenDayOf(q.created_at)}: ${esc(q.why)}</p>`;
+    list.innerHTML = (open.length ? open.map(q => `<div class="it" data-id="${q.id}">${what(q)}<div class="end"><button type="button" class="btn" data-to="approved">Approve</button><button type="button" class="no" data-to="refused">Refuse</button><input type="text" maxlength="1000" placeholder="Note to the agent (optional)" aria-label="Note to the agent"></div></div>`).join("") : '<div class="it">Nothing waits.</div>')
+      + (done.length ? `<h3>Decided</h3>${done.map(q => `<div class="it" data-id="${q.id}">${what(q)}<div class="end"><span class="say">${q.state === "approved" ? "Approved" : "Refused"} ${writtenDayOf(q.decided_at)}${q.answer ? ". " + esc(q.answer) : ""}</span><button type="button" class="lnk" data-to="open">Undo</button></div></div>`).join("")}` : ""); };
+  const first = await bqLoad(); if (!d.isConnected) return; if (!first || first.code || !first.owner) { list.textContent = "This did not load. Close it and try again."; return; } draw(first);
+  list.onclick = async e => { const a = e.target.closest("[data-bb]"); if (a) { e.preventDefault(); d.close(); showBuilding(a.dataset.bb, ""); return; }
+    const b = e.target.closest("[data-to]"); if (!b) return; const it = b.closest("[data-id]"), note = it.querySelector("input"); list.querySelectorAll("button").forEach(x => x.disabled = true); say.classList.remove("bad"); say.textContent = "Saving";
+    const g = await rpc("kad_building_decide", {p_id: +it.dataset.id, p_state: b.dataset.to, p_answer: note ? note.value.trim() || null : null}).catch(() => null);
+    if (!g || g.code) { say.textContent = "Not saved. " + ((g && g.message) || "Try again."); say.classList.add("bad"); list.querySelectorAll("button").forEach(x => x.disabled = false); return; }
+    say.textContent = {approved: "Approved. It is live now; the search follows within five minutes.", refused: "Refused. Nothing changed.", open: "Undone. It waits again."}[b.dataset.to]; draw(g); bqTile(g); };
 }
 async function fillBuilding(b, at) {
   const card = $("#view .card"), alive = () => card.isConnected, f = b.facts, units = +v(f, "units_res") || 0, floors = Math.round(+v(f, "floors") || 0), big = +v(f, "bldg_area_sqft") > 25000;
@@ -4917,7 +4966,7 @@ async function renderDealDetail(side, dealId, fromList) {
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`, has = [["elevator", "Elevator"], ["laundry", "laundry"], ["parking", "parking"], ["gym", "gym"], ["pool", "pool"]].filter(([k]) => o[k]).map(x => x[1]).join(", ");
     return `<div class="ldov"><div><h4>Apartment</h4><p class="who">Up to the floor plan vendor${lp.floorplan_vendor_id && lp.floorplan_vendor ? ": " + escHtml(lp.floorplan_vendor) : ""}</p>${box("rooms", "Rooms")}${box("beds", "Bedrooms")}${box("baths", "Bathrooms")}${box("half_baths", "Half bathrooms")}${box("interior_sf", "Interior square feet")}${box("exterior_sf", "Exterior square feet")}
         <div class="ext"><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div></div>
-      <div><h4>Building</h4><p class="who">Up to building management${o.manager ? ": " + escHtml(o.manager) : ""}</p>${line("Ownership", o.ownership && ({coop: "Co-op", condo: "Condo", condop: "Condop", rental: "Rental"}[o.ownership] || escHtml(o.ownership)))}${line("Neighborhood", o.area && escHtml(o.area))}${line("Built", o.year_built && `${o.year_built}${o.year_built < 1940 ? ", pre-war" : ""}`)}${line("Size", o.floors && o.units && `${Number(o.floors)} floors, ${n(o.units)} apartments`)}${line("Has", has && has[0].toUpperCase() + has.slice(1))}${o.district ? line("Historic district", escHtml(o.district)) : ""}${o.land_lease ? line("Land lease", "Yes") : ""}</div></div>`; };
+      <div><h4>Building</h4><p class="who">Up to building management${o.manager ? ": " + escHtml(o.manager) : ""}</p>${line("Ownership", o.ownership && ({coop: "Co-op", condo: "Condo", condop: "Condop", rental: "Rental"}[o.ownership] || escHtml(o.ownership)))}${line("Neighborhood", o.area && escHtml(o.area))}${line("Built", o.year_built && `${o.year_built}${o.year_built < 1940 ? ", pre-war" : ""}`)}${line("Size", o.floors && o.units && `${Number(o.floors)} floors, ${n(o.units)} apartments`)}${line("Has", has && has[0].toUpperCase() + has.slice(1))}${o.district ? line("Historic district", escHtml(o.district)) : ""}${o.land_lease ? line("Land lease", "Yes") : ""}${o.bbl ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-bqask="${escHtml(o.bbl)}">Suggest a change</button></p>` : ""}</div></div>`; };
   const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace", "exterior_list"]
     .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;   // central without its kind is half an answer
   const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === 7 ? "green" : "amber";
@@ -6092,7 +6141,7 @@ const ACTIONS = ["Website leads",
   "Owners to call back", "Listings to price", "Buyers to connect"];
 function actionCount() {
   // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
-  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0) + MK.due.length + (CAL.day ? CAL.day.due + CAL.day.ending : 0) + (AG.out || []).length;   // and the mailers he has to approve, a real number
+  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0) + MK.due.length + (CAL.day ? CAL.day.due + CAL.day.ending : 0) + (AG.out || []).length + BQ.waiting;   // and the mailers he has to approve, a real number
   $("#dashcount").textContent = n; $("#dashcount").hidden = !n;
   $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
   $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
@@ -6104,7 +6153,7 @@ async function dashboard() {
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
   const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
   $("#dash").innerHTML = `
-    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div><div class="tile mgtile" id="d_mail" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Mailers to approve</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div><div class="tile mgtile" id="d_bq" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Building facts to check</div><div class="s"></div></div><div class="tile mgtile" id="d_mail" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Mailers to approve</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-market"><div class="mktfake"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div></div>
@@ -6118,7 +6167,8 @@ async function dashboard() {
   // MAILERS TO APPROVE (Frans 2026-12-19): only there when one waits. One opens itself, more open the list.
   $("#d_mail").onclick = async () => { const l = MK.due; if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt", l.length === 1 ? l[0] : null); };
   $("#d_mail").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_mail").click(); } };
-  mktLoad(); calDay(); agOut();
+  $("#d_bq").onclick = bqPool; $("#d_bq").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bqPool(); } };
+  mktLoad(); calDay(); agOut(); bqLoad();
   document.querySelectorAll("[data-caltile]").forEach(t => { t.onclick = () => t.dataset.caltile !== "out" ? calOpen({view: "list"}) : (AG.out || []).length ? openClient(AG.out[0].side || "seller", AG.out[0].deal_id) : workTab("sellers"); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; });
   // Found-set counts for all five tabs (Frans 2026-12-10, nav bar design discussion: "just mark the
   // numbers, for the found set in each"). Sales/Rentals have no real listings table yet - 0 is the honest
@@ -6220,7 +6270,7 @@ $("#home").onclick = () => {
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
-$("#nav_dash").onclick = () => { mktLoad(); calDay(); agOut(); if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
+$("#nav_dash").onclick = () => { mktLoad(); calDay(); agOut(); bqLoad(); if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
   $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
   $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
   // Frans, 2026-12-09: "when this button is pushed from anywhere it needs to open to the top of the page" -
