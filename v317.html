@@ -243,6 +243,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #dealbar_sticky .dealbar_who { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #dealbar_sticky .dealbar_who b { font-weight:600; }
   #dealbar_sticky #dealbar_addr { color:var(--muted); }
+  @media (max-width:640px) { #dealbar_sticky { flex-wrap:wrap; gap:8px 12px; padding:10px 16px; } #dealbar_sticky .back { margin-right:auto; } #dealbar_sticky .dealbar_who { order:9; flex:1 0 100%; white-space:normal; } #dealbar_sticky #dealbar_addr { display:block; } #dealbar_sticky #dealbar_addr::before { content:none !important; } }
   #dealbar_sticky #dealbar_addr::before { content:" \2014 "; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
