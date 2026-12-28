@@ -4784,14 +4784,17 @@ async function renderDealDetail(side, dealId) {
   const listingPrep = (side === "seller" ? (await rpc("kad_listing_prep_get", {p_id: d.id})) : null) || {};
   const lp = listingPrep.checklist || {};
   // Listing-detail fields behind the "Listing details written" row (Frans 2026-12-27, off the
-  // ReSource submission page): description, views, washer/dryer, cooling, fireplace. Beds/baths/
-  // square footage are read-only here (hard_facts, from the Schedule A/offering plan) - never
-  // edited by this form (kad_listing_facts_get/_save, migration 20270415110000).
+  // ReSource submission page, then trimmed and corrected once he saw it rendered): description,
+  // condition, views (multi-select), washer/dryer, cooling and fireplace each one single choice.
+  // Beds/baths/square footage AND the agreement's own kind/start/end are read-only here (hard_facts
+  // - the latter from kad_agreement, never edited by this form) (kad_listing_facts_get/_save,
+  // migrations 20270415110000/20270415120000).
   const lpFacts = side === "seller" ? (await rpc("kad_listing_facts_get", {p_id: d.id})) || {} : {};
-  const LDF_VIEWS = ["Bridges", "City", "City Lights", "Downtown", "Garden", "Panoramic", "Park", "River", "Rooftops with Sky", "Sea/Ocean", "Skyline", "Streets"];
-  const LDF_WD_TYPES = ["Bosch", "Gaggenau", "LG", "Maytag", "Miele", "Whirlpool", "Other"];
-  const LDF_COOLING = ["Central Air", "Central", "Ductless", "Electric", "Window Unit(s)", "Wall Unit(s)", "Wall/Window Unit(s)", "Multi Units", "Varies by Unit", "Zoned", "Separate Meters", "Other"];
-  const LDF_FP_DETAILS = ["Decorative", "Gas", "Gas Log", "Gas Starter", "Electric", "Bedroom", "Den", "Dining Room", "Double Sided"];
+  const LDF_VIEWS = ["Skyline", "Water", "Park", "Street", "Garden"];
+  const LDF_CONDITION = [["excellent", "Excellent"], ["good", "Good"], ["fair", "Fair"], ["poor", "Poor"]];
+  const LDF_WD = [["yes", "Yes"], ["allowed", "Allowed"], ["not_allowed", "Not allowed"]];
+  const LDF_COOLING = [["central", "Central"], ["wall", "Wall"], ["window", "Window"]];
+  const LDF_FP = [["decorative", "Decorative"], ["gas", "Gas"], ["wood", "Wood"]];
   const exAll = side === "seller" && d.mine ? await rpc("kad_agreements", {p_deal: d.id}) : null, exRows = (exAll && exAll.rows) || [];
   if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
   // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
@@ -5013,28 +5016,22 @@ async function renderDealDetail(side, dealId) {
                   <span><b>${lpFacts.hard_facts.rooms ?? "\u2014"}</b> rooms</span>
                   <span><b>${lpFacts.hard_facts.interior_sf ?? "\u2014"}</b> interior sf</span>
                   ${lpFacts.hard_facts.exterior_sf ? `<span><b>${lpFacts.hard_facts.exterior_sf}</b> exterior sf</span>` : ""}
-                </div>` : `<p class="nnote">No Schedule A facts on file for this apartment yet.</p>`}
+                  ${lpFacts.hard_facts.agreement_kind ? `<span><b>${escHtml(lpFacts.hard_facts.agreement_kind)}</b></span>` : ""}
+                  ${lpFacts.hard_facts.agreement_start ? `<span>from <b>${writtenDayOf(lpFacts.hard_facts.agreement_start)}</b></span>` : ""}
+                  ${lpFacts.hard_facts.agreement_end ? `<span>through <b>${writtenDayOf(lpFacts.hard_facts.agreement_end)}</b></span>` : ""}
+                </div>` : `<p class="nnote">No Schedule A facts or agreement on file for this apartment yet.</p>`}
               <div class="lbl">Listing description</div>
               <textarea id="ldf_description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
+              <div class="lbl">Condition of apartment</div>
+              <div class="wpills">${LDF_CONDITION.map(([v, t]) => `<label><input type="radio" name="ldf_condition" value="${v}"${lpFacts.condition === v ? " checked" : ""}> ${t}</label>`).join("")}</div>
               <div class="lbl">Views</div>
-              <div class="wpills"><label><input type="radio" name="ldf_views" value="1"${lpFacts.views === true ? " checked" : ""}> Yes</label><label><input type="radio" name="ldf_views" value="0"${lpFacts.views === false ? " checked" : ""}> No</label></div>
               <div class="wpills">${LDF_VIEWS.map(v => `<label><input type="checkbox" data-ldf="views_list" value="${escHtml(v)}"${(lpFacts.views_list || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}</div>
               <div class="lbl">Washer/dryer</div>
-              <div class="wpills"><label><input type="radio" name="ldf_wd" value="1"${lpFacts.washer_dryer === true ? " checked" : ""}> Allowed</label><label><input type="radio" name="ldf_wd" value="0"${lpFacts.washer_dryer === false ? " checked" : ""}> Not allowed</label></div>
-              <div class="wpills">
-                <label><input type="checkbox" id="ldf_wd_hookups"${lpFacts.washer_dryer_hookups ? " checked" : ""}> Hookups</label>
-                <label><input type="checkbox" id="ldf_wd_inunit"${lpFacts.washer_dryer_in_unit ? " checked" : ""}> In unit</label>
-                ${LDF_WD_TYPES.map(v => `<label><input type="checkbox" data-ldf="washer_dryer_type" value="${escHtml(v)}"${(lpFacts.washer_dryer_type || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}
-              </div>
+              <div class="wpills">${LDF_WD.map(([v, t]) => `<label><input type="radio" name="ldf_wd" value="${v}"${lpFacts.washer_dryer === v ? " checked" : ""}> ${t}</label>`).join("")}</div>
               <div class="lbl">Cooling</div>
-              <div class="wpills"><label><input type="radio" name="ldf_cooling" value="1"${lpFacts.cooling === true ? " checked" : ""}> Yes</label><label><input type="radio" name="ldf_cooling" value="0"${lpFacts.cooling === false ? " checked" : ""}> No</label></div>
-              <div class="wpills">${LDF_COOLING.map(v => `<label><input type="checkbox" data-ldf="cooling_type" value="${escHtml(v)}"${(lpFacts.cooling_type || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}</div>
+              <div class="wpills">${LDF_COOLING.map(([v, t]) => `<label><input type="radio" name="ldf_cooling" value="${v}"${lpFacts.cooling === v ? " checked" : ""}> ${t}</label>`).join("")}</div>
               <div class="lbl">Fireplace</div>
-              <div class="wpills"><label><input type="radio" name="ldf_fp" value="1"${lpFacts.fireplace === true ? " checked" : ""}> Yes</label><label><input type="radio" name="ldf_fp" value="0"${lpFacts.fireplace === false ? " checked" : ""}> No</label></div>
-              <span class="ask"><label>Decorative <input type="number" id="ldf_fp_dec" min="0" value="${lpFacts.fireplace_decorative || 0}" style="width:50px"></label>
-                <label>Gas <input type="number" id="ldf_fp_gas" min="0" value="${lpFacts.fireplace_gas || 0}" style="width:50px"></label>
-                <label>Woodburning <input type="number" id="ldf_fp_wood" min="0" value="${lpFacts.fireplace_woodburning || 0}" style="width:50px"></label></span>
-              <div class="wpills">${LDF_FP_DETAILS.map(v => `<label><input type="checkbox" data-ldf="fireplace_details" value="${escHtml(v)}"${(lpFacts.fireplace_details || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}</div>
+              <div class="wpills">${LDF_FP.map(([v, t]) => `<label><input type="radio" name="ldf_fp" value="${v}"${lpFacts.fireplace === v ? " checked" : ""}> ${t}</label>`).join("")}</div>
               <button type="button" class="btn" id="lp_details_save">Save</button>
               <span class="nnote" id="lp_details_msg" style="margin-left:10px"></span>
             </div>
@@ -5382,16 +5379,11 @@ async function renderDealDetail(side, dealId) {
       drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open));
     };
     if ($("#lp_details_save")) $("#lp_details_save").onclick = () => {
-      const radioVal = name => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value === "1" : null; };
+      const radioVal = name => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; };
       const pills = key => Array.from(document.querySelectorAll(`[data-ldf="${key}"]:checked`)).map(el => el.value);
       act("kad_listing_facts_save", {p_id: d.id, p_description: $("#ldf_description").value.trim() || null,
-        p_views: radioVal("ldf_views"), p_views_list: pills("views_list"),
-        p_washer_dryer: radioVal("ldf_wd"), p_washer_dryer_hookups: $("#ldf_wd_hookups").checked, p_washer_dryer_in_unit: $("#ldf_wd_inunit").checked,
-        p_washer_dryer_type: pills("washer_dryer_type"),
-        p_cooling: radioVal("ldf_cooling"), p_cooling_type: pills("cooling_type"),
-        p_fireplace: radioVal("ldf_fp"), p_fireplace_decorative: Number($("#ldf_fp_dec").value) || 0,
-        p_fireplace_gas: Number($("#ldf_fp_gas").value) || 0, p_fireplace_woodburning: Number($("#ldf_fp_wood").value) || 0,
-        p_fireplace_details: pills("fireplace_details")});
+        p_condition: radioVal("ldf_condition"), p_views_list: pills("views_list"),
+        p_washer_dryer: radioVal("ldf_wd"), p_cooling: radioVal("ldf_cooling"), p_fireplace: radioVal("ldf_fp")});
     };
   }
   const mktToggle = $("#mkt_toggle");
