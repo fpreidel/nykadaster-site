@@ -4738,6 +4738,7 @@ function blindPacketCard(d) {
 }
 let dcOpenAfterRender = false;   // set right before a re-render that just added a second contact, so the
                                   // detail panel opens to it instead of staying collapsed (Frans 2026-12-19)
+const underBars = (el, how) => { el.style.scrollMarginTop = $(".band").offsetHeight + $("#searchbar_sticky").offsetHeight + $("#dealbar_sticky").offsetHeight + "px"; el.scrollIntoView({block: "start", ...how}); el.style.scrollMarginTop = ""; };
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -5116,7 +5117,7 @@ async function renderDealDetail(side, dealId) {
       const t = ((await rpc("kad_deal_get", {p_id: d.id})) || {}).thanks; if (!here.isConnected) return;
       if (t && JSON.stringify([t.state, t.mac_on]) !== was) return renderDealDetail(side, dealId); setTimeout(tick, 2500); }; setTimeout(tick, 2500); }
   if ($("#nudge_again")) $("#nudge_again").onclick = () => nudge("again");
-  if (!d.mine) { $("#view").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if (!d.mine) { underBars($("#view"), {behavior: "smooth"}); return; }
   if (side === "buyer") {
     const dcMsg = $("#dc_msg"), dcSay = t => { if (dcMsg) dcMsg.textContent = t; };
     // Several e-mails/telephones per contact (2026-12-16): one row per entry, each with a label and a
@@ -5325,7 +5326,7 @@ async function renderDealDetail(side, dealId) {
     const r = await rpc("kad_deal_delete", {p_id: d.id}); if (!r || r.code) { $("#detail_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
     renderPipeline(side);
   };
-  if ((AG.ex || AG.exStay) && $("#ex_toggle")) $("#ex_toggle").closest("li").scrollIntoView({block:"start"}); else $("#view").scrollIntoView({behavior:"smooth", block:"start"}); AG.exStay = false;
+  if ((AG.ex || AG.exStay) && $("#ex_toggle")) underBars($("#ex_toggle").closest("li")); else underBars($("#view"), {behavior: "smooth"}); AG.exStay = false;
 }
 
 // ---- TRANSACTIONS (Frans 2026-12-18). A client's file (Sellers, Buyers) runs to Negotiating; an accepted offer starts a
