@@ -1769,7 +1769,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .agq[data-dual] .wpills label:has(:checked) { background:var(--yel); border-color:var(--yel); color:#111; }
   .exgo .exwith { border-top-color:var(--k4) !important; } .exgo .exwith input { appearance:none; -webkit-appearance:none; flex:none; box-sizing:border-box; width:17px; height:17px; margin:0; align-self:flex-start; position:relative; top:2px; border:1.5px solid #fff; border-radius:3px; background:none; cursor:pointer; } .exgo .exwith input:checked { border-color:var(--yel); background:var(--yel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%230a0b0d' stroke-width='2.4'%3E%3Cpath d='M2.5 7.4l3 3 6-6.6'/%3E%3C/svg%3E") center/12px no-repeat; } .exgo .exwith input:disabled { opacity:1; cursor:default; } .exgo .lnk { color:#fff !important; text-decoration-color:var(--k5); } .exgo .nnote { color:var(--k8) !important; } .exgo .nnote.bad { color:#ff5546 !important; font-weight:700; } .exgo .nnote.bad[role] { font-size:19px; line-height:1.35; } .exgo dt { color:var(--k6) !important; } .exgo dd { color:#fff; } .exgo .btn { background:var(--yel); color:var(--k0); } .exgo :focus-visible { outline:2px solid var(--yel); outline-offset:2px; }
   .exrow { border-bottom-color:var(--k5) !important; } .steps3 .exdrop .exh { margin:0; padding:0 0 10px; border-bottom:1px solid var(--k4); } .exrow.bare .mkr { cursor:default; } .exrow.bare .mkr:hover b { text-decoration:none; }
-  .exend { display:flex; flex-wrap:wrap; gap:6px 24px; align-items:center; } .exend .exnew { flex:1 1 auto; } .exdrop .expaper { background:#fff; padding:20px 24px; } .exgrid > div:first-child:not(.agf) { background:#fff; padding:16px 20px; }
+  .exend { display:flex; flex-wrap:wrap; gap:6px 24px; align-items:center; justify-content:space-between; } .exend .exnew { flex:1 1 auto; } .exend > .lnk { margin-left:auto; padding-right:0 !important; margin-top:12px; } .exdrop .expaper { background:#fff; padding:20px 24px; } .exgrid > div:first-child:not(.agf) { background:#fff; padding:16px 20px; }
   @media (max-width:560px) { .exsec { padding:14px 14px 18px; } }
 </style>
 </head>
@@ -5069,7 +5069,7 @@ async function renderDealDetail(side, dealId, fromList) {
         <div class="wpills">${Object.entries(MK_BUCKETS).map(([k, t]) => `<label><input type="checkbox" data-bucket="${k}"${mkBuckets.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div>
       </div>` : ""}
       ${exTrig ? `<div class="stdrop exdrop" id="ex_row" hidden><div id="ex_box"></div>
-        <div class="exfoot">${state === "todo" ? `<button type="button" class="lnk" id="ex_out" aria-expanded="false">Already sent or signed outside Kadaster</button>` : `<span id="ex_since">Exclusive${x.on ? " since " + writtenDayOf(x.on) : ", no date"}</span>${canEditOn && !inTx ? `<button type="button" class="lnk" id="ex_out" aria-expanded="false">Change the date</button>` : ""}${nowCanUndo ? `<button type="button" class="lnk" id="step_undo">Undo this step</button>` : ""}`}</div>
+        <div class="exfoot">${state === "todo" ? "" : `<span id="ex_since">Exclusive${x.on ? " since " + writtenDayOf(x.on) : ", no date"}</span>${canEditOn && !inTx ? `<button type="button" class="lnk" id="ex_out" aria-expanded="false">Change the date</button>` : ""}${nowCanUndo ? `<button type="button" class="lnk" id="step_undo">Undo this step</button>` : ""}`}</div>
         <div id="ex_out_row" data-edit="${state === "todo" ? "" : 1}" hidden style="margin-top:12px"><span class="ask"><input type="date" aria-label="Date of the exclusive" value="${state === "todo" ? todayIso() : (x.on || "").slice(0, 10) || todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button></span></div></div>` : ""}
       ${evalSched ? `<div class="stdrop" id="eval_ask_row" hidden>
         <span class="ask">
@@ -7853,20 +7853,8 @@ async function exBox(box, d, r, moved) {
   const start = async (kind, prop, f) => { const a = await rpc("kad_agreement_save", {p: {deal_id: d.id, kind, property: prop, fields: f, filled: agFill(f)}}); if (!a || !a.id) return (a && a.message) || "No answer"; EX.dirty = true; await load(); await show(a.id, a); return ""; };
   const draw = () => { const l = r.rows, st = (d.steps || []).find(x => x.step === "exclusive_sent") || {}, bare = EX.past && !l.some(a => a.state === "done" && (exMain(a) || a.kind === "Extension")), seen = bare || l.some(a => a.state === "done" || a.id !== EX.id), since = $("#ex_since"); if (since) since.hidden = bare;
     box.innerHTML = `${seen ? `<h3 class="exh">Agreements${d.contact_name ? " with " + escHtml(d.contact_name) : ""}</h3>` : ""}<div class="exrows">${l.map(a => `<div class="exrow${a.state === "done" ? "" : " draft"}" data-row="${a.id}"><button type="button" class="mkr" aria-expanded="false"><span><b>${escHtml(a.kind)}</b><i></i></span><em></em></button><div class="exhost" hidden></div></div>`).join("")}${bare ? `<div class="exrow bare"><div class="mkr"><span><b>Exclusive</b><i>Only the date is on file, no agreement</i></span><em>${st.on ? "Since " + dayOf(st.on) : "No date"}</em></div></div>` : ""}</div>
-      <div class="exend"><div class="exnew" data-new>${l.length || EX.past ? `<button type="button" class="${EX.id || (l[0] && l[0].state !== "done") ? "lnk" : "btn"}" data-go>New agreement</button>` : ""}</div></div>
-      <p class="mkn"><button type="button" class="lnk" data-fm aria-expanded="false">Disclosure forms alone</button></p><div id="deal_fm" hidden></div>`; say();
-    // Frans, 2026-12-28: "when an exclusive is finished... I shouldn't get the actual listing detail, but I
-    // should see the PDF" - a finished agreement's row now opens straight to a PDF in a new tab instead of
-    // the full edit/terms panel: the signed copy once it's actually signed (exSigned - every owner and the
-    // firm), the plain agreement text otherwise (out for signature, or done but nobody has signed yet). A
-    // row still being drafted (state !== "done") keeps opening the edit panel - there's no finished document
-    // to show yet, and it still needs filling in.
-    box.querySelectorAll(".exrow[data-row] > .mkr").forEach(b => b.onclick = async () => { const id = b.parentElement.dataset.row, a = l.find(y => y.id === id);
-      if (a && a.state === "done") { const w = window.open("", "_blank"); if (!w) return;
-        if (exSigned(a)) { const cp = await rpc("kad_paper_copies", {p_id: a.id}), c = Array.isArray(cp) && cp[cp.length - 1];
-          if (c) { const {data, error} = await sbc.storage.from("deal-documents").createSignedUrl(c.path, 60); if (!error && data) { w.location = data.signedUrl; return; } } }
-        return agPrint(w, a, d); }
-      if (EX.flush) EX.flush(); if (EX.fresh) { const x = EX.fresh; EX.fresh = null; await rpc("kad_agreement_delete", {p_id: x}); await load(); } show(EX.id === id ? null : id); });
+      <div class="exend"><div class="exnew" data-new>${l.length || EX.past ? `<button type="button" class="${EX.id || (l[0] && l[0].state !== "done") ? "lnk" : "btn"}" data-go>New agreement</button>` : ""}</div><button type="button" class="lnk" data-fm aria-expanded="false">Disclosure forms alone</button></div><div id="deal_fm" hidden></div>`; say();
+    box.querySelectorAll(".exrow[data-row] > .mkr").forEach(b => b.onclick = async () => { const id = b.parentElement.dataset.row; if (EX.flush) EX.flush(); if (EX.fresh) { const x = EX.fresh; EX.fresh = null; await rpc("kad_agreement_delete", {p_id: x}); await load(); } show(EX.id === id ? null : id); });
     const go = box.querySelector("[data-go]"); if (go) go.onclick = () => begin(box.querySelector("[data-new]")); else if (!EX.id) begin(box.querySelector("[data-new]"));
     const fm = box.querySelector("#deal_fm"), fb = box.querySelector("[data-fm]"); AG.host = {el: fm, back: async () => { await load(); draw(); box.querySelector("[data-fm]").click(); }, open: id => show(id)};
     fb.onclick = () => { fm.hidden = !fm.hidden; fb.setAttribute("aria-expanded", String(!fm.hidden)); if (!fm.hidden) dealForms(d, r); }; };
