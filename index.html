@@ -1512,7 +1512,12 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .exgrid.lpgrid > .lpform:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; padding:0; background:none; } .steps3 .lpdetails { display:grid; gap:12px; min-width:0; }
   .steps3 .lpform .exsec { display:block; } .steps3 .lpform .exsec > h3 { display:flex; align-items:baseline; margin:0 !important; padding:0 0 14px !important; border:0; font-size:15px; font-weight:500; color:var(--ink); } .steps3 .lpform h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
   .steps3 .exgrid.lpgrid { grid-template-columns:minmax(0,1fr); } .steps3 .lpsave { display:flex; align-items:center; gap:16px; margin-top:16px; } .steps3 .lpsave .btn { min-width:150px; } .steps3 .lpsave .nnote { font-size:14px; }
-  .steps3 .ldq { flex:none; width:20px; height:20px; margin-left:7px; padding:0; border:1px solid var(--k4); border-radius:50%; background:#fff; color:var(--k3); font:600 12px/18px "Helvetica Neue", Arial, sans-serif; text-align:center; vertical-align:middle; cursor:pointer; } .steps3 .ldq:hover, .steps3 .ldq:focus-visible, .steps3 .ldq[aria-expanded="true"] { background:var(--k1); border-color:var(--k1); color:#fff; } .steps3 .wpills .ldo { display:inline-flex; align-items:center; margin-right:10px; }
+  .steps3 .lpform .exsec.lpplain { background:none; padding-top:12px; padding-bottom:12px; } .steps3 .lpplain .ldrow { border-bottom-color:var(--k6); } .steps3 .lpplain .ldrow:last-child { border-bottom:0; }
+  .steps3 .ldsw { position:relative; display:inline-flex; vertical-align:top; align-items:center; gap:10px; height:34px; font-size:14px; color:var(--ink); cursor:pointer; } .steps3 .ldsw input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+  .steps3 .ldsw i { flex:none; box-sizing:border-box; width:46px; height:26px; border:1px solid var(--k4); border-radius:13px; background:#fff; } .steps3 .ldsw i::before { content:""; display:block; width:18px; height:18px; margin:3px; border-radius:50%; background:var(--k4); transition:transform .15s; }
+  .steps3 .ldsw :checked + i { background:var(--k1); border-color:var(--k1); } .steps3 .ldsw :checked + i::before { background:#fff; transform:translateX(20px); } .steps3 .ldsw :focus-visible + i { outline:2px solid var(--k3); outline-offset:2px; } .steps3 .ldsw:hover i { border-color:var(--k2); }
+  .steps3 .ldsw b { font-weight:400; } .steps3 .ldsw b::before { content:"No"; } .steps3 .ldsw :checked ~ b::before { content:"Yes"; }
+  .steps3 button.lplabel { border:0; background:none; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; } .steps3 button.lplabel:hover, .steps3 button.lplabel:focus-visible { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
   .steps3 .ldov { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0 32px; }
   .steps3 .ldov h4 { margin:0 0 6px; padding-bottom:6px; border-bottom:1px solid var(--k5); font:600 12px/1.3 "Helvetica Neue", Arial, sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
   .steps3 .ldov p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:3px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov p b { font-weight:500; color:var(--ink); text-align:right; } .steps3 .ldov p b.no { font-weight:400; color:var(--k4); }
@@ -4879,7 +4884,7 @@ async function renderDealDetail(side, dealId, fromList) {
   const lpFacts = got1.facts || {};
   // every answer: what is kept, what he reads, what it means (shown on hover). Best first, worst last.
   const LDF_CONDITION = [["new", "New", "Nobody has lived in it since it was built or fully renovated."], ["excellent", "Excellent", "Renovated, with nothing to do. Move in as it is."], ["good", "Good", "Well kept. Kitchen and bathrooms work and look fine, but are not new. Paint at most."],
-    ["fair", "Fair", "You can live in it, but it is dated. The kitchen or bathrooms need renovating soon."], ["poor", "Poor", "Neglected. Kitchen, bathrooms and floors all need replacing."], ["gut", "Gut renovation", "Not livable as it is. Everything comes out, down to the walls, pipes and wiring."]];
+    ["fair", "Fair", "Livable, but dated. The kitchen or bathrooms will likely be renovated before long."], ["poor", "Poor", "Neglected. Kitchen, bathrooms and floors will likely all be replaced."], ["gut", "Gut renovation", "Most would consider this not livable as is. Everything likely comes out, down to the walls, pipes and wiring."]];
   const LDF_VIEWS = [["Skyline", "Open city views over the rooftops, usually from a high floor."], ["Water", "A river, the harbor or the ocean, seen from a main room."], ["Park", "Looks onto a public park, such as Central Park or Gramercy Park."],
     ["Street", "Looks onto the street and the buildings across from it."], ["Garden", "Looks onto a planted garden, private or shared by the building."], ["Courtyard", "Looks into the building's inner court or onto the back of other buildings."]].map(([v, x]) => [v, v, x]);
   const LDF_WD = [["yes", "Present", "A washer and dryer are in the apartment now."], ["allowed", "Allowed", "None there now, but the building permits them. Approval may be needed."], ["not_allowed", "Not allowed", "The building does not permit them in the apartment."]];
@@ -4889,12 +4894,10 @@ async function renderDealDetail(side, dealId, fromList) {
   const LDF_FP = [["wood", "Wood", "Burns real wood, with a working chimney."], ["gas", "Gas", "Burns gas, with a real flame."], ["decorative", "Decorative", "For looks only. It cannot be lit."], ["none", "None", "No fireplace."]];
   const ldfPick = (name, list, on, multi) => `<div class="wpills">${list.map(([v, t, x]) => `<label data-means="${escHtml(x)}"><input type="${multi ? "checkbox" : "radio"}" ${multi ? `data-ldf="${name}"` : `name="${name}"`} value="${escHtml(v)}" aria-description="${escHtml(x)}"${on(v) ? " checked" : ""}> ${t}</label>`).join("")}</div>`;
   const ldfRow = (label, inner) => `<div class="ldrow"><div class="lbl">${label}</div><div>${inner}</div></div>`;
-  // a question mark that says what the word means here (Frans 2026-12-28: "when people click on the question mark next to balcony, it should say...")
-  const ldfAsk = (word, means) => `<button type="button" class="ldq" data-means="${escHtml(means)}" aria-expanded="false" aria-label="What is ${escHtml(word)}?">?</button>`;
-  const LDF_EXT = [["balcony", "Balcony", "a balcony", "A balcony hangs from the facade. There is nothing underneath it, except perhaps another balcony a floor below."],
-    ["terrace", "Terrace", "a terrace", "A terrace is usable outdoor space on top of an enclosed part of the building. A usable roof is a terrace, and so is a setback."], ["none", "None"]];
-  const ldfExt = `<div class="wpills">${LDF_EXT.map(([v, t, word, means]) => `<span class="ldo"><label><input type="checkbox" data-ldf="exterior_list" value="${v}"${(lpFacts.exterior_list || []).includes(v) ? " checked" : ""}> ${t}</label>${means ? ldfAsk(word, means) : ""}</span>`).join("")}</div>`;
-  const ldfYesNo = (name, now) => `<div class="wpills">${[["yes", "Yes"], ["no", "No"]].map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${now === (v === "yes") ? " checked" : ""}> ${t}</label>`).join("")}</div>`;
+  const LDF_EXT = [["balcony", "Balcony", "A balcony hangs from the facade. There is nothing underneath it, except perhaps another balcony a floor below."],
+    ["terrace", "Terrace", "A terrace is usable outdoor space on top of an enclosed part of the building. A usable roof is a terrace, and so is a setback."], ["none", "None", "No balcony and no terrace."]];
+  // no until somebody says yes, so it is never a question left open (Frans 2026-12-28: "by definition they are no, we should just have them be in an on-off toggle")
+  const ldfSwitch = (label, id, on, means) => `<div class="ldrow" data-means="${escHtml(means)}"><div class="lbl">${label}</div><div><label class="ldsw"><input type="checkbox" role="switch" id="${id}" aria-label="${label}" aria-description="${escHtml(means)}"${on ? " checked" : ""}><i></i><b></b></label></div></div>`;
   const ldfCentral = String(lpFacts.cooling || "").startsWith("central");
   // the overview: what Kadaster has on file, nothing to fill in here; a dash is a fact nobody has given yet
   const ldfOverview = () => { const o = lpFacts.overview || {}, coop = o.ownership === "coop", n = x => Number(x).toLocaleString("en-US"), money = x => { const v = String(x).replace(/[$,\s]/g, ""); return v && !isNaN(v) ? "$" + n(v) : escHtml(x); };
@@ -4902,9 +4905,9 @@ async function renderDealDetail(side, dealId, fromList) {
     return `<div class="ldov"><div><h4>Agreement</h4>${line("Type", o.agreement && escHtml(o.agreement))}${line("Start", o.start && writtenDayOf(o.start))}${line("End", o.end && writtenDayOf(o.end))}${line("Asking price", o.price && money(o.price))}${line(coop ? "Maintenance" : o.ownership === "condo" ? "Common charges" : "Monthly charges", o.monthly && money(o.monthly))}${coop ? line("Shares", o.shares && escHtml(o.shares)) : line("Taxes a month", o.tax && money(o.tax))}</div>
       <div><h4>Apartment</h4>${line("Rooms", o.rooms && Number(o.rooms))}${line("Bedrooms", o.beds != null && (Number(o.beds) ? String(Number(o.beds)) : "Studio"))}${line("Bathrooms", o.baths != null && o.baths + (o.half_baths ? ` and ${o.half_baths} half` : ""))}${line("Interior", o.interior_sf && n(o.interior_sf) + " sq ft")}${line("Outdoor space", o.exterior_sf && n(o.exterior_sf) + " sq ft")}</div>
       <div><h4>Building</h4>${line("Ownership", o.ownership && ({coop: "Co-op", condo: "Condo", condop: "Condop", rental: "Rental"}[o.ownership] || escHtml(o.ownership)))}${line("Neighborhood", o.area && escHtml(o.area))}${line("Built", o.year_built && `${o.year_built}${o.year_built < 1940 ? ", pre-war" : ""}`)}${line("Size", o.floors && o.units && `${Number(o.floors)} floors, ${n(o.units)} apartments`)}${line("Has", has && has[0].toUpperCase() + has.slice(1))}${o.district ? line("Historic district", escHtml(o.district)) : ""}${o.land_lease ? line("Land lease", "Yes") : ""}</div></div>`; };
-  const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace", "exterior_list", "true_penthouse", "full_floor"]
-    .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : typeof lpFacts[k] === "boolean" || !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;   // central without its kind is half an answer
-  const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === 9 ? "green" : "amber";
+  const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace", "exterior_list"]
+    .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;   // central without its kind is half an answer
+  const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === 7 ? "green" : "amber";
   const exAll = side === "seller" && d.mine ? got1.agreements : null, exRows = (exAll && exAll.rows) || [];
   if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
   // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
@@ -5144,17 +5147,17 @@ async function renderDealDetail(side, dealId, fromList) {
                 : `<p class="nnote">${lpOverage.actual} of ${lpOverage.preapproved} photos pre-approved.</p>`) : ""}`;
             return `<li class="lpitem${status !== "clear" && status !== "red" ? " done" : ""}" data-status="${status}"><span class="dot" role="img" aria-label="${{clear: "Not ordered", red: "Ordered, nothing uploaded", amber: "Uploaded, not cleared", green: "Cleared"}[status]}"></span>${line}${filesBlock}</li>`;
           }).join("")}
-          <li class="lpitem" data-status="${ldfStatus}"><span class="dot"></span><span class="lplabel">Listing details</span>
+          <li class="lpitem" data-status="${ldfStatus}"><span class="dot"></span><button type="button" class="lplabel" id="lp_details_name">Listing details</button>
             <span class="lporder"><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">Open</button></span>
           </li>
         </ul></section>
             <div class="lpdetails" id="lp_details_drop" hidden>
-              <section class="exsec"><h3><i>2</i>Condition and features</h3>
+              <section class="exsec lpplain"><h3><i>2</i>Condition and features</h3>
               ${ldfRow("Condition", ldfPick("ldf_condition", LDF_CONDITION, v => lpFacts.condition === v))}
               ${ldfRow("Views", ldfPick("views_list", LDF_VIEWS, v => (lpFacts.views_list || []).includes(v), true))}
-              ${ldfRow("Exterior space", ldfExt)}
-              ${ldfRow("True penthouse" + ldfAsk("a true penthouse", "The apartment is on the top floor of the building. A high floor or a PH in the apartment number is not enough."), ldfYesNo("ldf_ph", lpFacts.true_penthouse))}
-              ${ldfRow("Full floor" + ldfAsk("a full floor residence", "The apartment takes up the whole floor. There is no other apartment on it."), ldfYesNo("ldf_ff", lpFacts.full_floor))}
+              ${ldfRow("Exterior space", ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true))}
+              ${ldfSwitch("True penthouse", "ldf_ph", lpFacts.true_penthouse, "The apartment is on the top floor of the building. A high floor or a PH in the apartment number is not enough.")}
+              ${ldfSwitch("Full floor", "ldf_ff", lpFacts.full_floor, "The apartment takes up the whole floor. There is no other apartment on it.")}
               ${ldfRow("Washer/dryer", ldfPick("ldf_wd", LDF_WD, v => lpFacts.washer_dryer === v))}
               ${ldfRow("Cooling", ldfPick("ldf_cooling", LDF_COOLING, v => v === "central" ? ldfCentral : lpFacts.cooling === v) + `<div class="ldsub" id="ldf_central"${ldfCentral ? "" : " hidden"}><span>Kind</span>${ldfPick("ldf_central", LDF_CENTRAL, v => lpFacts.cooling === v)}</div>`)}
               ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
@@ -5557,31 +5560,28 @@ async function renderDealDetail(side, dealId, fromList) {
     if ($("#lp_floorplan_undo")) $("#lp_floorplan_undo").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: false});
     if ($(".lpplanlink")) $(".lpplanlink").onclick = e => { e.preventDefault();
       sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
+    if ($("#lp_details_name")) $("#lp_details_name").onclick = () => $("#lp_details_toggle").click();
     if ($("#lp_details_toggle")) $("#lp_details_toggle").onclick = () => {
       const drop = $("#lp_details_drop"), open = drop.hidden;
       drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open));
     };
-    if ($("#lp_details_drop")) { const box = $("#lp_details_drop"), tip = $("#ldf_tip"), unpin = () => { box.querySelectorAll('.ldq[aria-expanded="true"]').forEach(q => q.setAttribute("aria-expanded", "false")); }, off = () => { if (!box.querySelector('.ldq[aria-expanded="true"]')) tip.hidden = true; };
+    if ($("#lp_details_drop")) { const box = $("#lp_details_drop"), tip = $("#ldf_tip"), off = () => { tip.hidden = true; };
       ["input", "change"].forEach(e => box.addEventListener(e, () => { $("#lp_details_msg").textContent = "Not saved yet"; }));
       // none and a balcony cannot both be true
       const ext = [...box.querySelectorAll('[data-ldf="exterior_list"]')]; ext.forEach(x => x.addEventListener("change", () => { if (x.checked) ext.forEach(y => { if (y !== x && (x.value === "none" || y.value === "none")) y.checked = false; }); }));
-      // a question mark that was clicked keeps its answer on screen until the next click or Escape
-      const closeAsk = e => { if (!box.isConnected) return document.removeEventListener("click", closeAsk); const q = e.target.closest && e.target.closest(".ldq"), was = q && q.getAttribute("aria-expanded") === "true"; unpin(); tip.hidden = true; if (q && box.contains(q) && !was) { show(e); q.setAttribute("aria-expanded", "true"); } };
-      document.addEventListener("click", closeAsk); box.addEventListener("keydown", e => { if (e.key === "Escape" && !tip.hidden) { unpin(); tip.hidden = true; } });
-      const show = e => { if (box.querySelector('.ldq[aria-expanded="true"]')) return; const l = e.target.closest("[data-means]"); if (!l) { off(); return; }
-        tip.textContent = l.dataset.means; tip.hidden = false; const a = l.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      const show = e => { let l = e.target.closest("[data-means]"); if (!l) { off(); return; }
+        tip.textContent = l.dataset.means; tip.hidden = false; if (l.matches(".ldrow")) l = l.querySelector(".ldsw"); const a = l.getBoundingClientRect(), t = tip.getBoundingClientRect();
         tip.style.left = Math.max(12, Math.min(a.left, innerWidth - t.width - 12)) + "px"; tip.style.top = (a.bottom + 8 + t.height > innerHeight ? a.top - t.height - 8 : a.bottom + 8) + "px"; };
       box.addEventListener("mouseover", show); box.addEventListener("mouseleave", off); box.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) show(e); }); box.addEventListener("focusout", off);
-      const gone = () => { if (!box.isConnected) removeEventListener("scroll", gone, true); else { unpin(); off(); } }; addEventListener("scroll", gone, true);
+      const gone = () => { if (!box.isConnected) removeEventListener("scroll", gone, true); else off(); }; addEventListener("scroll", gone, true);
       box.querySelectorAll('[name="ldf_cooling"]').forEach(x => x.addEventListener("change", () => { const c = x.value === "central"; $("#ldf_central").hidden = !c; if (!c) box.querySelectorAll('[name="ldf_central"]').forEach(y => y.checked = false); })); }
     if ($("#lp_details_save")) $("#lp_details_save").onclick = () => {
       const radioVal = name => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; };
-      const yesNo = name => { const v = radioVal(name); return v && v === "yes"; };
       const pills = key => Array.from(document.querySelectorAll(`[data-ldf="${key}"]:checked`)).map(el => el.value);
       act("kad_listing_facts_save", {p_id: d.id, p_description: $("#ldf_description").value.trim() || null,
         p_condition: radioVal("ldf_condition"), p_views_list: pills("views_list"),
         p_washer_dryer: radioVal("ldf_wd"), p_cooling: radioVal("ldf_central") || radioVal("ldf_cooling"), p_fireplace: radioVal("ldf_fp"),
-        p_exterior_list: pills("exterior_list"), p_true_penthouse: yesNo("ldf_ph"), p_full_floor: yesNo("ldf_ff")});
+        p_exterior_list: pills("exterior_list"), p_true_penthouse: $("#ldf_ph").checked, p_full_floor: $("#ldf_ff").checked});
     };
   }
   const mktToggle = $("#mkt_toggle");
