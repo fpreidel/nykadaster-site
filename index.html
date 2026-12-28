@@ -1494,17 +1494,19 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lporder input[type="time"] { width:100px; }
   .steps3 .lporder .btn { padding:5px 0; font-size:13px; width:88px; text-align:center; }
   .steps3 .lporder #lp_details_toggle { margin-left:398px; } @media (max-width:640px) { .steps3 .lpcheck li.lpitem { padding-left:24px; } .steps3 .lpcheck li.lpitem .dot { margin-left:-24px; } .steps3 .lpcheck .lporder { flex:1 1 100%; } .steps3 .lporder .btn { margin-right:calc(100% - 88px); } .steps3 .lporder #lp_details_toggle { margin-left:0; } }
-  .steps3 .lpdetails { flex:1 1 100%; min-width:0; box-sizing:border-box; margin:6px 0 0 !important; padding:0 !important; background:#fff !important; border:1px solid var(--k5) !important; border-top:3px solid var(--k1) !important; box-shadow:0 8px 24px rgba(10,11,13,.14); color:var(--ink); font-weight:400; }
-  .steps3 .ldov { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0 32px; padding:16px 20px 18px; background:var(--k8); border-bottom:1px solid var(--k6); }
+  .steps3 .exgrid.lpgrid > .lpform:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; padding:0; background:none; } .steps3 .lpdetails { display:grid; gap:12px; min-width:0; }
+  .steps3 .lpform .exsec { display:block; } .steps3 .lpform .exsec > h3 { display:flex; align-items:baseline; margin:0 !important; padding:0 0 14px !important; border:0; font-size:15px; font-weight:500; color:var(--ink); } .steps3 .lpform h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
+  .steps3 .exgo.lpgo .btn { width:100%; margin-top:14px; padding-left:8px; padding-right:8px; } .steps3 .exgo.lpgo .nnote { min-height:0; } .steps3 .exgo.lpgo .nnote:empty { display:none; }
+  @media (max-width:1180px) { .steps3 .exgrid.lpgrid { grid-template-columns:minmax(0,1fr); } .steps3 .exgo.lpgo { position:static; } }
+  .steps3 .ldov { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0 32px; }
   .steps3 .ldov h4 { margin:0 0 6px; padding-bottom:6px; border-bottom:1px solid var(--k5); font:600 12px/1.3 "Helvetica Neue", Arial, sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
   .steps3 .ldov p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:3px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov p b { font-weight:500; color:var(--ink); text-align:right; } .steps3 .ldov p b.no { font-weight:400; color:var(--k4); }
-  .steps3 .ldrow { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:start; gap:0 20px; padding:12px 20px; border-bottom:1px solid var(--k7); }
+  .steps3 .ldrow { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:start; gap:0 20px; padding:10px 0; border-bottom:1px solid var(--k7); } .steps3 .ldrow:last-child { border-bottom:0; padding-bottom:0; } .steps3 h3 + .ldrow { padding-top:0; }
   .steps3 .lpdetails .lbl { margin:0; font:500 14px/34px "Helvetica Neue", Arial, sans-serif; letter-spacing:0; text-transform:none; color:var(--ink); }
   .steps3 .ldsub { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin-top:8px; padding:8px 12px; background:var(--k8); font-size:14px; color:var(--k3); } .steps3 .ldsub[hidden] { display:none; }
-  .steps3 .ldtext { padding:12px 20px 18px; }
   .steps3 .ldtip { position:fixed; z-index:60; width:max-content; max-width:min(290px, calc(100vw - 24px)); box-sizing:border-box; padding:9px 12px; background:var(--k1); color:#fff; font:400 14px/1.45 "Helvetica Neue", Arial, sans-serif; pointer-events:none; } .steps3 .ldtip[hidden] { display:none; }
-  @media (max-width:900px) { .steps3 .ldov { grid-template-columns:minmax(0,1fr); gap:16px; } } @media (max-width:640px) { .steps3 .ldrow { grid-template-columns:minmax(0,1fr); padding:8px 14px 12px; } .steps3 .ldov, .steps3 .ldtext { padding-left:14px; padding-right:14px; } .steps3 .lpdetails { margin-left:-24px !important; flex-basis:calc(100% + 24px); } }
-  .steps3 .lpdetails textarea { display:block; width:100%; box-sizing:border-box; margin:4px 0 16px; padding:10px 12px; border:1px solid var(--k6);
+  @media (max-width:900px) { .steps3 .ldov { grid-template-columns:minmax(0,1fr); gap:16px; } } @media (max-width:640px) { .steps3 .ldrow { grid-template-columns:minmax(0,1fr); padding:8px 0 12px; } }
+  .steps3 .lpdetails textarea { display:block; width:100%; box-sizing:border-box; margin:0; padding:10px 12px; border:1px solid var(--k6);
     background:#fff; color:var(--ink); font:400 15px/1.5 "Helvetica Neue", Arial, sans-serif; resize:vertical; min-height:150px; }
   .steps3 .lpdetails textarea:focus { outline:0; border-color:var(--k2); }
   .steps3 .lpdetails .ask { margin-bottom:8px; }
@@ -5067,7 +5069,8 @@ async function renderDealDetail(side, dealId, fromList) {
         </span>
         <p class="nnote" style="margin:8px 0 0">Starts a CMA placeholder for this deal — full pricing comes once RLS/REBNY comp data is connected.</p>
       </div>` : ""}
-      ${lpTrig ? `<div class="stdrop" id="lp_ask_row" hidden>
+      ${lpTrig ? `<div class="stdrop exdrop" id="lp_ask_row" hidden><div class="exgrid lpgrid"><div class="exform lpform">
+        <section class="exsec"><h3><i>1</i>Photographs and plans</h3>
         <ul class="lpcheck">
           ${LP_ITEMS.map(it => {
             const status = lpItemStatus(it.key), ordered = !!lp[it.key + "_vendor_id"], done = !!lp[it.key], files = lpFiles[it.key] || [];
@@ -5110,21 +5113,24 @@ async function renderDealDetail(side, dealId, fromList) {
           }).join("")}
           <li class="lpitem" data-status="${ldfStatus}"><span class="dot"></span><span class="lplabel">Listing details</span>
             <span class="lporder"><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">Open</button></span>
-            <div class="stdrop lpdetails" id="lp_details_drop" hidden>
-              ${ldfOverview()}
+          </li>
+        </ul></section>
+            <div class="lpdetails" id="lp_details_drop" hidden>
+              <section class="exsec"><h3><i>2</i>On file</h3>${ldfOverview()}</section>
+              <section class="exsec"><h3><i>3</i>Condition and features</h3>
               ${ldfRow("Condition", ldfPick("ldf_condition", LDF_CONDITION, v => lpFacts.condition === v))}
               ${ldfRow("Views", ldfPick("views_list", LDF_VIEWS, v => (lpFacts.views_list || []).includes(v), true))}
               ${ldfRow("Washer/dryer", ldfPick("ldf_wd", LDF_WD, v => lpFacts.washer_dryer === v))}
               ${ldfRow("Cooling", ldfPick("ldf_cooling", LDF_COOLING, v => v === "central" ? ldfCentral : lpFacts.cooling === v) + `<div class="ldsub" id="ldf_central"${ldfCentral ? "" : " hidden"}><span>Kind</span>${ldfPick("ldf_central", LDF_CENTRAL, v => lpFacts.cooling === v)}</div>`)}
               ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
-              <div class="ldtext"><div class="lbl">Listing description</div>
+              </section>
+              <section class="exsec"><h3><i>4</i>Listing description</h3>
               <textarea id="ldf_description" aria-label="Listing description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
-              <button type="button" class="btn" id="lp_details_save">Save</button>
-              <span class="nnote" id="lp_details_msg" style="margin-left:10px"></span></div>
+              </section>
               <div class="ldtip" id="ldf_tip" role="tooltip" hidden></div>
-            </div>
-          </li>
-        </ul>
+            </div></div>
+        <aside class="exgo lpgo"><h3>Ready to list</h3><div id="lp_checks"></div>
+          <button type="button" class="btn" id="lp_details_save" hidden>Save</button><span class="nnote" id="lp_details_msg" role="status"></span></aside></div>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
@@ -5507,8 +5513,16 @@ async function renderDealDetail(side, dealId, fromList) {
       sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
     if ($("#lp_details_toggle")) $("#lp_details_toggle").onclick = () => {
       const drop = $("#lp_details_drop"), open = drop.hidden;
-      drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open));
+      drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open)); $("#lp_details_save").hidden = !open && !$("#lp_details_msg").textContent;
     };
+    // the same column as the Exclusive's: what still has to be there before the listing is ready (what kad_listing_facts_save asks for too)
+    if ($("#lp_checks")) { const box = $("#lp_details_drop"), on = x => box.querySelector(x + ":checked");
+      const LIST = [["Photographs", () => lp.photos, '[data-lpvendor="photos"]'], ["Floor plan", () => lp.floorplan || lp.floorplan_skip, '[data-lpvendor="floorplan"]'], ["Condition", () => on('[name="ldf_condition"]'), '[name="ldf_condition"]'], ["Views", () => on('[data-ldf="views_list"]'), '[data-ldf="views_list"]'],
+        ["Washer/dryer", () => on('[name="ldf_wd"]'), '[name="ldf_wd"]'], ["Cooling", () => { const c = on('[name="ldf_cooling"]'); return c && (c.value !== "central" || on('[name="ldf_central"]')); }, '[name="ldf_cooling"]'], ["Fireplace", () => on('[name="ldf_fp"]'), '[name="ldf_fp"]'], ["Description", () => $("#ldf_description").value.trim(), "#ldf_description"]];
+      const tick = () => { $("#lp_checks").innerHTML = LIST.map(([t, ok], i) => `<button type="button" class="exck${ok() ? " ok" : ""}" data-lpck="${i}" aria-label="${t}: ${ok() ? "there" : "still missing"}"><i>${ok() ? "\u2713" : "\u25CB"}</i><span>${t}</span></button>`).join(""); };
+      tick(); ["input", "change"].forEach(e => box.addEventListener(e, () => { tick(); $("#lp_details_msg").textContent = "Not saved yet"; }));
+      $("#lp_checks").onclick = e => { const b = e.target.closest("[data-lpck]"); if (!b) return; const i = +b.dataset.lpck; if (i > 1 && box.hidden) $("#lp_details_toggle").click();
+        const f = $(LIST[i][2]) || $("#lp_ask_row .lpitem"); (f.closest(".ldrow, .lpitem, .exsec") || f).scrollIntoView({block: "center", behavior: "smooth"}); if (f.focus) f.focus({preventScroll: true}); }; }
     if ($("#lp_details_drop")) { const box = $("#lp_details_drop"), tip = $("#ldf_tip"), off = () => { tip.hidden = true; };
       const show = e => { const l = e.target.closest("[data-means]"); if (!l) { off(); return; }
         tip.textContent = l.dataset.means; tip.hidden = false; const a = l.getBoundingClientRect(), t = tip.getBoundingClientRect();
