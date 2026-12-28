@@ -243,6 +243,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #dealbar_sticky .dealbar_who { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #dealbar_sticky .dealbar_who { font-size:18px; line-height:1.35; } #dealbar_sticky .dealbar_who b { font-size:21px; font-weight:600; }
   #dealbar_sticky #dealbar_addr { color:var(--k3); }
+  #dealbar_sticky .dealbar_name { background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; text-align:left; }
+  #dealbar_sticky .dealbar_name:hover b, #dealbar_sticky .dealbar_name:focus-visible b { text-decoration:underline; }
   @media (max-width:640px) { #dealbar_sticky { flex-wrap:wrap; gap:8px 12px; padding:10px 16px; } #dealbar_sticky .back { margin-right:auto; } #dealbar_sticky .dealbar_who { order:9; flex:1 0 100%; white-space:normal; } #dealbar_sticky #dealbar_addr { display:block; } #dealbar_sticky #dealbar_addr::before { content:none !important; } }
   #dealbar_sticky #dealbar_addr::before { content:"\2014"; margin:0 9px; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
@@ -4250,13 +4252,13 @@ function nameFieldsHtml(cid, prefix, first, last, suffix, roleSelect) {
       <label class="w1">Suffix<input type="text" class="dcn" data-field="suffix" value="${escHtml(suffix || "")}" placeholder="Jr./III"></label>
     </div>`;
 }
-function dealContactCardHtml(d, dlineHtml) {
-  const roleWord = {buyer: "Co-buyer", guarantor: "Guarantor"};
+function dealContactCardHtml(d, dlineHtml, side) {
+  const roleWord = {buyer: side === "seller" ? "Co-owner" : "Co-buyer", guarantor: "Guarantor"};
   const mentionHtml = m => `<div class="dcmention" data-id="${m.id}">
       <button type="button" class="dcmbadge" aria-haspopup="true" aria-expanded="false" aria-label="${escHtml(m.name)}, mentioned in the message log - add as a contact?">${escHtml(m.name)}</button>
       <div class="dcmq" hidden>
         <p>${escHtml(m.name)} has been mentioned${m.seen_count > 1 ? ", more than once," : ""} in the message log${m.quote ? `: &ldquo;${escHtml(m.quote)}&rdquo;` : ""}.${m.relationship_hint ? ` Maybe ${escHtml(m.relationship_hint)}.` : ""} Add as a second contact?</p>
-        <div class="dcmqb"><button type="button" data-role="buyer">Buyer</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Not now</button></div>
+        <div class="dcmqb"><button type="button" data-role="buyer">${side === "seller" ? "Owner" : "Buyer"}</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Not now</button></div>
       </div>
     </div>`;
   const infoRow = (name, email, phone, cid, role, mentions) => `<div class="dcirow">
@@ -4286,7 +4288,7 @@ function dealContactCardHtml(d, dlineHtml) {
         <span class="nfield dciaddfield" hidden><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name"><span class="sug" hidden></span>
           <div class="dcmq" id="dc_co_role_q" hidden>
             <p>Add <b id="dc_co_role_name"></b> as -</p>
-            <div class="dcmqb"><button type="button" data-role="buyer">Co-buyer</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Cancel</button></div>
+            <div class="dcmqb"><button type="button" data-role="buyer">${side === "seller" ? "Co-owner" : "Co-buyer"}</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Cancel</button></div>
           </div>
         </span>
         ${(mentions || []).map(mentionHtml).join("")}
@@ -4303,12 +4305,12 @@ function dealContactCardHtml(d, dlineHtml) {
       <div class="nform">
         ${dlineHtml}
         ${nameFieldsHtml(d.contact_id, d.contact_prefix, d.contact_first, d.contact_last, d.contact_suffix,
-          `<label class="w1">Role<select id="dc_role"><option value="buyer" ${d.contact_role !== "guarantor" ? "selected" : ""}>Buyer</option><option value="guarantor" ${d.contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
+          `<label class="w1">Role<select id="dc_role"><option value="buyer" ${d.contact_role !== "guarantor" ? "selected" : ""}>${side === "seller" ? "Owner" : "Buyer"}</option><option value="guarantor" ${d.contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
         <div class="dcmgrid">${multiRowsHtml("emails", d.contact_id, d.contact_emails)}${multiRowsHtml("phones", d.contact_id, d.contact_phones)}</div>
         ${!d.co_contact_id ? `<span id="dc_addslot_anchor" style="display:none"></span>` : ""}
         ${d.co_contact_id ? `<div class="dccoedit">
           ${nameFieldsHtml(d.co_contact_id, d.co_contact_prefix, d.co_contact_first, d.co_contact_last, d.co_contact_suffix,
-            `<label class="w1">Role<select id="dc_co_role"><option value="buyer" ${d.co_contact_role !== "guarantor" ? "selected" : ""}>Co-buyer</option><option value="guarantor" ${d.co_contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
+            `<label class="w1">Role<select id="dc_co_role"><option value="buyer" ${d.co_contact_role !== "guarantor" ? "selected" : ""}>${side === "seller" ? "Co-owner" : "Co-buyer"}</option><option value="guarantor" ${d.co_contact_role === "guarantor" ? "selected" : ""}>Guarantor</option></select></label>`)}
           <div class="dcmgrid">${multiRowsHtml("emails", d.co_contact_id, d.co_contact_emails)}${multiRowsHtml("phones", d.co_contact_id, d.co_contact_phones)}</div>
           <button type="button" class="lnk" id="dc_co_remove">Remove second contact</button></div>` : ""}
         <p class="nnote" id="dc_msg"></p>
@@ -4891,7 +4893,7 @@ async function renderDealDetail(side, dealId) {
   // all, wherever in the DOM they end up. The full address replaces the bare apartment number - it
   // already carries the unit (d.headline includes "#...").
   $("#dealbar_sticky").innerHTML = `<button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
-    <span class="dealbar_who"><b>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : (d.contact_name || "No contact"))}</b>${side === "seller" ? `<span id="dealbar_addr">${escHtml(d.headline)}</span>` : ""}</span>
+    <span class="dealbar_who"><button type="button" class="dealbar_name" id="dealbar_contact_jump" title="Check or edit contact details"><b>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : (d.contact_name || "No contact"))}</b></button>${side === "seller" ? `<span id="dealbar_addr">${escHtml(d.headline)}</span>` : ""}</span>
     ${d.mine && teams.length ? `<button type="button" class="sharebtn${on.size ? " on" : ""}" id="share_btn" aria-haspopup="true" aria-expanded="false" aria-label="${on.size ? "Shared with your team" : "Only you can see this deal"}" title="Who can see this deal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14c2.5.3 4.5 2.5 4.5 5.4"/></svg></button>` : ""}
     ${d.mine ? `<button type="button" class="sharebtn${guests.some(g => g.status !== "revoked") ? " on" : ""}" id="guest_btn" aria-haspopup="true" aria-expanded="false"
@@ -4902,10 +4904,11 @@ async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
     ${side === "buyer" ? `<div class="h2row"><h2>${escHtml(combinedBuyerName(d.contact_name || d.headline, d.co_contact_name))}</h2></div>` : ""}
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
-    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + wishCardHtml() + sharedListingsCardHtml() + pfsCardHtml(d, "", "pfs", "buyer", "kad_deal_pfs_save", pfsPurchaserTitle(d))
+    ${side === "buyer" ? dealContactCardHtml(d, dlineHtml, side) + wishCardHtml() + sharedListingsCardHtml() + pfsCardHtml(d, "", "pfs", "buyer", "kad_deal_pfs_save", pfsPurchaserTitle(d))
       + (pfsHasGuarantor(d) ? pfsCardHtml(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save", "Personal financial statement \u2014 Guarantor") : "")
       + blindPacketCardHtml(d)
-      + dealLogCardHtml() : ""}
+      + dealLogCardHtml()
+      : dealContactCardHtml(d, dlineHtml, side)}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
@@ -5145,6 +5148,10 @@ async function renderDealDetail(side, dealId) {
     const slot = $("#dc_addslot"), anchor = $("#dc_addslot_anchor");
     if (slot && anchor) { if (b.hidden) b.before(slot); else anchor.after(slot); }
   }; document.querySelectorAll(".dciopen").forEach(n => n.onclick = dcToggle);
+    // The sticky bar's own name (Frans 2026-12-28: "make it clickable ... a contact button so that I can
+    // make sure we have all the contact details in place") jumps down to this same card and opens it,
+    // rather than adding a second icon next to the lock and team ones.
+    if ($("#dealbar_contact_jump")) $("#dealbar_contact_jump").onclick = () => { $("#dcard_root").scrollIntoView({block: "start", behavior: "smooth"}); if (b.hidden) dcToggle(); };
     // A second contact just added (Frans 2026-12-19: "it should then open up to the contact, to the owner
     // detail contact card") - open straight to it instead of leaving the panel collapsed, and focus its
     // first name so he can keep filling it in.
@@ -7948,14 +7955,18 @@ async function dealMarketing(d) {
   const box = $("#deal_mk"); if (!box) return;
   // Same replacement as agSeed's Extension date: a real, done Exclusive agreement stands in for the
   // removed exclusive_signed step. "Done" alone used to be enough, any kind - Frans 2026-12-28: nothing
-  // goes out, public or private, without something signed that says so. Only a kind that actually
-  // authorizes marketing counts: an exclusive to sell, or (his own example) an off-market sellers
-  // agreement for a private sale. Not PSO (pre-public new-dev status, not a seller's signature) and not
-  // a "Future" exclusive (not in effect yet).
+  // goes out, public or private, without something signed that says so, and a STEPPER SHOWING "EXCLUSIVE:
+  // FINISHED DEC 27" WHILE THE DEAL SAT BACK AT SCHEDULE EVALUATION PROVED "done, ever" IS NOT ENOUGH
+  // EITHER - that was a lapsed exclusive from an earlier round, still "done," no longer in force. Reusing
+  // the same two checks the stepper's own "Exclusive since ..." line already uses for this (exNow, 7726):
+  // exSigned (fully executed - nothing left to sign, the firm included, not merely state="done") and not
+  // past its own end date. Only a kind that actually authorizes marketing counts: an exclusive to sell, or
+  // (his own example) an off-market sellers agreement for a private sale. Not PSO (pre-public new-dev
+  // status, not a seller's signature) and not a "Future" exclusive (not in effect yet).
   const MKT_AUTH_KINDS = ["Exclusive", "Exclusive w. Exclusions", "Exclusive Right to Sell", "Co-Exclusive Right to Sell",
     "Commission Agreement (Off-Market Sellers Agreement  no Co-Broker)", "Commission Agreement (Off-Market Sellers Agreement  with Co-Broker)"];
   const [ag, r] = await Promise.all([rpc("kad_agreements", {p_deal: d.id}), mktLoad()]);
-  const signed = !!((ag && ag.rows) || []).find(a => a.state === "done" && MKT_AUTH_KINDS.includes(a.kind));
+  const signed = !!((ag && ag.rows) || []).find(a => MKT_AUTH_KINDS.includes(a.kind) && exSigned(a) && (!a.fields.end || a.fields.end >= cityToday()));
   if (!box.isConnected) return;
   const mine = Array.isArray(r) ? r.filter(m => m.deal_id === d.id) : [], go = async (m, seed) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt"); mktOpen(m, false, seed); };
   box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : ""}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
