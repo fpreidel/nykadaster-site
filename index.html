@@ -243,6 +243,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #dealbar_sticky .dealbar_who { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #dealbar_sticky .dealbar_who b { font-weight:600; }
   #dealbar_sticky #dealbar_addr { color:var(--muted); }
+  @media (max-width:640px) { #dealbar_sticky { flex-wrap:wrap; gap:8px 12px; padding:10px 16px; } #dealbar_sticky .back { margin-right:auto; } #dealbar_sticky .dealbar_who { order:9; flex:1 0 100%; white-space:normal; } #dealbar_sticky #dealbar_addr { display:block; } #dealbar_sticky #dealbar_addr::before { content:none !important; } }
   #dealbar_sticky #dealbar_addr::before { content:" \2014 "; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
@@ -1383,7 +1384,6 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .ddetail h3 { margin:30px 0 12px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
   .ddetail .dline { display:flex; flex-wrap:wrap; gap:14px 40px; margin-top:14px; font-size:16px; }
   .ddetail .dcell .l { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
-  .ddetail .ownname { font-size:22px; font-weight:600; }
   .ddetail .fuform { padding:0; } .ddetail .fuform .nrow { margin-bottom:0; } .ddetail .fuform .nrow[hidden] { display:none; }
   .ddetail .funow { font-size:16px; } .ddetail .funow .fn { color:var(--muted); } .ddetail .funow + .nrow { margin-top:16px; }
   .ddetail .lnk { border:0; background:none; padding:4px 6px; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
@@ -4738,6 +4738,7 @@ function blindPacketCard(d) {
 }
 let dcOpenAfterRender = false;   // set right before a re-render that just added a second contact, so the
                                   // detail panel opens to it instead of staying collapsed (Frans 2026-12-19)
+const underBars = (el, how) => { el.style.scrollMarginTop = $(".band").offsetHeight + $("#searchbar_sticky").offsetHeight + $("#dealbar_sticky").offsetHeight + "px"; el.scrollIntoView({block: "start", ...how}); el.style.scrollMarginTop = ""; };
 async function renderDealDetail(side, dealId) {
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const d = await rpc("kad_deal_get", {p_id: dealId});
@@ -4821,9 +4822,9 @@ async function renderDealDetail(side, dealId) {
   </div>`;
   // No "Buyer" cell here on the buyer side - h2 above already shows that name, and repeating it in
   // the dline, and again in a disabled Name field, was three copies of one name (2026-12-16: "there's
-  // just so much redundancy"). The seller side keeps "Owner", since its h2 is the listing, not a name.
+  // just so much redundancy"). The seller side has neither the address nor the owner here: the bar above
+  // shows both and stays in sight (Frans 2026-12-27: "Remove these two, the information is already above").
   const dlineHtml = `<div class="dline">
-      ${side === "seller" ? cell("Owner", d.contact_name ? `<span class="ownname">${escHtml(d.contact_name)}</span>` : "No contact") : ""}
     </div>`;
   // "the sticky header can be better as well I need the full address, and the back to seller button
   // needs to move there as well as the lock button and the team icon" (Frans, 2026-12-27) - the back
@@ -4841,13 +4842,12 @@ async function renderDealDetail(side, dealId) {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.6"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></button>` : ""}`;
   $("#dealbar_sticky").hidden = false;
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
-    <div class="h2row"><h2>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : d.headline)}</h2>
-    </div>
+    ${side === "buyer" ? `<div class="h2row"><h2>${escHtml(combinedBuyerName(d.contact_name || d.headline, d.co_contact_name))}</h2></div>` : ""}
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
     ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + wishCardHtml() + sharedListingsCardHtml() + pfsCardHtml(d, "", "pfs", "buyer", "kad_deal_pfs_save", pfsPurchaserTitle(d))
       + (pfsHasGuarantor(d) ? pfsCardHtml(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save", "Personal financial statement \u2014 Guarantor") : "")
       + blindPacketCardHtml(d)
-      + dealLogCardHtml() : dlineHtml}
+      + dealLogCardHtml() : ""}
     ${dealActivityCardHtml()}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
@@ -5117,7 +5117,7 @@ async function renderDealDetail(side, dealId) {
       const t = ((await rpc("kad_deal_get", {p_id: d.id})) || {}).thanks; if (!here.isConnected) return;
       if (t && JSON.stringify([t.state, t.mac_on]) !== was) return renderDealDetail(side, dealId); setTimeout(tick, 2500); }; setTimeout(tick, 2500); }
   if ($("#nudge_again")) $("#nudge_again").onclick = () => nudge("again");
-  if (!d.mine) { $("#view").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if (!d.mine) { underBars($("#view"), {behavior: "smooth"}); return; }
   if (side === "buyer") {
     const dcMsg = $("#dc_msg"), dcSay = t => { if (dcMsg) dcMsg.textContent = t; };
     // Several e-mails/telephones per contact (2026-12-16): one row per entry, each with a label and a
@@ -5326,7 +5326,7 @@ async function renderDealDetail(side, dealId) {
     const r = await rpc("kad_deal_delete", {p_id: d.id}); if (!r || r.code) { $("#detail_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
     renderPipeline(side);
   };
-  if ((AG.ex || AG.exStay) && $("#ex_toggle")) $("#ex_toggle").closest("li").scrollIntoView({block:"start"}); else $("#view").scrollIntoView({behavior:"smooth", block:"start"}); AG.exStay = false;
+  if ((AG.ex || AG.exStay) && $("#ex_toggle")) underBars($("#ex_toggle").closest("li")); else underBars($("#view"), {behavior: "smooth"}); AG.exStay = false;
 }
 
 // ---- TRANSACTIONS (Frans 2026-12-18). A client's file (Sellers, Buyers) runs to Negotiating; an accepted offer starts a
