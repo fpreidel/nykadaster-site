@@ -6008,8 +6008,10 @@ async function dashboard() {
   // yet, so the found set is the whole pipeline); renderPipeline() keeps its own tab's count live after that.
   $("#sub_sales").textContent = "0 listings for sale";
   $("#sub_rentals").textContent = "0 listings for rent";
+  // the counts of all buildings change only when building data is loaded, and counting takes the database half a second: kept here for 6 hours
+  const counts = async () => { try { const k = JSON.parse(localStorage.getItem("kad_counts")); if (k && k.d.by_ownership && Date.now() - k.at < 6 * 36e5) return k.d; } catch { } const n = await rpc("kad_dashboard", {}); try { if (n && n.by_ownership) localStorage.setItem("kad_counts", JSON.stringify({at: Date.now(), d: n})); } catch { } return n; };
   const [d, sellerDeals, buyerDeals] = await Promise.all([
-    rpc("kad_dashboard", {}), rpc("kad_deals", {p_side: "seller"}), rpc("kad_deals", {p_side: "buyer"})]);
+    counts(), rpc("kad_deals", {p_side: "seller"}), rpc("kad_deals", {p_side: "buyer"})]);
   rpc("kad_transactions", {}).then(txCount);
   const sn = Array.isArray(sellerDeals) ? sellerDeals.length : 0, bn = Array.isArray(buyerDeals) ? buyerDeals.length : 0;
   $("#sub_sellers").textContent = `${sn} seller-side ${sn === 1 ? "deal" : "deals"}`;
