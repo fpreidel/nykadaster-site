@@ -233,6 +233,11 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #panel { margin-left:0; margin-right:0; }
   #searchbar_sticky.stuck .choice { padding:10px 32px; }
   #searchbar_sticky.stuck .choice .d { display:none; }
+  #dealbar_sticky { position:sticky; top:0; z-index:39; background:#fff; border-bottom:1px solid var(--k6); padding:10px 32px; font-size:15px; }
+  #dealbar_sticky[hidden] { display:none; }
+  #dealbar_sticky b { font-weight:600; }
+  #dealbar_sticky #dealbar_unit { color:var(--muted); }
+  #dealbar_sticky #dealbar_unit:not(:empty)::before { content:" \2014 "; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
     display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease; }
@@ -1429,11 +1434,23 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ask .notesf { flex:1 1 220px; }
   .steps3 .ask #fu_type { flex:0 0 150px; }
   .steps3 .ask #fu_type:invalid { color:var(--muted); }
-  .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
-  .steps3 .lpcheck li.lpitem { display:flex; align-items:center; gap:10px; font-size:14px; flex-wrap:wrap; }
-  .steps3 .lpcheck label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+  /* Frans, 2026-12-27, pointing at the outer steps3 dots+line (the already-done "Schedule evaluation /
+     Evaluation / Exclusive" rows): "make the vertical line and the various steps of [this] look more
+     like [that]." The checklist rows were a plain label+input row with no dot and no line at all - this
+     reuses the SAME dot/line/bold-label rule the outer list already uses (same tokens: --k3 filled+bold
+     for done, --k5 hollow+muted for not yet), just at the checklist's own smaller scale, instead of
+     inventing a second visual language for it. */
+  .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; }
+  .steps3 .lpcheck li.lpitem { position:relative; padding-left:24px; display:flex; align-items:center; gap:10px; font-size:14px; color:var(--k4); flex-wrap:wrap; }
+  .steps3 .lpcheck li.lpitem::before { content:""; position:absolute; left:0; top:3px; width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
+  .steps3 .lpcheck li.lpitem:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-16px; width:2px; background:var(--k6); }
+  .steps3 .lpcheck li.lpitem.done { color:var(--ink); font-weight:600; }
+  .steps3 .lpcheck li.lpitem.done::before { background:var(--k3); border-color:var(--k3); }
+  .steps3 .lpcheck li.lpitem.done:not(:last-child)::after { background:var(--k3); }
+  .steps3 .lpcheck label { display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:inherit; }
+  .steps3 .lpcheck .lpitem .lnk { font-weight:400; }
   .steps3 .lplabel { min-width:88px; }
-  .steps3 .lpdone { color:var(--ink); }
+  .steps3 .lpdone { color:inherit; font-weight:inherit; }
   .steps3 .lporder { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   .steps3 .lporder :is(select, input) { font:400 14px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:4px 2px; outline:none; -webkit-appearance:none; appearance:none; }
   .steps3 .lporder select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 2px center; padding-right:16px; }
@@ -1957,6 +1974,12 @@ only this page's own DOM into an image, client-side - never the screen or other 
   <div id="cx_it"></div>
   <div id="cx_listings"></div>
 </section>
+<!-- The deal-detail header, pinned under #searchbar_sticky while a deal is open (Frans, 2026-12-27:
+     "I would like the owner name and apartment number to be sticky"). A sibling of <main>, same reason
+     as #searchbar_sticky's own comment above: that's the only way it keeps "room" to stay pinned for
+     the deal page's full scroll length. Shown/filled only by renderDealDetail; every other view entry
+     point (setTab, renderPipeline, workTab) hides it again. -->
+<div id="dealbar_sticky" hidden><b id="dealbar_owner"></b><span id="dealbar_unit"></span></div>
 <main>
   <div id="view"></div>
   <div id="dash" class="dash home"></div>
@@ -3162,6 +3185,7 @@ function workTab(t) {
 }
 function setTab(t, keepOpen) {
   if (!$("#setview").hidden) showSettings(false);
+  $("#dealbar_sticky").hidden = true;   // only a deal-detail page shows this; every tab click leaves one
   // Sellers/Buyers are pipelines, not a search panel (Frans, 2026-12-09, design discussion: a deal moving
   // through stages is a different kind of tool than a filter form over listings) - no .panel opens for them.
   if (t === "sellers" || t === "buyers" || t === "transactions") {
@@ -3192,6 +3216,11 @@ function setTab(t, keepOpen) {
 document.querySelectorAll("#tabs .choice").forEach(b => b.onclick = () => setTab(b.dataset.t));
 new IntersectionObserver(([e]) => $("#searchbar_sticky").classList.toggle("stuck", !e.isIntersecting)).observe($("#searchbar_sentinel"));
 new ResizeObserver(() => $("#searchbar_sticky").style.top = $(".band").getBoundingClientRect().height + "px").observe($(".band"));
+// #dealbar_sticky stacks under both of the above - its own top is their combined real height, kept in
+// sync the same measured way (not guessed), so it still stacks correctly if either one's height changes
+// (the .stuck compact state, the mobile breakpoint).
+new ResizeObserver(() => $("#dealbar_sticky").style.top = ($(".band").getBoundingClientRect().height + $("#searchbar_sticky").getBoundingClientRect().height) + "px").observe($(".band"));
+new ResizeObserver(() => $("#dealbar_sticky").style.top = ($(".band").getBoundingClientRect().height + $("#searchbar_sticky").getBoundingClientRect().height) + "px").observe($("#searchbar_sticky"));
 // "Expand search" (Frans 2026-12-15, after trying it without: "the expand search should be available once I'm
 // in the building page... when I hit that, it should bring me back to the original building search page") -
 // same reset #clear already does (blank #view, #dash back), not just unhiding the criteria form.
@@ -3950,6 +3979,7 @@ function wirePerson(inp, onPick, opts) {
 }
 async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names are plural: sellers/buyers)
   $("#dash").hidden = true;
+  $("#dealbar_sticky").hidden = true;   // "Back to Sellers/Buyers" lands here without going through setTab
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
   const [deals, wl] = await Promise.all([rpc("kad_deals", {p_side: side}), side === "buyer" ? rpc("kad_wishes", {}) : null]), looks = Array.isArray(wl) ? wl.filter(w => w.active) : [];
   if (looks.length) await wishAreas();
@@ -4766,6 +4796,11 @@ async function renderDealDetail(side, dealId) {
   const dlineHtml = `<div class="dline">
       ${side === "seller" ? cell("Owner", d.contact_name ? `<span class="ownname">${escHtml(d.contact_name)}</span>` : "No contact") : ""}
     </div>`;
+  // "I would like the owner name and apartment number to be sticky just under [the tab bar]"
+  // (Frans, 2026-12-27) - same name shown in the Owner cell / h2 above, not a new lookup.
+  $("#dealbar_owner").textContent = side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : (d.contact_name || "No contact");
+  $("#dealbar_unit").textContent = d.unit ? "Apt " + d.unit : "";
+  $("#dealbar_sticky").hidden = false;
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
     <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
     <div class="h2row"><h2>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : d.headline)}</h2>
@@ -4888,7 +4923,7 @@ async function renderDealDetail(side, dealId) {
       </div>` : ""}
       ${lpTrig ? `<div class="stdrop" id="lp_ask_row" hidden>
         <ul class="lpcheck">
-          <li class="lpitem">${lp.photos ? `<span class="lpdone">Photographs — ${escHtml(lp.photos_vendor || "")}${lp.photos_when ? `, ${escHtml(lp.photos_when)}` : ""}</span>
+          <li class="lpitem${lp.photos ? " done" : ""}">${lp.photos ? `<span class="lpdone">Photographs — ${escHtml(lp.photos_vendor || "")}${lp.photos_when ? `, ${escHtml(lp.photos_when)}` : ""}</span>
               <button type="button" class="lnk" id="lp_photos_change">Change</button>`
             : `<span class="lplabel">Photographs</span>
               <span class="lporder">
@@ -4897,7 +4932,7 @@ async function renderDealDetail(side, dealId) {
                 <input type="time" id="lp_photos_time" value="10:00">
                 <button type="button" class="btn" id="lp_photos_order">Order</button>
               </span>`}</li>
-          <li class="lpitem">${lp.floorplan_skip ? `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
+          <li class="lpitem${lp.floorplan_skip || lp.floorplan ? " done" : ""}">${lp.floorplan_skip ? `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
               <button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>`
             : lp.floorplan ? `<span class="lpdone">Floor plan — ${escHtml(lp.floorplan_vendor || "")}${lp.floorplan_when ? `, ${escHtml(lp.floorplan_when)}` : ""}</span>
               <button type="button" class="lnk" id="lp_floorplan_change">Change</button>`
@@ -4917,7 +4952,7 @@ async function renderDealDetail(side, dealId) {
                   <button type="button" class="lnk" id="lp_floorplan_haveone">I have one, not shown here</button>
                 </div>
               </span>`}</li>
-          <li class="lpitem"><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
+          <li class="lpitem${lp.details ? " done" : ""}"><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
         </ul>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
