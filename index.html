@@ -1467,10 +1467,6 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lpcheck li.lpitem[data-status="amber"]:not(:last-child)::after { background:#b8860b; }
   .steps3 .lpcheck li.lpitem[data-status="green"] .dot { background:#2f7d4f; border-color:#2f7d4f; }
   .steps3 .lpcheck li.lpitem[data-status="green"]:not(:last-child)::after { background:#2f7d4f; }
-  .steps3 .lpstatus { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-left:6px; }
-  .steps3 .lpitem[data-status="red"] .lpstatus { color:#c0392b; }
-  .steps3 .lpitem[data-status="amber"] .lpstatus { color:#b8860b; }
-  .steps3 .lpitem[data-status="green"] .lpstatus { color:#2f7d4f; }
   .steps3 .lpfiles { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 0 24px; }
   .steps3 .lpfiles .lpfile { width:64px; height:64px; }
   .steps3 .lpfiles img { width:64px; height:64px; object-fit:cover; border:1px solid var(--k6); cursor:grab; display:block; }
@@ -5054,7 +5050,7 @@ async function renderDealDetail(side, dealId) {
                   ${lpOverage.decision ? `<p class="nnote">${lpOverage.decision === "approved" ? "Approved for payment" : "Charged to agent"}${lpOverage.note ? `: ${escHtml(lpOverage.note)}` : ""}.</p>`
                     : `<input type="text" id="lp_overage_note" placeholder="Note (optional)"><button type="button" class="lnk" data-lpoverage="approved">Approve for payment</button><button type="button" class="lnk" data-lpoverage="charged">Charge to agent</button>`}</div>`
                 : `<p class="nnote">${lpOverage.actual} of ${lpOverage.preapproved} photos pre-approved.</p>`) : ""}`;
-            return `<li class="lpitem${status !== "clear" && status !== "red" ? " done" : ""}" data-status="${status}"><span class="dot"></span>${line}<span class="lpstatus">${status}</span>${filesBlock}</li>`;
+            return `<li class="lpitem${status !== "clear" && status !== "red" ? " done" : ""}" data-status="${status}"><span class="dot" role="img" aria-label="${{clear: "Not ordered", red: "Ordered, nothing uploaded", amber: "Uploaded, not cleared", green: "Cleared"}[status]}"></span>${line}${filesBlock}</li>`;
           }).join("")}
           <li class="lpitem" data-status="${ldfStatus}"><span class="dot"></span><span class="lplabel">Listing details</span>
             <span class="lporder"><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">Open</button></span>
