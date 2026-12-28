@@ -2098,11 +2098,16 @@ const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRef
 // myself") - a straight hotlink to tte-platform's public `unit_media` bucket, confirmed public (storage.buckets,
 // public:true) and confirmed serving (a real key returned 200). Nothing else of TTE's crosses with it.
 const TTE_MEDIA = "https://pfofhdprigufdukglcct.supabase.co/storage/v1/object/public/";
+// one question refused is not the whole account refused: a signed-in broker went to the sign-in page for it (Frans 2026-12-28: "fix it so other brokers can open a seller").
+// kad_teams answers everybody who may use Kadaster, so that decides; asked once for a page full of refusals
+let ALLOWED = null;
+const stillAllowed = key => ALLOWED ??= fetch(SB + "/rest/v1/rpc/kad_teams", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + key, "Content-Type": "application/json"}, body: "{}"}).then(r => r.status !== 401 && r.status !== 403).finally(() => setTimeout(() => ALLOWED = null, 5000));
 async function rpc(fn, body) {
   const {data: {session}} = await sbc.auth.getSession();
   if (!session) { showSignIn(); return null; }
   const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + session.access_token, "Content-Type":"application/json"}, body:JSON.stringify(body)});
   const d = await r.json();
+  if (r.status === 403 && await stillAllowed(session.access_token)) { console.warn("refused:", fn); return null; }   // this one thing is not for him, and stays empty
   if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
   return d;
 }
