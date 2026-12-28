@@ -249,17 +249,17 @@ only this page's own DOM into an image, client-side - never the screen or other 
     background:#fff; border:1px solid var(--k5); box-shadow:0 10px 28px rgba(0,0,0,.2); }
   #dealbar_sticky .ctpop .dcard { margin-top:0; border:0; border-radius:0; }
   @media (max-width:640px) { #dealbar_sticky .ctpop { left:16px; width:calc(100vw - 32px); } }
-  #dealbar_sticky .ctpop:has(.dcx) { width:780px; max-height:calc(100vh - 110px); overflow-y:auto; overscroll-behavior:contain; background:var(--k7); border-color:var(--k4); }
-  #dealbar_sticky .dcx { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:18px 20px 16px; background:var(--k7); overflow:visible; font-size:15px; }
+  #dealbar_sticky .ctpop:has(.dcx) { width:920px; max-height:calc(100vh - 110px); overflow-y:auto; overscroll-behavior:contain; background:var(--k7); border-color:var(--k4); }
+  #dealbar_sticky .dcx { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:18px 20px 0; background:var(--k7); overflow:visible; font-size:15px; }
   .dcx > section { background:#fff; padding:16px 20px 20px; min-width:0; } .dcx .dcxh { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; margin-bottom:16px; }
   .dcx h3 { flex:1 1 auto; margin:0; font:500 15px "Helvetica Neue", Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); } .dcx h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
   .dcx .dcxh select { border:0; border-bottom:1px solid var(--k5); background:none; font:400 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); padding:4px 2px; }
   .dcx .cxed { padding-right:0; } .dcx .cxed > .cxar, .dcx .cxftag, .dcx .cxlic, .dcx .cxreach, .dcx .cxmb { display:none; }
-  .dcx .cxgrid { grid-template-columns:repeat(12, minmax(0,1fr)); gap:16px 20px; } .dcx .cxf { grid-column:span 4; } .dcx .cxf:is(.nm, .cxl, .wide) { grid-column:span 4; } .dcx .cxf.sm { grid-column:span 2; } .dcx .cxl { grid-column:span 6; } .dcx .cxl[data-l="addresses"], .dcx .cxf.wide { grid-column:1/-1; }
+  .dcx .cxgrid { grid-template-columns:repeat(12, minmax(0,1fr)); gap:16px 20px; } .dcx .cxf { grid-column:span 4; } .dcx .cxf:is(.nm, .cxl, .wide) { grid-column:span 4; } .dcx .cxf.sm { grid-column:span 2; } .dcx .cxl { grid-column:span 7; } .dcx .cxl[data-l="phones"] { grid-column:span 5; } .dcx .cxed .cxr select { flex-basis:84px; width:84px; } .dcx .cxl[data-l="addresses"], .dcx .cxf.wide { grid-column:1/-1; }
   .dcx .cxsay { margin-top:12px; } .dcx .cxsay:empty { display:none; } .dcx .dciaddfield { display:block; max-width:340px; } .dcx .dciaddfield input { width:100%; box-sizing:border-box; } .dcx .dcwait { color:var(--muted); font-size:14px; }
   .dcx .dcxco > .lnk { margin-top:10px; border:0; background:none; padding:0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-  .dcx .dcxf { display:flex; align-items:center; gap:16px; } .dcx .dcxf span { flex:1 1 auto; font-size:14px; color:var(--k3); } .dcx .dcxf .btn { min-width:150px; }
-  @media (max-width:640px) { #dealbar_sticky .dcx { padding:14px; } .dcx > section { padding:14px; } .dcx .cxgrid { grid-template-columns:minmax(0,1fr); } .dcx .cxgrid > * { grid-column:1/-1 !important; } }
+  .dcx .dcxf { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:16px; margin-top:-12px; padding:12px 0 14px; background:var(--k7); } .dcx .dcxf span { flex:1 1 auto; font-size:14px; color:var(--k3); } .dcx .dcxf .btn { min-width:150px; }
+  @media (max-width:640px) { #dealbar_sticky .dcx { padding:14px 14px 0; } .dcx > section { padding:14px; } .dcx .cxgrid { grid-template-columns:minmax(0,1fr); } .dcx .cxgrid > * { grid-column:1/-1 !important; } }
   @media (max-width:640px) { #dealbar_sticky { flex-wrap:wrap; gap:8px 12px; padding:10px 16px; } #dealbar_sticky .back { margin-right:auto; } #dealbar_sticky .dealbar_who { order:9; flex:1 0 100%; white-space:normal; } #dealbar_sticky #dealbar_addr { display:block; } #dealbar_sticky #dealbar_addr::before { content:none !important; } }
   #dealbar_sticky #dealbar_addr::before { content:"\2014"; margin:0 9px; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
@@ -4287,6 +4287,7 @@ function nameFieldsHtml(cid, prefix, first, last, suffix, roleSelect) {
       <label class="w1">Suffix<input type="text" class="dcn" data-field="suffix" value="${escHtml(suffix || "")}" placeholder="Jr./III"></label>
     </div>`;
 }
+const dcCall = (p, n) => phoneAsk(p, "", n || "", true).replace(/>[^<]*<\/button>/, ">Call or text</button>");
 function dealContactCardHtml(d, dlineHtml, side) {
   const roleWord = {buyer: side === "seller" ? "Co-owner" : "Co-buyer", guarantor: "Guarantor"};
   const mentionHtml = m => `<div class="dcmention" data-id="${m.id}">
@@ -4332,7 +4333,7 @@ function dealContactCardHtml(d, dlineHtml, side) {
   // A seller's own broker (Frans 2026-12-28: "this needs to be a place where I can edit and complete the information"): the box opens ready to type in, with the same editor
   // as the Contacts tab (drawDetails), so a person is changed in one way wherever it is done. Somebody it is only shared with keeps the reading card below.
   if (side === "seller" && d.mine) { const roles = (id, own, now) => `<select id="${id}" aria-label="Role"><option value="buyer" ${now !== "guarantor" ? "selected" : ""}>${own}</option><option value="guarantor" ${now === "guarantor" ? "selected" : ""}>Guarantor</option></select>`,
-      call = (p, n) => `<span class="dcxcall">${p ? phoneAsk(p, "", n || "", true) : ""}</span>`, seen = (d.mentions || []).map(mentionHtml).join("");
+      call = (p, n) => `<span class="dcxcall">${p ? dcCall(p, n) : ""}</span>`, seen = (d.mentions || []).map(mentionHtml).join("");
     return `<div class="dcard dcx" id="dc_own">
       <section><div class="dcxh"><h3><i>1</i>Owner</h3>${call(d.contact_phone, d.contact_name)}${roles("dc_role", "Owner", d.contact_role)}</div><div class="cxed" data-who="contact"><p class="dcwait">Loading…</p></div></section>
       <section class="dcxco"><div class="dcxh"><h3><i>2</i>Second owner</h3>${d.co_contact_id ? call(d.co_contact_phone, d.co_contact_name) + roles("dc_co_role", "Co-owner", d.co_contact_role) : ""}</div>
@@ -5238,12 +5239,12 @@ async function renderDealDetail(side, dealId, fromList) {
   if ($("#dc_own")) { const jb = $("#dealbar_contact_jump"), pop = $("#dealbar_contact_pop"); let asked = null;
     const outside = e => { if (!pop.isConnected) return document.removeEventListener("click", outside, true); if (!e.target.closest(".ctpop, #dealbar_contact_jump")) close(); };
     const close = () => { pop.hidden = true; jb.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
-    const open = () => { load(); pop.hidden = false; jb.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", outside, true), 0); };
+    const open = () => { load(); pop.hidden = false; pop.style.maxHeight = Math.max(320, innerHeight - pop.getBoundingClientRect().top - 12) + "px"; jb.setAttribute("aria-expanded", "true"); setTimeout(() => document.addEventListener("click", outside, true), 0); };
     // asked for once the page stands, or when the mouse reaches the name, so the box is filled by the time it is open
     const load = () => asked || (asked = Promise.all([...pop.querySelectorAll("[data-who]")].map(async box => { const w = box.dataset.who, c = await rpc("kad_contact_get", {p_id: d[w + "_id"]}); if (!box.isConnected) return;
       if (!c || !c.id || !c.mine) { asked = null; box.innerHTML = `<p class="dcwait">${c && c.id ? `This card belongs to ${escHtml(c.owner || "another broker")}; only they can change it.` : "The details did not come through. Close this and open it again."}</p>`; return; }
       drawDetails(box, c, x => { const p = x.phone || "", was = d[w + "_phone"] || ""; Object.assign(d, {[w + "_name"]: x.name, [w + "_email"]: x.email, [w + "_phone"]: x.phone});
-        if (w === "contact") jb.querySelector("b").textContent = x.name || "No contact"; if (p !== was) box.closest("section").querySelector(".dcxcall").innerHTML = p ? phoneAsk(p, "", x.name || "", true) : ""; }, {refused: () => { if (pop.hidden) open(); }}); })));
+        if (w === "contact") jb.querySelector("b").textContent = x.name || "No contact"; if (p !== was) box.closest("section").querySelector(".dcxcall").innerHTML = p ? dcCall(p, x.name) : ""; }, {refused: () => { if (pop.hidden) open(); }}); })));
     jb.onpointerenter = load; setTimeout(() => { if (pop.isConnected) load(); }, 1000); jb.onclick = () => pop.hidden ? open() : close(); $("#dc_done").onclick = close;
     pop.onkeydown = e => { if (e.key === "Escape" && !document.querySelector(".pcask")) { close(); jb.focus(); } };
     if (dcOpenAfterRender) { dcOpenAfterRender = false; open(); } }
@@ -8825,7 +8826,7 @@ function drawDetails(box, c, changed, deal) {
         <button type="button" class="cxx" data-x aria-label="Remove ${esc(e.v || t)}" title="Remove">&times;</button></div>`).join("")}${add[f] ? "" : `<button type="button" class="lnk" data-add>Add ${t === "E-mail" ? "an e-mail address" : t === "Address" ? "an address" : "a telephone number"}</button>`}</div>`; };
   const draw = focus => {
     box.innerHTML = `<button type="button" class="cxar up" data-shut aria-label="Close ${esc(c.name)}">${CX_ARROW}</button><div class="cxgrid">${deal ? one("prefix", "Prefix", c.prefix, "sm") : ""}${one("first", "First name", c.first)}${one("last", "Last name", c.last)}${deal ? one("suffix", "Suffix", c.suffix, "sm") : ""}${one("company", "Company", c.company)}${one("title", "Title", c.job_title)}${one("birthday", "Birthday", born())}<div class="cxf cxftag"><span class="l">Groups</span>${tagBtn(c)}</div>${rows("phones")}${rows("emails")}${rows("addresses")}
-      ${area("notes", "Your notes, only in Kadaster", c.notes)}${k().note ? area("note", "Note from your address book", k().note) : ""}</div>${reachHtml(c)}${c.licensed ? `<p class="cxlic">${c.licensed.gone ? `Was ${escHtml(c.licensed.kind.toLowerCase())} at ${escHtml(c.licensed.company)}; not in the state's list since ${licDay(c.licensed.gone)}.` : `${escHtml(c.licensed.kind)} at ${escHtml([c.licensed.company, c.licensed.address, c.licensed.city].filter(Boolean).join(", "))}. License ${escHtml(c.licensed.license)}${c.licensed.expires ? `, until ${licDay(c.licensed.expires)}` : ""}.`} <small>New York's list of licenses, ${licDay(c.licensed.as_of)}.</small> <button type="button" class="lnk" data-notbroker>Not this person</button></p>` : maybeHtml(c)}<p class="cxsay" role="status" aria-live="polite"></p>`;
+      ${area("notes", "Your notes, only in Kadaster", c.notes)}${k().note && !deal ? area("note", "Note from your address book", k().note) : ""}</div>${reachHtml(c)}${c.licensed ? `<p class="cxlic">${c.licensed.gone ? `Was ${escHtml(c.licensed.kind.toLowerCase())} at ${escHtml(c.licensed.company)}; not in the state's list since ${licDay(c.licensed.gone)}.` : `${escHtml(c.licensed.kind)} at ${escHtml([c.licensed.company, c.licensed.address, c.licensed.city].filter(Boolean).join(", "))}. License ${escHtml(c.licensed.license)}${c.licensed.expires ? `, until ${licDay(c.licensed.expires)}` : ""}.`} <small>New York's list of licenses, ${licDay(c.licensed.as_of)}.</small> <button type="button" class="lnk" data-notbroker>Not this person</button></p>` : maybeHtml(c)}<p class="cxsay" role="status" aria-live="polite"></p>`;
     box.querySelectorAll("[data-broker], [data-notbroker]").forEach(b => b.onclick = async () => { const r = await answerBroker(c.id, b.dataset.broker === "yes", c.maybe && c.maybe.license); if (r) { c = r; draw(); say("Saved."); } });
     box.querySelector("[data-shut]").onclick = () => { const m = box.closest(".cxmore"), r = m.previousElementSibling; m.hidden = true; r.scrollIntoView({block: "nearest"}); r.querySelector(".cxar").focus({preventScroll: true}); };
     const tg = box.querySelector("[data-tags]"); tg.onclick = () => openTags(tg, c, r => { c.tags = r.tags; say("Saved."); changed(r, "tags"); });
