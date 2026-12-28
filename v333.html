@@ -1494,8 +1494,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lporder input[type="time"] { width:100px; }
   .steps3 .lporder .btn { padding:5px 0; font-size:13px; width:88px; text-align:center; }
   .steps3 .lporder #lp_details_toggle { margin-left:398px; } @media (max-width:640px) { .steps3 .lpcheck li.lpitem { padding-left:24px; } .steps3 .lpcheck li.lpitem .dot { margin-left:-24px; } .steps3 .lpcheck .lporder { flex:1 1 100%; } .steps3 .lporder .btn { margin-right:calc(100% - 88px); } .steps3 .lporder #lp_details_toggle { margin-left:0; } }
-  .steps3 .exgrid > .lpform { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; padding:0; background:none; } .steps3 .lpdetails { display:grid; gap:12px; min-width:0; }
-  .steps3 .lpform .exsec { display:block; } .steps3 .lpform .exsec > h3 { display:flex; align-items:baseline; margin:0 0 14px !important; padding:0; border:0; font-size:15px; font-weight:500; color:var(--ink); } .steps3 .lpform h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
+  .steps3 .exgrid.lpgrid > .lpform:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; padding:0; background:none; } .steps3 .lpdetails { display:grid; gap:12px; min-width:0; }
+  .steps3 .lpform .exsec { display:block; } .steps3 .lpform .exsec > h3 { display:flex; align-items:baseline; margin:0 !important; padding:0 0 14px !important; border:0; font-size:15px; font-weight:500; color:var(--ink); } .steps3 .lpform h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
   .steps3 .exgo.lpgo .btn { width:100%; margin-top:14px; padding-left:8px; padding-right:8px; } .steps3 .exgo.lpgo .nnote { min-height:0; } .steps3 .exgo.lpgo .nnote:empty { display:none; }
   @media (max-width:1180px) { .steps3 .exgrid.lpgrid { grid-template-columns:minmax(0,1fr); } .steps3 .exgo.lpgo { position:static; } }
   .steps3 .ldov { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0 32px; }
