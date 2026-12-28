@@ -4873,7 +4873,7 @@ async function renderDealDetail(side, dealId) {
     return `<div class="calr"><em>${when ? writtenDayOf(when) : ""}</em><span><b>${escHtml(label)}</b>${a.notes ? `<small>${escHtml(a.notes)}</small>` : ""}</span></div>`; };
   const dealActivityCardHtml = () => `<div class="dcard" id="dact_root">
     <div class="dchead"><button type="button" class="dctoggle" id="dact_toggle" aria-expanded="false" aria-controls="dact_body">
-      <span>Activity</span>
+      <span>Activity log</span>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </button></div>
     <div class="dcbody" id="dact_body" hidden>${activity.length ? activity.map(dactRowHtml).join("") : `<p class="nnote">Nothing logged yet.</p>`}</div>
@@ -4906,7 +4906,6 @@ async function renderDealDetail(side, dealId) {
       + (pfsHasGuarantor(d) ? pfsCardHtml(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save", "Personal financial statement \u2014 Guarantor") : "")
       + blindPacketCardHtml(d)
       + dealLogCardHtml() : ""}
-    ${dealActivityCardHtml()}
     ${msgPeople.length ? msgCardHtml(msgPeople) : ""}
     ${d.nudge ? `<div class="nudge"><div class="nq">Would you like to thank ${escHtml(d.nudge.to)} for the introduction?</div>
       <textarea id="nudge_body" rows="2" aria-label="The text to ${escHtml(firstName(d.nudge.to))}">${escHtml(thankText(d.nudge))}</textarea>
@@ -5094,6 +5093,7 @@ async function renderDealDetail(side, dealId) {
       </form>` : ""}</li>`; }).join("")}</ol>
     ${side === "seller" && d.mine ? `<h3>Marketing</h3><div id="deal_mk"></div>` : ""}
     ${docCardHtml(docsByCat, d.mine)}
+    ${dealActivityCardHtml()}
     <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
@@ -7947,9 +7947,15 @@ function agMail(box, x, d, form, after, low) {
 async function dealMarketing(d) {
   const box = $("#deal_mk"); if (!box) return;
   // Same replacement as agSeed's Extension date: a real, done Exclusive agreement stands in for the
-  // removed exclusive_signed step.
+  // removed exclusive_signed step. "Done" alone used to be enough, any kind - Frans 2026-12-28: nothing
+  // goes out, public or private, without something signed that says so. Only a kind that actually
+  // authorizes marketing counts: an exclusive to sell, or (his own example) an off-market sellers
+  // agreement for a private sale. Not PSO (pre-public new-dev status, not a seller's signature) and not
+  // a "Future" exclusive (not in effect yet).
+  const MKT_AUTH_KINDS = ["Exclusive", "Exclusive w. Exclusions", "Exclusive Right to Sell", "Co-Exclusive Right to Sell",
+    "Commission Agreement (Off-Market Sellers Agreement  no Co-Broker)", "Commission Agreement (Off-Market Sellers Agreement  with Co-Broker)"];
   const [ag, r] = await Promise.all([rpc("kad_agreements", {p_deal: d.id}), mktLoad()]);
-  const signed = !!((ag && ag.rows) || []).find(a => a.state === "done" && !/Extension|Expiration|Termination/.test(a.kind));
+  const signed = !!((ag && ag.rows) || []).find(a => a.state === "done" && MKT_AUTH_KINDS.includes(a.kind));
   if (!box.isConnected) return;
   const mine = Array.isArray(r) ? r.filter(m => m.deal_id === d.id) : [], go = async (m, seed) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt"); mktOpen(m, false, seed); };
   box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : ""}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
