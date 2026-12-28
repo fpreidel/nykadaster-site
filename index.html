@@ -5284,13 +5284,27 @@ async function renderDealDetail(side, dealId) {
   if (trigLp) {
     trigLp.onclick = () => { const open = rowLp.hidden; if (open) { closeFu(); closeGenericStep(); }
       rowLp.hidden = !open; trigLp.setAttribute("aria-expanded", String(open)); syncTrig(); };
-    // Ordering records who and when (Frans, 2026-12-27: "Just record it" - nothing is e-mailed) and
-    // checks the box in the same call; no separate Save. The step advances by itself (act's own
-    // re-render) once photos, details and (floorplan or "already have one") are all set.
-    const lpOrder = (item, vendorSel, dateId, timeId) => { const sel = $(vendorSel);
+    // Ordering records who and when, and checks the box in the same call; no separate Save. The step
+    // advances by itself (renderDealDetail's own re-render) once photos, details and (floorplan or
+    // "already have one") are all set. Frans, 2026-12-27, asked for more than the record: "give the
+    // photographer and floorplan person access (an account) so we can set the appointment direct...
+    // they can share there work directly into the system" - so when the picked directory_card has an
+    // e-mail on file, kad_listing_prep_order itself now also invites them as a guest on this one deal
+    // (read+write on just their own category), and this calls the SAME vendor-invite edge function the
+    // agent-side guest-invite flow already calls right after kad_guest_invite_db, to create their account
+    // and send the first sign-in code - not a new e-mail pipeline, the one this project already has.
+    const lpOrder = async (item, vendorSel, dateId, timeId) => { const sel = $(vendorSel);
       if (!sel.value) { $("#detail_msg").textContent = "Pick a " + (item === "photos" ? "photographer" : "vendor") + " first."; return; }
       const when = $(dateId).value + ($(timeId).value ? " " + $(timeId).value : "");
-      act("kad_listing_prep_order", {p_id: d.id, p_item: item, p_vendor_id: sel.value, p_vendor_name: sel.selectedOptions[0].textContent, p_when: when}); };
+      const r = await rpc("kad_listing_prep_order", {p_id: d.id, p_item: item, p_vendor_id: sel.value, p_vendor_name: sel.selectedOptions[0].textContent, p_when: when});
+      if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
+      let edgeErr = null;
+      if (r.vendor_invited && r.vendor_account_id) {
+        const edge = await callEdge("vendor-invite", {vendor_id: r.vendor_account_id});
+        if (!edge || !edge.ok) edgeErr = "Ordered, but the vendor's sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer");
+      }
+      renderDealDetail(side, dealId);
+      if (edgeErr) $("#detail_msg").textContent = edgeErr; };
     if ($("#lp_photos_order")) $("#lp_photos_order").onclick = () => lpOrder("photos", "#lp_photos_vendor", "#lp_photos_date", "#lp_photos_time");
     if ($("#lp_photos_change")) $("#lp_photos_change").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "photos", p_val: false});
     if ($("#lp_floorplan_order")) $("#lp_floorplan_order").onclick = () => lpOrder("floorplan", "#lp_floorplan_vendor", "#lp_floorplan_date", "#lp_floorplan_time");
