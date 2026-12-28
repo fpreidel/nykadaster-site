@@ -4340,7 +4340,7 @@ function dealContactCardHtml(d, dlineHtml, side) {
         ${d.co_contact_id ? `<div class="cxed" data-who="co_contact"><p class="dcwait">Loading…</p></div>${seen}<button type="button" class="lnk" id="dc_co_remove">Remove second owner</button>`
         : `<span class="nfield dciaddfield"><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name" aria-label="Second owner"><span class="sug" hidden></span>
           <div class="dcmq" id="dc_co_role_q" hidden><p>Add <b id="dc_co_role_name"></b> as</p><div class="dcmqb"><button type="button" data-role="buyer">Co-owner</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Cancel</button></div></div></span>${seen}`}</section>
-      <div class="dcxf"><span id="dc_msg" role="status">Every change is saved when you leave the box.</span><button type="button" class="btn" id="dc_done">Done</button></div></div>`; }
+      <div class="dcxf"><span id="dc_msg" role="status">Changes are saved as you go.</span><button type="button" class="btn" id="dc_done">Done</button></div></div>`; }
   return `<div class="dcard" id="dcard_root">
     <div class="dchead">
       <h3>Contact info</h3>
