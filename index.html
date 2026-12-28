@@ -1460,6 +1460,25 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lpcheck li.lpitem.done { color:var(--ink); font-weight:600; }
   .steps3 .lpcheck li.lpitem.done .dot { background:var(--k3); border-color:var(--k3); }
   .steps3 .lpcheck li.lpitem.done:not(:last-child)::after { background:var(--k3); }
+  .steps3 .lpcheck li.lpitem[data-status="red"] .dot { background:#c0392b; border-color:#c0392b; }
+  .steps3 .lpcheck li.lpitem[data-status="red"]:not(:last-child)::after { background:#c0392b; }
+  .steps3 .lpcheck li.lpitem[data-status="amber"] .dot { background:#b8860b; border-color:#b8860b; }
+  .steps3 .lpcheck li.lpitem[data-status="amber"]:not(:last-child)::after { background:#b8860b; }
+  .steps3 .lpcheck li.lpitem[data-status="green"] .dot { background:#2f7d4f; border-color:#2f7d4f; }
+  .steps3 .lpcheck li.lpitem[data-status="green"]:not(:last-child)::after { background:#2f7d4f; }
+  .steps3 .lpstatus { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-left:6px; }
+  .steps3 .lpitem[data-status="red"] .lpstatus { color:#c0392b; }
+  .steps3 .lpitem[data-status="amber"] .lpstatus { color:#b8860b; }
+  .steps3 .lpitem[data-status="green"] .lpstatus { color:#2f7d4f; }
+  .steps3 .lpfiles { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 0 24px; }
+  .steps3 .lpfiles .lpfile { width:64px; height:64px; }
+  .steps3 .lpfiles img { width:64px; height:64px; object-fit:cover; border:1px solid var(--k6); cursor:grab; display:block; }
+  .steps3 .lpfiles .lpfile.dragging { opacity:.4; }
+  .steps3 .lpaddimg { font-size:13px; }
+  .steps3 .lpcleared { flex-basis:100%; margin:4px 0 0 24px; font-size:13px; }
+  .steps3 .lpoverage { flex-basis:100%; margin:8px 0 0 24px; padding:8px 10px; border:1px solid var(--k7); max-width:420px; }
+  .steps3 .lpoverage input[type="text"] { font:400 13px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:4px 2px; margin-right:8px; }
+  .steps3 .lpoverage .lnk { margin-right:14px; }
   .steps3 .lpcheck label { display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:inherit; }
   .steps3 .lpcheck .lpitem .lnk { font-weight:400; }
   .steps3 .lplabel { min-width:88px; }
@@ -4796,13 +4815,30 @@ async function renderDealDetail(side, dealId) {
   const LDF_WD = [["yes", "Yes"], ["allowed", "Allowed"], ["not_allowed", "Not allowed"]];
   const LDF_COOLING = [["central", "Central"], ["wall", "Wall"], ["window", "Window"]];
   const LDF_FP = [["decorative", "Decorative"], ["gas", "Gas"], ["wood", "Wood"]];
+  const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace"]
+    .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k]).length;
+  const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === 6 ? "green" : "amber";
   const exAll = side === "seller" && d.mine ? await rpc("kad_agreements", {p_deal: d.id}) : null, exRows = (exAll && exAll.rows) || [];
   if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
   // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
   // list (kind='photographer'/'floorplan') the Contacts search already reads via kad_directory_page.
-  const lpDir = (side === "seller" && (!lp.photos || !(lp.floorplan || lp.floorplan_skip))) ? (await rpc("kad_directory_page", {p: {kinds: ["photographer", "floorplan"], limit: 100}})) || {} : {};
-  const lpPhotogs = (lpDir.rows || []).filter(r => r.kind === "photographer");
-  const lpFloorVendors = (lpDir.rows || []).filter(r => r.kind === "floorplan");
+  // Status per item: clear (never ordered), red (ordered, nothing uploaded), amber (uploaded, not yet
+  // agent-cleared), green (cleared, or floor plan skipped - "using the one on file" is already resolved).
+  const lpItemStatus = key => key === "floorplan" && lp.floorplan_skip ? "green"
+    : !lp[key] && !lp[key + "_vendor_id"] ? "clear" : lp[key + "_cleared"] ? "green" : lp[key] ? "amber" : "red";
+  const LP_ITEMS = [
+    {key: "photos", label: "Photographs", category: "listing_prep_photos", vendorKind: "photographer", vendorLabel: "Photographer…", reorder: true},
+    {key: "floorplan", label: "Floor plan", category: "listing_prep_floorplan", vendorKind: "floorplan", vendorLabel: "Floor plan vendor…"},
+    {key: "video", label: "Video", category: "listing_prep_video", vendorKind: "videographer", vendorLabel: "Videographer…"},
+    {key: "threed", label: "3D tour", category: "listing_prep_threed", vendorKind: "3d_tour", vendorLabel: "3D vendor…"},
+  ];
+  const lpDir = side === "seller" && LP_ITEMS.some(it => lpItemStatus(it.key) === "clear")
+    ? (await rpc("kad_directory_page", {p: {kinds: LP_ITEMS.map(it => it.vendorKind), limit: 100}})) || {} : {};
+  const lpVendorsFor = kind => (lpDir.rows || []).filter(r => r.kind === kind);
+  const lpFiles = {};
+  for (const it of LP_ITEMS) if (side === "seller" && lpItemStatus(it.key) !== "clear")
+    lpFiles[it.key] = (await rpc("kad_listing_prep_documents", {p_id: d.id, p_category: it.category})) || [];
+  const lpOverage = side === "seller" && lpItemStatus("photos") !== "clear" ? (await rpc("kad_photo_overage_get", {p_id: d.id})) || null : null;
   // Past floor plans on file for this apartment (Schedule A scans, 20270415070000) - "so I can
   // decide if I have one, use one, or this [order a new one]." Metadata only here; the signed
   // image URLs are fetched lazily, when the popover is actually opened.
@@ -4979,37 +5015,48 @@ async function renderDealDetail(side, dealId) {
       </div>` : ""}
       ${lpTrig ? `<div class="stdrop" id="lp_ask_row" hidden>
         <ul class="lpcheck">
-          <li class="lpitem${lp.photos ? " done" : ""}"><span class="dot"></span>${lp.photos ? `<span class="lpdone">Photographs — ${escHtml(lp.photos_vendor || "")}${lp.photos_when ? `, ${escHtml(lp.photos_when)}` : ""}</span>
-              <button type="button" class="lnk" id="lp_photos_change">Change</button>`
-            : `<span class="lplabel">Photographs</span>
-              <span class="lporder">
-                <select id="lp_photos_vendor"><option value="">Photographer…</option>${lpPhotogs.map(v => `<option value="${v.id}">${escHtml(v.name)}${v.company ? ` (${escHtml(v.company)})` : ""}</option>`).join("")}</select>
-                <input type="date" id="lp_photos_date" value="${todayIso()}">
-                <input type="time" id="lp_photos_time" value="10:00">
-                <button type="button" class="btn" id="lp_photos_order">Order</button>
-              </span>`}</li>
-          <li class="lpitem${lp.floorplan_skip || lp.floorplan ? " done" : ""}"><span class="dot"></span>${lp.floorplan_skip ? `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
-              <button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>`
-            : lp.floorplan ? `<span class="lpdone">Floor plan — ${escHtml(lp.floorplan_vendor || "")}${lp.floorplan_when ? `, ${escHtml(lp.floorplan_when)}` : ""}</span>
-              <button type="button" class="lnk" id="lp_floorplan_change">Change</button>`
-            : `<span class="lplabel">Floor plan</span>
-              <span class="lporder">
-                <select id="lp_floorplan_vendor"><option value="">Floor plan vendor…</option>${lpFloorVendors.map(v => `<option value="${v.id}">${escHtml(v.name)}${v.company ? ` (${escHtml(v.company)})` : ""}</option>`).join("")}</select>
-                <input type="date" id="lp_floorplan_date" value="${todayIso()}">
-                <input type="time" id="lp_floorplan_time" value="10:00">
-                <button type="button" class="btn" id="lp_floorplan_order">Order</button>
-              </span>
-              <span class="lpplanwrap">
-                <button type="button" class="lnk" id="lp_floorplan_seeplans" aria-haspopup="true" aria-expanded="false">Past plans</button>
-                <div class="lpplanpop" id="lp_plan_pop" hidden>
-                  ${lpPlans.apartment_label ? `<p class="lpplanlabel">${escHtml(lpPlans.apartment_label)}</p>` : ""}
-                  ${(lpPlans.plans || []).length ? `<div class="lpplangrid">${(lpPlans.plans || []).map(p => `<button type="button" class="lpplanpick" data-key="${escHtml(p.storage_key)}" title="${escHtml(p.opened || "")}"><img data-key="${escHtml(p.storage_key)}" alt="Floor plan${p.opened ? ", " + escHtml(p.opened) : ""}"></button>`).join("")}</div>`
-                    : `<p class="nnote">No floor plans on file for this apartment.</p>`}
-                  <button type="button" class="lnk" id="lp_floorplan_haveone">I have one, not shown here</button>
-                </div>
-              </span>`}</li>
-          <li class="lpitem${lp.details ? " done" : ""}"><span class="dot"></span><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label>
-            <button type="button" class="lnk" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false" style="margin-left:10px">${lpFacts.description ? "Edit details" : "Add details"}</button>
+          ${LP_ITEMS.map(it => {
+            const status = lpItemStatus(it.key), ordered = !!lp[it.key + "_vendor_id"], done = !!lp[it.key], files = lpFiles[it.key] || [];
+            let line;
+            if (it.key === "floorplan" && lp.floorplan_skip) {
+              line = `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
+                <button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>`;
+            } else if (ordered) {
+              line = `<span class="lpdone">${it.label} — ${escHtml(lp[it.key + "_vendor"] || "")}${lp[it.key + "_when"] ? `, ${escHtml(lp[it.key + "_when"])}` : ""}</span>
+                <button type="button" class="lnk" data-lpchange="${it.key}">Change</button>`;
+            } else {
+              line = `<span class="lplabel">${it.label}</span>
+                <span class="lporder">
+                  <select data-lpvendor="${it.key}"><option value="">${it.vendorLabel}</option>${lpVendorsFor(it.vendorKind).map(v => `<option value="${v.id}">${escHtml(v.name)}${v.company ? ` (${escHtml(v.company)})` : ""}</option>`).join("")}</select>
+                  <input type="date" data-lpdate="${it.key}" value="${todayIso()}">
+                  <input type="time" data-lptime="${it.key}" value="10:00">
+                  <button type="button" class="btn" data-lporder="${it.key}">Order</button>
+                </span>
+                ${it.key === "floorplan" ? `<span class="lpplanwrap">
+                  <button type="button" class="lnk" id="lp_floorplan_seeplans" aria-haspopup="true" aria-expanded="false">Past plans</button>
+                  <div class="lpplanpop" id="lp_plan_pop" hidden>
+                    ${lpPlans.apartment_label ? `<p class="lpplanlabel">${escHtml(lpPlans.apartment_label)}</p>` : ""}
+                    ${(lpPlans.plans || []).length ? `<div class="lpplangrid">${(lpPlans.plans || []).map(p => `<button type="button" class="lpplanpick" data-key="${escHtml(p.storage_key)}" title="${escHtml(p.opened || "")}"><img data-key="${escHtml(p.storage_key)}" alt="Floor plan${p.opened ? ", " + escHtml(p.opened) : ""}"></button>`).join("")}</div>`
+                      : `<p class="nnote">No floor plans on file for this apartment.</p>`}
+                    <button type="button" class="lnk" id="lp_floorplan_haveone">I have one, not shown here</button>
+                  </div>
+                </span>` : ""}`;
+            }
+            const filesBlock = status === "clear" ? "" : `
+              <div class="lpfiles" data-cat="${it.category}">${files.map(f => `<div class="lpfile" data-id="${escHtml(f.id)}"${it.reorder ? ' draggable="true"' : ""}>
+                  <img data-path="${escHtml(f.storage_path)}" alt="${escHtml(f.filename)}" title="${escHtml(f.filename)}"></div>`).join("")}
+                <label class="lnk lpaddimg">+ Add image<input type="file" accept="image/jpeg,image/png" hidden data-lpadd="${it.key}"></label>
+              </div>
+              ${done ? `<label class="lpcleared"><input type="checkbox" data-lpclear="${it.key}"${lp[it.key + "_cleared"] ? " checked" : ""}> Cleared for use</label>` : ""}
+              ${it.key === "photos" && lpOverage ? (lpOverage.overage > 0 ? `<div class="lpoverage"><p class="nnote">${lpOverage.actual} of ${lpOverage.preapproved} photos pre-approved — ${lpOverage.overage} extra need a decision.</p>
+                  ${lpOverage.decision ? `<p class="nnote">${lpOverage.decision === "approved" ? "Approved for payment" : "Charged to agent"}${lpOverage.note ? `: ${escHtml(lpOverage.note)}` : ""}.</p>`
+                    : `<input type="text" id="lp_overage_note" placeholder="Note (optional)"><button type="button" class="lnk" data-lpoverage="approved">Approve for payment</button><button type="button" class="lnk" data-lpoverage="charged">Charge to agent</button>`}</div>`
+                : `<p class="nnote">${lpOverage.actual} of ${lpOverage.preapproved} photos pre-approved.</p>`) : ""}`;
+            return `<li class="lpitem${status !== "clear" && status !== "red" ? " done" : ""}" data-status="${status}"><span class="dot"></span>${line}<span class="lpstatus">${status}</span>${filesBlock}</li>`;
+          }).join("")}
+          <li class="lpitem" data-status="${ldfStatus}"><span class="dot"></span><span class="lplabel">Listing details</span>
+            <span class="lporder"><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">Open</button></span>
+            <span class="lpstatus">${ldfStatus}</span>
             <div class="stdrop lpdetails" id="lp_details_drop" hidden>
               ${lpFacts.hard_facts ? `<div class="hardfacts">
                   <span><b>${lpFacts.hard_facts.beds ?? "\u2014"}</b> bed</span>
@@ -5356,10 +5403,45 @@ async function renderDealDetail(side, dealId) {
       }
       renderDealDetail(side, dealId);
       if (edgeErr) $("#detail_msg").textContent = edgeErr; };
-    if ($("#lp_photos_order")) $("#lp_photos_order").onclick = () => lpOrder("photos", "#lp_photos_vendor", "#lp_photos_date", "#lp_photos_time");
-    if ($("#lp_photos_change")) $("#lp_photos_change").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "photos", p_val: false});
-    if ($("#lp_floorplan_order")) $("#lp_floorplan_order").onclick = () => lpOrder("floorplan", "#lp_floorplan_vendor", "#lp_floorplan_date", "#lp_floorplan_time");
-    if ($("#lp_floorplan_change")) $("#lp_floorplan_change").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan", p_val: false});
+    document.querySelectorAll("[data-lporder]").forEach(btn => { const key = btn.dataset.lporder;
+      btn.onclick = () => lpOrder(key, `[data-lpvendor="${key}"]`, `[data-lpdate="${key}"]`, `[data-lptime="${key}"]`); });
+    document.querySelectorAll("[data-lpchange]").forEach(btn => btn.onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: btn.dataset.lpchange, p_val: false}));
+    document.querySelectorAll("[data-lpclear]").forEach(cb => cb.onchange = () => act("kad_listing_prep_clear", {p_id: d.id, p_item: cb.dataset.lpclear, p_val: cb.checked}));
+    document.querySelectorAll("[data-lpoverage]").forEach(btn => btn.onclick = () => act("kad_photo_overage_decide",
+      {p_id: d.id, p_decision: btn.dataset.lpoverage, p_note: ($("#lp_overage_note") || {}).value || null}));
+    // "once uploaded we need the ability to rearrange the photos... we need the ability to add our own
+    // images" (Frans 2026-12-28) - the office uploads straight into the same listing-prep-files bucket
+    // the vendor already writes to (kad_listing_prep_document_add), and drags the thumbnails to reorder
+    // (kad_listing_prep_reorder, photos only - the one item he actually asked to rearrange).
+    document.querySelectorAll("[data-lpadd]").forEach(inp => inp.onchange = async () => {
+      const file = inp.files[0]; if (!file) return;
+      const key = inp.dataset.lpadd, cat = inp.closest(".lpfiles").dataset.cat, msg = $("#detail_msg");
+      if (!["image/jpeg", "image/png"].includes(file.type)) { msg.textContent = "Only JPEG/PNG images can be uploaded."; return; }
+      if (file.size > 20971520) { msg.textContent = "Too large - 20 MB max."; return; }
+      msg.textContent = "Uploading\u2026";
+      const id = crypto.randomUUID(), path = `${d.id}/${cat}/${id}/${file.name}`;
+      const up = await sbc.storage.from("listing-prep-files").upload(path, file, {contentType: file.type});
+      if (up.error) { msg.textContent = "Not uploaded: " + up.error.message; return; }
+      const r = await rpc("kad_listing_prep_document_add", {p_id: id, p_deal_id: d.id, p_category: cat, p_storage_path: path, p_filename: file.name, p_size_bytes: file.size});
+      if (!r || r.code) { msg.textContent = "Not uploaded: " + ((r && r.message) || "no answer"); return; }
+      msg.textContent = ""; renderDealDetail(side, dealId);
+    });
+    document.querySelectorAll(".lpfiles").forEach(wrap => {
+      const sign = () => { const imgs = wrap.querySelectorAll("img[data-path]"), paths = [...imgs].map(im => im.dataset.path);
+        if (paths.length) sbc.storage.from("listing-prep-files").createSignedUrls(paths, 3600).then(({data}) => (data || []).forEach(x => {
+          if (!x.signedUrl) return; const im = wrap.querySelector(`img[data-path="${CSS.escape(x.path)}"]`); if (im) im.src = x.signedUrl; })); };
+      sign();
+      let dragged = null;
+      wrap.querySelectorAll(".lpfile[draggable]").forEach(f => {
+        f.ondragstart = () => { dragged = f; f.classList.add("dragging"); };
+        f.ondragend = () => f.classList.remove("dragging");
+        f.ondragover = e => e.preventDefault();
+        f.ondrop = e => { e.preventDefault(); if (!dragged || dragged === f) return;
+          f.insertAdjacentElement(dragged.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING ? "afterend" : "beforebegin", dragged);
+          const ids = [...wrap.querySelectorAll(".lpfile")].map(el => el.dataset.id);
+          act("kad_listing_prep_reorder", {p_deal_id: d.id, p_category: wrap.dataset.cat, p_ordered_ids: ids}); };
+      });
+    });
     // "See past floor plans ... so I can decide if I have one, use one, or this [order a new one]."
     // Picking a thumbnail (kad_listing_prep_use_plan) and "I have one, not shown here" both count as
     // the existing floorplan_skip; only picking one also remembers which (floorplan_pick).
@@ -5374,7 +5456,6 @@ async function renderDealDetail(side, dealId) {
     if ($("#lp_floorplan_undo")) $("#lp_floorplan_undo").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: false});
     if ($(".lpplanlink")) $(".lpplanlink").onclick = e => { e.preventDefault();
       sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
-    $("#lp_details").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "details", p_val: $("#lp_details").checked});
     if ($("#lp_details_toggle")) $("#lp_details_toggle").onclick = () => {
       const drop = $("#lp_details_drop"), open = drop.hidden;
       drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open));
@@ -6524,11 +6605,12 @@ async function openSettings() {
 // setting side, but make references to them from the dashboard side" - its own persistent icon rather
 // than nested in the gear's tab row, since it's touched far more often than License/Office/Team. ----
 const BUCKET_LABEL = {attorney:"Attorneys", financing:"Mortgage brokers", engineer:"Engineers", building_manager:"Bldg. management", photographer:"Photographers", floorplan:"Floor plans", stager:"Stagers",
-  landscaper:"Landscapers", gardener:"Gardeners", reno:"Reno", plumber:"Plumbers", broker:"Brokers", seller:"Sellers", buyer:"Buyers", prospect:"Prospects", personal:"Personal", other:"Other", unsorted:"Not sorted", maybe:"Perhaps brokers"};
+  landscaper:"Landscapers", gardener:"Gardeners", reno:"Reno", plumber:"Plumbers", videographer:"Videographers", "3d_tour":"3D tour vendors",
+  broker:"Brokers", seller:"Sellers", buyer:"Buyers", prospect:"Prospects", personal:"Personal", other:"Other", unsorted:"Not sorted", maybe:"Perhaps brokers"};
 // TWO ROWS (Frans, 2026-12-13: "move the office from setting to contacts: brokers / office / transact / vendors, and clients / personal / favorites / other"). The top row is shared by everybody, the bottom row is the
 // agent's own contacts. A person can be in more than one group, so somebody tagged attorney and buyer is under Personal and under Clients. Nobody's group yet = Other. Favorites = the ones he gave a star, whatever their group.
 const CX_FILTERS = [["broker", "Brokers"], ["office", "Office"], ["transact", "Transact"], ["vendors", "Vendors"], ["clients", "Clients"], ["personal", "Personal"], ["favorites", "Favorites"], ["other", "Other"]];
-const TAB_BUCKETS = {transact: ["attorney", "financing", "engineer", "building_manager"], vendors: ["photographer", "floorplan", "stager", "landscaper", "gardener", "reno", "plumber"], broker: ["broker"],
+const TAB_BUCKETS = {transact: ["attorney", "financing", "engineer", "building_manager"], vendors: ["photographer", "floorplan", "stager", "landscaper", "gardener", "reno", "plumber", "videographer", "3d_tour"], broker: ["broker"],
   clients: ["seller", "buyer", "prospect"], personal: ["personal"], other: ["other", "unsorted"]};
 const bucketOptions = v => CX_FILTERS.filter(([t]) => TAB_BUCKETS[t]).map(([t, n]) => { const l = TAB_BUCKETS[t], o = l.map(b => `<option value="${b}" ${b === v ? "selected" : ""}>${BUCKET_LABEL[b]}</option>`).join("");
   return l.length > 1 ? `<optgroup label="${n}">${o}</optgroup>` : o; }).join("");
@@ -7523,13 +7605,13 @@ function agSigning(box, x, d, form, moved) {
     on("[data-stop]", async () => { if (confirm("Withdraw it? Nobody can sign it any more.")) { must(await rpc("kad_sign_cancel", {p_sign: s.id})); await look(); } });
     on("[data-wipe]", async () => { if (!confirm("Remove this practice run and its PDF?")) return; const f = await sbc.storage.from("signatures").remove([`${s.id}/original.pdf`, `${s.id}/final.pdf`]); if (f.error) throw new Error(f.error.message); must(await rpc("kad_sign_wipe", {p_sign: s.id})); open = false; l = []; draw(); await look(); });
     if (g("[data-pdf]")) g("[data-pdf]").onclick = async () => { const w = window.open("", "_blank"), {data, error} = await sbc.storage.from("signatures").createSignedUrl(`${s.id}/final.pdf`, 60); if (error || !data) { if (w) w.close(); g("[role=status]").textContent = "Not opened. Try again."; return; } if (w) w.location = data.signedUrl; else location.href = data.signedUrl; }; };
-  const look = async () => { clearTimeout(timer); const r = await rpc("kad_sign_list", {p_id: x.id}); if (!box.isConnected) return; if (Array.isArray(r) && JSON.stringify(r) !== JSON.stringify(l)) { l = r; if (!fresh) draw(); if (moved && (l.some(s => s.mode === "real") || x.online)) { const q = await rpc("kad_paper_progress", {p_what: form ? "form" : "agreement", p_id: x.id}); if (q && q.progress && box.isConnected) { x.progress = q.progress; x.copies = q.copies; x.online = q.online; moved(); } } } if (l[0] && l[0].state === "sealing" && Date.now() - poked > 20000) { poked = Date.now(); sbc.functions.invoke("sign", {body: {act: "seal", id: l[0].id}}); } if (l[0] && (["out", "sealing"].includes(l[0].state) || (l[0].state === "done" && l[0].people[0].mail && !l[0].copy && Date.now() - new Date(l[0].done_at) < 120000))) timer = setTimeout(look, 3000); };
+  const look = async () => { clearTimeout(timer); const r = await rpc("kad_sign_list", {p_id: x.id}).catch(() => 0); if (!box.isConnected) return; if (!Array.isArray(r)) { if (r !== null) timer = setTimeout(look, 10000); return false; } if (Array.isArray(r) && JSON.stringify(r) !== JSON.stringify(l)) { l = r; if (!fresh) draw(); if (moved && (l.some(s => s.mode === "real") || x.online)) { const q = await rpc("kad_paper_progress", {p_what: form ? "form" : "agreement", p_id: x.id}); if (q && q.progress && box.isConnected) { x.progress = q.progress; x.copies = q.copies; x.online = q.online; moved(); } } } if (l[0] && l[0].state === "sealing" && Date.now() - poked > 20000) { poked = Date.now(); sbc.functions.invoke("sign", {body: {act: "seal", id: l[0].id}}); } if (l[0] && (["out", "sealing"].includes(l[0].state) || (l[0].state === "done" && l[0].people[0].mail && !l[0].copy && Date.now() - new Date(l[0].done_at) < 120000))) timer = setTimeout(look, 3000); };
   // who signs this paper: the clients, he himself where his name is on it, the director on an agreement
   const marks = form ? x.paper.marks : (x.papers || []).flatMap(p => p.marks || []), mine = (!form && /^Buyer Representation/.test(x.kind)) || (marks || []).some(m => /\\[sik]4/.test(m.text));
   const whom = () => [...rd.clients.map(c => ({...c, say: AG.buyer ? "Buyer" : "Owner", pick: rd.cards.length > 0, mail: "", miss: `No e-mail address on a card of this file for ${c.name}`})), ...(mine ? [{role: "agent", name: x.fields.agent || "You", say: "Agent", mail: rd.me, miss: "No address"}] : []),
     ...(rd.director ? [{role: "firm", name: rd.director.name || "Director", say: "For the firm, signs after the others", mail: rd.director.mail, miss: rd.director.name ? `No e-mail address for ${rd.director.name} under Settings, Directors` : "No director chosen yet"}] : [])];
   const ready = async () => { rd = null; const q = await rpc("kad_sign_ready", {p_what: form ? "form" : "agreement", p_id: x.id}); if (!box.isConnected) return; if (!q || q.code || !q.clients) note = (q && q.message) || "The signers did not load. Try again."; else { rd = q; to = Object.fromEntries(q.clients.map(c => [c.role, c.mail || ""])); } draw(); };
-  look(); return () => { if (l.length && !fresh) return box.scrollIntoView({block: "nearest"}); open = !open; fresh = false; note = ""; draw(); if (open) ready(); };
+  look(); return async () => { if (l.length && !fresh) { note = ""; if (await look() === false) note = "This list could not be checked just now. Try again."; if (!box.isConnected) return; if (l.length) { draw(); return box.scrollIntoView({block: "nearest"}); } } open = !open; fresh = false; note = ""; draw(); if (open) ready(); };
 }
 // THE SIGNED COPY (Frans 2026-12-20: "Draft attaching the signed copy to the agreement"): the PDF that came back, kept in the private folder of this file. He marks himself who signed; a file does not say so.
 // Only he can open it, not the team he shares the file with, the same as the agreement itself. More than one may be kept: first the client's, later the one the firm signed too.
@@ -8285,7 +8367,7 @@ function rowPhones(c) {
   return [...(c.phone ? [{v: c.phone, l: (l.find(x => key(x.v) === key(c.phone)) || {}).l || ""}] : []), ...l].filter(x => { const k = key(x.v); return k && !/fax|pager/i.test(x.l || "") && !seen.has(k) && seen.add(k); });
 }
 // ONE CARD FOR EVERY TAB: left name, e-mail, telephones; right company, address and type. A telephone number asks: call or text. The type is changed in the opened card.
-const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", financing:"Mortgage broker", plumber:"Plumber", engineer:"Engineer", building_manager:"Bldg. manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
+const TYPE_LABEL = {...BUCKET_LABEL, attorney:"Attorney", financing:"Mortgage broker", plumber:"Plumber", engineer:"Engineer", building_manager:"Bldg. manager", photographer:"Photographer", stager:"Stager", landscaper:"Landscaper", gardener:"Gardener", videographer:"Videographer", "3d_tour":"3D tour vendor", broker:"Broker", seller:"Seller", buyer:"Buyer", prospect:"Prospect"};
 const typeNames = c => (c.tags || []).map(t => TYPE_LABEL[t] || t).join(", ");
 const phoneExt = v => { const m = String(v).match(/^(.*\d.*?)\s*[;,]\s*(\d{1,6})$/); return m && usPhone(m[1]) ? [usPhone(m[1]), m[2]] : null; };
 const phoneText = v => { const x = phoneExt(v); return x ? `${telShow(x[0])} ext. ${x[1]}` : usPhone(v) ? telShow(usPhone(v)) : String(v); };
