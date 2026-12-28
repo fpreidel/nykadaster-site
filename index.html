@@ -1469,8 +1469,18 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lporder select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 2px center; padding-right:16px; }
   .steps3 .lporder select { width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .steps3 .lporder input[type="date"] { width:110px; }
-  .steps3 .lporder input[type="time"] { width:80px; }
+  .steps3 .lporder input[type="time"] { width:100px; }
   .steps3 .lporder .btn { padding:5px 14px; font-size:13px; }
+  .steps3 .lpdetails { margin-top:10px; max-width:640px; }
+  .steps3 .lpdetails .hardfacts { display:flex; flex-wrap:wrap; gap:4px 22px; margin-bottom:16px; font-size:13px; color:var(--k4); }
+  .steps3 .lpdetails .hardfacts b { color:var(--ink); font-weight:500; }
+  .steps3 .lpdetails textarea { display:block; width:100%; box-sizing:border-box; margin:4px 0 16px; padding:10px 12px; border:1px solid var(--k6);
+    background:#fff; color:var(--ink); font:400 15px/1.5 "Helvetica Neue", Arial, sans-serif; resize:vertical; min-height:90px; }
+  .steps3 .lpdetails textarea:focus { outline:0; border-color:var(--k2); }
+  .steps3 .lpdetails .ask { margin-bottom:8px; }
+  .steps3 .lpdetails .ask label { margin-right:16px; font-size:14px; }
+  .steps3 .lpdetails .ask input[type="number"] { font:400 14px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:2px; }
+  .steps3 .lpdetails .wpills { margin-bottom:16px; }
   .steps3 .lpplanwrap { position:relative; }
   .steps3 .lpplanpop { position:absolute; left:0; top:100%; margin-top:6px; z-index:3; width:320px; padding:14px 16px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); border-radius:6px; font-weight:400; }
   .steps3 .lpplanpop[hidden] { display:none; }
@@ -4773,6 +4783,15 @@ async function renderDealDetail(side, dealId) {
   // checklist underneath (kad_listing_prep_get/_mark, migration 20270415050000).
   const listingPrep = (side === "seller" ? (await rpc("kad_listing_prep_get", {p_id: d.id})) : null) || {};
   const lp = listingPrep.checklist || {};
+  // Listing-detail fields behind the "Listing details written" row (Frans 2026-12-27, off the
+  // ReSource submission page): description, views, washer/dryer, cooling, fireplace. Beds/baths/
+  // square footage are read-only here (hard_facts, from the Schedule A/offering plan) - never
+  // edited by this form (kad_listing_facts_get/_save, migration 20270415110000).
+  const lpFacts = side === "seller" ? (await rpc("kad_listing_facts_get", {p_id: d.id})) || {} : {};
+  const LDF_VIEWS = ["Bridges", "City", "City Lights", "Downtown", "Garden", "Panoramic", "Park", "River", "Rooftops with Sky", "Sea/Ocean", "Skyline", "Streets"];
+  const LDF_WD_TYPES = ["Bosch", "Gaggenau", "LG", "Maytag", "Miele", "Whirlpool", "Other"];
+  const LDF_COOLING = ["Central Air", "Central", "Ductless", "Electric", "Window Unit(s)", "Wall Unit(s)", "Wall/Window Unit(s)", "Multi Units", "Varies by Unit", "Zoned", "Separate Meters", "Other"];
+  const LDF_FP_DETAILS = ["Decorative", "Gas", "Gas Log", "Gas Starter", "Electric", "Bedroom", "Den", "Dining Room", "Double Sided"];
   const exAll = side === "seller" && d.mine ? await rpc("kad_agreements", {p_deal: d.id}) : null, exRows = (exAll && exAll.rows) || [];
   if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
   // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
@@ -4977,7 +4996,7 @@ async function renderDealDetail(side, dealId) {
                 <button type="button" class="btn" id="lp_floorplan_order">Order</button>
               </span>
               <span class="lpplanwrap">
-                <button type="button" class="lnk" id="lp_floorplan_seeplans" aria-haspopup="true" aria-expanded="false">See past floor plans</button>
+                <button type="button" class="lnk" id="lp_floorplan_seeplans" aria-haspopup="true" aria-expanded="false">Past plans</button>
                 <div class="lpplanpop" id="lp_plan_pop" hidden>
                   ${lpPlans.apartment_label ? `<p class="lpplanlabel">${escHtml(lpPlans.apartment_label)}</p>` : ""}
                   ${(lpPlans.plans || []).length ? `<div class="lpplangrid">${(lpPlans.plans || []).map(p => `<button type="button" class="lpplanpick" data-key="${escHtml(p.storage_key)}" title="${escHtml(p.opened || "")}"><img data-key="${escHtml(p.storage_key)}" alt="Floor plan${p.opened ? ", " + escHtml(p.opened) : ""}"></button>`).join("")}</div>`
@@ -4985,7 +5004,41 @@ async function renderDealDetail(side, dealId) {
                   <button type="button" class="lnk" id="lp_floorplan_haveone">I have one, not shown here</button>
                 </div>
               </span>`}</li>
-          <li class="lpitem${lp.details ? " done" : ""}"><span class="dot"></span><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
+          <li class="lpitem${lp.details ? " done" : ""}"><span class="dot"></span><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label>
+            <button type="button" class="lnk" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false" style="margin-left:10px">${lpFacts.description ? "Edit details" : "Add details"}</button>
+            <div class="stdrop lpdetails" id="lp_details_drop" hidden>
+              ${lpFacts.hard_facts ? `<div class="hardfacts">
+                  <span><b>${lpFacts.hard_facts.beds ?? "\u2014"}</b> bed</span>
+                  <span><b>${lpFacts.hard_facts.baths ?? "\u2014"}</b> bath${lpFacts.hard_facts.half_baths ? ` + ${lpFacts.hard_facts.half_baths} half` : ""}</span>
+                  <span><b>${lpFacts.hard_facts.rooms ?? "\u2014"}</b> rooms</span>
+                  <span><b>${lpFacts.hard_facts.interior_sf ?? "\u2014"}</b> interior sf</span>
+                  ${lpFacts.hard_facts.exterior_sf ? `<span><b>${lpFacts.hard_facts.exterior_sf}</b> exterior sf</span>` : ""}
+                </div>` : `<p class="nnote">No Schedule A facts on file for this apartment yet.</p>`}
+              <div class="lbl">Listing description</div>
+              <textarea id="ldf_description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
+              <div class="lbl">Views</div>
+              <div class="wpills"><label><input type="radio" name="ldf_views" value="1"${lpFacts.views === true ? " checked" : ""}> Yes</label><label><input type="radio" name="ldf_views" value="0"${lpFacts.views === false ? " checked" : ""}> No</label></div>
+              <div class="wpills">${LDF_VIEWS.map(v => `<label><input type="checkbox" data-ldf="views_list" value="${escHtml(v)}"${(lpFacts.views_list || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}</div>
+              <div class="lbl">Washer/dryer</div>
+              <div class="wpills"><label><input type="radio" name="ldf_wd" value="1"${lpFacts.washer_dryer === true ? " checked" : ""}> Allowed</label><label><input type="radio" name="ldf_wd" value="0"${lpFacts.washer_dryer === false ? " checked" : ""}> Not allowed</label></div>
+              <div class="wpills">
+                <label><input type="checkbox" id="ldf_wd_hookups"${lpFacts.washer_dryer_hookups ? " checked" : ""}> Hookups</label>
+                <label><input type="checkbox" id="ldf_wd_inunit"${lpFacts.washer_dryer_in_unit ? " checked" : ""}> In unit</label>
+                ${LDF_WD_TYPES.map(v => `<label><input type="checkbox" data-ldf="washer_dryer_type" value="${escHtml(v)}"${(lpFacts.washer_dryer_type || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}
+              </div>
+              <div class="lbl">Cooling</div>
+              <div class="wpills"><label><input type="radio" name="ldf_cooling" value="1"${lpFacts.cooling === true ? " checked" : ""}> Yes</label><label><input type="radio" name="ldf_cooling" value="0"${lpFacts.cooling === false ? " checked" : ""}> No</label></div>
+              <div class="wpills">${LDF_COOLING.map(v => `<label><input type="checkbox" data-ldf="cooling_type" value="${escHtml(v)}"${(lpFacts.cooling_type || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}</div>
+              <div class="lbl">Fireplace</div>
+              <div class="wpills"><label><input type="radio" name="ldf_fp" value="1"${lpFacts.fireplace === true ? " checked" : ""}> Yes</label><label><input type="radio" name="ldf_fp" value="0"${lpFacts.fireplace === false ? " checked" : ""}> No</label></div>
+              <span class="ask"><label>Decorative <input type="number" id="ldf_fp_dec" min="0" value="${lpFacts.fireplace_decorative || 0}" style="width:50px"></label>
+                <label>Gas <input type="number" id="ldf_fp_gas" min="0" value="${lpFacts.fireplace_gas || 0}" style="width:50px"></label>
+                <label>Woodburning <input type="number" id="ldf_fp_wood" min="0" value="${lpFacts.fireplace_woodburning || 0}" style="width:50px"></label></span>
+              <div class="wpills">${LDF_FP_DETAILS.map(v => `<label><input type="checkbox" data-ldf="fireplace_details" value="${escHtml(v)}"${(lpFacts.fireplace_details || []).includes(v) ? " checked" : ""}> ${v}</label>`).join("")}</div>
+              <button type="button" class="btn" id="lp_details_save">Save</button>
+              <span class="nnote" id="lp_details_msg" style="margin-left:10px"></span>
+            </div>
+          </li>
         </ul>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
@@ -5324,6 +5377,22 @@ async function renderDealDetail(side, dealId) {
     if ($(".lpplanlink")) $(".lpplanlink").onclick = e => { e.preventDefault();
       sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
     $("#lp_details").onchange = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "details", p_val: $("#lp_details").checked});
+    if ($("#lp_details_toggle")) $("#lp_details_toggle").onclick = () => {
+      const drop = $("#lp_details_drop"), open = drop.hidden;
+      drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open));
+    };
+    if ($("#lp_details_save")) $("#lp_details_save").onclick = () => {
+      const radioVal = name => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value === "1" : null; };
+      const pills = key => Array.from(document.querySelectorAll(`[data-ldf="${key}"]:checked`)).map(el => el.value);
+      act("kad_listing_facts_save", {p_id: d.id, p_description: $("#ldf_description").value.trim() || null,
+        p_views: radioVal("ldf_views"), p_views_list: pills("views_list"),
+        p_washer_dryer: radioVal("ldf_wd"), p_washer_dryer_hookups: $("#ldf_wd_hookups").checked, p_washer_dryer_in_unit: $("#ldf_wd_inunit").checked,
+        p_washer_dryer_type: pills("washer_dryer_type"),
+        p_cooling: radioVal("ldf_cooling"), p_cooling_type: pills("cooling_type"),
+        p_fireplace: radioVal("ldf_fp"), p_fireplace_decorative: Number($("#ldf_fp_dec").value) || 0,
+        p_fireplace_gas: Number($("#ldf_fp_gas").value) || 0, p_fireplace_woodburning: Number($("#ldf_fp_wood").value) || 0,
+        p_fireplace_details: pills("fireplace_details")});
+    };
   }
   const mktToggle = $("#mkt_toggle");
   if (mktToggle) {
