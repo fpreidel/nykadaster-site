@@ -233,11 +233,17 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #panel { margin-left:0; margin-right:0; }
   #searchbar_sticky.stuck .choice { padding:10px 32px; }
   #searchbar_sticky.stuck .choice .d { display:none; }
-  #dealbar_sticky { position:sticky; top:0; z-index:39; background:#fff; border-bottom:1px solid var(--k6); padding:10px 32px; font-size:15px; }
+  /* Frans, 2026-12-27: "the back to seller button needs to move there as well as the lock button and
+     the team icon" - moved in, not duplicated (same #detail_back/#share_btn/#guest_btn ids the existing
+     wiring already targets), so this needs its own layout and its own copy of the one button style that
+     was previously scoped to .ddetail (.back) - this bar sits outside .ddetail entirely. */
+  #dealbar_sticky { position:sticky; top:0; z-index:39; background:#fff; border-bottom:1px solid var(--k6); padding:10px 32px; font-size:15px; display:flex; align-items:center; gap:14px; }
   #dealbar_sticky[hidden] { display:none; }
-  #dealbar_sticky b { font-weight:600; }
-  #dealbar_sticky #dealbar_unit { color:var(--muted); }
-  #dealbar_sticky #dealbar_unit:not(:empty)::before { content:" \2014 "; }
+  #dealbar_sticky .back { flex:none; border:1px solid var(--k4); background:none; border-radius:4px; font-size:12px; padding:4px 10px; cursor:pointer; }
+  #dealbar_sticky .dealbar_who { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #dealbar_sticky .dealbar_who b { font-weight:600; }
+  #dealbar_sticky #dealbar_addr { color:var(--muted); }
+  #dealbar_sticky #dealbar_addr::before { content:" \2014 "; }
   .choices { display:grid; grid-template-columns:repeat(5, 1fr); margin:0 -32px 0; }
   .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
     display:flex; flex-direction:column; justify-content:flex-start; transition:padding .15s ease; }
@@ -1439,13 +1445,17 @@ only this page's own DOM into an image, client-side - never the screen or other 
      like [that]." The checklist rows were a plain label+input row with no dot and no line at all - this
      reuses the SAME dot/line/bold-label rule the outer list already uses (same tokens: --k3 filled+bold
      for done, --k5 hollow+muted for not yet), just at the checklist's own smaller scale, instead of
-     inventing a second visual language for it. */
+     inventing a second visual language for it. The dot itself is a real <span class="dot"> (the exact
+     same element/class the outer list uses), not an absolutely-positioned ::before - a dot drawn that
+     way, overlaid on the ::after line rather than laid out inline with it by flex, rendered visibly
+     off-center ("still really sloppy... align the dots better") even though its computed left/width
+     math checked out on paper; the outer list's own real-element dot has never shown that problem. */
   .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; }
-  .steps3 .lpcheck li.lpitem { position:relative; padding-left:24px; display:flex; align-items:center; gap:10px; font-size:14px; color:var(--k4); flex-wrap:wrap; }
-  .steps3 .lpcheck li.lpitem::before { content:""; position:absolute; left:0; top:3px; width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; z-index:1; }
+  .steps3 .lpcheck li.lpitem { position:relative; display:flex; align-items:center; gap:10px; font-size:14px; color:var(--k4); flex-wrap:wrap; }
+  .steps3 .lpcheck li.lpitem .dot { flex:0 0 auto; background:#fff; border-color:var(--k5); }
   .steps3 .lpcheck li.lpitem:not(:last-child)::after { content:""; position:absolute; left:6px; top:21px; bottom:-16px; width:2px; background:var(--k6); }
   .steps3 .lpcheck li.lpitem.done { color:var(--ink); font-weight:600; }
-  .steps3 .lpcheck li.lpitem.done::before { background:var(--k3); border-color:var(--k3); }
+  .steps3 .lpcheck li.lpitem.done .dot { background:var(--k3); border-color:var(--k3); }
   .steps3 .lpcheck li.lpitem.done:not(:last-child)::after { background:var(--k3); }
   .steps3 .lpcheck label { display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:inherit; }
   .steps3 .lpcheck .lpitem .lnk { font-weight:400; }
@@ -1989,7 +1999,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
      as #searchbar_sticky's own comment above: that's the only way it keeps "room" to stay pinned for
      the deal page's full scroll length. Shown/filled only by renderDealDetail; every other view entry
      point (setTab, renderPipeline, workTab) hides it again. -->
-<div id="dealbar_sticky" hidden><b id="dealbar_owner"></b><span id="dealbar_unit"></span></div>
+<div id="dealbar_sticky" hidden></div>
 <main>
   <div id="view"></div>
   <div id="dash" class="dash home"></div>
@@ -4806,20 +4816,23 @@ async function renderDealDetail(side, dealId) {
   const dlineHtml = `<div class="dline">
       ${side === "seller" ? cell("Owner", d.contact_name ? `<span class="ownname">${escHtml(d.contact_name)}</span>` : "No contact") : ""}
     </div>`;
-  // "I would like the owner name and apartment number to be sticky just under [the tab bar]"
-  // (Frans, 2026-12-27) - same name shown in the Owner cell / h2 above, not a new lookup.
-  $("#dealbar_owner").textContent = side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : (d.contact_name || "No contact");
-  $("#dealbar_unit").textContent = d.unit ? "Apt " + d.unit : "";
+  // "the sticky header can be better as well I need the full address, and the back to seller button
+  // needs to move there as well as the lock button and the team icon" (Frans, 2026-12-27) - the back
+  // button, the share-with-team icon and the guest-access ("lock") icon are MOVED here, not duplicated:
+  // same ids, so their existing wiring below (and the sharepop/guestpop it opens) needs no change at
+  // all, wherever in the DOM they end up. The full address replaces the bare apartment number - it
+  // already carries the unit (d.headline includes "#...").
+  $("#dealbar_sticky").innerHTML = `<button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
+    <span class="dealbar_who"><b>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : (d.contact_name || "No contact"))}</b>${side === "seller" ? `<span id="dealbar_addr">${escHtml(d.headline)}</span>` : ""}</span>
+    ${d.mine && teams.length ? `<button type="button" class="sharebtn${on.size ? " on" : ""}" id="share_btn" aria-haspopup="true" aria-expanded="false" aria-label="${on.size ? "Shared with your team" : "Only you can see this deal"}" title="Who can see this deal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14c2.5.3 4.5 2.5 4.5 5.4"/></svg></button>` : ""}
+    ${d.mine ? `<button type="button" class="sharebtn${guests.some(g => g.status !== "revoked") ? " on" : ""}" id="guest_btn" aria-haspopup="true" aria-expanded="false"
+      title="Attorney, mortgage broker, building management, or the client's own access to this deal"
+      aria-label="${guests.filter(g => g.status !== "revoked").length} guest(s) on this deal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.6"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></button>` : ""}`;
   $("#dealbar_sticky").hidden = false;
   $("#view").innerHTML = `<div class="card"><div class="body ddetail">
-    <button type="button" class="back" id="detail_back">‹ Back to ${side === "seller" ? "Sellers" : "Buyers"}</button>
     <div class="h2row"><h2>${escHtml(side === "buyer" ? combinedBuyerName(d.contact_name || d.headline, d.co_contact_name) : d.headline)}</h2>
-      ${d.mine && teams.length ? `<button type="button" class="sharebtn${on.size ? " on" : ""}" id="share_btn" aria-haspopup="true" aria-expanded="false" aria-label="${on.size ? "Shared with your team" : "Only you can see this deal"}" title="Who can see this deal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14c2.5.3 4.5 2.5 4.5 5.4"/></svg></button>` : ""}
-      ${d.mine ? `<button type="button" class="sharebtn${guests.some(g => g.status !== "revoked") ? " on" : ""}" id="guest_btn" aria-haspopup="true" aria-expanded="false"
-        title="Attorney, mortgage broker, building management, or the client's own access to this deal"
-        aria-label="${guests.filter(g => g.status !== "revoked").length} guest(s) on this deal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.6"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></button>` : ""}
     </div>
     ${!d.mine ? `<p class="nnote">Shared by ${escHtml(d.owner || "a teammate")}. You can read it; only they can change it.</p>` : ""}
     ${side === "buyer" ? dealContactCardHtml(d, dlineHtml) + wishCardHtml() + sharedListingsCardHtml() + pfsCardHtml(d, "", "pfs", "buyer", "kad_deal_pfs_save", pfsPurchaserTitle(d))
@@ -4933,7 +4946,7 @@ async function renderDealDetail(side, dealId) {
       </div>` : ""}
       ${lpTrig ? `<div class="stdrop" id="lp_ask_row" hidden>
         <ul class="lpcheck">
-          <li class="lpitem${lp.photos ? " done" : ""}">${lp.photos ? `<span class="lpdone">Photographs — ${escHtml(lp.photos_vendor || "")}${lp.photos_when ? `, ${escHtml(lp.photos_when)}` : ""}</span>
+          <li class="lpitem${lp.photos ? " done" : ""}"><span class="dot"></span>${lp.photos ? `<span class="lpdone">Photographs — ${escHtml(lp.photos_vendor || "")}${lp.photos_when ? `, ${escHtml(lp.photos_when)}` : ""}</span>
               <button type="button" class="lnk" id="lp_photos_change">Change</button>`
             : `<span class="lplabel">Photographs</span>
               <span class="lporder">
@@ -4942,7 +4955,7 @@ async function renderDealDetail(side, dealId) {
                 <input type="time" id="lp_photos_time" value="10:00">
                 <button type="button" class="btn" id="lp_photos_order">Order</button>
               </span>`}</li>
-          <li class="lpitem${lp.floorplan_skip || lp.floorplan ? " done" : ""}">${lp.floorplan_skip ? `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
+          <li class="lpitem${lp.floorplan_skip || lp.floorplan ? " done" : ""}"><span class="dot"></span>${lp.floorplan_skip ? `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
               <button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>`
             : lp.floorplan ? `<span class="lpdone">Floor plan — ${escHtml(lp.floorplan_vendor || "")}${lp.floorplan_when ? `, ${escHtml(lp.floorplan_when)}` : ""}</span>
               <button type="button" class="lnk" id="lp_floorplan_change">Change</button>`
@@ -4962,7 +4975,7 @@ async function renderDealDetail(side, dealId) {
                   <button type="button" class="lnk" id="lp_floorplan_haveone">I have one, not shown here</button>
                 </div>
               </span>`}</li>
-          <li class="lpitem${lp.details ? " done" : ""}"><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
+          <li class="lpitem${lp.details ? " done" : ""}"><span class="dot"></span><label><input type="checkbox" id="lp_details"${lp.details ? " checked" : ""}> Listing details written</label></li>
         </ul>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
