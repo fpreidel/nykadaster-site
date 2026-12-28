@@ -5513,7 +5513,7 @@ async function renderDealDetail(side, dealId, fromList) {
       sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
     if ($("#lp_details_toggle")) $("#lp_details_toggle").onclick = () => {
       const drop = $("#lp_details_drop"), open = drop.hidden;
-      drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open)); $("#lp_details_save").hidden = !open;
+      drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open)); $("#lp_details_save").hidden = !open && !$("#lp_details_msg").textContent;
     };
     // the same column as the Exclusive's: what still has to be there before the listing is ready (what kad_listing_facts_save asks for too)
     if ($("#lp_checks")) { const box = $("#lp_details_drop"), on = x => box.querySelector(x + ":checked");
