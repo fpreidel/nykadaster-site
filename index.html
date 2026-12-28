@@ -757,6 +757,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .ltable input[type=text], .ltable input[type=email], .ltable input[type=tel] { width:100%; background:transparent; border:0;
     border-bottom:1px solid #4f555b; color:#f1f4f6; font:400 15px "Helvetica Neue", Arial, sans-serif; padding:7px 2px; outline:none; }
   .ltable input:focus { border-bottom-color:var(--brass); }
+  .tmt td { padding:11px 6px; } .tmt td:has([data-no]) { vertical-align:top; } .tmpick { position:relative; max-width:560px; } .tmpick .brmenu { position:static; max-height:min(46vh, 380px); margin-top:8px; border:1px solid var(--k6); box-shadow:none; } .tmpick .brmenu b { position:sticky; top:-6px; background:#fff; } #sv_add:disabled { opacity:.35; cursor:default; }
   .ltable .x { background:none; border:0; color:#9ba1a7; font-size:18px; cursor:pointer; }
   /* Office roster (2026-12-10): moved from Settings (dark panel throughout) into Contacts (light panel) -
      .officehost gives it back the same dark k1 box .setview used to provide for free, edge to edge within
@@ -6352,8 +6353,6 @@ if (bioDropzone) {
 const STABS = [["details", "Details"], ["team", "Team"], ["proposal", "Proposals"], ["wordings", "Agreements"],
   ["directors", "Directors"], ["people", "Firm"]];
 const LISTS = {
-  team: {what: "Everyone who can be a listing agent or a partner on an agreement. Not everyone here needs a sign-in.",
-    cols: [["name_first", "First"], ["name_last", "Last"], ["license", "Licence #"], ["email", "E-mail", "email"], ["mobile", "Mobile", "tel"], ["office_phone", "Office", "tel"]]},
   directors: {what: "Who signs for the firm is chosen on the agreement: first the sales managers of your office (Settings, Office), then every other managing director of the firm. Add somebody here only when they are not among them.",
     cols: [["name_first", "First"], ["name_last", "Last"], ["title", "Title"], ["email", "E-mail - their signed copy goes here", "email"]], active: true},
 };
@@ -8724,6 +8723,34 @@ async function fdOpen(box, r, id, told) {
     return parts.length > 1 ? `<span class="row" style="${at}">${parts.map(x => `<i>${word(x)}</i>`).join("")}</span>` : `<span class="${parts[0] === "x" ? "tick" : ""}" style="${at}">${word(parts[0] || "")}</span>`; };
   g("[data-p]").innerHTML = f.pages.map((p, i) => url[p.file] ? `<div class="fdg" style="aspect-ratio:612/792"><img src="${escHtml(url[p.file])}" alt="${escHtml(f.name)}, page ${i + 1}">${f.marks.filter(m => m.page === i).map(m => mark(m, p)).join("")}</div>` : `<p class="mkn">Page ${i + 1} did not load.</p>`).join("");
 }
+// THE TEAM (Frans 2026-12-27: "the new row should be a drop-down with company agents only"). Nobody is typed in: a member is chosen from the company's agents and everything about them comes along. A choice and a removal are kept at once.
+async function teamList(box) {
+  const rows = ((SET.team && SET.team.value) || []).slice(), name = r => [r.name_first, r.name_last].filter(Boolean).join(" "), key = t => String(t || "").trim().toLowerCase(); let all = null, offs = [], home = null, me = {}, adding = false, hits = [], at = -1;
+  const say = (t, bad) => { const m = $("#sv_msg"); if (m) { m.textContent = t; m.style.color = bad ? "var(--bad)" : ""; } }, here = () => box.isConnected && !!box.querySelector("[data-team]");
+  const keep = async list => { say("Saving\u2026"); const r = await rpc("kad_setting_save", {p_key: "team", p_value: list}); if (!r || !r.key) { say("Not saved: " + ((r && r.message) || "no answer"), true); return false; } SET.team = {value: list, updated_at: r.updated_at}; rows.splice(0, rows.length, ...list); return true; };
+  const load = async () => { if (all) return true; const [a, o, h, u] = await Promise.all([rpc("kad_bhs_search", {p_query: ""}), rpc("kad_bhs_offices", {}), rpc("kad_office", {}), sbc.auth.getUser()]); if (!Array.isArray(a) || !a.length) return false; offs = Array.isArray(o) ? o : []; home = offs.find(x => h && x.name === h.name) || null; me = ((u.data && u.data.user && u.data.user.user_metadata) || {}).broker || {}; all = a; return true; };
+  // not somebody who is in the team already, and not he himself
+  const self = a => (me.email && key(a.email) === key(me.email)) || (me.last_name && key(a.last_name) === key(me.last_name) && key(a.first_name).split(/[\s.]+/)[0] === key(me.first_name).split(/[\s.]+/)[0]);
+  const free = () => all.filter(a => !self(a) && !rows.some(r => r.bhs_agent_id === a.id || (r.email && key(r.email) === key(a.email))));
+  const draw = () => { box.innerHTML = `<div data-team><p class="sub" style="margin:0 0 12px">Everyone who can be a listing agent or a partner on an agreement. Only agents of the company can be on your team.</p>
+      ${rows.length || adding ? `<table class="ltable tmt"><tr>${["Name", "License #", "E-mail", "Mobile", "Office"].map(t => `<th>${t.toUpperCase()}</th>`).join("")}<th></th></tr>${rows.map((r, i) => `<tr><td>${esc(name(r))}</td><td>${esc(r.license)}</td><td>${esc(r.email)}</td><td>${esc(phoneFmt(r.mobile || ""))}</td><td>${esc([r.office, phoneFmt(r.office_phone || "")].filter(Boolean).join(", "))}</td><td><button class="x" type="button" data-del="${i}" title="Remove" aria-label="Take ${esc(name(r))} off the team">\u00d7</button></td></tr>`).join("")}
+        ${adding ? `<tr><td colspan="5"><div class="tmpick"><input type="text" id="tm_q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="tm_menu" aria-label="Choose an agent" placeholder="Choose an agent, or type a name"><div class="brmenu" id="tm_menu" role="listbox" aria-label="Agents of the company"></div></div></td><td><button class="x" type="button" data-no title="Close" aria-label="Close">\u00d7</button></td></tr>` : ""}</table>` : ""}
+      <div class="go" style="margin-top:16px"><button class="btn ghost" id="sv_add" type="button" ${adding ? "disabled" : ""}>Add a team member</button><span class="sub" id="sv_msg" role="status">${SET.team ? savedLine("team") : "Nobody on your team yet"}</span></div></div>`;
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const r = rows[+b.dataset.del]; if (!confirm(`Take ${name(r)} off your team?`)) return; if (await keep(rows.filter(x => x !== r)) && here()) draw(); });
+    $("#sv_add").onclick = async () => { $("#sv_add").disabled = true; say("Loading the agents\u2026"); if (!(await load())) { $("#sv_add").disabled = false; return say("The agents did not load. Try again.", true); } if (!here()) return; adding = true; draw(); $("#tm_q").focus(); };
+    if (adding) pick(); };
+  const shut = () => { adding = false; draw(); $("#sv_add").focus(); };
+  const pick = () => { const q = $("#tm_q"), m = $("#tm_menu"); box.querySelector("[data-no]").onclick = shut;
+    const show = () => { const w = key(q.value).split(/\s+/).filter(Boolean), l = free().filter(a => { const t = key(a.first_name + " " + a.last_name); return w.every(x => t.includes(x)); }), mine = home ? l.filter(a => a.office_id === home.id) : [], other = l.filter(a => !mine.includes(a)); hits = [...mine, ...other]; at = w.length && hits.length ? 0 : -1;
+      const o = (a, i) => `<button type="button" role="option" tabindex="-1" id="tm_o${i}" class="${i === at ? "at" : ""}" aria-selected="${i === at}"><span>${esc(a.first_name + " " + a.last_name)}</span><i>${esc(a.office_name)}</i></button>`; m.innerHTML = hits.length ? `${mine.length ? `<b>Your office</b>${mine.map(o).join("")}` : ""}${other.length ? `<b>${mine.length ? "Other offices" : "The company"}</b>${other.map((a, i) => o(a, i + mine.length)).join("")}` : ""}` : `<b>No agent of the company by that name.</b>`; m.scrollTop = 0; mark(); };
+    const mark = () => { if (at >= 0) q.setAttribute("aria-activedescendant", "tm_o" + at); else q.removeAttribute("aria-activedescendant"); };
+    q.oninput = show; m.onpointerdown = e => { if (e.target.closest("button")) e.preventDefault(); }; m.onclick = e => { const b = e.target.closest("button"); if (b) take(hits[+b.id.slice(4)]); };
+    q.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); } else if (e.key === "Enter") { e.preventDefault(); if (at >= 0) take(hits[at]); } else if (["ArrowDown", "ArrowUp"].includes(e.key) && hits.length) { e.preventDefault(); const l = m.querySelectorAll("button"); if (at >= 0) { l[at].classList.remove("at"); l[at].setAttribute("aria-selected", "false"); } at = e.key === "ArrowDown" ? (at + 1) % l.length : (at <= 0 ? l.length : at) - 1; l[at].classList.add("at"); l[at].setAttribute("aria-selected", "true"); l[at].scrollIntoView({block: "nearest"}); mark(); } }; show(); };
+  // the license number is on the office's own list
+  const take = async a => { const q = $("#tm_q"); if (!q || q.disabled) return; q.disabled = true; $("#tm_menu").hidden = true; q.value = a.first_name + " " + a.last_name; say("Saving\u2026"); const l = await rpc("kad_bhs_office_agents", {p_office_id: a.office_id}), x = (Array.isArray(l) && l.find(y => y.id === a.id)) || {}, o = offs.find(y => y.id === a.office_id) || {};
+    const ok = await keep([...rows, {bhs_agent_id: a.id, name_first: String(a.first_name || "").trim(), name_last: String(a.last_name || "").trim(), license: x.license_number || "", email: a.email || "", mobile: phoneFmt(a.mobile || x.cell_phone || ""), office: a.office_name || "", office_phone: phoneFmt(o.phone || "")}]); if (!here()) return; if (ok) { adding = false; draw(); } else { q.disabled = false; $("#tm_menu").hidden = false; q.focus(); } };
+  draw();
+}
 async function settingsTab(k) {
   stab = k;
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === k));
@@ -8793,6 +8820,7 @@ async function settingsTab(k) {
     };
     return;
   }
+  if (k === "team") return teamList(box);
   const L = LISTS[k], rows = ((SET[k] && SET[k].value) || []).slice();
   const draw = () => {
     box.innerHTML = `<p class="sub" style="margin:0 0 12px">${L.what}</p>
