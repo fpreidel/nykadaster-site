@@ -4038,6 +4038,7 @@ function wirePerson(inp, onPick, opts) {
   inp.addEventListener("blur", () => setTimeout(hide, 150));
 }
 async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names are plural: sellers/buyers)
+  const turn = ++DEAL_TURN;
   $("#dash").hidden = true;
   $("#dealbar_sticky").hidden = true;   // "Back to Sellers/Buyers" lands here without going through setTab
   $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
@@ -4046,7 +4047,7 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
   if (tab !== (side === "seller" ? "sellers" : "buyers")) return;   // tab switched while this was loading
   // keep this tab's own found-set count live - a deal added/moved/deleted below re-renders through here
   const dn = (deals || []).length;
-  $(side === "seller" ? "#sub_sellers" : "#sub_buyers").textContent = `${dn} ${side}-side ${dn === 1 ? "deal" : "deals"}`;
+  $(side === "seller" ? "#sub_sellers" : "#sub_buyers").textContent = `${dn} ${side}-side ${dn === 1 ? "deal" : "deals"}`; (deals || []).forEach(d => DEAL_MINE[d.id] = d.mine); if (turn !== DEAL_TURN) return;   // a deal was opened meanwhile
   const keep = localStorage.getItem("kad_deal_sort") || "address";
   const sortKey = side === "buyer" && keep === "address" ? "name" : keep;                 // a buyer has no address yet
   const byText = (a, b) => sortKey === "name" ? (a.contact_name || "").localeCompare(b.contact_name || "") : a.headline.localeCompare(b.headline);
@@ -4204,7 +4205,8 @@ async function renderPipeline(side) {   // side: "seller" or "buyer" (tab names 
     localStorage.setItem("kad_deal_sort", b.dataset.sort);
     renderPipeline(side);
   });
-  document.querySelectorAll("[data-open]").forEach(r => r.onclick = () => renderDealDetail(side, r.dataset.open));
+  document.querySelectorAll("[data-open]").forEach(r => { const id = r.dataset.open, ask = () => dealAhead(side, id); let rest; r.onclick = () => renderDealDetail(side, id, true);
+    r.onpointerenter = e => { if (e.pointerType === "mouse") rest = setTimeout(ask, 60); }; r.onpointerleave = () => clearTimeout(rest); r.onpointerdown = () => { clearTimeout(rest); ask(); }; });
   $("#view").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
@@ -4770,38 +4772,58 @@ function blindPacketCard(d) {
 let dcOpenAfterRender = false;   // set right before a re-render that just added a second contact, so the
                                   // detail panel opens to it instead of staying collapsed (Frans 2026-12-19)
 const underBars = (el, how) => { el.style.scrollMarginTop = $(".band").offsetHeight + $("#searchbar_sticky").offsetHeight + $("#dealbar_sticky").offsetHeight + "px"; el.scrollIntoView({block: "start", ...how}); el.style.scrollMarginTop = ""; };
-async function renderDealDetail(side, dealId) {
-  $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>';
-  const d = await rpc("kad_deal_get", {p_id: dealId});
+// EVERYTHING A DEAL'S PAGE NEEDS, asked together (Frans 2026-12-28: "I need that to be smooth and almost instantly"). It was 15 questions, each waiting for the one before.
+// A new question for this page belongs in here, not as an await further down. Only what depends on another answer waits for that one.
+const DEAL_MINE = {}, DEAL_LP = {photos: "listing_prep_photos", floorplan: "listing_prep_floorplan", video: "listing_prep_video", threed: "listing_prep_threed"}; let DEAL_AHEAD = null, DEAL_TURN = 0;
+async function dealData(side, id) {
+  const seller = side === "seller", deal = rpc("kad_deal_get", {p_id: id}), own = f => DEAL_MINE[id] ? f() : deal.then(d => d && d.mine ? f() : null);
+  const prep = seller ? rpc("kad_listing_prep_get", {p_id: id}) : null, begun = (l, k) => !!(l[k] || l[k + "_vendor_id"]) && !(k === "floorplan" && l.floorplan_skip), list = f => prep ? prep.then(q => f((q && q.checklist) || {})) : null;
+  const all = {deal, teams: own(() => rpc("kad_teams", {})), tx: rpc("kad_transactions", {p_deal: id}), guests: own(() => rpc("kad_deal_guests_list", {p_deal_id: id})), me: sbc.auth.getSession(), people: rpc("kad_deal_participants", {p_deal_id: id}), docs: rpc("kad_deal_documents_list", {p_deal_id: id}),
+    mkt: rpc("kad_marketing_prep_get", {p_id: id}), cma: rpc("kad_deal_cma_get", {p_id: id}), prep, facts: seller ? rpc("kad_listing_facts_get", {p_id: id}) : null, agreements: seller ? own(() => rpc("kad_agreements", {p_deal: id})) : null,
+    vendors: seller ? rpc("kad_directory_page", {p: {kinds: ["photographer", "floorplan", "videographer", "3d_tour"], limit: 100}}) : null, plans: seller ? rpc("kad_listing_prep_floor_plans", {p_id: id}) : null,
+    files: list(async l => Object.fromEntries(await Promise.all(Object.keys(DEAL_LP).filter(k => begun(l, k) || (k === "floorplan" && l.floorplan_skip)).map(async k => [k, await rpc("kad_listing_prep_documents", {p_id: id, p_category: DEAL_LP[k]})])))), overage: list(l => begun(l, "photos") ? rpc("kad_photo_overage_get", {p_id: id}) : null),
+    buckets: rpc("kad_marketing_bucket_get", {p_id: id}), activity: rpc("kad_deal_activity_list", {p_id: id})};
+  const v = await Promise.all(Object.values(all)); return Object.fromEntries(Object.keys(all).map((k, i) => [k, v[i]]));
+}
+// asked ahead, while the mouse or the keyboard is on a name; an answer older than 5 seconds is not used, so what is shown is never old
+const dealAhead = (side, id) => { if (DEAL_AHEAD && DEAL_AHEAD.id === id && Date.now() - DEAL_AHEAD.at < 5000) return; const data = dealData(side, id); data.catch(() => {}); DEAL_AHEAD = {id, at: Date.now(), data}; };
+async function renderDealDetail(side, dealId, fromList) {
+  const turn = ++DEAL_TURN, was = tab, load = () => { $("#view").innerHTML = '<div class="card"><div class="loading">Loading</div></div>'; };
+  const ahead = fromList && DEAL_AHEAD && DEAL_AHEAD.id === dealId && Date.now() - DEAL_AHEAD.at < 5000 ? DEAL_AHEAD.data : null; DEAL_AHEAD = null;
+  const slow = fromList ? setTimeout(() => { if (turn === DEAL_TURN && tab === was) load(); }, 200) : load();   // from the list: no flash of "Loading" when it is there at once
+  let got1; try { got1 = await (ahead ? ahead.catch(() => dealData(side, dealId)) : dealData(side, dealId)); } catch { got1 = null; } clearTimeout(slow);
+  if (turn !== DEAL_TURN || tab !== was) return;   // he went on to something else meanwhile
+  if (!got1) { $("#view").innerHTML = '<div class="card"><div class="body"><p>This page did not load. There may be no connection.</p><button type="button" class="btn" id="deal_retry">Try again</button></div></div>'; $("#deal_retry").onclick = () => renderDealDetail(side, dealId); return; }
+  const d = got1.deal; if (d && d.id) DEAL_MINE[d.id] = d.mine;
   if (!d || !d.id) { renderPipeline(side); return; }
   const LEAD_SOURCE_LABEL = {past_client:"Past client", personal_connection:"Personal connection", referral:"Referral",
     marketing_campaign:"Marketing campaign", cold_outreach:"Cold outreach", website_lead:"Website lead", other:"Other"};
-  const teams = d.mine ? ((await rpc("kad_teams", {})) || []).filter(t => t.mine) : [], on = new Set(d.shared_teams || []);
+  const teams = d.mine ? (got1.teams || []).filter(t => t.mine) : [], on = new Set(d.shared_teams || []);
   // Guests, same own-deal gate as the share icon above - kad_guest_invite_db/kad_guest_grant_set/kad_guest_revoke
   // all check agent_id = kad_uid() or a shared deal, but the rest of this page already treats a shared-not-owned
   // deal as read-only (the "if (!d.mine)" block below strips every .lnk/.del), so this follows that, not the RPC's
   // own slightly wider rule.
-  const got = await rpc("kad_transactions", {p_deal: d.id}), txs = Array.isArray(got) ? got : [], inTx = txs.some(t => !t.ended_on);
+  const got = got1.tx, txs = Array.isArray(got) ? got : [], inTx = txs.some(t => !t.ended_on);
   const last = d.steps.find(x => x.step === "negotiating").ord;
-  const guests = d.mine ? ((await rpc("kad_deal_guests_list", {p_deal_id: d.id})) || []) : [];
+  const guests = d.mine ? (got1.guests || []) : [];
   // Messaging participants, NOT gated on d.mine - kad_message_send's own agent branch allows a shared
   // (non-owning) team member to send too (section 8), unlike the guest/share icons above. Filtering by
   // exact id against the signed-in agent, not by kind "agent" - the one agent-kind row this returns is the
   // deal's real owner, which a shared-not-owning viewer should still see as someone to message.
-  const myId = USER_ID_OF(await sbc.auth.getSession());
-  const participants = (await rpc("kad_deal_participants", {p_deal_id: d.id})) || [];
+  const myId = USER_ID_OF(got1.me);
+  const participants = got1.people || [];
   const msgPeople = participants.filter(p => !(p.kind === "agent" && p.id === myId));
-  const docs = (await rpc("kad_deal_documents_list", {p_deal_id: d.id})) || [];
+  const docs = got1.docs || [];
   const docsByCat = {}; docs.forEach(doc => (docsByCat[doc.category] = docsByCat[doc.category] || []).push(doc));
   // Marketing proposal to bring to the evaluation visit (Frans 2026-12-23: "that's usually a perfect
   // moment to bring a marketing proposal") - either a checklist of pre-printed company materials, or
   // a personalized one (kad_marketing_prep_save/_get, migration 20261223010000).
-  const mktPrep = (await rpc("kad_marketing_prep_get", {p_id: d.id})) || {};
-  const cma = (await rpc("kad_deal_cma_get", {p_id: d.id})) || {};
+  const mktPrep = got1.mkt || {};
+  const cma = got1.cma || {};
   // Listing prep (Frans 2026-12-27, replacing the manual "Exclusive signed" step - digital signing
   // marks that one by itself now): the 3 things still done by hand before Showing, one step, a small
   // checklist underneath (kad_listing_prep_get/_mark, migration 20270415050000).
-  const listingPrep = (side === "seller" ? (await rpc("kad_listing_prep_get", {p_id: d.id})) : null) || {};
+  const listingPrep = got1.prep || {};
   const lp = listingPrep.checklist || {};
   // Listing-detail fields behind the "Listing details written" row (Frans 2026-12-27, off the
   // ReSource submission page, then trimmed and corrected once he saw it rendered): description,
@@ -4809,7 +4831,7 @@ async function renderDealDetail(side, dealId) {
   // Beds/baths/square footage AND the agreement's own kind/start/end are read-only here (hard_facts
   // - the latter from kad_agreement, never edited by this form) (kad_listing_facts_get/_save,
   // migrations 20270415110000/20270415120000).
-  const lpFacts = side === "seller" ? (await rpc("kad_listing_facts_get", {p_id: d.id})) || {} : {};
+  const lpFacts = got1.facts || {};
   const LDF_VIEWS = ["Skyline", "Water", "Park", "Street", "Garden"];
   const LDF_CONDITION = [["excellent", "Excellent"], ["good", "Good"], ["fair", "Fair"], ["poor", "Poor"]];
   const LDF_WD = [["yes", "Yes"], ["allowed", "Allowed"], ["not_allowed", "Not allowed"]];
@@ -4818,7 +4840,7 @@ async function renderDealDetail(side, dealId) {
   const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace"]
     .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k]).length;
   const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === 6 ? "green" : "amber";
-  const exAll = side === "seller" && d.mine ? await rpc("kad_agreements", {p_deal: d.id}) : null, exRows = (exAll && exAll.rows) || [];
+  const exAll = side === "seller" && d.mine ? got1.agreements : null, exRows = (exAll && exAll.rows) || [];
   if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
   // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
   // list (kind='photographer'/'floorplan') the Contacts search already reads via kad_directory_page.
@@ -4833,27 +4855,27 @@ async function renderDealDetail(side, dealId) {
     {key: "threed", label: "3D tour", category: "listing_prep_threed", vendorKind: "3d_tour", vendorLabel: "3D vendor…"},
   ];
   const lpDir = side === "seller" && LP_ITEMS.some(it => lpItemStatus(it.key) === "clear")
-    ? (await rpc("kad_directory_page", {p: {kinds: LP_ITEMS.map(it => it.vendorKind), limit: 100}})) || {} : {};
+    ? got1.vendors || {} : {};
   const lpVendorsFor = kind => (lpDir.rows || []).filter(r => r.kind === kind);
   const lpFiles = {};
   for (const it of LP_ITEMS) if (side === "seller" && lpItemStatus(it.key) !== "clear")
-    lpFiles[it.key] = (await rpc("kad_listing_prep_documents", {p_id: d.id, p_category: it.category})) || [];
-  const lpOverage = side === "seller" && lpItemStatus("photos") !== "clear" ? (await rpc("kad_photo_overage_get", {p_id: d.id})) || null : null;
+    lpFiles[it.key] = (got1.files || {})[it.key] || [];
+  const lpOverage = side === "seller" && lpItemStatus("photos") !== "clear" ? got1.overage || null : null;
   // Past floor plans on file for this apartment (Schedule A scans, 20270415070000) - "so I can
   // decide if I have one, use one, or this [order a new one]." Metadata only here; the signed
   // image URLs are fetched lazily, when the popover is actually opened.
-  const lpPlans = (side === "seller" && !lp.floorplan && !lp.floorplan_skip) ? (await rpc("kad_listing_prep_floor_plans", {p_id: d.id})) || {} : {};
+  const lpPlans = (side === "seller" && !lp.floorplan && !lp.floorplan_skip) ? got1.plans || {} : {};
   // Marketing plan (Frans 2026-12-26: nurture a lead with holiday cards, market reports, absorption
   // reports - a client we may know for months or years before they become an active seller). The
   // choice is made right in the dropdown - no separate screen. Comps is deliberately left out here:
   // it is event-triggered by new listings near the client, not a timer, and needs its own matching
   // engine - a later, separate task, not this one.
-  const mkBuckets = (await rpc("kad_marketing_bucket_get", {p_id: d.id})) || [];
+  const mkBuckets = got1.buckets || [];
   const MK_BUCKETS = {holiday_card: "Holiday card", market_report: "Market report", absorption_report: "Absorption report"};
   // Activity log (Frans 2026-12-27: "I created a follow-up, one that already happened... I expected
   // to find it somewhere so I can see it like a log") - kad_deal_activity already carried every
   // follow-up and step reached; this just stops throwing the done/past ones away on render.
-  const activity = (await rpc("kad_deal_activity_list", {p_id: d.id})) || [];
+  const activity = got1.activity || [];
   const MKT_ITEMS = [["folder", "Folder"], ["brochures", "Brochures"], ["floorplan", "Floor plan print"], ["comps", "Comp / market report"], ["cards", "Business cards"]];
   const mktPrintedHtml = checklist => `<ul class="mklist">${MKT_ITEMS.map(([k, l]) => `<li><label><input type="checkbox" data-item="${k}"${checklist[k] ? " checked" : ""}> ${l}</label></li>`).join("")}</ul>`;
   const mktPersonalizedHtml = () => `<div class="mkprop"><b>${escHtml(mkStreet(d.headline))}</b>
@@ -5993,8 +6015,10 @@ async function dashboard() {
   // yet, so the found set is the whole pipeline); renderPipeline() keeps its own tab's count live after that.
   $("#sub_sales").textContent = "0 listings for sale";
   $("#sub_rentals").textContent = "0 listings for rent";
+  // the counts of all buildings change only when building data is loaded, and counting takes the database half a second: kept here for 6 hours
+  const counts = async () => { try { const k = JSON.parse(localStorage.getItem("kad_counts")); if (k && k.d.by_ownership && Date.now() - k.at < 6 * 36e5) return k.d; } catch { } const n = await rpc("kad_dashboard", {}); try { if (n && n.by_ownership) localStorage.setItem("kad_counts", JSON.stringify({at: Date.now(), d: n})); } catch { } return n; };
   const [d, sellerDeals, buyerDeals] = await Promise.all([
-    rpc("kad_dashboard", {}), rpc("kad_deals", {p_side: "seller"}), rpc("kad_deals", {p_side: "buyer"})]);
+    counts(), rpc("kad_deals", {p_side: "seller"}), rpc("kad_deals", {p_side: "buyer"})]);
   rpc("kad_transactions", {}).then(txCount);
   const sn = Array.isArray(sellerDeals) ? sellerDeals.length : 0, bn = Array.isArray(buyerDeals) ? buyerDeals.length : 0;
   $("#sub_sellers").textContent = `${sn} seller-side ${sn === 1 ? "deal" : "deals"}`;
