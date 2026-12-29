@@ -1540,12 +1540,15 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ldtype { margin:-8px 0 14px; font-size:14px; color:var(--k3); }
   .steps3 .ldov { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 48px; } .steps3 .ldov .who { justify-content:flex-start; margin:0 0 6px; color:var(--k3); }
   .steps3 .ldov label.l { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:3px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov label.l input { box-sizing:border-box; width:110px; height:28px; margin:0; padding:0 8px; border:1px solid var(--k5); border-radius:0; background:#fff; font:500 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:right; } .steps3 .ldov label.l input:focus { outline:2px solid var(--k3); outline-offset:0; }
-  .steps3 .ldov .ext { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; padding:6px 0 0; font-size:14px; color:var(--k3); }
+  .steps3 .ldov .ext { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; padding:6px 0 0; font-size:14px; color:var(--k3); } .steps3 .ldov .ext[hidden] { display:none; }
   .steps3 .ldov h4 { margin:0 0 6px; padding-bottom:6px; border-bottom:1px solid var(--k5); font:600 12px/1.3 "Helvetica Neue", Arial, sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
   .steps3 .ldov p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:3px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov p b { font-weight:500; color:var(--ink); text-align:right; } .steps3 .ldov p b.no { font-weight:400; color:var(--k4); }
   .steps3 .ldrow { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:start; gap:0 20px; padding:10px 0; border-bottom:1px solid var(--k7); } .steps3 .ldrow:last-child { border-bottom:0; padding-bottom:0; } .steps3 h3 + .ldrow { padding-top:0; }
   .steps3 .lpdetails .lbl { margin:0; font:500 14px/34px "Helvetica Neue", Arial, sans-serif; letter-spacing:0; text-transform:none; color:var(--ink); }
   .steps3 .ldsub { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin-top:8px; padding:8px 12px; background:var(--k8); font-size:14px; color:var(--k3); } .steps3 .ldsub[hidden] { display:none; }
+  .steps3 .ldroom { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; min-height:34px; }
+  .steps3 .ldck { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--ink); cursor:pointer; } .steps3 .ldck[hidden] { display:none; }
+  .steps3 .ldck select { height:30px; padding:0 6px; border:1px solid var(--k5); background:#fff; font:inherit; font-size:14px; color:var(--ink); cursor:pointer; }
   .steps3 .ldtip { position:fixed; z-index:60; width:max-content; max-width:min(290px, calc(100vw - 24px)); box-sizing:border-box; padding:9px 12px; background:var(--k1); color:#fff; font:400 14px/1.45 "Helvetica Neue", Arial, sans-serif; pointer-events:none; } .steps3 .ldtip[hidden] { display:none; }
   @media (max-width:900px) { .steps3 .ldov { grid-template-columns:minmax(0,1fr); gap:20px; } } @media (max-width:640px) { .steps3 .ldterms { grid-template-columns:minmax(0,1fr); gap:10px; } .steps3 .ldov label.l input { height:34px; font-size:16px; } } @media (max-width:640px) { .steps3 .ldrow { grid-template-columns:minmax(0,1fr); padding:8px 0 12px; } }
   .steps3 .lpdetails textarea { display:block; width:100%; box-sizing:border-box; margin:0; padding:10px 12px; border:1px solid var(--k6);
@@ -4996,7 +4999,23 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfPick = (name, list, on, multi) => `<div class="wpills">${list.map(([v, t, x]) => `<label data-means="${escHtml(x)}"><input type="${multi ? "checkbox" : "radio"}" ${multi ? `data-ldf="${name}"` : `name="${name}"`} value="${escHtml(v)}" aria-description="${escHtml(x)}"${on(v) ? " checked" : ""}> ${t}</label>`).join("")}</div>`;
   const ldfRow = (label, inner) => `<div class="ldrow"><div class="lbl">${label}</div><div>${inner}</div></div>`;
   const LDF_EXT = [["balcony", "Balcony", "A balcony hangs from the facade. There is nothing underneath it, except perhaps another balcony a floor below."],
-    ["terrace", "Terrace", "A terrace is usable outdoor space on top of an enclosed part of the building. A usable roof is a terrace, and so is a setback."], ["none", "None", "No balcony and no terrace."]];
+    ["terrace", "Terrace", "A terrace is usable outdoor space on top of an enclosed part of the building. A usable roof is a terrace, and so is a setback."]];
+  // Frans, 2026-12-29: a fixed slot per room, not a repeatable list. Fireplace/terrace only ever
+  // show once the apartment itself has one to place - gated on lpFacts.fireplace/exterior_list,
+  // not on anything typed into the room itself.
+  const LDF_KITCHEN_TYPE = [["open", "Open"], ["galley", "Galley"], ["eat_in", "Eat-in"], ["pullman", "Pullman"], ["pass_through", "Pass-through"]];
+  const LDF_DINING_TYPE = [["living_room", "Living room"], ["dining_room", "Dining room"], ["alcove", "Alcove"], ["foyer", "Foyer"], ["kitchen", "Kitchen"], ["family_room", "Family room"]];
+  const ldfRooms = lpFacts.rooms || {};
+  const ldfHasFireplace = !!lpFacts.fireplace && lpFacts.fireplace !== "none";
+  const ldfHasTerrace = (lpFacts.exterior_list || []).includes("terrace");
+  // Always in the DOM, just hidden - toggled live as Fireplace/Terrace above change, same as #ldf_central.
+  const ldfRoomCk = (room, key, label, gate) => `<label class="ldck" data-rkfor="${gate || ""}"${gate && !(gate === "fireplace" ? ldfHasFireplace : ldfHasTerrace) ? " hidden" : ""}><input type="checkbox" data-room="${room}" data-rk="${key}"${(ldfRooms[room] || {})[key] ? " checked" : ""}> ${label}</label>`;
+  const ldfRoomSelect = (room, key, list, label) => `<label class="ldck">${label} <select data-room="${room}" data-rk="${key}"><option value="">\u2014</option>${list.map(([v, t]) => `<option value="${v}"${(ldfRooms[room] || {})[key] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  const ldfRoomRow = (room, label, inner) => `<div class="ldrow" data-ldfroom="${room}"><div class="lbl">${label}</div><div class="ldroom">${inner}</div></div>`;
+  const ldfRoomsHtml = () => `${ldfRoomRow("living_room", "Living room", `${ldfRoomCk("living_room", "fireplace", "Fireplace", "fireplace")}${ldfRoomCk("living_room", "terrace", "Terrace accessible", "terrace")}`)}
+    ${ldfRoomRow("primary_bedroom", "Primary bedroom", `${ldfRoomCk("primary_bedroom", "ensuite", "Ensuite")}${ldfRoomCk("primary_bedroom", "fireplace", "Fireplace", "fireplace")}${ldfRoomCk("primary_bedroom", "terrace", "Terrace accessible", "terrace")}`)}
+    ${ldfRoomRow("kitchen", "Kitchen", `${ldfRoomSelect("kitchen", "type", LDF_KITCHEN_TYPE, "Type")}${ldfRoomCk("kitchen", "windowed", "Windowed")}${ldfRoomCk("kitchen", "fireplace", "Fireplace", "fireplace")}${ldfRoomCk("kitchen", "terrace", "Terrace accessible", "terrace")}`)}
+    ${ldfRoomRow("dining", "Dining", `${ldfRoomSelect("dining", "type", LDF_DINING_TYPE, "Type")}${ldfRoomCk("dining", "fireplace", "Fireplace", "fireplace")}${ldfRoomCk("dining", "terrace", "Terrace accessible", "terrace")}`)}`;
   // no until somebody says yes, so it is never a question left open (Frans 2026-12-28: "by definition they are no, we should just have them be in an on-off toggle")
   const ldfSwitch = (label, id, on, means) => `<div class="ldrow" data-means="${escHtml(means)}"><div class="lbl">${label}</div><div><label class="ldsw"><input type="checkbox" role="switch" id="${id}" aria-label="${label}" aria-description="${escHtml(means)}"${on ? " checked" : ""}><i></i><b></b></label></div></div>`;
   const ldfCentral = String(lpFacts.cooling || "").startsWith("central");
@@ -5010,7 +5029,7 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfOverview = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US"), box = (k, t) => { const v = o[k] == null ? "" : k === "beds" && Number(o[k]) === 0 ? "Studio" : n(o[k]); return `<label class="l"><span>${t}</span><input data-term="${k}" data-kind="count" type="text"${k === "beds" ? "" : ' inputmode="decimal"'} autocomplete="off" value="${v}" data-was="${v}"></label>`; };
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`, has = [["elevator", "Elevator"], ["laundry", "laundry"], ["parking", "parking"], ["gym", "gym"], ["pool", "pool"]].filter(([k]) => o[k]).map(x => x[1]).join(", ");
     return `<div class="ldov"><div><h4>Apartment</h4><p class="who">Up to the floor plan vendor${lp.floorplan_vendor_id && lp.floorplan_vendor ? ": " + escHtml(lp.floorplan_vendor) : ""}</p>${box("rooms", "Rooms")}${box("beds", "Bedrooms")}${box("baths", "Bathrooms")}${box("half_baths", "Half bathrooms")}${box("interior_sf", "Interior square feet")}${box("exterior_sf", "Exterior square feet")}
-        <div class="ext"><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div></div>
+        <div class="ext"${o.exterior_sf ? "" : " hidden"}><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div></div>
       <div><h4>Building</h4><p class="who">Up to building management${o.manager ? ": " + escHtml(o.manager) : ""}</p>${line("Ownership", o.ownership && ({coop: "Co-op", condo: "Condo", condop: "Condop", rental: "Rental"}[o.ownership] || escHtml(o.ownership)))}${line("Neighborhood", o.area && escHtml(o.area))}${line("Built", o.year_built && `${o.year_built}${o.year_built < 1940 ? ", pre-war" : ""}`)}${line("Size", o.floors && o.units && `${Number(o.floors)} floors, ${n(o.units)} apartments`)}${line("Has", has && has[0].toUpperCase() + has.slice(1))}${o.district ? line("Historic district", escHtml(o.district)) : ""}${o.land_lease ? line("Land lease", "Yes") : ""}${o.bbl ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-bqask="${escHtml(o.bbl)}">Suggest a change</button></p>` : ""}</div></div>`; };
   const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace", "exterior_list"]
     .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;   // central without its kind is half an answer
@@ -5273,6 +5292,7 @@ async function renderDealDetail(side, dealId, fromList) {
               ${ldfRow("Washer/dryer", ldfPick("ldf_wd", LDF_WD, v => lpFacts.washer_dryer === v))}
               ${ldfRow("Cooling", ldfPick("ldf_cooling", LDF_COOLING, v => v === "central" ? ldfCentral : lpFacts.cooling === v) + `<div class="ldsub" id="ldf_central"${ldfCentral ? "" : " hidden"}><span>Kind</span>${ldfPick("ldf_central", LDF_CENTRAL, v => lpFacts.cooling === v)}</div>`)}
               ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
+              ${ldfRoomsHtml()}
               </section>
               <section class="exsec lpplain"><h3><i>5</i>Listing description</h3>
               <textarea id="ldf_description" aria-label="Listing description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
@@ -5680,8 +5700,15 @@ async function renderDealDetail(side, dealId, fromList) {
     if ($("#lp_details_drop")) { const box = $("#lp_details_drop"), tip = $("#ldf_tip"), off = () => { tip.hidden = true; };
       ["input", "change"].forEach(e => box.addEventListener(e, () => { $("#lp_details_msg").textContent = "Not saved yet"; }));
       box.querySelectorAll('[data-kind="money"]').forEach(wireDollars);
-      // none and a balcony cannot both be true
-      const ext = [...box.querySelectorAll('[data-ldf="exterior_list"]')]; ext.forEach(x => x.addEventListener("change", () => { if (x.checked) ext.forEach(y => { if (y !== x && (x.value === "none" || y.value === "none")) y.checked = false; }); }));
+      // Exterior type only ever shows once a square footage is typed in - no square feet, no exterior.
+      const extSf = box.querySelector('[data-term="exterior_sf"]'), extBox = box.querySelector(".ext");
+      if (extSf && extBox) extSf.addEventListener("input", () => { const has = !!extSf.value.trim(); extBox.hidden = !has;
+        if (!has) extBox.querySelectorAll('[data-ldf="exterior_list"]').forEach(y => y.checked = false); });
+      // Fireplace/terrace checkboxes on a room only ever show while the apartment itself has one to place.
+      box.querySelectorAll('[name="ldf_fp"]').forEach(x => x.addEventListener("change", () => { const has = x.checked && x.value !== "none";
+        box.querySelectorAll('[data-rkfor="fireplace"]').forEach(y => { y.hidden = !has; if (!has) y.querySelector("input").checked = false; }); }));
+      box.querySelectorAll('[data-ldf="exterior_list"]').forEach(x => x.addEventListener("change", () => { const has = [...box.querySelectorAll('[data-ldf="exterior_list"]')].some(y => y.checked && y.value === "terrace");
+        box.querySelectorAll('[data-rkfor="terrace"]').forEach(y => { y.hidden = !has; if (!has) y.querySelector("input").checked = false; }); }));
       const show = e => { let l = e.target.closest("[data-means]"); if (!l) { off(); return; }
         tip.textContent = l.dataset.means; tip.hidden = false; if (l.matches(".ldrow")) l = l.querySelector(".ldsw"); const a = l.getBoundingClientRect(), t = tip.getBoundingClientRect();
         tip.style.left = Math.max(12, Math.min(a.left, innerWidth - t.width - 12)) + "px"; tip.style.top = (a.bottom + 8 + t.height > innerHeight ? a.top - t.height - 8 : a.bottom + 8) + "px"; };
@@ -5697,10 +5724,13 @@ async function renderDealDetail(side, dealId, fromList) {
         if (i.validity.badInput || (v && i.dataset.kind !== "date" && !/^\d{1,11}(\.\d{1,2})?$/.test(v))) bad = bad || [i, i.dataset.kind === "date" ? "This date is not complete." : "Only a number fits here."]; terms[i.dataset.term] = v; });
       const from = $('[data-term="start"]').value, to = $('[data-term="end"]').value; if (!bad && from && to && to < from) bad = [$('[data-term="end"]'), "The agreement ends before it starts."];
       if (bad) { msg.textContent = "Not saved. " + bad[1]; bad[0].focus(); return; }
+      const rooms = {}; document.querySelectorAll("#lp_details_drop [data-room]").forEach(el => {
+        const v = el.tagName === "SELECT" ? (el.value || null) : el.checked;
+        if (v) (rooms[el.dataset.room] = rooms[el.dataset.room] || {})[el.dataset.rk] = v; });
       act("kad_listing_facts_save", {p_id: d.id, p_terms: terms, p_description: $("#ldf_description").value.trim() || null,
         p_condition: radioVal("ldf_condition"), p_views_list: pills("views_list"),
         p_washer_dryer: radioVal("ldf_wd"), p_cooling: radioVal("ldf_central") || radioVal("ldf_cooling"), p_fireplace: radioVal("ldf_fp"),
-        p_exterior_list: pills("exterior_list"), p_true_penthouse: $("#ldf_ph").checked, p_full_floor: $("#ldf_ff").checked});
+        p_exterior_list: pills("exterior_list"), p_true_penthouse: $("#ldf_ph").checked, p_full_floor: $("#ldf_ff").checked, p_rooms: rooms});
     };
   }
   const mktToggle = $("#mkt_toggle");
