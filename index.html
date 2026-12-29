@@ -1523,7 +1523,10 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lporder input[type="date"] { width:110px; }
   .steps3 .lporder input[type="time"] { width:100px; }
   .steps3 .lporder .btn { padding:5px 0; font-size:13px; width:88px; text-align:center; }
-  .steps3 .lporder #lp_details_toggle { margin-left:398px; } @media (max-width:640px) { .steps3 .lpcheck li.lpitem { padding-left:24px; } .steps3 .lpcheck li.lpitem .dot { margin-left:-24px; } .steps3 .lpcheck .lporder { flex:1 1 100%; } .steps3 .lporder .btn { margin-right:calc(100% - 88px); } .steps3 .lporder #lp_details_toggle { margin-left:0; } }
+  @media (max-width:640px) { .steps3 .lpcheck li.lpitem { padding-left:24px; } .steps3 .lpcheck li.lpitem .dot { margin-left:-24px; } .steps3 .lpcheck .lporder { flex:1 1 100%; } .steps3 .lporder .btn { margin-right:calc(100% - 88px); } }
+  .steps3 .lpdetailshead { gap:10px 14px; flex-wrap:wrap; } .steps3 .lpdetailshead .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; }
+  .steps3 .lpdetailshead[data-status="red"] .dot { background:#c0392b; border-color:#c0392b; } .steps3 .lpdetailshead[data-status="amber"] .dot { background:#b8860b; border-color:#b8860b; } .steps3 .lpdetailshead[data-status="green"] .dot { background:#2f7d4f; border-color:#2f7d4f; }
+  .steps3 .lpdetailshead #lp_details_toggle { margin-left:auto; padding:5px 0; font-size:13px; width:88px; text-align:center; }
   .steps3 .exgrid.lpgrid > .lpform:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; padding:0; background:none; } .steps3 .lpdetails { display:grid; gap:12px; min-width:0; }
   .steps3 .lpform .exsec { display:block; } .steps3 .lpform .exsec > h3 { display:flex; align-items:baseline; margin:0 !important; padding:0 0 14px !important; border:0; font-size:15px; font-weight:500; color:var(--ink); } .steps3 .lpform h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
   .steps3 .exgrid.lpgrid { grid-template-columns:minmax(0,1fr); } .steps3 .lpsave { display:flex; align-items:center; gap:16px; margin-top:16px; } .steps3 .lpsave .btn { min-width:150px; } .steps3 .lpsave .nnote { font-size:14px; }
@@ -1554,6 +1557,14 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lpdetails textarea { display:block; width:100%; box-sizing:border-box; margin:0; padding:10px 12px; border:1px solid var(--k6);
     background:#fff; color:var(--ink); font:400 15px/1.5 "Helvetica Neue", Arial, sans-serif; resize:vertical; min-height:150px; }
   .steps3 .lpdetails textarea:focus { outline:0; border-color:var(--k2); }
+  /* Frans 2026-12-29: "same size as the card above" - the Condition and features card runs tall; this is a
+     fixed approximation of it, not a live measurement (that card's own height shifts, e.g. the central-
+     cooling sub-panel), so the two can drift apart as fields are added. */
+  .steps3 .lpdetails #ldf_description { min-height:460px; }
+  .steps3 .ldescbar { display:flex; align-items:center; gap:16px; margin-top:8px; }
+  .steps3 .ldescbar .lnk { border:0; background:none; padding:0; font:400 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .steps3 .ldescbar .lnk:disabled { opacity:.5; cursor:default; text-decoration:none; }
+  .steps3 .ldescbar .nnote { font-size:13px; color:var(--k4); }
   .steps3 .lpdetails .ask { margin-bottom:8px; }
   .steps3 .lpdetails .ask label { margin-right:16px; font-size:14px; }
   .steps3 .lpdetails .ask input[type="number"] { font:400 14px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:2px; }
@@ -5236,7 +5247,27 @@ async function renderDealDetail(side, dealId, fromList) {
         <p class="nnote" style="margin:8px 0 0">Starts a CMA placeholder for this deal — full pricing comes once RLS/REBNY comp data is connected.</p>
       </div>` : ""}
       ${lpTrig ? `<div class="stdrop exdrop" id="lp_ask_row" hidden><div class="exgrid lpgrid"><div class="exform lpform">
-        <section class="exsec"><h3><i>1</i>Photographs and plans</h3>
+        <section class="exsec lpterms"><h3 class="lpdetailshead" data-status="${ldfStatus}"><i>1</i><span class="dot"></span><button type="button" class="lplabel" id="lp_details_name">Listing details</button><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">Open</button></h3></section>
+            <div class="lpdetails" id="lp_details_drop" hidden>
+              <section class="exsec lpterms">${ldfTerms()}</section>
+              <section class="exsec lpplain"><h3><i>2</i>Apartment and building</h3>${ldfOverview()}</section>
+              <section class="exsec"><h3><i>3</i>Condition and features</h3>
+              ${ldfRow("Condition", ldfPick("ldf_condition", LDF_CONDITION, v => lpFacts.condition === v))}
+              ${ldfRow("Views", ldfPick("views_list", LDF_VIEWS, v => (lpFacts.views_list || []).includes(v), true))}
+              ${ldfSwitch("True penthouse", "ldf_ph", lpFacts.true_penthouse, "The apartment is on the top floor of the building. A high floor or a PH in the apartment number is not enough.")}
+              ${ldfSwitch("Full floor", "ldf_ff", lpFacts.full_floor, "The apartment takes up the whole floor. There is no other apartment on it.")}
+              ${ldfRow("Washer/dryer", ldfPick("ldf_wd", LDF_WD, v => lpFacts.washer_dryer === v))}
+              ${ldfRow("Cooling", ldfPick("ldf_cooling", LDF_COOLING, v => v === "central" ? ldfCentral : lpFacts.cooling === v) + `<div class="ldsub" id="ldf_central"${ldfCentral ? "" : " hidden"}><span>Kind</span>${ldfPick("ldf_central", LDF_CENTRAL, v => lpFacts.cooling === v)}</div>`)}
+              ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
+              ${ldfRoomsHtml()}
+              </section>
+              <section class="exsec lpplain"><h3><i>4</i>Listing description</h3>
+              <textarea id="ldf_description" aria-label="Listing description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
+              <div class="ldescbar">${micHtml()}<button type="button" class="lnk" id="ldf_ai_rewrite">Rewrite with AI</button><span class="nnote" id="ldf_ai_msg" role="status"></span></div>
+              <div class="lpsave"><button type="button" class="btn" id="lp_details_save">Save</button><span class="nnote" id="lp_details_msg" role="status"></span></div></section>
+              <div class="ldtip" id="ldf_tip" role="tooltip" hidden></div>
+            </div>
+        <section class="exsec"><h3><i>5</i>Photographs and plans</h3>
         <ul class="lpcheck">
           ${LP_ITEMS.map(it => {
             const status = lpItemStatus(it.key), ordered = !!lp[it.key + "_vendor_id"], done = !!lp[it.key], files = lpFiles[it.key] || [];
@@ -5277,28 +5308,7 @@ async function renderDealDetail(side, dealId, fromList) {
                 : `<p class="nnote">${lpOverage.actual} of ${lpOverage.preapproved} photos pre-approved.</p>`) : ""}`;
             return `<li class="lpitem${status !== "clear" && status !== "red" ? " done" : ""}" data-status="${status}"><span class="dot" role="img" aria-label="${{clear: "Not ordered", red: "Ordered, nothing uploaded", amber: "Uploaded, not cleared", green: "Cleared"}[status]}"></span>${line}${filesBlock}</li>`;
           }).join("")}
-          <li class="lpitem" data-status="${ldfStatus}"><span class="dot"></span><button type="button" class="lplabel" id="lp_details_name">Listing details</button>
-            <span class="lporder"><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">Open</button></span>
-          </li>
-        </ul></section>
-            <div class="lpdetails" id="lp_details_drop" hidden>
-              <section class="exsec lpterms"><h3><i>2</i>Price and terms</h3>${ldfTerms()}</section>
-              <section class="exsec lpplain"><h3><i>3</i>Apartment and building</h3>${ldfOverview()}</section>
-              <section class="exsec"><h3><i>4</i>Condition and features</h3>
-              ${ldfRow("Condition", ldfPick("ldf_condition", LDF_CONDITION, v => lpFacts.condition === v))}
-              ${ldfRow("Views", ldfPick("views_list", LDF_VIEWS, v => (lpFacts.views_list || []).includes(v), true))}
-              ${ldfSwitch("True penthouse", "ldf_ph", lpFacts.true_penthouse, "The apartment is on the top floor of the building. A high floor or a PH in the apartment number is not enough.")}
-              ${ldfSwitch("Full floor", "ldf_ff", lpFacts.full_floor, "The apartment takes up the whole floor. There is no other apartment on it.")}
-              ${ldfRow("Washer/dryer", ldfPick("ldf_wd", LDF_WD, v => lpFacts.washer_dryer === v))}
-              ${ldfRow("Cooling", ldfPick("ldf_cooling", LDF_COOLING, v => v === "central" ? ldfCentral : lpFacts.cooling === v) + `<div class="ldsub" id="ldf_central"${ldfCentral ? "" : " hidden"}><span>Kind</span>${ldfPick("ldf_central", LDF_CENTRAL, v => lpFacts.cooling === v)}</div>`)}
-              ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
-              ${ldfRoomsHtml()}
-              </section>
-              <section class="exsec lpplain"><h3><i>5</i>Listing description</h3>
-              <textarea id="ldf_description" aria-label="Listing description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
-              <div class="lpsave"><button type="button" class="btn" id="lp_details_save">Save</button><span class="nnote" id="lp_details_msg" role="status"></span></div></section>
-              <div class="ldtip" id="ldf_tip" role="tooltip" hidden></div>
-            </div></div></div>
+        </ul></section></div></div>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
@@ -5731,6 +5741,18 @@ async function renderDealDetail(side, dealId, fromList) {
         p_condition: radioVal("ldf_condition"), p_views_list: pills("views_list"),
         p_washer_dryer: radioVal("ldf_wd"), p_cooling: radioVal("ldf_central") || radioVal("ldf_cooling"), p_fireplace: radioVal("ldf_fp"),
         p_exterior_list: pills("exterior_list"), p_true_penthouse: $("#ldf_ph").checked, p_full_floor: $("#ldf_ff").checked, p_rooms: rooms});
+    };
+    // Frans 2026-12-29: "the ability to have AI rewrite it" - sends the draft (if any) plus the apartment/
+    // building facts already on this screen to a server-side Claude call (listing-description-rewrite),
+    // and drops the result straight into the box for him to review/edit before Save, never auto-saved.
+    if ($("#ldf_ai_rewrite")) $("#ldf_ai_rewrite").onclick = async () => {
+      const btn = $("#ldf_ai_rewrite"), msg = $("#ldf_ai_msg"), ta = $("#ldf_description");
+      btn.disabled = true; msg.textContent = "Rewriting…";
+      const {data, error} = await sbc.functions.invoke("listing-description-rewrite", {body: {text: ta.value, facts: lpFacts, overview: ldfO}});
+      btn.disabled = false;
+      if (error || !data || !data.ok || !data.text) { msg.textContent = "Could not rewrite it. Try again."; return; }
+      ta.value = data.text; ta.dispatchEvent(new Event("input", {bubbles: true}));
+      msg.textContent = "Rewritten \u2014 review before saving.";
     };
   }
   const mktToggle = $("#mkt_toggle");
