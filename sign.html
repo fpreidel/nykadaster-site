@@ -81,8 +81,8 @@ function agree() {
   const words = WORDS(); box(`<h1>Before you sign</h1>${words.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row"><button class="btn" id="yes">I agree to sign electronically</button><button class="lnk" id="nope">I do not want to sign</button></div>`);
   $("#yes").onclick = e => hold(e.target, async () => { const r = await ask("agree", {text: words.join("\n")}); if (no(r)) return lost(r); W.agreed = true; mine(); }); $("#nope").onclick = decline;
 }
-// client.html has no idea yet who this is - the e-mail is already known here, so it rides along behind the # (never a server log) instead of making him type it again
-const home = () => { const h = [W.signed && "signed", W.mail && "mail=" + encodeURIComponent(W.mail)].filter(Boolean).join("&"); location.replace("client.html" + (h ? "#" + h : "")); };
+// client.html has no idea yet who this is - the whole e-mail address (W.to; W.mail is the shortened one to show) is already known here, so it rides along behind the # (never a server log) instead of making him type it again
+const home = () => { const h = [W.signed && "signed", W.to && "mail=" + encodeURIComponent(W.to)].filter(Boolean).join("&"); location.replace("client.html" + (h ? "#" + h : "")); };
 const lost = r => W.account && /new code/i.test(r.message || "") ? home() : /new code/i.test(r.message || "") ? (keep(""), W.in = false, enter(), say("It has been a while. Please enter a new code.")) : say(r.message, true);
 function decline() {
   const back = start; box(`<h1>You do not want to sign?</h1><p>Then this is closed for everybody. ${esc(W.from)} sees it, and can send you a new one.</p><label for="why">Why, if you want to say</label><textarea id="why" rows="3" maxlength="400"></textarea><div class="row"><button class="btn" id="sure">Do not sign</button><button class="lnk" id="back">Go back</button></div>`);

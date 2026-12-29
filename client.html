@@ -43,7 +43,7 @@ $("#out").onclick = () => leave("You are signed out.", true);
 
 // WHOSE PAGE THIS IS (Frans 2026-12-29: "you have the email address ... why are you asking for the email address"). The link in his e-mail, and the signing page, bring the address along behind the #, which never
 // reaches a server log. It is read once and taken off the address bar; then the code is sent at once and he only fills that in. The address is asked only of somebody who comes here without a link
-const KEEP = {get mail() { return sessionStorage.getItem("kad-client-mail") || ""; }, set mail(v) { sessionStorage.setItem("kad-client-mail", v); }, get sent() { return Number(sessionStorage.getItem("kad-client-sent")) || 0; }, set sent(v) { sessionStorage.setItem("kad-client-sent", v); }}, isMail = t => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t);
+const KEEP = {get mail() { return sessionStorage.getItem("kad-client-mail") || ""; }, set mail(v) { sessionStorage.setItem("kad-client-mail", v); }, get sent() { return Number(sessionStorage.getItem("kad-client-sent")) || 0; }, set sent(v) { sessionStorage.setItem("kad-client-sent", v); }}, isMail = t => /^[^@\s*]+@[^@\s]+\.[^@\s]+$/.test(t);
 function fromLink() { const h = new URLSearchParams(location.hash.slice(1)), m = (h.get("mail") || "").trim().toLowerCase(); if (!isMail(m)) return ""; h.delete("mail"); history.replaceState(null, "", location.pathname + location.search + (h.has("signed") ? "#signed" : "")); if (m !== KEEP.mail) KEEP.sent = 0; return KEEP.mail = m; }
 function enter(note, still) {
   $("#out").hidden = $("#test").hidden = true; const mail = KEEP.mail, fresh = Date.now() - KEEP.sent < 600000;
