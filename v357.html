@@ -5081,7 +5081,7 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfPriceFields = ["price", "monthly", ldfO.ownership === "coop" ? "shares" : "tax", "start", "end"];
   const ldfPriceFilled = ldfPriceFields.filter(k => ldfO[k] != null && String(ldfO[k]).trim() !== "").length;
   const ldfPriceStatus = ldfPriceFilled === 0 ? "red" : ldfPriceFilled === ldfPriceFields.length ? "green" : "amber";
-  const ldfAptFields = ["rooms", "beds", "baths", "half_baths", "interior_sf", "exterior_sf"];
+  const ldfAptFields = ["rooms", "beds", "baths", "half_baths", "interior_sf"];   // not every apartment has outside space (V351)
   const ldfAptFilled = ldfAptFields.filter(k => ldfO[k] != null && String(ldfO[k]).trim() !== "").length;
   const ldfAptStatus = ldfAptFilled === 0 ? "red" : ldfAptFilled === ldfAptFields.length ? "green" : "amber";
   const ldfBldgChecks = [!!ldfO.ownership, !!ldfO.area, !!ldfO.year_built, !!(ldfO.floors && ldfO.units)];
