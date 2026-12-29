@@ -145,6 +145,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   @media (max-width:760px) { .aptbox { grid-template-columns:minmax(0,1fr); } }
   .planlist { display:grid; gap:0; margin:0 0 22px; border-top:1px solid var(--line); } .planlist button { display:flex; justify-content:space-between; gap:16px; align-items:baseline; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:11px 2px; font:inherit; color:inherit; cursor:pointer; min-height:44px; } .planlist button:hover { background:#fff; } .planlist .w { color:var(--muted); font-size:13px; white-space:nowrap; } .planlist .main { font-weight:500; }
   .stable tr.ap { cursor:pointer; } .stable tr.ap:hover td, .stable tr.ap.open td { background:#fff; } .stable .w { display:block; color:var(--muted); font-size:12.5px; } .scroll .stable td.own { white-space:normal; min-width:180px; overflow-wrap:anywhere; } .scroll .stable tr.hist > td { background:#fff; padding:4px 14px 16px; white-space:normal; } .stable tr.hist table { font-size:13.5px; } .stable .dn { color:#a5301f; }
+  .stable .doclink { display:inline-flex; color:var(--muted); } .stable .doclink:hover { color:var(--ink); }
   .sech .sold { font-weight:400; font-size:14px; color:var(--muted); margin-left:10px; } .apx th { vertical-align:bottom; } .apx th .w { font-weight:400; text-transform:none; letter-spacing:0; } .apx .wrapn { display:inline-block; white-space:normal; max-width:130px; } .scroll .apx td.own { min-width:104px; } .scroll .apx > tbody > tr.ap > td.own { padding-left:14px; } .apx > thead th, .apx > tbody > tr.ap > td { padding-left:5px; padding-right:5px; } .apx > thead th { letter-spacing:.03em; } .apx > tbody > tr.ap > td { font-size:14px; } .apx .phh { margin:8px 0 4px; font-size:14px; font-weight:500; } .scroll .apx tr.hist > td { padding-left:10px; padding-right:10px; } .apx .hist .aptbox { margin-top:14px; } .apx .hs { margin-bottom:6px; } .apx > thead th.n { max-width:86px; white-space:normal; } .apx .hs td { vertical-align:top; } .apx .hsx { overflow-x:auto; } .apx tr.scha td { background:#fbf6e9; }
   .amh { font-size:15px; font-weight:600; margin:0 0 8px; } .amen { display:grid; grid-template-columns:150px 1fr; gap:10px 18px; margin:0 0 8px; } .amen dt { color:var(--muted); } .amen dd { margin:0; display:flex; flex-wrap:wrap; gap:6px 20px; } .amen dd.sub { display:block; }
   .am { position:relative; white-space:nowrap; } .ambang { width:18px; height:18px; margin-left:6px; padding:0; border:1px solid #6d737a; border-radius:50%; background:#fff; color:#333; font-family:inherit; font-size:12px; font-weight:600; line-height:16px; cursor:pointer; vertical-align:1px; } .ambang[aria-expanded="true"] { background:#333; color:#fff; }
@@ -2273,6 +2274,10 @@ async function showBuilding(bbl, asked, viaList) {
   const addrs = b.addresses.map(a => `<div class="addr">${rangeOf(a) ? `${rangeOf(a).low}–${rangeOf(a).high} ${rangeOf(a).street}` : a.address} ${a.code ? `→ <a data-s="${a.stretch_id}" href="${esc(stUrl(a.stretch_id, a.code))}">${a.code}</a> <span class="chip ${a.side}">${a.side} side</span><span class="chip">${a.source}</span>` : '<span class="chip">no stretch</span>'}</div>`).join("");
   const hit = askedAddress(asked, b);
   const addrLine = hit ? hit.line : main ? main.address : "BBL " + b.bbl;
+  // Frans, 2026-12-29: every other address on file for this lot, right under the main one at the
+  // top - not just down in the Addresses and stretches tab. Whichever one is already showing as
+  // the heading is left out here, so nothing repeats.
+  const altAddrs = [...new Set(b.addresses.map(a => a.address))].filter(a => a.toUpperCase() !== String(addrLine).toUpperCase());
   const searchQ = encodeURIComponent(addrLine + ", " + BORO[b.bbl[0]] + ", NY");
   // KAD# first (Frans 2026-12-07: format "borough letter + sequence", backfilled for every building at once -
   // see 20261215000000_building_kad_code.sql), then BBL, boro-block-lot dashed, then BIN.
@@ -2304,6 +2309,7 @@ async function showBuilding(bbl, asked, viaList) {
         aria-label="Building manager">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M9 11h.01M15 11h.01M9 15h.01M15 15h.01"/></svg></button>` : ""}
     </div>
+    ${altAddrs.length ? `<div class="sub">Also ${altAddrs.map(a => esc(nice(a))).join(", ")}</div>` : ""}
     ${doorsHtml(b.doors, b.bbl)}
     ${hit && hit.range ? `<div class="sub">The city lists this building as ${esc(hit.range)}</div>` : ""}
     ${(b.names || []).length ? `<div class="bname">${[...new Set(b.names.map(n => n.name))].join(" · ")}</div><div class="sub">Name${b.names.length > 1 ? "s" : ""} from ${[...new Set(b.names.map(n => n.src === "frans" ? "Frans" : n.src === "lpc" ? "the Landmarks Preservation Commission" : "the city\u2019s address directory (PAD)"))].join(" and ")}</div>` : ""}<div class="sub num">${idLine}</div></div>
@@ -2912,7 +2918,7 @@ const mnames = l => (l || []).map(x => nice(x).replace(/\bJpmorgan\b/g, "JPMorga
 async function mortgageTab(b, alive) {
   const [l] = await Promise.all([b.mtgP, tsyP()]); if (!alive() || !Array.isArray(l) || !l.length) return;
   const box = $("#b_mtg"), m = mortgageNow(l), top = m.top, rf = refiOf(m), t = $("#view [data-bt=mtg]"); if (t) { t.hidden = false; if (rf && rf.dot) t.insertAdjacentHTML("afterbegin", refiDot(rf)); }
-  const link = x => `<a href="https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentImageView?doc_id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">ACRIS</a>`;
+  const link = x => `<a href="https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentImageView?doc_id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener" class="doclink" aria-label="Open the document on ACRIS" title="Open the document on ACRIS"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg></a>`;
   const head = top ? `<div class="duo"><div><span class="lbl">Last recorded loan</span><b>${money(top.amount)}</b><p>${esc(MTGK[top.type] || top.type)}, ${cityDay(mday(top))}${m.together.length > 1 ? `, recorded together with ${some(m.together.length - 1, "other loan document")}` : ""}. Lender: ${esc(mnames(top.two))}. Borrower: ${esc(mnames(top.one))}.</p></div>
       <div><span class="lbl">Held now by</span><b style="font-size:1.05rem">${esc(mnames(m.asg ? m.asg.two : top.two))}</b><p>${m.asg ? `By assignment of ${cityDay(mday(m.asg))}, from ${esc(mnames(m.asg.one))}.` : "No assignment recorded since."}</p></div></div>
       ${m.sat ? `<ul class="flags"><li>A satisfaction was recorded after it, on ${cityDay(mday(m.sat))}. The loan may have been paid off, or the satisfaction is of an older loan. The document says which.</li></ul>` : ""}`
