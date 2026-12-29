@@ -3181,6 +3181,26 @@ async function bqAsk(bbl) {
     say("Sent. Thank you."); $q("[data-w]").value = ""; pick(); $q("[data-mine]").innerHTML = mine(a.mine); bqLoad(); };
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bqask]"); if (b) { e.preventDefault(); bqAsk(b.dataset.bqask); } });
+// APARTMENT "SUGGEST A CHANGE" - same shape as the building's, against the apartment's own
+// rooms/beds/baths/half_baths/interior_sf/exterior_sf, keyed by (bbl, unit); migration 20270422100000.
+const AQ_F = {rooms: "Rooms", beds: "Bedrooms", baths: "Bathrooms", half_baths: "Half bathrooms", interior_sf: "Interior square feet", exterior_sf: "Exterior square feet"};
+const aqSay = (k, x) => x == null || x === "" ? "nothing on file" : k === "beds" && Number(x) === 0 ? "Studio" : num(x);
+async function aqAsk(bbl, unit) {
+  const d = bqOpen("", "Suggest a change"), head = '<div class="top"><h2>Suggest a change</h2><button type="button" class="lnk" data-close>Close</button></div>'; d.innerHTML = head + '<p class="lead">Loading</p>'; d.showModal();
+  const got = await rpc("kad_apartment_ask", {p_bbl: bbl, p_unit: unit}); if (!d.isConnected) return; if (!got || got.code) { d.querySelector(".lead").textContent = "This did not load. Close it and try again."; return; }
+  const mine = l => l.length ? `<h3>Your suggestions for this apartment</h3>${l.map(q => `<div class="it"><p class="f">${AQ_F[q.field]}: <b>${esc(aqSay(q.field, q.value))}</b></p><p class="w">${{open: "Waiting to be checked", approved: "Approved, it is live", refused: "Not taken over"}[q.state]}${q.answer ? ". " + esc(q.answer) : ""}</p></div>`).join("")}` : "";
+  d.innerHTML = head + `<p class="lead">Kadaster checks every suggestion before it shows.</p><form novalidate><label class="q">What is wrong or missing?<select data-k>${Object.entries(AQ_F).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label><p class="has"></p><div class="q" data-v></div>
+    <label class="q">How do you know?<textarea data-w maxlength="1000" placeholder="For example: the floor plan, or the broker told me"></textarea></label><div class="end"><button type="submit" class="btn">Send</button><span class="say" role="status"></span></div></form><div data-mine>${mine(got.mine)}</div>`;
+  const $q = x => d.querySelector(x), sel = $q("[data-k]"), say = (t, bad) => { $q(".say").textContent = t; $q(".say").classList.toggle("bad", !!bad); };
+  const pick = () => { const k = sel.value; $q(".has").textContent = "Kadaster has: " + aqSay(k, got.now[k]); $q("[data-v]").innerHTML = '<label>What should it be?<input type="text" inputmode="decimal" autocomplete="off" data-n></label>'; };
+  sel.onchange = () => { pick(); say(""); }; pick();
+  $q("form").onsubmit = async e => { e.preventDefault(); const k = sel.value, value = $q("[data-n]").value.trim(), why = $q("[data-w]").value.trim();
+    if (!value) return say("Fill in what it should be.", 1); if (why.length < 3) return say("Say how you know.", 1);
+    const b = $q("form .btn"); b.disabled = true; say("Sending"); const a = await rpc("kad_apartment_suggest", {p_bbl: bbl, p_unit: unit, p_field: k, p_value: value, p_why: why}).catch(() => null); b.disabled = false;
+    if (!a || a.code) return say("Not sent. " + ((a && a.message) || "Try again."), 1);
+    say("Sent. Thank you."); $q("[data-w]").value = ""; pick(); $q("[data-mine]").innerHTML = mine(a.mine); };
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-aqask]"); if (b) { e.preventDefault(); aqAsk(b.dataset.aqBbl, b.dataset.aqUnit); } });
 // the tile: the owner's only; it stays when nothing waits, so that a decision can be looked up and undone
 function bqTile(g) { if (!g || g.code) return; BQ.waiting = g.owner ? g.waiting : 0; actionCount(); const t = $("#d_bq"); if (!t) return; t.hidden = !g.owner; if (!g.owner) return; t.querySelector(".v").textContent = g.waiting; const f = g.rows.find(x => x.state === "open"); t.querySelector(".s").textContent = f ? f.address : "Nothing waits"; }
 async function bqLoad() { const g = await rpc("kad_building_questions", {}).catch(() => null); bqTile(g); return g; }
@@ -5068,8 +5088,9 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfApartment = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`;
     const val = (k, show) => o[k] == null ? "" : show ? show(o[k]) : n(o[k]);
-    return `<div class="ldov"><p class="who">Up to the floor plan vendor${lp.floorplan_vendor_id && lp.floorplan_vendor ? ": " + escHtml(lp.floorplan_vendor) : ""}</p>${line("Rooms", val("rooms"))}${line("Bedrooms", val("beds", x => Number(x) === 0 ? "Studio" : n(x)))}${line("Bathrooms", val("baths"))}${line("Half bathrooms", val("half_baths"))}${line("Interior square feet", val("interior_sf"))}${line("Exterior square feet", val("exterior_sf"))}
-      <div class="ext"${ldfExt ? "" : " hidden"}><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div></div>`; };
+    return `<div class="ldov">${line("Rooms", val("rooms"))}${line("Bedrooms", val("beds", x => Number(x) === 0 ? "Studio" : n(x)))}${line("Bathrooms", val("baths"))}${line("Half bathrooms", val("half_baths"))}${line("Interior square feet", val("interior_sf"))}${line("Exterior square feet", val("exterior_sf"))}
+      <div class="ext"${ldfExt ? "" : " hidden"}><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div>
+      ${o.bbl && d.unit ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-aqask data-aq-bbl="${escHtml(o.bbl)}" data-aq-unit="${escHtml(d.unit)}">Suggest a change</button></p>` : ""}</div>`; };
   const ldfBuilding = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`, has = [["elevator", "Elevator"], ["laundry", "laundry"], ["parking", "parking"], ["gym", "gym"], ["pool", "pool"]].filter(([k]) => o[k]).map(x => x[1]).join(", ");
     return `<div class="ldov"><p class="who">Up to building management${o.manager ? ": " + escHtml(o.manager) : ""}</p>${line("Ownership", o.ownership && ({coop: "Co-op", condo: "Condo", condop: "Condop", rental: "Rental"}[o.ownership] || escHtml(o.ownership)))}${line("Neighborhood", o.area && escHtml(o.area))}${line("Built", o.year_built && `${o.year_built}${o.year_built < 1940 ? ", pre-war" : ""}`)}${line("Size", o.floors && o.units && `${Number(o.floors)} floors, ${n(o.units)} apartments`)}${line("Has", has && has[0].toUpperCase() + has.slice(1))}${o.district ? line("Historic district", escHtml(o.district)) : ""}${o.land_lease ? line("Land lease", "Yes") : ""}${o.bbl ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-bqask="${escHtml(o.bbl)}">Suggest a change</button></p>` : ""}</div>`; };
