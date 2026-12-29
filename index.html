@@ -3380,6 +3380,13 @@ new ResizeObserver(() => $("#searchbar_sticky").style.top = $(".band").getBoundi
 // (the .stuck compact state, the mobile breakpoint).
 new ResizeObserver(() => $("#dealbar_sticky").style.top = ($(".band").getBoundingClientRect().height + $("#searchbar_sticky").getBoundingClientRect().height) + "px").observe($(".band"));
 new ResizeObserver(() => $("#dealbar_sticky").style.top = ($(".band").getBoundingClientRect().height + $("#searchbar_sticky").getBoundingClientRect().height) + "px").observe($("#searchbar_sticky"));
+// .exgo (the agreement editor's "Ready to send"/"Terms" side panel) is sticky too, under the same three
+// bars, but it only ever exists while a deal page is open - its own top is kept in sync the same measured
+// way, applied to whichever .exgo is on screen right now (there is at most one).
+const pinExgo = () => { const px = ($(".band").getBoundingClientRect().height + $("#searchbar_sticky").getBoundingClientRect().height + $("#dealbar_sticky").getBoundingClientRect().height + 12) + "px"; document.querySelectorAll(".exgo").forEach(el => el.style.top = px); };
+new ResizeObserver(pinExgo).observe($(".band"));
+new ResizeObserver(pinExgo).observe($("#searchbar_sticky"));
+new ResizeObserver(pinExgo).observe($("#dealbar_sticky"));
 // "Expand search" (Frans 2026-12-15, after trying it without: "the expand search should be available once I'm
 // in the building page... when I hit that, it should bring me back to the original building search page") -
 // same reset #clear already does (blank #view, #dash back), not just unhiding the criteria form.
@@ -8003,8 +8010,9 @@ async function exOne(host, d, r, id, got, on, then) {
   host.innerHTML = `${a.gone ? `<p class="mkn"><b>There is no wording in use for this agreement any more.</b></p>` : a.wrong ? `<p class="mkn"><b>This wording cannot be used yet.</b> It asks for real estate taxes, which a co-op does not have. Legal has to correct it under Settings, Agreements.</p>` : ""}
     <div class="exgrid"><div class="agf exform"><div class="exsec extop"><div class="exnew extype"><div class="wrow">${exPick(r, a.property, a.kind).replace("<label>Which agreement<select", `<label><select aria-label="Which agreement"`)}</div></div><div data-props ${left(PR).length ? "" : "hidden"} class="exprop">${PR.map(inp).join("")}</div></div>${S.map((s, i) => `<section class="exsec"><h3 data-sec="${s.k}"><i>${i + 1}</i>${s.t}${s.btn ? `<button type="button" class="lnk" ${s.btn}></button>` : ""}</h3>${s.h()}</section>`).join("")}${[...must, ...more].some(x => x.asks) ? agDual(f) : ""}</div>
       <aside class="exgo"><h3>Ready to send</h3><div data-cks></div><div class="exwith">${must.length + more.length ? "These go with it" : "No disclosure forms go with it"}${must.map(x => `<label><input type="checkbox" checked disabled>${escHtml(x.name)}</label>`).join("")}${more.map(x => `<label><input type="checkbox" data-x="${x.id}" ${a.forms.includes(x.id) ? "checked" : ""}>${escHtml(x.name)}</label>`).join("")}</div>
-        <div class="exacts"><button type="button" class="btn" data-send="sign">Send for signature</button><button type="button" class="lnk" data-send="mail">E-mail it</button><button type="button" class="lnk" data-print>Print the draft</button><button type="button" class="lnk" data-del>Remove</button></div><span class="nnote" role="status">It saves by itself.</span></aside></div>
+        <div class="exacts"><button type="button" class="btn" data-send="sign">Send for signature</button><button type="button" class="lnk" data-send="mail">E-mail it</button><button type="button" class="lnk" data-print>Print the draft</button><button type="button" class="lnk" data-del>Remove</button></div><span class="nnote" role="status"></span></aside></div>
     <div class="expaper" hidden><div class="agp" data-paper></div></div>`;
+  pinExgo();
   const g = q => host.querySelector(q), all = q => host.querySelectorAll(q), say = (t, bad) => { const m = g(".exgo .nnote[role]"); if (m) { m.textContent = t; m.classList.toggle("bad", !!bad); } }, dualOn = () => !!g("[data-dual]") && !g("[data-dual]").hidden, agf = g(".agf");
   const read = () => { all("[data-f]").forEach(i => f[i.dataset.f] = i.value); all("[data-s]").forEach(i => own[i.dataset.s][i.dataset.sk] = i.value.trim()); f.signers = own.map(s => ({...s})); f.owners = own.map(exName).filter(Boolean).join("\n"); f.salutation = agAnd(own.map(s => s.p && s.l ? `${s.p} ${s.l}` : s.f || s.l).filter(Boolean));
     if (g("[data-m]")) f.months = g("[data-m]").value.trim(); if (sum) { const x = [agNum(f.bhs), agNum(f.buyer)]; f.cap = x.includes(null) ? "" : String(Math.round((x[0] + x[1]) * 1000) / 1000); f.deposit = f.cap; }
@@ -8054,6 +8062,7 @@ function exDone(host, d, r, a, on, then) {
   const terms = [["Type", escHtml(a.kind)], ["Price", f.price && "$" + agMoney(f.price)], ["Ours", asks("bhs") && pct("bhs")], ["Co-broke", asks("buyer") && pct("buyer")], ["Direct", asks("direct") && pct("direct")], ["Starts", f.start && dayOf(f.start)], ["Ends", f.end && dayOf(f.end)], ["Agent", f.agent && escHtml(f.agent)], ["Partner", f.admin && escHtml(f.admin)], ["Director", f.manager && escHtml(f.manager)], ["Flip tax", f.flip && escHtml(f.flip)], ["Wording", f.wording && "Adjusted"]].filter(t => t[1]);
   host.innerHTML = `<div class="exgrid"><div><div data-mailbox></div><div data-signing></div><div data-track></div><div data-copies></div><div data-copymail></div></div>
       <aside class="exgo"><h3>Terms</h3><dl>${terms.map(t => `<dt>${t[0]}</dt><dd>${t[1]}</dd>`).join("")}</dl><div class="exwith">${(a.papers || []).length ? "With it: " + a.papers.map(p => escHtml(p.name)).join("; ") : "No disclosure forms go with it"}</div><div class="exacts" data-acts></div><span class="nnote" role="status"></span></aside></div>`;
+  pinExgo();
   const g = q => host.querySelector(q), say = (t, bad) => { const m = g(".exgo .nnote"); m.textContent = t; m.classList.toggle("bad", !!bad); }; let mail, sign;
   // a paper that is out online is withdrawn before its successor is made, or the seller could still sign the old one
   const next = async (kind, same) => { const s = same ? await rpc("kad_sign_list", {p_id: a.id}) : []; if (same && !Array.isArray(s)) return say("It could not be checked whether this one is still out for signature. Try again.", true); if (s.some(q => q.mode === "real" && ["out", "sealing"].includes(q.state))) return say("This one is still out for signature. Withdraw it first, so the seller cannot sign the old one.", true);
