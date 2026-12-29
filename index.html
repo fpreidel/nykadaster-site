@@ -1542,28 +1542,15 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ldsw :checked + i { background:var(--k1); border-color:var(--k1); } .steps3 .ldsw :checked + i::before { background:#fff; transform:translateX(20px); } .steps3 .ldsw :focus-visible + i { outline:2px solid var(--k3); outline-offset:2px; } .steps3 .ldsw:hover i { border-color:var(--k2); }
   .steps3 .ldsw b { font-weight:400; } .steps3 .ldsw b::before { content:"No"; } .steps3 .ldsw :checked ~ b::before { content:"Yes"; }
   .steps3 button.lplabel { border:0; background:none; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; } .steps3 button.lplabel:hover, .steps3 button.lplabel:focus-visible { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
-  /* Frans 2026-12-29: "instead of a yellow line... a line next to each section that is either red,
-     amber, or green" - one bar per section, how much of it is answered, not one shared brass line. */
-  .steps3 .lpform .exsec[data-status] { border-left:6px solid var(--k5); }
-  .steps3 .lpform .exsec[data-status="red"] { border-left-color:#c0392b; } .steps3 .lpform .exsec[data-status="amber"] { border-left-color:#b8860b; } .steps3 .lpform .exsec[data-status="green"] { border-left-color:#2f7d4f; }
-  .steps3 .secbtn { display:flex; align-items:baseline; width:100%; border:0; background:none; padding:0; font:inherit; font-size:15px; font-weight:500; color:var(--ink); text-align:left; cursor:pointer; }
-  .steps3 .secbtn:hover, .steps3 .secbtn:focus-visible { text-decoration:underline; text-underline-offset:3px; }
-  .steps3 .secarrow { margin-left:auto; padding-left:12px; color:var(--muted); font-size:12px; }
-  .steps3 .secarrow::before { content:"\25BE"; } .steps3 .secbtn[aria-expanded="false"] .secarrow::before { content:"\25B8"; }
-  .steps3 .ldterms { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px 32px; }
+  .steps3 .lpform .exsec.lpterms { border-left:6px solid var(--brass); } .steps3 .ldterms { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px 32px; }
   .steps3 .ldterms > * { display:block; min-width:0; } .steps3 .ldterms .k { display:block; font-size:14px; line-height:1.4; color:var(--k3); }
-  .steps3 .ldterms input { box-sizing:border-box; width:100%; height:42px; margin:0; padding:0; border:0; border-bottom:2px solid var(--k5); border-radius:0; background:none; font:500 24px/1.2 "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:right; } .steps3 .ldterms input[type=date] { font-size:18px; }
-  .steps3 .ldterms input:hover { border-color:var(--k2); } .steps3 .ldterms input:focus { outline:0; border-color:var(--ink); box-shadow:0 1px 0 var(--ink); } .steps3 .ldterms .n { display:block; min-height:18px; margin-top:4px; font-size:13px; line-height:1.4; color:var(--k4); text-align:right; } .steps3 .ldterms .n.chg { color:var(--ink); }
+  .steps3 .ldterms input { box-sizing:border-box; width:100%; height:42px; margin:0; padding:0; border:0; border-bottom:2px solid var(--k5); border-radius:0; background:none; font:500 24px/1.2 "Helvetica Neue", Arial, sans-serif; color:var(--ink); } .steps3 .ldterms input[type=date] { font-size:18px; }
+  .steps3 .ldterms input:hover { border-color:var(--k2); } .steps3 .ldterms input:focus { outline:0; border-color:var(--ink); box-shadow:0 1px 0 var(--ink); } .steps3 .ldterms .n { display:block; min-height:18px; margin-top:4px; font-size:13px; line-height:1.4; color:var(--k4); } .steps3 .ldterms .n.chg { color:var(--ink); }
   .steps3 .ldtype { margin:-8px 0 14px; font-size:14px; color:var(--k3); }
-  /* Frans 2026-12-29: "let's make that 2 columns, like the way it was before" - now inside Apartment
-     and inside Building separately, each laying out its own facts 2-up. */
-  .steps3 .ldov { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 32px; }
-  .steps3 .ldov .who, .steps3 .ldov .ext, .steps3 .ldov .bqask { grid-column:1/-1; }
   .steps3 .ldov .who { justify-content:flex-start; margin:0 0 6px; color:var(--k3); }
   .steps3 .ldov label.l { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:3px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov label.l input { box-sizing:border-box; width:110px; height:28px; margin:0; padding:0 8px; border:1px solid var(--k5); border-radius:0; background:#fff; font:500 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:right; } .steps3 .ldov label.l input:focus { outline:2px solid var(--k3); outline-offset:0; }
   .steps3 .ldov .ext { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; padding:6px 0 0; font-size:14px; color:var(--k3); } .steps3 .ldov .ext[hidden] { display:none; }
-  /* Frans 2026-12-29: "the spacing...needs to be bigger...the same space as...condition and views" */
-  .steps3 .ldov p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:10px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov p b { font-weight:500; color:var(--ink); text-align:right; } .steps3 .ldov p b.no { font-weight:400; color:var(--k4); }
+  .steps3 .ldov p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:3px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov p b { font-weight:500; color:var(--ink); text-align:right; } .steps3 .ldov p b.no { font-weight:400; color:var(--k4); }
   .steps3 .ldrow { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:start; gap:0 20px; padding:10px 0; border-bottom:1px solid var(--k7); } .steps3 .ldrow:last-child { border-bottom:0; padding-bottom:0; } .steps3 h3 + .ldrow { padding-top:0; }
   .steps3 .lpdetails .lbl { margin:0; font:500 14px/34px "Helvetica Neue", Arial, sans-serif; letter-spacing:0; text-transform:none; color:var(--ink); }
   .steps3 .ldsub { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin-top:8px; padding:8px 12px; background:var(--k8); font-size:14px; color:var(--k3); } .steps3 .ldsub[hidden] { display:none; }
@@ -5030,9 +5017,6 @@ async function renderDealDetail(side, dealId, fromList) {
   const LDF_FP = [["wood", "Wood", "Burns real wood, with a working chimney."], ["gas", "Gas", "Burns gas, with a real flame."], ["decorative", "Decorative", "For looks only. It cannot be lit."], ["none", "None", "No fireplace."]];
   const ldfPick = (name, list, on, multi) => `<div class="wpills">${list.map(([v, t, x]) => `<label data-means="${escHtml(x)}"><input type="${multi ? "checkbox" : "radio"}" ${multi ? `data-ldf="${name}"` : `name="${name}"`} value="${escHtml(v)}" aria-description="${escHtml(x)}"${on(v) ? " checked" : ""}> ${t}</label>`).join("")}</div>`;
   const ldfRow = (label, inner) => `<div class="ldrow"><div class="lbl">${label}</div><div>${inner}</div></div>`;
-  // Frans 2026-12-29: a collapse/expand button behind each of the four sections, open by default
-  // whenever Listing details itself opens.
-  const ldfHead = (num, label, sec) => `<h3><button type="button" class="secbtn" data-sec="${sec}" aria-expanded="true"><i>${num}</i>${label}<span class="secarrow"></span></button></h3>`;
   const LDF_EXT = [["balcony", "Balcony", "A balcony hangs from the facade. There is nothing underneath it, except perhaps another balcony a floor below."],
     ["terrace", "Terrace", "A terrace is usable outdoor space on top of an enclosed part of the building. A usable roof is a terrace, and so is a setback."]];
   // Frans, 2026-12-29: a fixed slot per room, not a repeatable list. Fireplace/terrace only ever
@@ -5076,20 +5060,6 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace", ...(ldfExt ? ["exterior_list"] : [])]
     .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;   // central without its kind is half an answer
   const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === (ldfExt ? 7 : 6) ? "green" : "amber";
-  // Frans 2026-12-29: "a line next to each section that is either red, amber, or green" - one count per
-  // section, not the single brass line every section used to share.
-  const ldfPriceFields = ["price", "monthly", ldfO.ownership === "coop" ? "shares" : "tax", "start", "end"];
-  const ldfPriceFilled = ldfPriceFields.filter(k => ldfO[k] != null && String(ldfO[k]).trim() !== "").length;
-  const ldfPriceStatus = ldfPriceFilled === 0 ? "red" : ldfPriceFilled === ldfPriceFields.length ? "green" : "amber";
-  const ldfAptFields = ["rooms", "beds", "baths", "half_baths", "interior_sf", "exterior_sf"];
-  const ldfAptFilled = ldfAptFields.filter(k => ldfO[k] != null && String(ldfO[k]).trim() !== "").length;
-  const ldfAptStatus = ldfAptFilled === 0 ? "red" : ldfAptFilled === ldfAptFields.length ? "green" : "amber";
-  const ldfBldgChecks = [!!ldfO.ownership, !!ldfO.area, !!ldfO.year_built, !!(ldfO.floors && ldfO.units)];
-  const ldfBldgFilled = ldfBldgChecks.filter(Boolean).length;
-  const ldfBldgStatus = ldfBldgFilled === 0 ? "red" : ldfBldgFilled === ldfBldgChecks.length ? "green" : "amber";
-  const ldfCondFields = ["condition", "views_list", "washer_dryer", "cooling", "fireplace", ...(ldfExt ? ["exterior_list"] : [])];
-  const ldfCondFilled = ldfCondFields.filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;
-  const ldfCondStatus = ldfCondFilled === 0 ? "red" : ldfCondFilled === ldfCondFields.length ? "green" : "amber";
   const exAll = side === "seller" && d.mine ? got1.agreements : null, exRows = (exAll && exAll.rows) || [];
   if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
   // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
@@ -5292,12 +5262,12 @@ async function renderDealDetail(side, dealId, fromList) {
         <p class="nnote" style="margin:8px 0 0">Starts a CMA placeholder for this deal — full pricing comes once RLS/REBNY comp data is connected.</p>
       </div>` : ""}
       ${lpTrig ? `<div class="stdrop exdrop" id="lp_ask_row" hidden><div class="exgrid lpgrid"><div class="exform lpform">
-        <section class="exsec lpterms"><h3 class="lpdetailshead" data-status="${ldfStatus}"><span class="dot"></span><button type="button" class="lplabel" id="lp_details_name">Listing details</button><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">${"\u25BE"} Open</button></h3></section>
+        <section class="exsec lpterms"><h3 class="lpdetailshead" data-status="${ldfStatus}"><span class="dot"></span><button type="button" class="lplabel" id="lp_details_name">Listing details</button><button type="button" class="btn" id="lp_details_toggle" aria-haspopup="true" aria-expanded="false">Open</button></h3></section>
             <div class="lpdetails" id="lp_details_drop" hidden>
-              <section class="exsec lpterms gray" data-status="${ldfPriceStatus}">${ldfHead(1, "Price and terms", "price")}<div class="secbody" data-secbody="price">${ldfTerms()}</div></section>
-              <section class="exsec lpplain" data-status="${ldfAptStatus}">${ldfHead(2, "Apartment", "apt")}<div class="secbody" data-secbody="apt">${ldfApartment()}</div></section>
-              <section class="exsec lpplain gray" data-status="${ldfBldgStatus}">${ldfHead(3, "Building", "bldg")}<div class="secbody" data-secbody="bldg">${ldfBuilding()}</div></section>
-              <section class="exsec" data-status="${ldfCondStatus}">${ldfHead(4, "Condition and features", "cond")}<div class="secbody" data-secbody="cond">
+              <section class="exsec lpterms gray"><h3><i>1</i>Price and terms</h3>${ldfTerms()}</section>
+              <section class="exsec lpplain"><h3><i>2</i>Apartment</h3>${ldfApartment()}</section>
+              <section class="exsec lpplain gray"><h3><i>3</i>Building</h3>${ldfBuilding()}</section>
+              <section class="exsec"><h3><i>4</i>Condition and features</h3>
               ${ldfRow("Condition", ldfPick("ldf_condition", LDF_CONDITION, v => lpFacts.condition === v))}
               ${ldfRow("Views", ldfPick("views_list", LDF_VIEWS, v => (lpFacts.views_list || []).includes(v), true))}
               ${ldfSwitch("True penthouse", "ldf_ph", lpFacts.true_penthouse, "The apartment is on the top floor of the building. A high floor or a PH in the apartment number is not enough.")}
@@ -5306,7 +5276,7 @@ async function renderDealDetail(side, dealId, fromList) {
               ${ldfRow("Cooling", ldfPick("ldf_cooling", LDF_COOLING, v => v === "central" ? ldfCentral : lpFacts.cooling === v) + `<div class="ldsub" id="ldf_central"${ldfCentral ? "" : " hidden"}><span>Kind</span>${ldfPick("ldf_central", LDF_CENTRAL, v => lpFacts.cooling === v)}</div>`)}
               ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
               ${ldfRoomsHtml()}
-              </div></section>
+              </section>
               <section class="exsec lpplain gray"><h3><i>5</i>Listing description</h3>
               <textarea id="ldf_description" aria-label="Listing description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
               <div class="ldescbar">${micHtml()}<button type="button" class="lnk" id="ldf_ai_rewrite">Rewrite with AI</button><span class="nnote" id="ldf_ai_msg" role="status"></span></div>
@@ -5753,15 +5723,10 @@ async function renderDealDetail(side, dealId, fromList) {
       sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
     if ($("#lp_details_name")) $("#lp_details_name").onclick = () => $("#lp_details_toggle").click();
     if ($("#lp_details_toggle")) $("#lp_details_toggle").onclick = () => {
-      const drop = $("#lp_details_drop"), open = drop.hidden, btn = $("#lp_details_toggle");
-      drop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); btn.textContent = (open ? "\u25B4 Close" : "\u25BE Open");
+      const drop = $("#lp_details_drop"), open = drop.hidden;
+      drop.hidden = !open; $("#lp_details_toggle").setAttribute("aria-expanded", String(open));
     };
     if ($("#lp_details_drop")) { const box = $("#lp_details_drop"), tip = $("#ldf_tip"), off = () => { tip.hidden = true; };
-      // Frans 2026-12-29: each of the four sections collapses on its own; all start open.
-      box.querySelectorAll("[data-sec]").forEach(b => b.addEventListener("click", () => {
-        const body = box.querySelector(`[data-secbody="${b.dataset.sec}"]`), open = !body.hidden;
-        body.hidden = open; b.setAttribute("aria-expanded", String(!open));
-      }));
       ["input", "change"].forEach(e => box.addEventListener(e, () => { $("#lp_details_msg").textContent = "Not saved yet"; }));
       box.querySelectorAll('[data-kind="money"]').forEach(wireDollars);
       // Fireplace/terrace checkboxes on a room only ever show while the apartment itself has one to place.
