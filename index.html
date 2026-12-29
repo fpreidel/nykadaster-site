@@ -1527,6 +1527,9 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lpdetailshead { gap:10px 14px; flex-wrap:wrap; } .steps3 .lpdetailshead .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; }
   .steps3 .lpdetailshead[data-status="red"] .dot { background:#c0392b; border-color:#c0392b; } .steps3 .lpdetailshead[data-status="amber"] .dot { background:#b8860b; border-color:#b8860b; } .steps3 .lpdetailshead[data-status="green"] .dot { background:#2f7d4f; border-color:#2f7d4f; }
   .steps3 .lpdetailshead #lp_details_toggle { margin-left:auto; padding:5px 0; font-size:13px; width:88px; text-align:center; }
+  /* Frans 2026-12-29: "no border between them" once open - the header and the first card (Asking price
+     etc.) read as one card; closed, nothing changes (the hidden drop leaves no gap to cancel). */
+  .steps3 .lpform:has(#lp_details_drop:not([hidden])) > .exsec.lpterms:first-child { margin-bottom:-12px; }
   .steps3 .exgrid.lpgrid > .lpform:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; padding:0; background:none; } .steps3 .lpdetails { display:grid; gap:12px; min-width:0; }
   .steps3 .lpform .exsec { display:block; } .steps3 .lpform .exsec > h3 { display:flex; align-items:baseline; margin:0 !important; padding:0 0 14px !important; border:0; font-size:15px; font-weight:500; color:var(--ink); } .steps3 .lpform h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
   .steps3 .exgrid.lpgrid { grid-template-columns:minmax(0,1fr); } .steps3 .lpsave { display:flex; align-items:center; gap:16px; margin-top:16px; } .steps3 .lpsave .btn { min-width:150px; } .steps3 .lpsave .nnote { font-size:14px; }
@@ -5036,13 +5039,17 @@ async function renderDealDetail(side, dealId, fromList) {
   // price and terms come from the agreement by themselves and can be typed over; what was typed says so, with what the agreement has (Frans 2026-12-28: "the ones that probably change")
   const ldfO = lpFacts.overview || {}, ldfNum = x => { const v = String(x ?? "").replace(/[$,\s]/g, ""); return v && !isNaN(v) ? Number(v) : null; }, ldfMoney = x => { const m = agMoney(x); return m ? "$" + m : String(x ?? ""); };
   const ldfTerm = (k, t, kind) => { const v = ldfO[k] == null ? "" : String(ldfO[k]), c = (ldfO.changed || {})[k], show = x => kind === "date" ? writtenDayOf(x) : kind === "money" ? ldfMoney(x) : (ldfNum(x) ?? x).toLocaleString("en-US"), text = kind === "date" ? v : v && show(v);
-    const note = c ? `Changed ${writtenDayOf(c.on)}.${c.was ? ` The agreement says ${show(c.was)}.` : ""}` : v ? "From the agreement" : "Not in an agreement yet";
-    return `<label><span class="k">${t}</span><input data-term="${k}" data-kind="${kind}" type="${kind === "date" ? "date" : "text"}"${kind === "date" ? "" : ' inputmode="decimal"'} autocomplete="off" value="${escHtml(text)}" data-was="${escHtml(text)}"><span class="n${c ? " chg" : ""}">${escHtml(note)}</span></label>`; };
+    const note = c ? `Changed ${writtenDayOf(c.on)}.${c.was ? ` The agreement says ${show(c.was)}.` : ""}` : v ? "From the agreement" : "";
+    return `<label><span class="k">${t}</span><input data-term="${k}" data-kind="${kind}" type="${kind === "date" ? "date" : "text"}"${kind === "date" ? "" : ' inputmode="decimal"'} autocomplete="off" value="${escHtml(text)}" data-was="${escHtml(text)}">${note ? `<span class="n${c ? " chg" : ""}">${escHtml(note)}</span>` : ""}</label>`; };
   const ldfTerms = () => { const own = ldfO.ownership; return `${ldfO.agreement ? `<p class="ldtype">${escHtml(ldfO.agreement)}</p>` : ""}<div class="ldterms">${ldfTerm("price", "Asking price", "money")}${ldfTerm("monthly", own === "coop" ? "Maintenance" : own === "condo" ? "Common charges" : "Monthly charges", "money")}${own === "coop" ? ldfTerm("shares", "Shares", "count") : ldfTerm("tax", "Taxes a month", "money")}${ldfTerm("start", "Agreement starts", "date")}${ldfTerm("end", "Agreement ends", "date")}</div>`; };
-  // the apartment: from the floor plan vendor, typed here, kept in this client's file; the building: from building management, on the building's own record
-  const ldfOverview = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US"), box = (k, t) => { const v = o[k] == null ? "" : k === "beds" && Number(o[k]) === 0 ? "Studio" : n(o[k]); return `<label class="l"><span>${t}</span><input data-term="${k}" data-kind="count" type="text"${k === "beds" ? "" : ' inputmode="decimal"'} autocomplete="off" value="${v}" data-was="${v}"></label>`; };
+  // the apartment: from the floor plan vendor, kept in this client's file, printed read-only the same way
+  // as the building (Frans 2026-12-29: "by the time this property goes live, the detailed apartment
+  // information will be in the system... printed the same way that the building details are"); the
+  // building: from building management, on the building's own record
+  const ldfOverview = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`, has = [["elevator", "Elevator"], ["laundry", "laundry"], ["parking", "parking"], ["gym", "gym"], ["pool", "pool"]].filter(([k]) => o[k]).map(x => x[1]).join(", ");
-    return `<div class="ldov"><div><h4>Apartment</h4><p class="who">Up to the floor plan vendor${lp.floorplan_vendor_id && lp.floorplan_vendor ? ": " + escHtml(lp.floorplan_vendor) : ""}</p>${box("rooms", "Rooms")}${box("beds", "Bedrooms")}${box("baths", "Bathrooms")}${box("half_baths", "Half bathrooms")}${box("interior_sf", "Interior square feet")}${box("exterior_sf", "Exterior square feet")}
+    const val = (k, show) => o[k] == null ? "" : show ? show(o[k]) : n(o[k]);
+    return `<div class="ldov"><div><h4>Apartment</h4><p class="who">Up to the floor plan vendor${lp.floorplan_vendor_id && lp.floorplan_vendor ? ": " + escHtml(lp.floorplan_vendor) : ""}</p>${line("Rooms", val("rooms"))}${line("Bedrooms", val("beds", x => Number(x) === 0 ? "Studio" : n(x)))}${line("Bathrooms", val("baths"))}${line("Half bathrooms", val("half_baths"))}${line("Interior square feet", val("interior_sf"))}${line("Exterior square feet", val("exterior_sf"))}
         <div class="ext"${o.exterior_sf ? "" : " hidden"}><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div></div>
       <div><h4>Building</h4><p class="who">Up to building management${o.manager ? ": " + escHtml(o.manager) : ""}</p>${line("Ownership", o.ownership && ({coop: "Co-op", condo: "Condo", condop: "Condop", rental: "Rental"}[o.ownership] || escHtml(o.ownership)))}${line("Neighborhood", o.area && escHtml(o.area))}${line("Built", o.year_built && `${o.year_built}${o.year_built < 1940 ? ", pre-war" : ""}`)}${line("Size", o.floors && o.units && `${Number(o.floors)} floors, ${n(o.units)} apartments`)}${line("Has", has && has[0].toUpperCase() + has.slice(1))}${o.district ? line("Historic district", escHtml(o.district)) : ""}${o.land_lease ? line("Land lease", "Yes") : ""}${o.bbl ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-bqask="${escHtml(o.bbl)}">Suggest a change</button></p>` : ""}</div></div>`; };
   const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace", "exterior_list"]
@@ -5713,10 +5720,6 @@ async function renderDealDetail(side, dealId, fromList) {
     if ($("#lp_details_drop")) { const box = $("#lp_details_drop"), tip = $("#ldf_tip"), off = () => { tip.hidden = true; };
       ["input", "change"].forEach(e => box.addEventListener(e, () => { $("#lp_details_msg").textContent = "Not saved yet"; }));
       box.querySelectorAll('[data-kind="money"]').forEach(wireDollars);
-      // Exterior type only ever shows once a square footage is typed in - no square feet, no exterior.
-      const extSf = box.querySelector('[data-term="exterior_sf"]'), extBox = box.querySelector(".ext");
-      if (extSf && extBox) extSf.addEventListener("input", () => { const has = !!extSf.value.trim(); extBox.hidden = !has;
-        if (!has) extBox.querySelectorAll('[data-ldf="exterior_list"]').forEach(y => y.checked = false); });
       // Fireplace/terrace checkboxes on a room only ever show while the apartment itself has one to place.
       box.querySelectorAll('[name="ldf_fp"]').forEach(x => x.addEventListener("change", () => { const has = x.checked && x.value !== "none";
         box.querySelectorAll('[data-rkfor="fireplace"]').forEach(y => { y.hidden = !has; if (!has) y.querySelector("input").checked = false; }); }));
