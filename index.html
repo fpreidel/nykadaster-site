@@ -260,7 +260,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #dealbar_sticky .dcx { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:18px 20px 0; background:var(--k7); overflow:visible; font-size:15px; }
   .dcx > section { background:#fff; padding:16px 20px 20px; min-width:0; } .dcx .dcxh { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; margin-bottom:16px; }
   .dcx h3 { flex:1 1 auto; margin:0; font:500 15px "Helvetica Neue", Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); } .dcx h3 i { font-style:normal; color:var(--muted); margin-right:9px; }
-  .dcx .dcxh select { border:0; border-bottom:1px solid var(--k5); background:none; font:400 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); padding:4px 2px; }
+  .dcxcall { display:flex; gap:8px; } .dcxcall .dcgo { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 16px; background:var(--k3); color:#fff; font:500 15px "Helvetica Neue", Arial, sans-serif; text-decoration:none; } .dcxcall .dcgo:is(:hover, :focus-visible) { background:var(--k0); } .dcgo svg { width:16px; height:16px; }
   .dcx .cxed { padding-right:0; } .dcx .cxed > .cxar, .dcx .cxftag, .dcx .cxlic, .dcx .cxreach, .dcx .cxmb { display:none; }
   .dcx .cxgrid { grid-template-columns:repeat(12, minmax(0,1fr)); gap:16px 20px; } .dcx .cxf { grid-column:span 4; } .dcx .cxf:is(.nm, .cxl, .wide) { grid-column:span 4; } .dcx .cxf.sm { grid-column:span 2; } .dcx .cxl { grid-column:span 7; } .dcx .cxl[data-l="phones"] { grid-column:span 5; } .dcx .cxed .cxr select { flex-basis:84px; width:84px; } .dcx .cxf.wide { grid-column:1/-1; }
   .dcx .cxsay { margin-top:12px; } .dcx .cxsay:empty { display:none; } .dcx .dciaddfield { display:block; max-width:340px; } .dcx .dciaddfield input { width:100%; box-sizing:border-box; } .dcx .dcwait { color:var(--muted); font-size:14px; }
@@ -4415,14 +4415,14 @@ function nameFieldsHtml(cid, prefix, first, last, suffix, roleSelect) {
       <label class="w1">Suffix<input type="text" class="dcn" data-field="suffix" value="${escHtml(suffix || "")}" placeholder="Jr./III"></label>
     </div>`;
 }
-const dcCall = (p, n) => phoneAsk(p, "", n || "", true).replace(/>[^<]*<\/button>/, ">Call or text</button>");
+const dcCall = (p, n) => { const x = phoneExt(p), t = x ? x[0] : usPhone(p) || String(p).replace(/[^\d+]/g, ""); return `<a class="dcgo" href="tel:${esc(t)}${x ? "," + x[1] : ""}" aria-label="Call ${esc(n || "")}, ${esc(phoneText(p))}">${CALL_SVG}Call</a><a class="dcgo" href="sms:${esc(t)}" aria-label="Text ${esc(n || "")}, ${esc(phoneText(p))}">${TEXT_SVG}Text</a>`; };
 function dealContactCardHtml(d, dlineHtml, side) {
   const roleWord = {buyer: side === "seller" ? "Co-owner" : "Co-buyer", guarantor: "Guarantor"};
   const mentionHtml = m => `<div class="dcmention" data-id="${m.id}">
       <button type="button" class="dcmbadge" aria-haspopup="true" aria-expanded="false" aria-label="${escHtml(m.name)}, mentioned in the message log - add as a contact?">${escHtml(m.name)}</button>
       <div class="dcmq" hidden>
         <p>${escHtml(m.name)} has been mentioned${m.seen_count > 1 ? ", more than once," : ""} in the message log${m.quote ? `: &ldquo;${escHtml(m.quote)}&rdquo;` : ""}.${m.relationship_hint ? ` Maybe ${escHtml(m.relationship_hint)}.` : ""} Add as a second contact?</p>
-        <div class="dcmqb"><button type="button" data-role="buyer">${side === "seller" ? "Owner" : "Buyer"}</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Not now</button></div>
+        <div class="dcmqb"><button type="button" data-role="buyer">${side === "seller" ? "Add" : "Buyer"}</button>${side === "seller" ? "" : `<button type="button" data-role="guarantor">Guarantor</button>`}<button type="button" data-dismiss>Not now</button></div>
       </div>
     </div>`;
   const infoRow = (name, email, phone, cid, role, mentions) => `<div class="dcirow">
@@ -4460,14 +4460,12 @@ function dealContactCardHtml(d, dlineHtml, side) {
     </div>`;
   // A seller's own broker (Frans 2026-12-28: "this needs to be a place where I can edit and complete the information"): the box opens ready to type in, with the same editor
   // as the Contacts tab (drawDetails), so a person is changed in one way wherever it is done. Somebody it is only shared with keeps the reading card below.
-  if (side === "seller" && d.mine) { const roles = (id, own, now) => `<select id="${id}" aria-label="Role"><option value="buyer" ${now !== "guarantor" ? "selected" : ""}>${own}</option><option value="guarantor" ${now === "guarantor" ? "selected" : ""}>Guarantor</option></select>`,
-      call = (p, n) => `<span class="dcxcall">${p ? dcCall(p, n) : ""}</span>`, seen = (d.mentions || []).map(mentionHtml).join("");
+  if (side === "seller" && d.mine) { const call = (p, n) => `<span class="dcxcall">${p ? dcCall(p, n) : ""}</span>`, seen = (d.mentions || []).map(mentionHtml).join("");
     return `<div class="dcard dcx" id="dc_own">
-      <section><div class="dcxh"><h3><i>1</i>Owner</h3>${call(d.contact_phone, d.contact_name)}${roles("dc_role", "Owner", d.contact_role)}</div><div class="cxed" data-who="contact"><p class="dcwait">Loading…</p></div></section>
-      <section class="dcxco"><div class="dcxh"><h3><i>2</i>Second owner</h3>${d.co_contact_id ? call(d.co_contact_phone, d.co_contact_name) + roles("dc_co_role", "Co-owner", d.co_contact_role) : ""}</div>
+      <section><div class="dcxh"><h3><i>1</i>Owner</h3>${call(d.contact_phone, d.contact_name)}</div><div class="cxed" data-who="contact"><p class="dcwait">Loading…</p></div></section>
+      <section class="dcxco"><div class="dcxh"><h3><i>2</i>Second owner</h3>${d.co_contact_id ? call(d.co_contact_phone, d.co_contact_name) : ""}</div>
         ${d.co_contact_id ? `<div class="cxed" data-who="co_contact"><p class="dcwait">Loading…</p></div>${seen}<button type="button" class="lnk" id="dc_co_remove">Remove second owner</button>`
-        : `<span class="nfield dciaddfield"><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name" aria-label="Second owner"><span class="sug" hidden></span>
-          <div class="dcmq" id="dc_co_role_q" hidden><p>Add <b id="dc_co_role_name"></b> as</p><div class="dcmqb"><button type="button" data-role="buyer">Co-owner</button><button type="button" data-role="guarantor">Guarantor</button><button type="button" data-dismiss>Cancel</button></div></div></span>${seen}`}</section>
+        : `<span class="nfield dciaddfield"><input type="text" id="dc_co_pick" autocomplete="off" placeholder="Search or add a name" aria-label="Second owner"><span class="sug" hidden></span></span>${seen}`}</section>
       <div class="dcxf"><span id="dc_msg" role="status">Changes are saved as you go.</span><button type="button" class="btn" id="dc_done">Done</button></div></div>`; }
   return `<div class="dcard" id="dcard_root">
     <div class="dchead">
@@ -5509,7 +5507,10 @@ async function renderDealDetail(side, dealId, fromList) {
     // Picking/creating a name no longer saves straight away with a silent "buyer" default (Frans 2026-12-19:
     // "that should ask immediately if this is a co-purchaser or... a guarantor"). wirePerson's onPick only
     // reveals the role choice here; the save itself happens once a role button below is clicked.
-    if ($("#dc_co_pick")) { let picked = null; const roleQ = $("#dc_co_role_q"), roleName = $("#dc_co_role_name");
+    if ($("#dc_co_pick") && $("#dc_own")) wirePerson($("#dc_co_pick"), async r => { if (!r) return;   // a second owner, nothing to choose
+      const x = await rpc("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: r.id, p_role: "buyer"}); if (!x || x.code) { $("#dc_msg").textContent = "Not saved: " + ((x && x.message) || "no answer"); return; }
+      dcOpenAfterRender = true; renderDealDetail(side, dealId); }, {allowCreate: true});
+    else if ($("#dc_co_pick")) { let picked = null; const roleQ = $("#dc_co_role_q"), roleName = $("#dc_co_role_name");
       wirePerson($("#dc_co_pick"), r => { picked = r; roleQ.hidden = !r; if (r) roleName.textContent = r.name; }, {allowCreate: true});
       roleQ.querySelectorAll("[data-role]").forEach(b => b.onclick = async () => { if (!picked) return;
         const r = await rpc("kad_deal_co_contact_set", {p_id: d.id, p_contact_id: picked.id, p_role: b.dataset.role});
@@ -7994,7 +7995,7 @@ function agSeedBuyer(d, r, kind) {
 function agSeed(d, r, kind) {
   if (AG.buyer) return agSeedBuyer(d, r, kind);
   const was = r.rows.find(a => a.state === "done") || r.rows[0], w = r.where || {}, name = k => [d[k + "prefix"], d[k + "first"], d[k + "last"], d[k + "suffix"]].filter(Boolean).join(" "), dear = k => d[k + "prefix"] && d[k + "last"] ? `${d[k + "prefix"]} ${d[k + "last"]}` : d[k + "first"] || d[k + "last"] || "", two = d.co_contact_id && !/guarantor|attorney|agent/i.test(d.co_contact_role || "");
-  const f = was ? {...was.fields} : {owners: [name("contact_"), two ? name("co_contact_") : ""].filter(Boolean).join("\n"), salutation: agAnd([dear("contact_"), two ? dear("co_contact_") : ""].filter(Boolean)), street: mkStreet(String(d.headline || "").split(" #")[0]), apt: d.unit || "", city: w.city || "", state: "NY", zip: w.zip || "", agent: r.agent || ""};
+  const f = was ? {...was.fields} : {owners: [name("contact_"), two ? name("co_contact_") : ""].filter(Boolean).join("\n"), salutation: agAnd([dear("contact_"), two ? dear("co_contact_") : ""].filter(Boolean)), street: mkStreet(String(d.headline || "").split(" #")[0]), apt: d.unit || "", city: w.city || "", state: "NY", zip: w.zip || "", agent: r.agent || ""}; if (!f.shares && r.known && r.known.shares) f.shares = Number(r.known.shares).toLocaleString("en-US");
   const before = was && was.fields.end; ["start", "end", "months", "original", "wording", "exclusion", "names", "buyerName", ...AG_DUAL_KEYS].forEach(k => delete f[k]);
   // The "original" exclusive's own start, for an Extension (the step this used to read, exclusive_signed,
   // is gone - replaced by the agreement's own record, which digital signing now keeps current by itself).
@@ -9028,6 +9029,7 @@ function drawDetails(box, c, changed, deal) {
   const L = {phones: () => k().phones || (c.phone ? [{v: c.phone, l: ""}] : []), emails: () => k().emails || (c.email ? [{v: c.email, l: ""}] : []), addresses: () => k().addresses || []};
   const KIND = {phones: ["Telephone", PH_LABELS, "Telephone", "tel"], emails: ["E-mail", EM_LABELS, "E-mail address", "email"], addresses: ["Address", EM_LABELS, "Street, city, ZIP", "text"]}, add = {}; if (deal) for (const f in L) add[f] = !L[f]().length;
   const one = (f, l, v, cls = "") => `<label class="cxf ${cls}"><span class="l">${l}</span><input type="${f === "birthday" ? "date" : "text"}" data-f="${f}" value="${esc(v || "")}" autocomplete="off"></label>`;
+  const pick = (f, l, v, all) => `<label class="cxf sm"><span class="l">${l}</span><select data-f="${f}">${[...new Set([...all, ...(v ? [v] : [])])].map(x => `<option value="${esc(x)}" ${x === (v || "") ? "selected" : ""}>${escHtml(x || "\u2014")}</option>`).join("")}</select></label>`;
   const area = (f, l, v) => `<label class="cxf wide"><span class="l">${l}</span><textarea data-f="${f}" rows="${Math.min(10, Math.max(2, (v || "").split("\n").length))}">${escHtml(v || "")}</textarea></label>`;
   const rows = f => { const [t, labels, ph, type] = KIND[f], l = [...L[f](), ...(add[f] ? [{v: "", l: labels[0]}] : [])], main = f === "phones" ? c.phone : c.email;
     return `<div class="cxl" data-l="${f}"><span class="l">${t}</span>${l.map((e, i) => `<div class="cxr" data-i="${i}"><input type="${type}" value="${esc(e.v)}" placeholder="${ph}" aria-label="${t}" autocomplete="off">
@@ -9036,7 +9038,7 @@ function drawDetails(box, c, changed, deal) {
         <button type="button" class="cxx" data-x aria-label="Remove ${esc(e.v || t)}" title="Remove">&times;</button></div>`).join("")}${add[f] ? "" : `<button type="button" class="lnk" data-add>Add ${t === "E-mail" ? "an e-mail address" : t === "Address" ? "an address" : "a telephone number"}</button>`}</div>`; };
   const work = () => one("company", "Company", c.company) + one("title", "Title", c.job_title) + one("birthday", "Birthday", born());   // seldom known: at the bottom of a seller's box
   const draw = focus => {
-    box.innerHTML = `<button type="button" class="cxar up" data-shut aria-label="Close ${esc(c.name)}">${CX_ARROW}</button><div class="cxgrid">${deal ? one("prefix", "Prefix", c.prefix, "sm") : ""}${one("first", "First name", c.first)}${one("last", "Last name", c.last)}${deal ? one("suffix", "Suffix", c.suffix, "sm") : ""}${deal ? "" : work()}<div class="cxf cxftag"><span class="l">Groups</span>${tagBtn(c)}</div>${rows("phones")}${rows("emails")}${deal ? "" : rows("addresses")}
+    box.innerHTML = `<button type="button" class="cxar up" data-shut aria-label="Close ${esc(c.name)}">${CX_ARROW}</button><div class="cxgrid">${deal ? pick("prefix", "Prefix", c.prefix, EX_PRE) : ""}${one("first", "First name", c.first)}${one("last", "Last name", c.last)}${deal ? pick("suffix", "Suffix", c.suffix, EX_SUF) : ""}${deal ? "" : work()}<div class="cxf cxftag"><span class="l">Groups</span>${tagBtn(c)}</div>${rows("phones")}${rows("emails")}${deal ? "" : rows("addresses")}
       ${area("notes", "Your notes, only in Kadaster", c.notes)}${deal ? work() : ""}${k().note && !deal ? area("note", "Note from your address book", k().note) : ""}</div>${reachHtml(c)}${c.licensed ? `<p class="cxlic">${c.licensed.gone ? `Was ${escHtml(c.licensed.kind.toLowerCase())} at ${escHtml(c.licensed.company)}; not in the state's list since ${licDay(c.licensed.gone)}.` : `${escHtml(c.licensed.kind)} at ${escHtml([c.licensed.company, c.licensed.address, c.licensed.city].filter(Boolean).join(", "))}. License ${escHtml(c.licensed.license)}${c.licensed.expires ? `, until ${licDay(c.licensed.expires)}` : ""}.`} <small>New York's list of licenses, ${licDay(c.licensed.as_of)}.</small> <button type="button" class="lnk" data-notbroker>Not this person</button></p>` : maybeHtml(c)}<p class="cxsay" role="status" aria-live="polite"></p>`;
     box.querySelectorAll("[data-broker], [data-notbroker]").forEach(b => b.onclick = async () => { const r = await answerBroker(c.id, b.dataset.broker === "yes", c.maybe && c.maybe.license); if (r) { c = r; draw(); say("Saved."); } });
     box.querySelector("[data-shut]").onclick = () => { const m = box.closest(".cxmore"), r = m.previousElementSibling; m.hidden = true; r.scrollIntoView({block: "nearest"}); r.querySelector(".cxar").focus({preventScroll: true}); };

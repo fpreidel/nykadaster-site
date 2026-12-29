@@ -38,18 +38,24 @@ const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAl
 const say = (t, bad) => { const m = $(".msg"); if (m) { m.textContent = t || ""; m.classList.toggle("bad", !!bad); } }, hold = async (b, f) => { b.disabled = true; try { await f(); } finally { if (b.isConnected) b.disabled = false; } }, no = r => !r || r.ok === false;
 async function ask(act, more = {}) { try { const {data: {session}} = await sbc.auth.getSession(), r = await fetch(API, {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + (session ? session.access_token : KEY), "Content-Type": "application/json"}, body: JSON.stringify({act, ...more})}); return await r.json(); } catch { return {ok: false, message: "There is no connection. Try again."}; } }
 const lead = () => { const t = M.querySelector("h1"); if (t) { t.tabIndex = -1; t.focus({preventScroll: true}); } window.scrollTo(0, 0); };
-const leave = async t => { await sbc.auth.signOut({scope: "local"}).catch(() => {}); enter(t); };
-$("#out").onclick = () => leave("You are signed out.");
+const leave = async (t, still) => { await sbc.auth.signOut({scope: "local"}).catch(() => {}); if (still) sessionStorage.removeItem("kad-client-mail"); enter(t, still); };
+$("#out").onclick = () => leave("You are signed out.", true);
 
-// a link straight from signing already knows the address (sign.html's own home()) - read it once, off the #, and never make him type what we already have
-let fromLink = new URLSearchParams(location.hash.slice(1)).get("mail") || "";
-function enter(note) {
-  $("#out").hidden = $("#test").hidden = true; let mail = "", pre = fromLink; fromLink = "";
-  M.innerHTML = `<div class="box in"><h1>Sign in to your account</h1><p>Use the e-mail address where you got our message. We e-mail you a code, so there is no password to remember.</p><form id="ef" novalidate><label for="mail">Your e-mail address</label><input type="email" id="mail" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(pre)}"><div class="row"><button class="btn">E-mail me a code</button></div></form>
-    <form id="cf" hidden novalidate><label for="code">The code from the e-mail</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12"><div class="row"><button class="btn">Sign in</button><button type="button" class="lnk" id="more">Send a new code</button><button type="button" class="lnk" id="other">Use another address</button></div></form><p class="msg" role="status"></p></div>`; lead(); say(note);
-  const send = b => hold(b, async () => { say("One moment"); const r = await ask("client-code", {mail}); if (no(r)) return say(r.message, true); $("#ef").hidden = true; $("#cf").hidden = false; $("#code").value = ""; $("#code").focus(); say(`If ${mail} has an account, the code is on its way. It works for one hour. Not there? Look in your junk mail.`); });
-  $("#ef").onsubmit = e => { e.preventDefault(); mail = $("#mail").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return say("Fill in your e-mail address.", true); send($("#ef .btn")); }; $("#more").onclick = e => send(e.target); $("#other").onclick = () => enter();
-  $("#cf").onsubmit = e => { e.preventDefault(); hold($("#cf .btn"), async () => { const token = $("#code").value.replace(/\D/g, ""); if (!token) return say("Fill in the code.", true); say("One moment"); const {error} = await sbc.auth.verifyOtp({email: mail, token, type: "email"}); if (error) { $("#code").select(); return say("That is not the code, or it has run out.", true); } home(); }); };
+// WHOSE PAGE THIS IS (Frans 2026-12-29: "you have the email address ... why are you asking for the email address"). The link in his e-mail, and the signing page, bring the address along behind the #, which never
+// reaches a server log. It is read once and taken off the address bar; then the code is sent at once and he only fills that in. The address is asked only of somebody who comes here without a link
+const KEEP = {get mail() { return sessionStorage.getItem("kad-client-mail") || ""; }, set mail(v) { sessionStorage.setItem("kad-client-mail", v); }, get sent() { return Number(sessionStorage.getItem("kad-client-sent")) || 0; }, set sent(v) { sessionStorage.setItem("kad-client-sent", v); }}, isMail = t => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t);
+function fromLink() { const h = new URLSearchParams(location.hash.slice(1)), m = (h.get("mail") || "").trim().toLowerCase(); if (!isMail(m)) return ""; h.delete("mail"); history.replaceState(null, "", location.pathname + location.search + (h.has("signed") ? "#signed" : "")); if (m !== KEEP.mail) KEEP.sent = 0; return KEEP.mail = m; }
+function enter(note, still) {
+  $("#out").hidden = $("#test").hidden = true; const mail = KEEP.mail, fresh = Date.now() - KEEP.sent < 600000;
+  const send = async () => { say("One moment"); const r = await ask("client-code", {mail: KEEP.mail}); if (no(r)) return say(r.message, true), false; KEEP.sent = Date.now(); return true; };
+  const code = async (told, go) => {
+    M.innerHTML = `<div class="box in"><h1>Fill in your code</h1><p>We e-mail it to <b style="overflow-wrap:anywhere">${esc(KEEP.mail)}</b>. Not there? Look in your junk mail.</p><form id="cf" novalidate><label for="code">Your code</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12"><div class="row"><button class="btn">Sign in</button><button type="button" class="lnk" id="more">Send a new code</button></div></form><p class="msg" role="status"></p></div>`; lead(); $("#code").focus();
+    $("#more").onclick = e => hold(e.target, async () => { if (await send()) { say("A new code is on its way."); $("#code").value = ""; $("#code").focus(); } });
+    $("#cf").onsubmit = e => { e.preventDefault(); hold($("#cf .btn"), async () => { const token = $("#code").value.replace(/\D/g, ""); if (!token) return say("Fill in the code.", true); say("One moment"); const {error} = await sbc.auth.verifyOtp({email: KEEP.mail, token, type: "email"}); if (error) { $("#code").select(); return say("That is not the code, or it has run out.", true); } KEEP.sent = 0; home(); }); };
+    if (!go || await send()) say(told); };
+  if (mail && !still) return code(note, !fresh);
+  M.innerHTML = `<div class="box in"><h1>Sign in to your account</h1><form id="ef" novalidate><label for="mail">Your e-mail address</label><input type="email" id="mail" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(mail)}"><div class="row"><button class="btn">E-mail me a code</button></div></form><p class="msg" role="status"></p></div>`; lead(); say(note);
+  $("#ef").onsubmit = e => { e.preventDefault(); const m = $("#mail").value.trim().toLowerCase(); if (!isMail(m)) return say("Fill in your e-mail address.", true); hold($("#ef .btn"), async () => { KEEP.mail = m; if (await send()) code("", false); }); };
 }
 // WHAT ELSE WE NEED, once he has signed. Frans decides the questions later ("we should ask for some additional information once the client has signed ... will be decided later"); until then this list is empty and nothing shows
 const QUESTIONS = [];
@@ -64,12 +70,13 @@ async function home() {
     ${open.length ? `<section class="box"><h2>To sign</h2>${open.map(p => line(p, `${who(p)}From ${by(p)}. Please sign before ${day(p.until)}.`, p.wait ? `<span class="sm">Others sign first</span>` : `<button class="btn" data-sign="${p.id}">Read and sign</button>`)).join("")}</section>` : ""}${asking(l)}
     ${signed.length ? `<section class="box"><h2>Signed</h2>${signed.map(p => line(p, `${who(p)}You signed on ${day(p.signed)}. ${p.state === "done" ? "Everybody has signed." : p.state === "expired" ? "The others did not sign in time." : p.state === "sealing" ? "The PDF is being made." : "The others still have to sign."}`, p.state === "done" ? `<button class="btn two" data-pdf="${p.id}">Open the PDF</button>` : "")).join("")}</section>` : ""}
     ${gone.length ? `<section class="box"><h2>Ran out</h2>${gone.map(p => line(p, `${who(p)}This could be signed until ${day(p.until)}. Ask ${esc(p.from)} for a new one.`)).join("")}</section>` : ""}${l.length ? "" : `<div class="box"><p style="margin:0">There is nothing here now.</p></div>`}<p class="msg" role="status"></p>`; lead();
-  const lost = q => /new code/i.test(q.message || "") ? leave("It has been a while. Please ask for a new code.") : say(q.message, true);
+  const lost = q => /new code/i.test(q.message || "") ? leave("It has been a while, so we sent you a new code.") : say(q.message, true);
   $$("[data-sign]").forEach(b => b.onclick = () => hold(b, async () => { const q = await ask("client-door", {person: b.dataset.sign}); if (no(q)) return lost(q); sessionStorage.setItem("kad_sign_" + q.token.slice(0, 12), q.session); location.href = SIGN + "#" + q.token; }));
   $$("[data-pdf]").forEach(b => b.onclick = () => { const w = window.open("", "_blank"); hold(b, async () => { const q = await ask("client-file", {person: b.dataset.pdf}); if (no(q)) { if (w) w.close(); return lost(q); } if (w) w.location = q.url; else location.href = q.url; }); });
 }
 // back from the signing page, or from the browser's own cache: always what is true now
-addEventListener("pageshow", async e => { const {data: {session}} = await sbc.auth.getSession(); if (session) home(); else if (!e.persisted) enter(); });
+addEventListener("pageshow", async e => { const m = fromLink(); let {data: {session}} = await sbc.auth.getSession(); if (session && m && String(session.user.email).toLowerCase() !== m) { await sbc.auth.signOut({scope: "local"}).catch(() => {}); session = null; } if (session) home(); else if (!e.persisted) enter(); });
+addEventListener("hashchange", () => { if (/[#&]mail=/.test(location.hash)) location.reload(); });
 </script>
 </body>
 </html>
