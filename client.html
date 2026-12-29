@@ -41,9 +41,11 @@ const lead = () => { const t = M.querySelector("h1"); if (t) { t.tabIndex = -1; 
 const leave = async t => { await sbc.auth.signOut({scope: "local"}).catch(() => {}); enter(t); };
 $("#out").onclick = () => leave("You are signed out.");
 
+// a link straight from signing already knows the address (sign.html's own home()) - read it once, off the #, and never make him type what we already have
+let fromLink = new URLSearchParams(location.hash.slice(1)).get("mail") || "";
 function enter(note) {
-  $("#out").hidden = $("#test").hidden = true; let mail = "";
-  M.innerHTML = `<div class="box in"><h1>Sign in to your account</h1><p>Use the e-mail address where you got our message. We e-mail you a code, so there is no password to remember.</p><form id="ef" novalidate><label for="mail">Your e-mail address</label><input type="email" id="mail" autocomplete="email" autocapitalize="none" spellcheck="false"><div class="row"><button class="btn">E-mail me a code</button></div></form>
+  $("#out").hidden = $("#test").hidden = true; let mail = "", pre = fromLink; fromLink = "";
+  M.innerHTML = `<div class="box in"><h1>Sign in to your account</h1><p>Use the e-mail address where you got our message. We e-mail you a code, so there is no password to remember.</p><form id="ef" novalidate><label for="mail">Your e-mail address</label><input type="email" id="mail" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(pre)}"><div class="row"><button class="btn">E-mail me a code</button></div></form>
     <form id="cf" hidden novalidate><label for="code">The code from the e-mail</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12"><div class="row"><button class="btn">Sign in</button><button type="button" class="lnk" id="more">Send a new code</button><button type="button" class="lnk" id="other">Use another address</button></div></form><p class="msg" role="status"></p></div>`; lead(); say(note);
   const send = b => hold(b, async () => { say("One moment"); const r = await ask("client-code", {mail}); if (no(r)) return say(r.message, true); $("#ef").hidden = true; $("#cf").hidden = false; $("#code").value = ""; $("#code").focus(); say(`If ${mail} has an account, the code is on its way. It works for one hour. Not there? Look in your junk mail.`); });
   $("#ef").onsubmit = e => { e.preventDefault(); mail = $("#mail").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return say("Fill in your e-mail address.", true); send($("#ef .btn")); }; $("#more").onclick = e => send(e.target); $("#other").onclick = () => enter();
@@ -55,7 +57,7 @@ const asking = l => QUESTIONS.length && l.some(p => p.signed) ? `<section class=
 
 async function home() {
   const r = await ask("client-papers"); if (no(r)) return /new code/i.test(r.message || "") ? leave() : (M.innerHTML = `<div class="box in"><h1>Your account did not load</h1><p>${esc(r.message)}</p><button class="btn" onclick="home()">Try again</button></div>`);
-  const l = r.papers, open = l.filter(p => p.state === "out" && !p.signed), signed = l.filter(p => p.signed), gone = l.filter(p => p.state === "expired" && !p.signed), just = location.hash === "#signed" && signed.length; if (location.hash) history.replaceState(null, "", location.pathname);
+  const l = r.papers, open = l.filter(p => p.state === "out" && !p.signed), signed = l.filter(p => p.signed), gone = l.filter(p => p.state === "expired" && !p.signed), just = new URLSearchParams(location.hash.slice(1)).has("signed") && signed.length; if (location.hash) history.replaceState(null, "", location.pathname);
   $("#out").hidden = false; $("#test").hidden = !l.some(p => p.test);
   const line = (p, sub, b) => `<div class="paper"><div><b>${esc(p.title)}</b><span class="sm">${sub}</span></div>${b || ""}</div>`, by = p => esc(p.from) + (p.firm ? ", " + esc(p.firm) : ""), many = new Set(l.map(p => p.name)).size > 1, who = p => many ? `For ${esc(p.name)}. ` : "";
   M.innerHTML = `<h1>${just ? "Thank you, you have signed" : l.length ? `Welcome, ${esc(l[0].name)}` : "Your account"}</h1>${just ? `<p>${open.length ? "There is something else for you to sign below." : signed.some(p => p.state !== "done") ? "The others still have to sign. You get an e-mail when the whole document is here." : "The whole document is here, to keep or to print."}</p>` : ""}

@@ -81,7 +81,8 @@ function agree() {
   const words = WORDS(); box(`<h1>Before you sign</h1>${words.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row"><button class="btn" id="yes">I agree to sign electronically</button><button class="lnk" id="nope">I do not want to sign</button></div>`);
   $("#yes").onclick = e => hold(e.target, async () => { const r = await ask("agree", {text: words.join("\n")}); if (no(r)) return lost(r); W.agreed = true; mine(); }); $("#nope").onclick = decline;
 }
-const home = () => location.replace("client.html" + (W.signed ? "#signed" : ""));
+// client.html has no idea yet who this is - the e-mail is already known here, so it rides along behind the # (never a server log) instead of making him type it again
+const home = () => { const h = [W.signed && "signed", W.mail && "mail=" + encodeURIComponent(W.mail)].filter(Boolean).join("&"); location.replace("client.html" + (h ? "#" + h : "")); };
 const lost = r => W.account && /new code/i.test(r.message || "") ? home() : /new code/i.test(r.message || "") ? (keep(""), W.in = false, enter(), say("It has been a while. Please enter a new code.")) : say(r.message, true);
 function decline() {
   const back = start; box(`<h1>You do not want to sign?</h1><p>Then this is closed for everybody. ${esc(W.from)} sees it, and can send you a new one.</p><label for="why">Why, if you want to say</label><textarea id="why" rows="3" maxlength="400"></textarea><div class="row"><button class="btn" id="sure">Do not sign</button><button class="lnk" id="back">Go back</button></div>`);
@@ -120,13 +121,15 @@ async function paper(r) {
     r.places.forEach((p, n) => { if (p.p !== i) return; const st = `left:${p.x / v0.width * 100}%;top:${(v0.height - p.y - p.h) / v0.height * 100}%;width:${p.w / v0.width * 100}%;height:${p.h / v0.height * 100}%`, his = p.who === r.role, o = r.others[p.who];
       if (!his || p.k === "date") { const t = p.k === "date" ? (his ? today : o ? new Date(o.on).toLocaleDateString("en-US", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}) : "") : p.k === "check" ? (o && (o.checks || []).includes(n) ? "X" : "") : o ? `<img src="${o[p.k]}" alt="Signed">` : ""; if (t) d.insertAdjacentHTML("beforeend", `<span class="fix" style="${st};font-size:${10 / v0.width * 100}cqw;line-height:${p.h / v0.width * 100}cqw">${t}</span>`); return; }
       const b = document.createElement("button"); b.className = "pl" + (p.k === "check" ? " ck" : ""); b.style.cssText = st; if (p.k === "check") b.style.lineHeight = `calc(${p.h / v0.width * 100}cqw - 4px)`; els.set(n, b); d.append(b);
-      b.onclick = () => { if (on.has(n)) on.delete(n); else { if (p.k === "check") r.places.forEach((q, m) => { if (m !== n && q.who === p.who && q.k === "check" && q.g === p.g) { on.delete(m); dress(m); } }); on.add(n); } dress(n); count(); }; }); }
+      b.onclick = () => { const placing = !on.has(n); if (on.has(n)) on.delete(n); else { if (p.k === "check") r.places.forEach((q, m) => { if (m !== n && q.who === p.who && q.k === "check" && q.g === p.g) { on.delete(m); dress(m); } }); on.add(n); } dress(n); count(); if (placing && p.k !== "check") goNext(); }; }); }
   const dress = n => { const p = r.places[n], b = els.get(n), y = on.has(n); b.classList.toggle("on", y); b.setAttribute("aria-pressed", y); b.setAttribute("aria-label", {sign: "Sign here", initial: "Initial here", check: "Choose this box"}[p.k] + `, page ${p.p + 1}`); b.innerHTML = p.k === "check" ? (y ? "X" : "") : y ? `<img src="${ink[p.k]}" alt="">` : L[p.k]; };
   // what is still open, in the order of the pages; of two boxes that belong together one is enough
   const open = () => [...els.keys()].filter(n => { const p = r.places[n]; return p.k === "check" ? !r.places.some((q, m) => q.who === p.who && q.k === "check" && q.g === p.g && on.has(m)) : !on.has(n); }).sort((a, b) => r.places[a].p - r.places[b].p || r.places[b].y - r.places[a].y);
   const count = () => { const l = open(), g = l.filter((n, i) => r.places[n].k !== "check" || !l.slice(0, i).some(m => r.places[m].k === "check" && r.places[m].g === r.places[n].g)).length; $("#cnt").textContent = g ? `${g} ${g === 1 ? "place" : "places"} left` : "All done"; $("#cnt").classList.remove("bad"); $("#nx").textContent = g ? "Next place" : "Finish and sign"; };
   els.forEach((_, n) => dress(n)); count();
-  $("#nx").onclick = e => { const l = open(); if (l.length) { const b = els.get(l[0]); b.scrollIntoView({block: "center", inline: "center", behavior: "smooth"}); b.focus({preventScroll: true}); return; }
+  // placing a signature or initial jumps straight to the next open place, the same way "Next place" already does by hand
+  const goNext = () => { const l = open(); if (!l.length) return false; const b = els.get(l[0]); b.scrollIntoView({block: "center", inline: "center", behavior: "smooth"}); b.focus({preventScroll: true}); return true; };
+  $("#nx").onclick = e => { if (goNext()) return;
     hold(e.target, async () => { $("#cnt").textContent = "Signing"; const checks = [...on].filter(n => r.places[n].k === "check"), q = await ask("put", {ink: {sign: ink.sign, initial: ink.initial || null, done: [...on].filter(n => r.places[n].k !== "check"), checks}}); if (no(q)) { if (/new code/i.test(q.message || "")) return lost(q); $("#cnt").textContent = q.message; $("#cnt").classList.add("bad"); return; } W = await ask("open"); W.account ? home() : done(); }); };
 }
 async function done() {

@@ -5105,7 +5105,11 @@ async function renderDealDetail(side, dealId, fromList) {
       // Frans, 2026-12-27: "3 things that need to be done once an exclusive is signed ... they do not
       // need to be individual steps, they can be in one step" - a bespoke trigger+checklist, same
       // black-on-yellow treatment, for the one step that replaces exclusive_signed.
-      const lpTrig = x.step === "listing_ready" && upNext && side === "seller" && d.mine;
+      // Frans, 2026-12-28: like Exclusive above, Listing prep is a checklist, not a plain dated
+      // milestone - clicking it has to be "always the way in", not just the generic jump-ahead
+      // calendar popup every other future step falls back to (data-step, site-wide below). Dropped
+      // the upNext gate so the real checklist opens whenever it's clicked, not only once it's next.
+      const lpTrig = x.step === "listing_ready" && side === "seller" && d.mine;
       // Frans, 2026-12-26: "we know a client months or years before they become active sellers" - a
       // nurture schedule (holiday cards, market reports, comps...) that runs in parallel to the actual
       // steps, from day one. Reuses the Calendar system already built for the Transaction page (calFor/
@@ -5141,7 +5145,7 @@ async function renderDealDetail(side, dealId, fromList) {
         ${exTrig ? `<span class="pcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="ex_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
-          : lpTrig ? `<span class="pcp lppcp"><button type="button" class="btn trigbtn" id="lp_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+          : lpTrig ? `<span class="pcp lppcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="lp_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : reached ? `<span class="pcp"><button type="button" class="trigbtn plain"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
           : upNext ? `<span class="pcp"><button type="button" class="btn trigbtn" data-step="${x.step}" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
@@ -8123,7 +8127,9 @@ async function agPdf(a, title, sample, places) {
       const x0 = L + (/^\t/.test(p) ? 28 : 0), rows = l.flatMap(x => wrap(x, R - x0)); if (rows.length < 4 ? y - rows.length * LH < LOW : y - 2 * LH < LOW) turn();
       rows.forEach((row, i) => { if (y - LH < LOW || (rows.length > 3 && i === rows.length - 2 && y - 2 * LH < LOW)) turn(); put(row, x0, y - 10); y -= LH; }); y -= 13; }
     const text = mains.length; if (!sample) { turn(); const roles = [...(/^Buyer Representation/.test(a.kind) ? ["agent"] : []), "firm"]; agSignRows(a).forEach(([n, x], i) => { const who = roles[i] || "c" + (i - roles.length + 1), h = 30 + 18 + (n && x ? 13 : 0) + 22 + 24; if (y - h < LOW) turn(); pg.drawLine({start: {x: L, y: y - 30}, end: {x: L + 290, y: y - 30}, thickness: .75, color: ink}); let at = y - 44; pg.drawText(plain(n || x), {x: L, y: at, size: SZ, font, color: ink}); if (n && x) { at -= 13; pg.drawText(plain(x), {x: L, y: at, size: 8.5, font, color: gray}); } pg.drawText("Date:", {x: L, y: at - 20, size: SZ, font, color: ink}); if (places) places.push({p: doc.getPageCount() - 1, x: L, y: y - 29, w: 200, h: 28, who, k: "sign"}, {p: doc.getPageCount() - 1, x: L + 32, y: at - 22, w: 80, h: 12, who, k: "date"}); y -= h; }); }
-    mains.forEach((q, i) => { const no = `Page ${i + 1} of ${mains.length}`, own = i >= text, sig = !sample && a.state === "done"; q.drawText(own ? "" : sample ? "Sample, to read only. Please do not sign this copy." : places ? "Initials:" : sig ? "Initials: ____________    ____________" : "", {x: L, y: 44, size: 8.5, font, color: gray}); if (places && !own) agLines(a.fields.owners).slice(0, 5).forEach((_, j) => { const x = L + 42 + j * 72; q.drawLine({start: {x, y: 42}, end: {x: x + 60, y: 42}, thickness: .5, color: gray}); places.push({p: i, x, y: 43, w: 60, h: 20, who: "c" + (j + 1), k: "initial"}); }); q.drawText(no, {x: R - wide(no, 8.5), y: 44, size: 8.5, font, color: gray});
+    mains.forEach((q, i) => { const no = `Page ${i + 1} of ${mains.length}`, own = i >= text, sig = !sample && a.state === "done"; q.drawText(own ? "" : sample ? "Sample, to read only. Please do not sign this copy." : places ? "Initials:" : sig ? "Initials: ____________    ____________" : "", {x: L, y: 44, size: 8.5, font, color: gray}); if (places && !own) { const owns = agLines(a.fields.owners).slice(0, 5); owns.forEach((_, j) => { const x = L + 42 + j * 72; q.drawLine({start: {x, y: 42}, end: {x: x + 60, y: 42}, thickness: .5, color: gray}); places.push({p: i, x, y: 43, w: 60, h: 20, who: "c" + (j + 1), k: "initial"}); });
+        // the sales manager initials every page too, the same as the owner - one more column, right after theirs
+        const fx = L + 42 + owns.length * 72; q.drawLine({start: {x: fx, y: 42}, end: {x: fx + 60, y: 42}, thickness: .5, color: gray}); places.push({p: i, x: fx, y: 43, w: 60, h: 20, who: "firm", k: "initial"}); } q.drawText(no, {x: R - wide(no, 8.5), y: 44, size: 8.5, font, color: gray});
       if (sample) q.drawText("SAMPLE", {x: 120, y: 230, size: 110, font, color: ink, opacity: .06, rotate: degrees(45)}); });
   }
   const files = [...new Set(forms.flatMap(x => x.pages.map(p => p.file)))], pic = {};
