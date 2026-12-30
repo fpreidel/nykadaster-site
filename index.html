@@ -1720,7 +1720,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .mkr { display:flex; flex-wrap:wrap; gap:3px 24px; width:100%; box-sizing:border-box; padding:13px 12px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; font-size:15px; text-align:left; color:var(--ink); cursor:pointer; } .mkr:hover { background:var(--k9); } .mkr > span { flex:1 1 300px; min-width:0; } .mkr b { display:block; font-size:16px; font-weight:600; } .mkr i { font-style:normal; font-size:14px; color:var(--k3); } .mkr em { font-style:normal; font-size:14px; color:var(--k2); align-self:center; } .mkr em.now { font-weight:600; color:var(--ink); } .mkr em.bad, .mkst .bad { color:var(--bad); }
   .mkn { margin:8px 0 0; font-size:14px; color:var(--k3); } .mkn b { font-weight:600; color:var(--ink); } .mkl { max-height:300px; overflow-y:auto; margin-top:8px; border:1px solid var(--k6); background:#fff; } .mkl label { display:flex; align-items:baseline; gap:10px; padding:7px 12px; font-size:15px; cursor:pointer; } .mkl label:hover { background:var(--k9); } .mkl input { accent-color:var(--ink); } .mkl i { margin-left:auto; font-style:normal; font-size:13px; color:var(--muted); text-align:right; overflow-wrap:anywhere; }
   .mkst { margin:18px 0 0; padding:16px 18px; background:#fff; border:1px solid var(--k6); } .mkst > b { display:block; font-size:17px; font-weight:600; } .mkst p { margin:5px 0 0; font-size:15px; line-height:1.45; color:var(--k2); } .mkst .wend { margin-top:14px; }
-  .mkprev { margin:10px 0 0; max-width:420px; background:#fff; border:1px solid var(--k6); } .mkprev .pic { display:flex; align-items:center; justify-content:center; height:150px; background:var(--k7); color:var(--k3); font-size:13px; } .mkprev .in { padding:18px 20px 20px; background:var(--k1); color:#f1f4f6; } .mkprev .kick { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--brass); } .mkprev .ad { margin-top:6px; font-size:22px; font-weight:500; overflow-wrap:anywhere; } .mkprev .f { margin-top:6px; font-size:15px; line-height:1.5; } .mkprev .m { margin-top:10px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; } .mkprev .also { margin-top:12px; padding-top:10px; border-top:1px solid #4a5057; font-size:13px; color:#b4bac0; }
+  .mkprev { margin:10px 0 0; max-width:420px; background:#fff; border:1px solid var(--k6); } .mkprev .pic { background:var(--k7); } .mkprev .pic img { display:block; width:100%; height:230px; object-fit:cover; } .mkprev .in { padding:18px 20px 20px; background:var(--k1); color:#f1f4f6; } .mkprev .kick { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--brass); } .mkprev .ad { margin-top:6px; font-size:22px; font-weight:500; overflow-wrap:anywhere; } .mkprev .f { margin-top:6px; font-size:15px; line-height:1.5; } .mkprev .m { margin-top:10px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; } .mkprev .also { margin-top:12px; padding-top:10px; border-top:1px solid #4a5057; font-size:13px; color:#b4bac0; }
   /* AGREEMENT WORDINGS (Frans 2026-12-19): the text as paper, the blanks marked */
   .wd .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .wd h2 { margin:12px 0 2px; font-size:24px; font-weight:500; } .wd h3 { margin:26px 0 0; padding:0 0 8px; font-size:13px; font-weight:500; color:var(--k3); border-bottom:1px solid var(--k5); } .wd .wend { margin-top:16px; }
   .wdp { margin-top:18px; padding:30px 34px; background:#fff; border:1px solid var(--k6); font:400 15px/1.55 "Helvetica Neue", Arial, sans-serif; color:#1b1e22; white-space:pre-wrap; overflow-wrap:anywhere; tab-size:4; } .wdp mark { background:#fbe9a6; color:inherit; padding:1px 4px; } .wdp u { text-decoration:none; border-bottom:1px solid #1b1e22; padding:0 18px; } @media (max-width:760px) { .wdp { padding:18px 16px; } } .wform textarea.wdt { min-height:420px; font-size:15px; line-height:1.5; }
@@ -7213,7 +7213,7 @@ async function lstList() {
   const box = $("#cx_listings"), n = ++MK.ask; box.innerHTML = `<div class="loading">Loading</div>`;
   const r = await rpc("kad_marketing_listings", {}); if (n !== MK.ask || !$("#contactsview").classList.contains("listings")) return;
   if (!Array.isArray(r)) { box.innerHTML = `<p class="nodata">These did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; }
-  const line = x => { const l = x.listing || {}; return `<div class="mkr"><span><b>${escHtml(x.headline)}</b><i>${escHtml([x.agent_name, l.bedrooms ? l.bedrooms + " bed" : "", l.bathrooms ? l.bathrooms + " bath" : "", l.square_feet ? Number(l.square_feet).toLocaleString("en-US") + " sq ft" : "", l.price ? "$" + l.price : ""].filter(Boolean).join(", "))}</i></span></div>`; };
+  const line = x => { const l = x.listing || {}; return `<div class="mkr"><span><b>${escHtml(x.headline)}</b><i>${escHtml([x.agent_name, ...mkFacts({listing: {...l, pieces: ["apartment", "price"]}})].filter(Boolean).join(", "))}</i></span></div>`; };
   box.innerHTML = `<h2>Listings</h2><p class="mkn" style="max-width:62ch">Every signed, public listing at the firm.</p>${r.length ? r.map(line).join("") : `<p class="mkn">None yet.</p>`}`;
 }
 function msgCount(r) {
@@ -7609,7 +7609,7 @@ async function mktForm(box, m, back, seed) {
   // Frans 2026-12-22: this never says who the finished piece goes to - that is his own call, later, once he likes
   // what comes back. It only carries what he wants made, in what format, and who at Marketing it goes to.
   const v = {kind: "", title: "", message: "", channel: "E-mail", send_on: null, staff_id: null, attachments: [], ...(seed || {}), ...(m || {})}, L = v.deal_id ? v.listing = {pieces: MK_IN, ...(v.listing || {})} : null; let id = m ? m.id : null, queue = Promise.resolve();
-  box.innerHTML = `<div class="loading">Loading</div>`; const [staffR] = await Promise.all([rpc("kad_office_people", {}), mktLoad()]); if (!box.isConnected) return;
+  box.innerHTML = `<div class="loading">Loading</div>`; const [staffR, , P] = await Promise.all([rpc("kad_office_people", {}), mktLoad(), L ? mkListed(v.deal_id).catch(() => null) : null]); if (!box.isConnected) return;
   const team = (Array.isArray(staffR) ? staffR : []).filter(p => p.group === "marketing" && p.email), full = p => [p.name_first, p.name_last].filter(Boolean).join(" ");
   // Frans 2026-12-22: default to whoever he asked most recently - most people stick with one person at
   // Marketing - and only then fall back to the one who plans, before the one who designs.
@@ -7630,11 +7630,12 @@ async function mktForm(box, m, back, seed) {
     ${L ? `<div class="wrow"><div class="wl wide" role="group" aria-label="Is this listing public"><i>Is this listing public?</i>${pills("mk_public", [["yes", "Yes, public"], ["no", "No, private (PSO)"]], [L.public], "radio")}<p class="mkn" data-pub role="status"></p></div></div>` : ""}
     <div class="wrow"><label class="wl" style="flex:1 1 300px">${L ? "Address" : "Name of the mailer"}<input type="text" data-k="title" maxlength="200" value="${escHtml(v.title)}" placeholder="${L ? "" : "Holiday wishes 2026"}" autocomplete="off"></label><label class="wl" style="flex:0 1 220px">To go out on<input type="date" data-k="send_on" value="${v.send_on || ""}" style="display:block;width:100%;height:38px;box-sizing:border-box;border:0;border-bottom:1px solid var(--k4);background:none;font:400 16px Helvetica Neue,Arial,sans-serif;color:var(--ink)"></label></div>
     ${L ? `<div class="wrow"><div class="wl wide" role="group" aria-label="What goes in"><i>What goes in</i>${pills("mk_piece", MK_PIECE, L.pieces, "checkbox")}</div></div>
+    <div class="wrow"><div class="wl wide"><div class="lpjpics" data-lpics></div><p class="mkn" data-lsay role="status"></p></div></div>
     <div class="wrow">${[["price", "Asking price"], ["monthly", "Monthlies"], ["beds", "Bedrooms"], ["baths", "Bathrooms"], ["sf", "Square feet"], ["out", "Outdoor square feet"]].map(([k, t]) => `<label class="wl">${t}<input type="text" inputmode="decimal" data-l="${k}" value="${L[k] == null ? "" : ["price", "monthly"].includes(k) ? money(L[k]) : escHtml(Number(L[k]).toLocaleString("en-US"))}"></label>`).join("")}</div>
     <p class="mkn" data-src style="margin:-12px 0 22px" ${L.src ? "" : "hidden"}>${escHtml(L.src || "")}</p>
     <div class="wrow" data-oh ${v.kind === "open_house" ? "" : "hidden"}><label class="wl wide">Open house, day and time<input type="text" data-l="open" maxlength="200" value="${escHtml(L.open || "")}" placeholder="Sunday, January 10, 1 to 3 PM" autocomplete="off"></label></div>` : ""}
     <div class="wrow"><label class="wl wide">${L ? "What else it should say" : "Message"}<textarea rows="7" data-k="message" placeholder="${(staffOf(v.staff_id) || {}).name_first ? `Hi ${escHtml(staffOf(v.staff_id).name_first)},` : ""}" maxlength="10000">${escHtml(v.message)}</textarea></label></div>
-    <div class="wrow"><div class="wl wide"><i>Pictures to attach</i><input type="file" accept="image/png,image/jpeg" multiple data-att><div class="wchips" data-attchips></div><p class="mkn" data-attsay role="status"></p></div></div>
+    <div class="wrow"><div class="wl wide"><i>${L ? "Other pictures" : "Pictures to attach"}</i><input type="file" accept="image/png,image/jpeg" multiple data-att><div class="wchips" data-attchips></div><p class="mkn" data-attsay role="status"></p></div></div>
     ${L ? `<div class="wrow"><div class="wl wide"><i>Roughly what it will say. Marketing makes the design.</i><div class="mkprev" data-prev></div></div></div>` : ""}
     <div class="wend"><button type="button" class="btn" data-next>${m && m.state !== "draft" ? "Done" : "Next: write to Marketing"}</button><button type="button" class="lnk" data-del ${id ? "" : "hidden"}>Remove this request</button><span class="nnote" role="status">Saves by itself</span></div></div><div data-ask></div>
     ${earlier.length ? `<h3>Earlier</h3>${earlier.map(x => reqLine(x, "marketing")).join("")}` : ""}`;
@@ -7646,7 +7647,15 @@ async function mktForm(box, m, back, seed) {
   // the listing part: the same picture of it under the form as he ticks, as in his own builder
   const prev = () => { if (!L) return; const p = k => L.pieces.includes(k), f = mkFacts(v), also = MK_PIECE.filter(x => ["plan", "building"].includes(x[0]) && p(x[0])).map(x => x[1].toLowerCase());
     g("[data-oh]").hidden = v.kind !== "open_house"; g("[data-pub]").innerHTML = L.public === "no" ? "<b>A private listing is never sent as a mailer.</b> You can send it to one buyer yourself, from their file." : L.public === "yes" ? "" : "Until you say so, Kadaster takes it as private and does not write to Marketing.";
-    g("[data-prev]").innerHTML = `${p("photos") ? `<div class="pic">Main picture</div>` : ""}<div class="in">${v.kind ? `<div class="kick">${escHtml(mkKind(v))}</div>` : ""}<div class="ad">${escHtml(v.title)}</div>${f.length ? `<div class="f">${f.map(escHtml).join("<br>")}</div>` : ""}${v.message ? `<div class="m">${escHtml(v.message)}</div>` : ""}${also.length ? `<div class="also">With ${also.join(" and ")}</div>` : ""}</div>`; };
+    g("[data-prev]").innerHTML = `${mkGoes(v, P).photos.length ? `<div class="pic"><img alt="Main picture" data-lp="${escHtml(mkGoes(v, P).photos[0].path)}"></div>` : ""}<div class="in">${v.kind ? `<div class="kick">${escHtml(mkKind(v))}</div>` : ""}<div class="ad">${escHtml(v.title)}</div>${f.length ? `<div class="f">${f.map(escHtml).join("<br>")}</div>` : ""}${v.message ? `<div class="m">${escHtml(v.message)}</div>` : ""}${also.length ? `<div class="also">With ${also.join(" and ")}</div>` : ""}</div>`; pics(); };
+  // the photographs of the listing: all go along, a click leaves one out or takes it back
+  const pics = () => { const G = mkGoes(v, P), on = L.pieces.includes("photos"), n = G.photos.length, some = P && P.photos.length, plan = L.pieces.includes("plan"), t = [];
+    g("[data-lpics]").innerHTML = on && some ? P.photos.map((f, i) => `<button type="button" class="lpjpic" data-lpick="${escHtml(f.id)}" aria-pressed="${G.photos.includes(f)}" aria-label="Photograph ${i + 1}, ${escHtml(f.name)}"><img alt="" data-lp="${escHtml(f.path)}"></button>`).join("") : "";
+    if (!P) t.push("The photographs of this listing did not load. Open this again."); else { if (on) t.push(!some ? "No photographs in this listing yet." : `${n} of ${some} photographs go along.`); if (plan) t.push(P.plans.length ? "The floor plan goes along." : "No floor plan in this listing yet."); }
+    g("[data-lsay]").textContent = t.join(" "); g("[data-lpics]").querySelectorAll("[data-lpick]").forEach(b => b.onclick = () => { const G = mkGoes(v, P), id = b.dataset.lpick, now = G.photos.map(f => f.id); if (!now.includes(id) && now.length >= G.max) { g("[data-lsay]").textContent = "At most 10 files go along."; return; }
+      L.photos = P.photos.map(f => f.id).filter(x => x === id ? !now.includes(x) : now.includes(x)); prev(); save(); const again = g(`[data-lpick="${id}"]`); if (again) again.focus({preventScroll: true}); }); paint(); };
+  const paint = () => { const im = [...box.querySelectorAll("img[data-lp]")]; im.forEach(x => { if (LPJ.url[x.dataset.lp]) x.src = LPJ.url[x.dataset.lp]; }); const need = [...new Set(im.filter(x => !x.src).map(x => x.dataset.lp))];
+    if (need.length) sbc.storage.from("listing-prep-files").createSignedUrls(need, 3600).then(({data}) => (data || []).forEach(x => { if (x.signedUrl) { LPJ.url[x.path] = x.signedUrl; box.querySelectorAll("img[data-lp]").forEach(q => { if (q.dataset.lp === x.path) q.src = x.signedUrl; }); } })); };
   if (L) { const keep = () => { prev(); save(); };
     box.querySelectorAll("[name=mk_public]").forEach(i => i.onchange = () => { L.public = i.value; keep(); }); box.querySelectorAll("[name=mk_piece]").forEach(i => i.onchange = () => { L.pieces = [...box.querySelectorAll("[name=mk_piece]:checked")].map(x => x.value); keep(); });
     box.querySelectorAll("[data-l]:not(div)").forEach(i => { const k = i.dataset.l; if (k === "price" || k === "monthly") wireDollars(i); i.onchange = () => { const n = parseFloat(i.value.replace(/[^\d.]/g, "")); L[k] = k === "open" ? i.value.trim() : isNaN(n) ? null : n; keep(); }; });
@@ -7655,7 +7664,7 @@ async function mktForm(box, m, back, seed) {
   if (g("[data-staff]")) g("[data-staff]").onchange = () => { v.staff_id = g("[data-staff]").value; const p = staffOf(v.staff_id); g('[data-k="message"]').placeholder = p && p.name_first ? `Hi ${p.name_first},` : ""; save(); };
   g("[data-chansel]").onchange = () => { const sel = g("[data-chansel]"), txt = g('[data-k="channel"]'); if (sel.value === "__other__") { txt.style.display = "block"; txt.focus(); } else { txt.style.display = "none"; v.channel = sel.value; save(); } };
   const attChips = () => { g("[data-attchips]").innerHTML = v.attachments.map((a, i) => `<button type="button" data-attx="${i}" aria-label="Remove ${escHtml(a.name)}">${escHtml(a.name)} &times;</button>`).join("");
-    g("[data-attchips]").querySelectorAll("[data-attx]").forEach(b => b.onclick = () => { const a = v.attachments[+b.dataset.attx]; v.attachments = v.attachments.filter((_, j) => j !== +b.dataset.attx); attChips(); save(); sbc.storage.from("marketing-files").remove([a.path]); }); };
+    g("[data-attchips]").querySelectorAll("[data-attx]").forEach(b => b.onclick = () => { const a = v.attachments[+b.dataset.attx]; v.attachments = v.attachments.filter((_, j) => j !== +b.dataset.attx); attChips(); prev(); save(); sbc.storage.from("marketing-files").remove([a.path]); }); };
   g("[data-att]").onchange = async e => { const files = [...e.target.files]; e.target.value = ""; const say2 = g("[data-attsay]");
     for (const f of files) {
       if (v.attachments.length >= 10) { say2.textContent = "At most 10 pictures."; say2.classList.add("bad"); break; }
@@ -7665,7 +7674,7 @@ async function mktForm(box, m, back, seed) {
       const myId = USER_ID_OF(await sbc.auth.getSession()), path = `${myId}/${crypto.randomUUID()}.${f.type === "image/jpeg" ? "jpg" : "png"}`;
       const up = await sbc.storage.from("marketing-files").upload(path, f, {contentType: f.type});
       if (up.error) { say2.textContent = `${f.name} was not added: ${up.error.message}`; say2.classList.add("bad"); continue; }
-      v.attachments = [...v.attachments, {path, name: f.name.slice(0, 200)}]; attChips(); save(); say2.textContent = "";
+      v.attachments = [...v.attachments, {path, name: f.name.slice(0, 200)}]; attChips(); prev(); save(); say2.textContent = "";
     }
   };
   back.onclick = async () => { if (await save()) mktList(); };
@@ -7675,6 +7684,23 @@ async function mktForm(box, m, back, seed) {
     if (!await save()) return; if (m.state !== "draft") return mktOpen(m); g("[data-next]").hidden = true; mktAsk(g("[data-ask]"), m, "ask"); };
   box.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => mktOpen(MK.rows.find(x => x.id === b.dataset.rl)));
   attChips();
+}
+// FROM THE LISTING ITSELF (Frans 2026-12-30: "we should be able to use all of this internally", "Yes, build it"): the photographs he approved or added, and the floor plan. Nothing is
+// downloaded or attached by hand. L.photos = the ones he picked; not there = all of them, so one that is added later comes along
+async function mkListed(deal) {
+  const [ph, fp, prep] = await Promise.all([rpc("kad_listing_prep_documents", {p_id: deal, p_category: DEAL_LP.photos}), rpc("kad_listing_prep_documents", {p_id: deal, p_category: DEAL_LP.floorplan}), rpc("kad_listing_prep_get", {p_id: deal})]);
+  if (!Array.isArray(ph) || !Array.isArray(fp)) return null; const file = f => ({id: f.id, name: f.filename, path: f.storage_path, bucket: "listing-prep-files"}), pick = ((prep || {}).checklist || {}).floorplan_pick;
+  return {photos: ph.map(file), plans: fp.length ? fp.slice(0, 3).map(file) : pick ? [{id: "pick", name: "Floor plan" + (/\.\w{3,4}$/.exec(pick) || [".jpg"])[0], path: pick, bucket: "floor-plans"}] : []};
+}
+// what goes along: an e-mail takes 10 files, the ones attached by hand included
+function mkGoes(m, P) { const l = m.listing || {}, on = k => (l.pieces || []).includes(k), plans = P && on("plan") ? P.plans : [], max = Math.max(0, 10 - plans.length - (m.attachments || []).length);
+  return {plans, max, photos: P && on("photos") ? (l.photos ? P.photos.filter(f => l.photos.includes(f.id)) : P.photos).slice(0, max) : []}; }
+// a photographer's file is 10 MB or more and an e-mail carries 20 in all: a lighter copy goes along, still large enough to print. The listing keeps the full one
+async function mkLight(blob, max) {
+  if (blob.size <= max || !/^image\//.test(blob.type)) return blob; const im = await createImageBitmap(blob), c = document.createElement("canvas"), x = c.getContext("2d"); let out = blob;
+  for (const [px, q] of [[3600, .88], [3000, .85], [2400, .82], [1800, .8], [1200, .75]]) { const k = Math.min(1, px / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    out = await new Promise(ok => c.toBlob(ok, "image/jpeg", q)); if (out && out.size <= max) break; }
+  im.close(); c.width = c.height = 0; return out || blob;
 }
 async function mktDrop(id, say, queue) { if (!confirm("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) mktList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
 // a request that is with the department: where it stands, what he can do now, and what was asked
@@ -7697,7 +7723,7 @@ function mktShow(box, m) {
 }
 const cityToday = () => new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"});
 const MK_LETTER = {
-  ask: m => ({subject: `Mailer: ${mkName(m)}`, text: `Could you make this for me?\n\nWhat: ${mkKind(m)}${m.title ? `, "${m.title}"` : ""}\nType: ${m.channel || "not said"}${m.send_on ? `\nTo go out on: ${mkDay(m.send_on)}` : ""}${m.listing ? `${mkFacts(m).length ? "\n\n" + mkFacts(m).join("\n") : ""}\n\nWhat goes in: ${names(MK_PIECE, m.listing.pieces).join(", ").toLowerCase()}` : ""}${m.message ? `\n\n${m.message}` : ""}${m.attachments && m.attachments.length ? `\n\n${m.attachments.length === 1 ? "A picture is" : m.attachments.length + " pictures are"} attached.` : ""}\n\nPlease let me see it before it goes out.` }),
+  ask: (m, pics = (m.attachments || []).length, plans = 0) => ({subject: `Mailer: ${mkName(m)}`, text: `Could you make this for me?\n\nWhat: ${mkKind(m)}${m.title ? `, "${m.title}"` : ""}\nType: ${m.channel || "not said"}${m.send_on ? `\nTo go out on: ${mkDay(m.send_on)}` : ""}${m.listing ? `${mkFacts(m).length ? "\n\n" + mkFacts(m).join("\n") : ""}\n\nWhat goes in: ${names(MK_PIECE, m.listing.pieces).join(", ").toLowerCase()}` : ""}${m.message ? `\n\n${m.message}` : ""}${pics || plans ? `\n\n${[pics === 1 ? "A picture" : pics ? pics + " pictures" : "", plans === 1 ? "the floor plan" : plans ? plans + " floor plans" : ""].filter(Boolean).join(" and ").replace(/^t/, "T")} ${pics + plans === 1 ? "is" : "are"} attached.` : ""}\n\nPlease let me see it before it goes out.` }),
   approve: m => ({subject: `Approved: ${mkName(m)}`, text: `The mailer "${mkName(m)}" is approved. Please send it out${m.send_on ? ` on ${mkDay(m.send_on)}` : ""}, and let me know when it has gone.`}),
   change: m => ({subject: `Change: ${mkName(m)}`, text: `Thank you for the mailer "${mkName(m)}". Could you change the following?\n\n\n\nPlease let me see it again before it goes out.`})};
 async function mktAsk(box, m, why) {
@@ -7708,7 +7734,6 @@ async function mktAsk(box, m, why) {
   if (!team.length) { w.innerHTML = `<p class="nodata">Nobody in Marketing is on record. Add them under Settings, Office.</p>`; return; }
   const pre = team.find(p => p.id === m.staff_id) || team.find(p => !/design/i.test(p.title || "")) || team[0], full = p => [p.name_first, p.name_last].filter(Boolean).join(" ");   // what he picked on the request, else the one who plans, before the one who designs
   w.innerHTML = `<div class="wform"><div class="wrow"><label class="wl" style="flex:0 1 420px">To<select data-p>${team.map(p => `<option value="${p.id}" ${p === pre ? "selected" : ""}>${escHtml(full(p))}${p.title ? ", " + escHtml(p.title) : ""}</option>`).join("")}</select></label></div></div>
-    ${why === "ask" && m.listing && ["photos", "plan"].some(k => m.listing.pieces.includes(k)) ? `<p class="mkn"><b>Attach ${names([["photos", "the pictures"], ["plan", "the floor plan"]], m.listing.pieces).join(" and ")}</b> with "Attach files" below. They do not go along by themselves.</p>` : ""}
     <div data-card></div><div class="compose"></div>`;
   let n = 0; const write = async () => {
     const mine = ++n, p = team.find(x => x.id === w.querySelector("[data-p]").value), cw = document.createElement("div"), card = w.querySelector("[data-card]"); cw.className = "compose"; w.querySelector(".compose").replaceWith(cw); cw.innerHTML = `<div class="loading">Loading</div>`; card.innerHTML = ""; mktTidy();
@@ -7724,8 +7749,16 @@ async function mktAsk(box, m, why) {
       const blob = await (await fetch(su.data.signedUrl)).blob(); await addFiles([new File([blob], a.name, {type: blob.type})], files, t => bad = t, () => {});
       if (mine !== n || !cw.isConnected) { if (files.length) sbc.storage.from("outbox-files").remove(files.map(x => x.path)); return; }
     }
+    // the photographs and the floor plan straight from the listing
+    let pics = files.length, plans = 0; const gone = () => { if (mine === n && cw.isConnected) return false; if (files.length) sbc.storage.from("outbox-files").remove(files.map(x => x.path)); return true; };
+    if (why === "ask" && m.listing && m.deal_id && ["photos", "plan"].some(k => m.listing.pieces.includes(k))) { cw.innerHTML = `<p class="mkn" role="status">Adding the photographs\u2026</p>`; const P = await mkListed(m.deal_id).catch(() => null); if (gone()) return;
+      const G = mkGoes(m, P), all = [...G.photos, ...G.plans]; if (!P) bad = "The photographs of the listing did not load. Try again.";
+      for (const f of all) { const left = 19.5 * MB - files.reduce((a, x) => a + x.size, 0), had = files.length; let blob = null;
+        try { const su = await sbc.storage.from(f.bucket).createSignedUrl(f.path, 300), a = su.data && su.data.signedUrl && await fetch(su.data.signedUrl); if (a && a.ok) blob = await mkLight(await a.blob(), Math.min(4 * MB, left / (all.length - all.indexOf(f)))); } catch { blob = null; } if (gone()) return;
+        if (blob) await addFiles([new File([blob], blob.type === "image/jpeg" ? f.name.replace(/\.\w+$/, "") + ".jpg" : f.name, {type: blob.type})], files, t => bad = t, () => {}); if (gone()) return;
+        if (files.length > had) G.plans.includes(f) ? plans++ : pics++; else if (!blob) bad = `${f.name} could not be attached.`; } }
     if (files.length) MK.loose = files.map(x => x.path);
-    const l = MK_LETTER[why](m), own = {kind: "email", subject: l.subject, email: `Hi ${p.name_first || ""},\n\n${l.text}`, text: "", to: {email: c0.email}, files: {text: [], email: files}, reply: null, from: ""};
+    const l = MK_LETTER[why](m, pics, plans), own = {kind: "email", subject: l.subject, email: `Hi ${p.name_first || ""},\n\n${l.text}`, text: "", to: {email: c0.email}, files: {text: [], email: files}, reply: null, from: ""};
     const was = {state: m.state, outbox_id: m.outbox_id || null}, put = async x => { const r = await rpc("kad_marketing_save", {p: {id: m.id, staff_id: p.id, ...x}}); const st = w.querySelector("[data-card]"); if (r && r.id) { Object.assign(m, r, {answered: null}); mktLoad(); st.innerHTML = `<p class="mkn"><b>${x.outbox_id === was.outbox_id ? "Taken back." : why === "approve" ? "Approved." : "Asked."}</b> ${x.outbox_id === was.outbox_id ? "" : `<button type="button" class="lnk">Done</button>`}</p>`; const b = st.querySelector("button"); if (b) b.onclick = () => mktList(); } else st.innerHTML = `<p class="mkn">The e-mail goes out, but the request was not updated: ${escHtml((r && r.message) || "no answer")}</p>`; };
     own.sent = o => { MK.loose = []; m.mail = null; put({state: why === "approve" ? "approved" : "asked", outbox_id: o}); }; own.undone = o => { if (o === m.outbox_id) { MK.loose = own.files.email.map(x => x.path); put(was); } };
     await drawCompose(cw, c, () => {}, null, own); if (mine !== n || !cw.isConnected) return; if (cw.querySelector(".loading")) cw.innerHTML = `<p class="sub">No Mac is set up to send for you yet.</p>`; if (bad) card.innerHTML = `<p class="mkn">${escHtml(bad)}</p>`;
