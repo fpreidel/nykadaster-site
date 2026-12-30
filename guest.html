@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0a0b0d">
 <script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="pfs.js"></script>
-<style>
+<style id="g_css">
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k4:#666b71; --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df;
     --ink:#16191c; --muted:#4f555b; --brass:#FFD400;
@@ -167,6 +167,52 @@
     background:var(--k9); border:1px solid var(--k7); margin-bottom:14px; font-size:13px; }
   .pfsshare .btn.ghost { padding:6px 14px; font-size:12px; }
 </style>
+<!-- photographers and floor plan vendors: a page of its own, in its own style; one of the two is on -->
+<style id="vj_css" media="not all">
+  :root { --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7; --k8:#e9edf1; --ink:#16191c; --yel:#FFD400; --red:#c0392b; --amb:#b8860b; --grn:#2f7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--k8); color:var(--ink); font:400 17px/1.45 "Helvetica Neue", -apple-system, Arial, sans-serif; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font:inherit; color:inherit; border-radius:0; }
+  button { cursor:pointer; } :focus-visible { outline:3px solid var(--yel); outline-offset:2px; }
+  [hidden] { display:none !important; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 24px; background:var(--k1); color:#fff; }
+  .word { font-size:20px; letter-spacing:.12em; text-transform:uppercase; } .word b { font-weight:600; } .who { font-size:16px; color:var(--k6); }
+  .wrap { max-width:900px; margin:0 auto; padding:28px 20px 90px; }
+  h1 { margin:0; font-size:30px; line-height:1.2; font-weight:500; } h2 { margin:30px 0 10px; font-size:17px; font-weight:500; color:var(--k3); }
+  .back { min-height:44px; margin:0 0 12px; padding:0 16px; border:1px solid var(--k4); background:#fff; }
+  .job { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 20px; width:100%; margin:0 0 8px; padding:16px 20px; border:0; border-left:6px solid var(--c); background:#fff; text-align:left; }
+  .job:hover { background:var(--k7); } .job b { font-size:21px; font-weight:500; } .job span { color:var(--k3); } .job .r { text-align:right; }
+  [data-s=red] { --c:var(--red); } [data-s=amber] { --c:var(--amb); } [data-s=green] { --c:var(--grn); }
+  .sum { margin:4px 0 20px; color:var(--k3); }
+  section { margin:0 0 2px; padding:20px 24px 24px; border-left:6px solid var(--c, var(--k6)); background:#fff; } section:nth-of-type(even) { background:#f3f5f8; }
+  section h3 { margin:0 0 14px; font-size:19px; font-weight:500; }
+  .btn { min-height:48px; padding:0 26px; border:0; background:var(--yel); color:var(--k1); font-weight:600; } .btn:hover { background:#ffdf3d; }
+  .btn2 { min-height:44px; padding:0 18px; border:1px solid var(--k3); background:none; } .btn2:hover { background:var(--k1); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; } .big { font-size:26px; line-height:1.25; font-weight:500; }
+  .f { display:block; } .f > span { display:block; font-size:15px; color:var(--k3); }
+  .f input, .f textarea { width:100%; height:44px; padding:0; border:0; border-bottom:2px solid var(--k5); background:none; font-size:22px; font-weight:500; } .f input:focus, .f textarea:focus { outline:0; border-color:var(--ink); }
+  .pics { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px,1fr)); gap:10px; } .pic { position:relative; aspect-ratio:4/3; background:var(--k7); } .pic img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pic button { position:absolute; top:4px; right:4px; width:36px; height:36px; border:0; background:rgba(21,23,26,.8); color:#fff; font-size:20px; line-height:1; } .pic i { position:absolute; left:0; right:0; bottom:0; padding:4px 8px; background:rgba(21,23,26,.75); color:#fff; font-style:normal; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .add { display:grid; place-items:center; min-height:98px; padding:12px; border:2px dashed var(--k5); text-align:center; cursor:pointer; } .add:hover, .add.over { border-color:var(--ink); background:var(--k7); } .add input { position:absolute; width:1px; height:1px; opacity:0; } .add:focus-within { outline:3px solid var(--yel); }
+  .cnt { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 40px; } .cnt > div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--k7); }
+  .step { display:flex; align-items:center; } .step button { width:44px; height:44px; border:1px solid var(--k5); background:#fff; font-size:24px; line-height:1; } .step b { min-width:58px; font-size:24px; font-weight:500; text-align:center; }
+  .sf input { width:52px; height:40px; padding:0 6px; border:1px solid var(--k5); background:#fff; font-size:19px; font-weight:500; text-align:right; } .sf u { margin:0 8px 0 4px; text-decoration:none; font-size:15px; color:var(--k4); }
+  .sf { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 40px; margin-top:6px; } .sf :is(label, .cei) { display:flex; align-items:center; justify-content:space-between; padding:8px 0; } .sf input { width:104px; } .sf .cei input { width:52px; } .sf .cei u:last-child { margin-right:0; }
+  .seg { display:flex; flex-wrap:wrap; gap:8px; } .seg button { min-height:44px; padding:0 16px; border:1px solid var(--k5); background:#fff; } .seg button[aria-pressed=true] { background:var(--k1); border-color:var(--k1); color:#fff; }
+  .msgs { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; } .m { max-width:80%; padding:10px 14px; background:var(--k7); } .m.me { align-self:flex-end; background:#fff4b8; } .m small { display:block; font-size:14px; color:var(--k3); }
+  .say { display:flex; gap:10px; } .say input { flex:1; min-width:0; height:48px; padding:0 12px; border:1px solid var(--k5); background:#fff; }
+  .bill { width:100%; border-collapse:collapse; } .bill td { padding:8px 0; border-bottom:1px solid var(--k7); } .bill td:last-child { width:170px; text-align:right; font-size:22px; font-weight:500; } .bill input { height:42px; border:0; border-bottom:2px solid var(--k5); background:none; } .bill input.t { width:100%; } .bill input.a { width:140px; text-align:right; font-size:22px; font-weight:500; } .bill input:focus { outline:0; border-color:var(--ink); } .bill .tot td { border:0; padding-top:14px; font-weight:500; } .bill .tot td:last-child { font-size:30px; }
+  .miss { margin:14px 0 0; color:var(--red); font-weight:500; } .end { padding:22px 24px; background:var(--k2); color:#fff; } .end .miss { color:#ffb3a8; } .ok { font-size:22px; font-weight:500; }
+  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 40px; } .facts p { display:flex; justify-content:space-between; align-items:baseline; margin:0; padding:8px 0; border-bottom:1px solid var(--k7); color:var(--k3); } .facts b { font-size:20px; font-weight:500; color:var(--ink); } .facts .chg b::after { content:" (was " attr(data-was) ")"; font-size:15px; font-weight:400; color:var(--red); }
+  .top { justify-content:space-between; } .tabs { display:flex; margin:0 0 22px; border-bottom:2px solid var(--k5); } .tabs button { min-height:50px; padding:0 24px; border:0; background:none; font-size:19px; } .tabs button[aria-pressed=true] { background:var(--k1); color:#fff; }
+  .mon { margin-bottom:14px; } .mon h1 { min-width:250px; text-align:center; } .mon .btn2 { width:48px; padding:0; font-size:24px; }
+  .cal { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:1px; background:var(--k6); border:1px solid var(--k6); } .wd { padding:8px; background:var(--k8); font-size:15px; color:var(--k3); } .d { min-height:92px; padding:6px; background:#fff; } .d.no { background:#f3f5f8; } .dn { font-size:16px; } .dn em { display:none; font-style:normal; } .d.now .dn { padding:2px 7px; background:var(--yel); }
+  .ap { display:block; width:100%; margin-top:6px; padding:6px; border:0; border-left:4px solid var(--c); background:var(--k7); font-size:14px; line-height:1.3; text-align:left; overflow-wrap:anywhere; } .ap:hover { background:var(--k6); } .ap b { font-weight:600; }
+  .log { width:100%; border-collapse:collapse; background:#fff; } .log th { padding:10px 14px; font-size:15px; font-weight:400; color:var(--k3); text-align:left; border-bottom:2px solid var(--k5); } .log td { padding:12px 14px; border-bottom:1px solid var(--k7); } .log tr[data-s] td:first-child { border-left:6px solid var(--c); white-space:nowrap; } .log .n { text-align:right; } .lk { min-height:36px; padding:0; border:0; background:none; font-weight:500; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+  @media (max-width:640px) { .tabs button { flex:1; padding:0 6px; font-size:17px; } .cal { grid-template-columns:minmax(0,1fr); } .wd, .d:not(.has) { display:none; } .d { min-height:0; padding:12px; } .dn em { display:inline; } .ap { font-size:17px; padding:10px; } .mon h1 { min-width:0; flex:1; font-size:23px; } .log thead { display:none; } .log tr { display:block; padding:10px 14px; border-left:6px solid var(--c); border-bottom:1px solid var(--k6); } .log td, .log tr[data-s] td:first-child { display:block; padding:1px 0; border:0; text-align:left; } .log td.n { text-align:left; } .log .n:empty { display:none; } }
+  @media (max-width:640px) { header { padding:14px 16px; } .word { font-size:16px; } .wrap { padding:20px 12px 70px; } section { padding:18px 16px 20px; } .cnt, .sf, .facts { grid-template-columns:minmax(0,1fr); } .job { grid-template-columns:minmax(0,1fr); } .job .r { text-align:left; } .bill td:last-child { width:120px; } .bill input.a { width:112px; } }
+  .job .nw, .up { color:var(--red); font-weight:500; } .up:empty { display:none; } .pic .un { position:absolute; inset:0; display:grid; place-items:center; background:rgba(255,255,255,.7); font-size:14px; } .wrap .out { display:block; margin:34px auto 0; } a { color:inherit; } .job[data-s=gray], .log tr[data-s=gray], .ap[data-s=gray] { --c:var(--k5); }
+</style>
 </head>
 <body>
 <header class="top"><div class="word">New York <b>Kadaster</b></div><div class="sub" id="whoami"></div></header>
@@ -205,11 +251,12 @@ async function rpc(fn, body) {
 // vendor-invite edge function now sends our own branded e-mail with a typed code, same as sign/index.ts
 // already does for site/client.html; this mirrors that page's own two-step e-mail/code form.
 function showSignIn(note) {
+  vjStyle(false); INSIDE = null;
   $("#whoami").textContent = "";
   $("#bkmk_note").hidden = true;
   let mail = "";
   view.innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
-    <div class="sub">This page is for attorneys, mortgage brokers, building managers and others an agent has
+    <div class="sub">This page is for photographers, floor plan vendors, attorneys, mortgage brokers, building managers and others an agent has
     given access to. Enter your e-mail address. We e-mail you a code, so there is no password to remember.</div>
     <form id="ef"><input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
       <div style="margin-top:16px"><button class="btn" id="si_go">E-mail me a code</button></div></form>
@@ -230,10 +277,10 @@ function showSignIn(note) {
   const signIn = async () => {
     const token = $("#si_code").value.replace(/\D/g, ""); if (!token) return;
     $("#si_signin").disabled = true; $("#si_msg").textContent = "One moment…";
-    const {error} = await sbc.auth.verifyOtp({email: mail, token, type: "email"});
+    const {data: got, error} = await sbc.auth.verifyOtp({email: mail, token, type: "email"});
     $("#si_signin").disabled = false;
     if (error) { $("#si_code").select(); $("#si_msg").textContent = "That is not the code, or it has run out."; return; }
-    dashboard();
+    enter(got.session);
   };
   $("#ef").onsubmit = e => { e.preventDefault(); send(); };
   $("#cf").onsubmit = e => { e.preventDefault(); signIn(); };
@@ -241,16 +288,126 @@ function showSignIn(note) {
 }
 
 // ---- Dashboard: whatever this vendor has - deals they're a guest on, buildings they maintain ----
-async function dashboard() {
+// ---- THE VENDORS' JOBS (Frans 2026-12-29, "Build it"; drafts V363-V368): photographer, video, 3D, floor plan ----
+// To do, Calendar and Job log; one job: the appointment, the work, the rooms and measurements, messages, the bill, one button that sends work and bill.
+// Everything typed is kept as he goes (kad_vendor_job_save); the database decides what he may see and change, this page only shows it.
+const VJ = {jobs: [], name: "", open: null, tab: "todo", month: new Date(), more: false, dirty: {}, timer: null, url: {}, busy: 0, bad: ""};
+const VNAMES = {photos: "Photographs", video: "Video", threed: "3D tour", floorplan: "Floor plan"}, $$ = q => [...document.querySelectorAll(q)];
+const VCOUNT = [["rooms", "Rooms"], ["beds", "Bedrooms"], ["baths", "Bathrooms"], ["half_baths", "Half bathrooms"]];
+function vjStyle(on) { $("#vj_css").media = on ? "all" : "not all"; $("#g_css").media = on ? "not all" : "all"; if (!on) { document.onclick = document.oninput = document.onchange = document.onsubmit = document.ondragover = document.ondrop = null; onpopstate = null; } }
+const vusd = n => "$" + Number(n || 0).toLocaleString("en-US", {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}), vnum = x => { const n = Number(String(x ?? "").replace(/[$,\s]/g, "")); return isFinite(n) && n > 0 ? n : 0; };
+const vday = at => new Date(at).toLocaleString("en-US", {weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"}).replace(" at ", ", "), vshort = at => new Date(at).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}), vhour = at => new Date(at).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
+const vcur = () => VJ.jobs.find(j => j.id === VJ.open), vgone = j => j.gone || (j.closed && !j.sent), vhas = (j, k) => j.items.includes(k), vfiles = (j, k) => j.files.filter(f => f.item === k), vready = f => !f.up;
+const vcolor = j => vgone(j) ? "gray" : j.paid ? "green" : j.sent ? "amber" : "red", vstate = j => vgone(j) ? "Withdrawn" : j.paid ? "Paid" : j.approved ? "Approved" : j.sent ? "With the agent" : j.confirmed ? "To do" : "New", vwork = j => j.items.map(k => VNAMES[k]).join(", "), vnew = j => j.messages.some(m => m.new);
+const vtotal = j => j.sent ? Number(j.total || 0) : j.bill.reduce((a, b) => a + vnum(b[1]), 0);
+// what the page keeps next to what came from the database
+function vjTake(home) { const was = Object.fromEntries(VJ.jobs.map(j => [j.id, j])); VJ.name = home.name;
+  VJ.jobs = home.jobs.map(j => { j.links = j.links || {}; const old = was[j.id]; if (old && !old.sent && !j.sent && VJ.dirty[j.id]) { j.links = old.links; j.now = old.now; j.bill = old.bill; }
+    else { if (vhas(j, "floorplan")) { const q = j.rooms || {}, k = j.known || {}; j.now = {outdoor: q.outdoor || ""}; for (const c of ["rooms", "beds", "baths", "half_baths"]) j.now[c] = q[c] ?? (k[c] == null ? null : Number(k[c])); j.now.interior_sf = q.interior_sf || ""; j.now.exterior_sf = q.exterior_sf || ""; const c = Number(q.ceiling_in ?? k.ceiling_in) || 0; j.now.ft = c ? Math.floor(c / 12) : ""; j.now.inch = c ? c % 12 : ""; }
+      if (!j.bill.length) j.bill = j.items.map(k => [VNAMES[k], ""]); else j.bill = j.bill.map(([t, a]) => [t, a || ""]); }
+    if (old) j.files = j.files.concat(old.files.filter(f => f.up && !j.files.some(x => x.id === f.id))); return j; }); }
+async function vjLoad() { await vjSave(); const home = await rpc("kad_vendor_home", {}); if (home) vjTake(home); return !!home; }
+const vjTell = t => { VJ.bad = t || ""; const e = $("#vj_bad"); if (e) e.textContent = VJ.bad; };
+// one call that says in the page itself what went wrong
+async function vjDo(fn, body) { const {data: {session}} = await sbc.auth.getSession(); if (!session) { showSignIn(); return null; }
+  let q, d; try { q = await fetch(SB + "/rest/v1/rpc/" + fn, {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json"}, body: JSON.stringify(body)}); d = await q.json().catch(() => ({})); } catch { vjTell("There is no connection. Try again."); return null; }
+  if (!q.ok) { vjTell((d && d.message) || "That did not work. Try again."); return null; } vjTell(""); return d || {}; }
+const vjTouch = (j, k) => { (VJ.dirty[j.id] = VJ.dirty[j.id] || {})[k] = 1; clearTimeout(VJ.timer); VJ.timer = setTimeout(vjSave, 900); };
+// feet and inches as inches; 0 when it cannot be a ceiling
+const vHigh = n => { const c = vnum(n.ft) * 12 + vnum(n.inch); return vnum(n.inch) < 12 && c >= 60 && c <= 720 ? c : 0; };
+async function vjSave() { clearTimeout(VJ.timer); let good = true;
+  for (const j of VJ.jobs) { const w = VJ.dirty[j.id]; if (!w || j.sent) continue; delete VJ.dirty[j.id]; const p = {};
+    if (w.links) p.links = Object.fromEntries(Object.entries(j.links).filter(([k]) => vhas(j, k)).map(([k, v]) => [k, String(v || "").trim().slice(0, 500)]));
+    if (w.bill) p.bill = j.bill.map(([t, a]) => [String(t).trim().slice(0, 200), vnum(a)]);
+    if (w.rooms && j.now) { const n = j.now; p.rooms = {rooms: n.rooms, beds: n.beds, baths: n.baths, half_baths: n.half_baths, interior_sf: vnum(n.interior_sf) || null, exterior_sf: n.outdoor === "none" ? 0 : vnum(n.exterior_sf) || null, outdoor: n.outdoor || null, ceiling_in: vHigh(n) || null}; }
+    if (!await vjDo("kad_vendor_job_save", {p_job: j.id, p})) { good = false; VJ.dirty[j.id] = {...w, ...VJ.dirty[j.id]}; } }
+  return good; }
+const vWorkOk = (j, k) => j.ok[k] ? true : k === "photos" || k === "floorplan" ? vfiles(j, k).some(vready) : /^https?:\/\/\S+\.\S+$/i.test(String(j.links[k] || "").trim());
+function vjMissing(j) { const m = j.items.filter(k => !vWorkOk(j, k)).map(k => k === "video" ? "link to the video" : k === "threed" ? "link to the 3D tour" : VNAMES[k].toLowerCase());
+  if (j.now && !j.ok.floorplan) { const n = j.now; VCOUNT.forEach(([k, t]) => { if (n[k] == null) m.push("number of " + t.toLowerCase()); });    if (!vnum(n.interior_sf)) m.push("interior square feet"); if (!vHigh(n)) m.push("ceiling height"); if (!n.outdoor) m.push("outdoor space"); else if (n.outdoor !== "none" && !vnum(n.exterior_sf)) m.push("exterior square feet"); }
+  if (!vtotal(j)) m.push("bill"); return m; }
+const vjSecs = j => ({photos: !vhas(j, "photos") || vWorkOk(j, "photos"), floorplan: !vhas(j, "floorplan") || vWorkOk(j, "floorplan"), links: j.items.filter(k => k === "video" || k === "threed").every(k => vWorkOk(j, k)), rooms: !vjMissing(j).some(x => /number|feet|ceiling|outdoor/.test(x)), bill: vtotal(j) > 0});
+function vjList() { const row = j => `<button type="button" class="job" data-job="${j.id}" data-s="${vcolor(j)}"><b>${esc(j.address)}</b><span class="r">${vstate(j)}</span><span>${vwork(j)}${vnew(j) ? ` <span class="nw">New message</span>` : ""}</span><span class="r">${vday(j.at)}</span></button>`, todo = VJ.jobs.filter(j => !j.sent && !vgone(j));
+  return `<div class="tabs">${[["todo", "To do"], ["cal", "Calendar"], ["log", "Job log"]].map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${VJ.tab === k}">${t}</button>`).join("")}</div>`
+    + (VJ.tab === "cal" ? vjCal() : VJ.tab === "log" ? vjLog() : (todo.length ? todo.map(row).join("") : `<p class="sum">Nothing to do.</p>`) + (w => w.length ? `<h2>New messages</h2>${w.map(row).join("")}` : "")(VJ.jobs.filter(j => j.sent && vnew(j))))
+    + (VJ.more ? `<button type="button" class="btn2 out" data-plain>Your deals and buildings</button>` : ""); }
+function vjCal() { const y = VJ.month.getFullYear(), m = VJ.month.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), now = new Date().toDateString(), cells = [], live = VJ.jobs.filter(j => !vgone(j));
+  for (let i = 0; i < first; i++) cells.push('<div class="d no"></div>');
+  for (let i = 1; i <= n; i++) { const d = new Date(y, m, i), L = live.filter(j => new Date(j.at).toDateString() === d.toDateString()); cells.push(`<div class="d${L.length ? " has" : ""}${d.toDateString() === now ? " now" : ""}"><span class="dn"><em>${d.toLocaleDateString("en-US", {weekday: "long"})}, ${d.toLocaleDateString("en-US", {month: "long"})} </em>${i}</span>${L.map(j => `<button type="button" class="ap" data-job="${j.id}" data-s="${vcolor(j)}"><b>${vhour(j.at)}</b> ${esc(j.address)}</button>`).join("")}</div>`); }
+  while (cells.length % 7) cells.push('<div class="d no"></div>');
+  return `<div class="row mon"><button type="button" class="btn2" data-mon="-1" aria-label="Month before">‹</button><h1>${VJ.month.toLocaleDateString("en-US", {month: "long", year: "numeric"})}</h1><button type="button" class="btn2" data-mon="1" aria-label="Next month">›</button></div><div class="cal">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(w => `<div class="wd">${w}</div>`).join("")}${cells.join("")}</div>${live.some(j => new Date(j.at).getMonth() === m && new Date(j.at).getFullYear() === y) ? "" : `<p class="sum">No appointments this month.</p>`}`; }
+const vjLog = () => `<table class="log"><thead><tr><th>Date</th><th>Address</th><th>Work</th><th class="n">Bill</th><th>Status</th></tr></thead><tbody>${[...VJ.jobs].reverse().map(j => `<tr data-s="${vcolor(j)}"><td>${vshort(j.at)}</td><td>${vgone(j) ? esc(j.address) : `<button type="button" class="lk" data-job="${j.id}">${esc(j.address)}</button>`}</td><td>${vwork(j)}</td><td class="n">${j.sent ? vusd(vtotal(j)) : ""}</td><td>${vstate(j)}</td></tr>`).join("")}</tbody></table>`;
+const vjMsgs = j => `<section><h3>Messages</h3>${j.messages.length ? `<div class="msgs">${j.messages.map(m => `<div class="m${m.me ? " me" : ""}"><small>${m.me ? "You" : esc(j.agent)}, ${new Date(m.at).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}</small>${esc(m.text)}</div>`).join("")}</div>` : ""}${j.closed ? "" : `<form class="say" data-say><input aria-label="Message" maxlength="4000" placeholder="Message to the agent"><button class="btn2">Send</button></form>`}</section>`;
+const vjPics = (j, k, ro) => `<div class="pics">${vfiles(j, k).map(f => `<div class="pic"><img alt="${esc(f.name)}" data-path="${esc(f.path || "")}" loading="lazy"${VJ.url[f.id] ? ` src="${VJ.url[f.id]}"` : ""}><i>${esc(f.name)}</i>${f.up ? '<span class="un">Sending…</span>' : ro ? (j.ok[k] && f.used && k === "photos" ? "<em>Chosen</em>" : "") : `<button type="button" data-rm="${f.id}" aria-label="Remove ${esc(f.name)}">×</button>`}</div>`).join("")}${ro ? "" : `<label class="add"><span>${k === "floorplan" ? "Add the floor plan" : "Add photographs"}</span><input type="file" multiple accept="image/jpeg,image/png" data-add="${k}"></label>`}</div>`;
+const vLink = u => /^https?:\/\//i.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>` : esc(u);
+function vjFacts(j) { const f = (k, t) => { const v = Number((j.rooms || {})[k] || 0), w = (j.known || {})[k]; return `<p class="${w != null && Number(w) !== v ? "chg" : ""}"><span>${t}</span><b${w != null ? ` data-was="${Number(w).toLocaleString("en-US")}"` : ""}>${v.toLocaleString("en-US")}</b></p>`; };
+  return `<div class="facts">${VCOUNT.map(([k, t]) => f(k, t)).join("")}${f("interior_sf", "Interior square feet")}${f("exterior_sf", "Exterior square feet")}${(h => h ? `<p><span>Ceiling height</span><b>${Math.floor(h / 12)}′${h % 12 ? ` ${h % 12}″` : ""}</b></p>` : "")(Number((j.rooms || {}).ceiling_in))}</div>`; }
+function vjJob(j) { const s = vjSecs(j), done = j.sent, tone = k => done ? (j.ok[k] ? "green" : "amber") : s[k] ? "green" : "red", links = j.items.filter(k => k === "video" || k === "threed"), n = j.now;
+  const c = ([k, t]) => `<div><span>${t}</span><span class="step"><button type="button" data-n="${k}" data-d="-1" aria-label="Fewer ${t.toLowerCase()}">−</button><b>${n[k] ?? "–"}</b><button type="button" data-n="${k}" data-d="1" aria-label="More ${t.toLowerCase()}">+</button></span></div>`;
+  let h = `<section data-s="${j.confirmed ? "green" : "red"}"><h3>Appointment</h3><div class="row"><span class="big">${vday(j.at)}</span>${done ? "" : j.confirmed ? `<button type="button" class="btn2" data-other>Another time</button>` : `<button type="button" class="btn" data-ok>Confirm</button><button type="button" class="btn2" data-other>Another time</button>`}</div>${done ? "" : `<form class="row" data-newtime hidden style="margin-top:14px"><label class="f"><span>Date</span><input type="date" required value="${j.at.slice(0, 10)}"></label><label class="f"><span>Time</span><input type="time" required value="${j.at.slice(11, 16)}"></label><button class="btn">Send</button></form>`}</section>`;
+  for (const k of ["photos", "floorplan"]) if (vhas(j, k)) h += `<section data-s="${tone(k)}" data-sec="${k}"><h3>${VNAMES[k]}</h3>${vjPics(j, k, done || j.ok[k])}</section>`;
+  if (vhas(j, "floorplan")) h += done || j.ok.floorplan ? `<section data-s="${tone("floorplan")}"><h3>Rooms and measurements</h3>${vjFacts(j)}</section>` : `<section data-s="${tone("rooms")}" data-sec="rooms"><h3>Rooms and measurements</h3><div class="cnt">${VCOUNT.map(c).join("")}</div>
+    <div class="sf"><label>Interior square feet<input inputmode="numeric" data-sf="interior_sf" value="${n.interior_sf ? Number(n.interior_sf).toLocaleString("en-US") : ""}"></label><label ${n.outdoor && n.outdoor !== "none" ? "" : "hidden"}>Exterior square feet<input inputmode="numeric" data-sf="exterior_sf" value="${n.exterior_sf ? Number(n.exterior_sf).toLocaleString("en-US") : ""}"></label><div class="cei"><span>Ceiling height</span><span><input inputmode="numeric" maxlength="2" aria-label="Ceiling height, feet" data-high="ft" value="${esc(n.ft)}"><u>ft</u><input inputmode="numeric" maxlength="2" aria-label="Ceiling height, inches" data-high="inch" value="${esc(n.inch)}"><u>in</u></span></div></div>
+    <div class="row" style="margin-top:12px"><span>Outdoor space</span><div class="seg">${["None", "Balcony", "Terrace", "Garden"].map(o => `<button type="button" data-out="${o.toLowerCase()}" aria-pressed="${n.outdoor === o.toLowerCase()}">${o}</button>`).join("")}</div></div></section>`;
+  if (links.length) h += `<section data-s="${done ? (links.every(k => j.ok[k]) ? "green" : "amber") : s.links ? "green" : "red"}" data-sec="links"><h3>${links.map(k => VNAMES[k]).join(", ")}</h3>${links.map(k => done || j.ok[k] ? `<p style="margin:0 0 6px;overflow-wrap:anywhere">${vLink(j.links[k])}</p>` : `<label class="f" style="margin-bottom:14px"><span>Link to the ${k === "threed" ? "3D tour" : "video"}</span><input type="url" maxlength="500" data-link="${k}" value="${esc(j.links[k])}" placeholder="https://"></label>`).join("")}</section>`;
+  h += vjMsgs(j);
+  h += done ? `<section data-s="${j.paid ? "green" : "amber"}"><h3>Bill</h3><table class="bill">${j.bill.map(([t, a]) => `<tr><td>${esc(t)}</td><td>${vusd(vnum(a))}</td></tr>`).join("")}<tr class="tot"><td>${j.paid ? "Paid" : "Total"}</td><td>${vusd(vtotal(j))}</td></tr></table></section><div class="end"><span class="ok">${j.paid ? "Paid" : j.approved ? "Approved by the agent, bill with the broker" : "Work sent to the agent, bill to the broker"}</span></div>`
+    : `<section data-s="${s.bill ? "green" : "red"}" data-sec="bill"><h3>Bill</h3><table class="bill">${j.bill.map(([t, a], i) => `<tr><td><input class="t" maxlength="200" aria-label="For what" data-bt="${i}" value="${esc(t)}" placeholder="For what"></td><td><input class="a" inputmode="decimal" aria-label="Amount" data-ba="${i}" value="${vnum(a) ? vusd(vnum(a)) : ""}" placeholder="$"></td></tr>`).join("")}<tr class="tot"><td><button type="button" class="btn2" data-line>Add a line</button></td><td data-total>${vusd(vtotal(j))}</td></tr></table></section><div class="end"><button type="button" class="btn" data-send>Send the work and the bill</button><p class="miss" role="status" data-miss hidden></p></div>`;
+  return h; }
+async function vjPaint() { const im = $$("#view img[data-path]").filter(i => !i.src && i.dataset.path), p = im.map(i => i.dataset.path); if (!p.length) return;
+  const {data} = await sbc.storage.from("listing-prep-files").createSignedUrls(p, 3600); (data || []).forEach(x => { if (!x.signedUrl) return; const f = VJ.jobs.flatMap(j => j.files).find(f => f.path === x.path); if (f) VJ.url[f.id] = x.signedUrl; im.filter(i => i.dataset.path === x.path).forEach(i => { i.src = x.signedUrl; }); }); }
+function vjDraw(keep) { const y = scrollY, j = vcur(); $("#whoami").textContent = VJ.name || "";
+  view.innerHTML = `<p class="up" id="vj_bad" role="status">${esc(VJ.bad)}</p>` + (!j ? vjList() : `<button type="button" class="back" data-list>‹ Back</button><h1>${esc(j.address)}</h1><p class="sum">${esc(j.agent)}${j.phone ? `, <a href="tel:${esc(j.phone.replace(/[^\d+]/g, ""))}">${esc(j.phone)}</a>` : ""}</p>` + vjJob(j)); scrollTo(0, keep ? y : 0); vjPaint(); }
+const vjMarks = () => { const j = vcur(), s = vjSecs(j); $$("#view [data-sec]").forEach(e => { e.dataset.s = s[e.dataset.sec] ? "green" : "red"; }); const t = $("[data-total]"); if (t) t.textContent = vusd(vtotal(j)); const m = $("[data-miss]"); if (m) m.hidden = true; };
+function vjOpen(id, push) { VJ.open = id; VJ.bad = ""; if (push) history.pushState({job: id}, ""); vjDraw(); const j = vcur(); if (j && vnew(j)) { j.messages.forEach(m => { m.new = false; }); vjDo("kad_vendor_job_read", {p_job: id}); } }
+async function vjAdd(list, k) { const j = vcur(), all = [...list], take = all.filter(f => /^image\/(jpeg|png)$/.test(f.type) && f.size <= 20971520), no = all.length - take.length;
+  const jobs = take.map(f => { const id = crypto.randomUUID(), x = {id, item: k, name: f.name.slice(0, 200), up: true, file: f}; VJ.url[id] = URL.createObjectURL(f); j.files.push(x); return x; }); VJ.busy += jobs.length;
+  const say = t => vjTell(t), bad = []; let turn = Promise.resolve(); if (no) bad.push(`${no === 1 ? "1 file was" : no + " files were"} not added: only JPG or PNG, up to 20 MB each.`); vjDraw(true); say(bad.join(" "));
+  const one = async (x, before, mine) => { const path = `${j.deal}/vendor_${k}/${x.id}/${x.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-120)}`; let ok = false;
+    try { const u = await sbc.storage.from("listing-prep-files").upload(path, x.file, {contentType: x.file.type}); await before; if (!u.error) ok = !!await vjDo("kad_vendor_job_file_add", {p_job: j.id, p_id: x.id, p_item: k, p_path: path, p_name: x.name, p_size: x.file.size}); } catch {} mine();
+    const J2 = VJ.jobs.find(q => q.id === j.id), here = J2.files.find(f => f.id === x.id); VJ.busy--; if (ok) { delete here.up; delete here.file; here.path = path; } else { J2.files = J2.files.filter(f => f.id !== x.id); bad.push(`${x.name} did not arrive. Add it again.`); }
+    if (VJ.open === j.id) vjDraw(true); say(bad.join(" ")); };
+  const line = jobs.slice(); await Promise.all([0, 1, 2].map(async () => { while (line.length) { const x = line.shift(), before = turn; let mine; turn = new Promise(r => { mine = r; }); await one(x, before, mine); } })); }
+function vjStart(home, more) { VJ.jobs = []; VJ.more = more; VJ.open = null; VJ.tab = "todo"; VJ.month = new Date(); VJ.month.setDate(1); vjTake(home); vjStyle(true); $("#bkmk_note").hidden = true; history.replaceState({}, "");
+  const again = async () => { if (await vjLoad()) vjDraw(true); };
+  onpopstate = async e => { const id = e.state && e.state.job; if (id && VJ.jobs.some(j => j.id === id)) return vjOpen(id); VJ.open = null; vjDraw(); again(); };
+  document.onclick = async e => { const b = e.target.closest("button"); if (!b || !view.contains(b)) return; const d = b.dataset, j = vcur(), miss = t => { const m = $("[data-miss]"); m.textContent = t; m.hidden = false; };
+    if (d.tab) { VJ.tab = d.tab; vjDraw(); again(); } else if (d.mon) { VJ.month = new Date(VJ.month.getFullYear(), VJ.month.getMonth() + +d.mon, 1); vjDraw(true); }
+    else if (d.job) vjOpen(d.job, true); else if ("list" in d) { if (history.state && history.state.job) history.back(); else { VJ.open = null; vjDraw(); again(); } } else if ("plain" in d) { await vjSave(); dashboard(true); }
+    else if ("ok" in d) { b.disabled = true; if (await vjDo("kad_vendor_job_time", {p_job: j.id, p_at: null})) j.confirmed = true; vjDraw(true); } else if ("other" in d) { const f = $("[data-newtime]"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("input").focus(); }
+    else if (d.rm) { b.disabled = true; const g = await vjDo("kad_vendor_job_file_remove", {p_job: j.id, p_id: d.rm}); if (g) { j.files = j.files.filter(f => f.id !== d.rm); if (g.path) sbc.storage.from("listing-prep-files").remove([g.path]); } vjDraw(true); }
+    else if (d.out) { j.now.outdoor = d.out; if (d.out === "none") j.now.exterior_sf = ""; vjTouch(j, "rooms"); vjDraw(true); }
+    else if (d.n) { const n = j.now, k = d.n, was = n[k], up = +d.d, B = n.beds || 0; n[k] = was == null ? (k === "rooms" ? B + 2 : up > 0 ? 1 : 0) : Math.min(99, Math.max(k === "rooms" ? B + 1 : 0, was + up * (k === "rooms" ? .5 : 1)));
+      if (k === "beds" && n.rooms != null) n.rooms = Math.max(n.beds + 1, n.rooms + n.beds - (was || 0)); vjTouch(j, "rooms"); vjDraw(true); const f = $(`[data-n="${k}"][data-d="${d.d}"]`); if (f) f.focus({preventScroll: true}); }
+    else if ("line" in d) { j.bill.push(["", ""]); vjTouch(j, "bill"); vjDraw(true); $(`[data-bt="${j.bill.length - 1}"]`).focus(); }
+    else if ("send" in d) { if (j.files.some(f => f.up)) return miss("The files are still being sent. One moment."); const m = vjMissing(j); if (m.length) return miss("Still missing: " + m.join(", ") + "."); b.disabled = true;
+      VJ.dirty[j.id] = {bill: 1, ...(j.items.some(k => k === "video" || k === "threed") ? {links: 1} : {}), ...(j.now && !j.ok.floorplan ? {rooms: 1} : {})};
+      if (!await vjSave() || !await vjDo("kad_vendor_job_send", {p_job: j.id})) { b.disabled = false; miss(VJ.bad || "That did not work. Try again."); return; } if (await vjLoad()) vjDraw(); } };
+  document.onsubmit = async e => { if (!view.contains(e.target)) return; e.preventDefault(); const j = vcur(), f = e.target, go = f.querySelector("button"); go.disabled = true;
+    if ("say" in f.dataset) { const i = f.querySelector("input"), t = i.value.trim(); if (t) { const g = await vjDo("kad_vendor_job_say", {p_job: j.id, p_text: t}); if (g) { j.messages = g.messages; vjDraw(true); $("[data-say] input").focus({preventScroll: true}); return; } } }
+    else { const [a, c] = f.querySelectorAll("input"), at = a.value + "T" + c.value; if (await vjDo("kad_vendor_job_time", {p_job: j.id, p_at: at})) { if (await vjLoad()) vjDraw(true); return; } } go.disabled = false; };
+  document.oninput = e => { const d = e.target.dataset, j = vcur(), x = e.target.value; if (!j) return; if (d.high) { j.now[d.high] = x.replace(/\D/g, ""); vjTouch(j, "rooms"); } else if (d.sf) { j.now[d.sf] = vnum(x) || ""; vjTouch(j, "rooms"); } else if (d.link) { j.links[d.link] = x; vjTouch(j, "links"); } else if (d.bt) { j.bill[d.bt][0] = x; vjTouch(j, "bill"); } else if (d.ba) { j.bill[d.ba][1] = vnum(x) || ""; vjTouch(j, "bill"); } else return; vjMarks(); };
+  document.onchange = e => { const d = e.target.dataset; if (d.add) vjAdd(e.target.files, d.add); else if (d.ba) e.target.value = vnum(e.target.value) ? vusd(vnum(e.target.value)) : ""; else if (d.sf) e.target.value = vnum(e.target.value) ? vnum(e.target.value).toLocaleString("en-US") : ""; };
+  document.ondragover = e => { e.preventDefault(); const a = e.target.closest(".add"); $$(".add").forEach(x => x.classList.toggle("over", x === a)); };
+  document.ondrop = e => { e.preventDefault(); const a = e.target.closest("[data-sec]"), i = (a && a.querySelector("[data-add]")) || ($$("[data-add]").length === 1 ? $("[data-add]") : null); if (i) vjAdd(e.dataTransfer.files, i.dataset.add); };
+  vjDraw(); }
+// coming back to the page: what the agent did meanwhile; leaving it: nothing typed is lost
+document.addEventListener("visibilitychange", async () => { if (!VJ.jobs.length || $("#vj_css").media !== "all") return; if (document.hidden) { vjSave(); return; } if (VJ.busy) return; if (!vcur()) { if (await vjLoad()) vjDraw(true); return; }
+  const a = document.activeElement; if (a && view.contains(a) && /INPUT|SELECT/.test(a.tagName)) return; if (await vjLoad()) { if (!vcur()) VJ.open = null; vjDraw(true); } });
+
+async function dashboard(plain) {
+  vjStyle(false);
   const {data: {user}} = await sbc.auth.getUser();
   $("#whoami").textContent = user ? user.email : "";
   $("#bkmk_note").hidden = !user;
   view.innerHTML = `<div class="sub">Loading…</div>`;
-  const [deals, maint] = await Promise.all([
+  const [deals, maint, home] = await Promise.all([
     rpc("kad_guest_my_deals", {}),
     rpc("kad_maintainer_my_buildings", {}),
+    rpc("kad_vendor_home", {}),
   ]);
-  if (deals === null || maint === null) return;   // showSignIn already took over
+  if (deals === null || maint === null || home === null) return;   // showSignIn already took over
+  if (home.jobs.length && !plain) return vjStart(home, deals.length + maint.length > 0);
   if (!deals.length && !maint.length) {
     view.innerHTML = `<div class="card"><h3>Nothing here yet</h3>
       <div class="sub">This account has no active deal or building access right now. If you were expecting
@@ -600,11 +757,14 @@ async function buildingView(buildingId, canWrite) {
   };
 }
 
+// the sign-in service says SIGNED_IN again each time somebody comes back to this tab: only a new person starts the page over, or half-done work would be gone
+let INSIDE = null;
+function enter(session) { const id = session && session.user && session.user.id; if (!id || id === INSIDE) return; INSIDE = id; dashboard(); }
 (async () => {
   const {data: {session}} = await sbc.auth.getSession();
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
-  if (session) dashboard(); else showSignIn();
-  sbc.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN") dashboard(); });
+  if (session) enter(session); else showSignIn();
+  sbc.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN") enter(session); });
 })();
 </script>
 </body>

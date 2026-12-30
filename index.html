@@ -784,6 +784,9 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .stabs button.on { border-color:var(--brass); box-shadow:inset 0 -3px 0 var(--brass); }
   #setbody .sub, #setbody .note2 { color:#b4bac0; }
   #setbody .settings { background:var(--k1); border:0; margin:0 -32px; padding:20px 32px 24px; } #setbody .sethead { margin-top:0; } @media (max-width:760px) { #setbody .settings { margin:0 -18px; padding:18px 18px 22px; } }
+  .vbs h3 { margin:22px 0 8px; font-size:16px; font-weight:500; color:var(--ink); } .vbs h3:first-child { margin-top:0; } .vb { margin:0 0 6px; background:#fff; border-left:6px solid var(--k5); color:var(--ink); } .vb[data-s=red] { border-left-color:#c0392b; } .vb[data-s=amber] { border-left-color:#b8860b; } .vb[data-s=green] { border-left-color:#2f7d4f; }
+  .vbh { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 16px; width:100%; padding:12px 16px; border:0; background:none; font:400 14px/1.4 "Helvetica Neue", Arial, sans-serif; color:var(--k3); text-align:left; cursor:pointer; } .vbh b { font-size:18px; font-weight:500; color:var(--ink); } .vbh :nth-child(even) { text-align:right; } .vbh:hover b:first-child { text-decoration:underline; text-underline-offset:3px; }
+  .vbb { padding:0 16px 16px; } .vbb p { display:flex; justify-content:space-between; gap:16px; margin:0; padding:8px 0; border-top:1px solid var(--k7); font-size:15px; color:var(--k3); } .vbb p b { font-weight:500; color:var(--ink); text-align:right; overflow-wrap:anywhere; } .vbb .btn { margin-top:12px; } .vbs .vbb .btn.ghost { color:var(--ink); border-color:var(--k3); }
   .ltable { width:100%; border-collapse:collapse; font-size:15px; }
   .ltable th { color:#b4bac0; border-bottom:1px solid var(--k3); text-align:left; font-size:11px; letter-spacing:.12em; padding:8px 6px; }
   .ltable td { border-bottom:1px solid var(--k2); padding:4px 6px; color:#f1f4f6; }
@@ -1489,41 +1492,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
      way, overlaid on the ::after line rather than laid out inline with it by flex, rendered visibly
      off-center ("still really sloppy... align the dots better") even though its computed left/width
      math checked out on paper; the outer list's own real-element dot has never shown that problem. */
-  .steps3 .lpcheck { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; }
-  .steps3 .lpcheck li.lpitem { position:relative; display:flex; align-items:center; gap:10px; font-size:14px; color:var(--k4); flex-wrap:wrap; }
-  .steps3 .lpcheck li.lpitem .dot { flex:0 0 auto; background:#fff; border-color:var(--k5); }
-  .steps3 .lpcheck li.lpitem:not(:last-child)::after { content:""; position:absolute; left:6px; top:18px; bottom:-55px; width:2px; background:var(--k6); }
-  .steps3 .lpcheck li.lpitem .dot { position:relative; z-index:1; } .steps3 .lpcheck :is(.lplabel, .lpdone) { display:inline-flex; align-items:center; min-height:36px; }
-  .steps3 .lpcheck li.lpitem.done { color:var(--ink); font-weight:600; }
-  .steps3 .lpcheck li.lpitem.done .dot { background:var(--k3); border-color:var(--k3); }
-  .steps3 .lpcheck li.lpitem.done:not(:last-child)::after { background:var(--k3); }
-  .steps3 .lpcheck li.lpitem[data-status="red"] .dot { background:#c0392b; border-color:#c0392b; }
-  .steps3 .lpcheck li.lpitem[data-status="red"]:not(:last-child)::after { background:#c0392b; }
-  .steps3 .lpcheck li.lpitem[data-status="amber"] .dot { background:#b8860b; border-color:#b8860b; }
-  .steps3 .lpcheck li.lpitem[data-status="amber"]:not(:last-child)::after { background:#b8860b; }
-  .steps3 .lpcheck li.lpitem[data-status="green"] .dot { background:#2f7d4f; border-color:#2f7d4f; }
-  .steps3 .lpcheck li.lpitem[data-status="green"]:not(:last-child)::after { background:#2f7d4f; }
-  .steps3 .lpfiles { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 0 24px; }
-  .steps3 .lpfiles .lpfile { width:64px; height:64px; }
-  .steps3 .lpfiles img { width:64px; height:64px; object-fit:cover; border:1px solid var(--k6); cursor:grab; display:block; }
-  .steps3 .lpfiles .lpfile.dragging { opacity:.4; }
-  .steps3 .lpaddimg { font-size:13px; }
-  .steps3 .lpcleared { flex-basis:100%; margin:4px 0 0 24px; font-size:13px; }
-  .steps3 .lpoverage { flex-basis:100%; margin:8px 0 0 24px; padding:8px 10px; border:1px solid var(--k7); max-width:420px; }
-  .steps3 .lpoverage input[type="text"] { font:400 13px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:4px 2px; margin-right:8px; }
-  .steps3 .lpoverage .lnk { margin-right:14px; }
-  .steps3 .lpcheck label { display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:inherit; }
-  .steps3 .lpcheck .lpitem .lnk { font-weight:400; }
   .steps3 .lplabel { min-width:88px; }
   .steps3 .lpdone { color:inherit; font-weight:inherit; }
-  .steps3 .lporder { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .steps3 .lporder :is(select, input) { font:400 14px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:4px 2px; outline:none; -webkit-appearance:none; appearance:none; }
-  .steps3 .lporder select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 2px center; padding-right:16px; }
-  .steps3 .lporder select { width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .steps3 .lporder input[type="date"] { width:110px; }
-  .steps3 .lporder input[type="time"] { width:100px; }
-  .steps3 .lporder .btn { padding:5px 0; font-size:13px; width:88px; text-align:center; }
-  @media (max-width:640px) { .steps3 .lpcheck li.lpitem { padding-left:24px; } .steps3 .lpcheck li.lpitem .dot { margin-left:-24px; } .steps3 .lpcheck .lporder { flex:1 1 100%; } .steps3 .lporder .btn { margin-right:calc(100% - 88px); } }
   .steps3 .lpdetailshead { gap:10px 14px; flex-wrap:wrap; } .steps3 .lpdetailshead .dot { flex:0 0 14px; height:14px; border-radius:50%; box-sizing:border-box; border:2px solid var(--k5); background:#fff; }
   .steps3 .lpdetailshead[data-status="red"] .dot { background:#c0392b; border-color:#c0392b; } .steps3 .lpdetailshead[data-status="amber"] .dot { background:#b8860b; border-color:#b8860b; } .steps3 .lpdetailshead[data-status="green"] .dot { background:#2f7d4f; border-color:#2f7d4f; }
   .steps3 .lpdetailshead #lp_details_toggle { margin-left:auto; padding:5px 0; font-size:13px; width:88px; text-align:center; }
@@ -1546,6 +1516,16 @@ only this page's own DOM into an image, client-side - never the screen or other 
      amber, or green" - one bar per section, how much of it is answered, not one shared brass line. */
   .steps3 .lpform .exsec[data-status] { border-left:6px solid var(--k5); }
   .steps3 .lpform .exsec[data-status="red"] { border-left-color:#c0392b; } .steps3 .lpform .exsec[data-status="amber"] { border-left-color:#b8860b; } .steps3 .lpform .exsec[data-status="green"] { border-left-color:#2f7d4f; }
+  .steps3 #lpj { display:grid; grid-template-columns:minmax(0,1fr); gap:0; margin-top:-12px; } .steps3 .lpform .exsec.lpj > h3 { padding:0 !important; } .steps3 .lpj .secbtn { min-height:36px; align-items:center; gap:14px; text-decoration:none; } .steps3 .lpj .secbtn:hover b { text-decoration:underline; text-underline-offset:3px; } .steps3 .lpj .secbtn b { flex:0 0 110px; font-weight:500; } .lpjs { font-size:14px; font-weight:400; color:var(--k3); } .lpjw { margin-left:auto; font-size:14px; font-weight:400; } .steps3 .lpj .secarrow { margin-left:0; }
+  .lpjbody { padding:8px 0 10px; } .lpjb { padding:14px 0; border-top:1px solid var(--k6); } .lpjb h4 { margin:0 0 8px; font-size:14px; font-weight:400; color:var(--k3); } .lpjwhen { margin:0; font-size:18px; font-weight:500; }
+  .lpjpics { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; } .lpjpic { position:relative; display:block; aspect-ratio:4/3; padding:0; border:0; background:var(--k6); overflow:hidden; } button.lpjpic { cursor:pointer; } .lpjpic img { display:block; width:100%; height:100%; object-fit:cover; } .lpjpic i { position:absolute; left:0; right:0; bottom:0; padding:4px 8px; background:rgba(21,23,26,.78); color:#fff; font-size:13px; font-style:normal; } .lpjpic.plan { grid-column:span 2; }
+  .lpjpic[aria-pressed=true]::before { content:""; position:absolute; inset:0; border:4px solid #2f7d4f; z-index:1; } .lpjpic[aria-pressed=true]::after { content:"\2713"; position:absolute; top:8px; right:8px; padding:2px 9px; background:#2f7d4f; color:#fff; font-size:17px; } .lpjpic:focus-visible { outline:3px solid var(--k1); outline-offset:2px; }
+  .lpjf { margin-top:8px; } .lpjf small { margin-left:8px; font-size:14px; font-weight:400; color:#c0392b; } .lpjm { max-width:520px; margin:0 0 8px; padding:8px 12px; background:#fff; border:1px solid var(--k6); font-size:15px; } .lpjm.me { margin-left:auto; background:#fff6c4; } .lpjm small { display:block; font-size:13px; color:var(--k3); }
+  .lpjsay { display:flex; gap:10px; } .lpjsay input { flex:1; min-width:0; height:42px; padding:0 12px; border:1px solid var(--k5); border-radius:0; background:#fff; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); } .lpjbtn { min-height:42px; padding:0 18px; border:1px solid var(--k3); background:none; font:500 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; } .lpjbtn:hover { background:var(--ink); color:#fff; }
+  .lpjend { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding-top:14px; border-top:1px solid var(--k6); } .steps3 .lpjend .btn { min-height:42px; min-width:130px; } .lpjmiss { flex-basis:100%; margin:8px 0 0; font-size:15px; color:#c0392b; } .lpjord { display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 22px; padding-top:10px; } .lpjord label { font-size:14px; color:var(--k3); } .lpjord :is(select, input) { display:block; height:42px; min-width:150px; padding:0; border:0; border-bottom:2px solid var(--k5); border-radius:0; background:none; font:400 17px "Helvetica Neue", Arial, sans-serif; color:var(--ink); } .steps3 .lpjord .btn { min-height:42px; min-width:110px; }
+  @media (max-width:640px) { .steps3 .lpj .secbtn { flex-wrap:wrap; gap:0 12px; } .lpjs { order:9; flex-basis:100%; } .lpjpics { grid-template-columns:repeat(2, minmax(0,1fr)); } .lpjf { grid-template-columns:minmax(0,1fr) !important; } }
+  .lpjw em { margin-right:14px; font-style:normal; font-weight:500; color:#c0392b; } .lpjb > .lpjbtn { margin-top:10px; } .lpjown { display:inline-block; margin-top:10px; padding:10px 18px; border:1px solid var(--k3); font:500 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; } .lpjown:hover { background:var(--ink); color:#fff; } .lpjown:focus-within { outline:3px solid var(--yel); } .lpjown input { position:absolute; width:1px; height:1px; opacity:0; } .lpjlink { font-size:16px; color:var(--ink); overflow-wrap:anywhere; }
+  .lpjpic.plan { background:#fff; border:1px solid var(--k6); } .lpjpic.plan img { object-fit:contain; } .lpjpic[draggable] { cursor:grab; } .lpjpic.dragging { opacity:.4; } .lpjpast { margin-top:16px; }
   .steps3 .secbtn { display:flex; align-items:baseline; width:100%; border:0; background:none; padding:0; font:inherit; font-size:15px; font-weight:500; color:var(--ink); text-align:left; cursor:pointer; }
   .steps3 .secbtn:hover, .steps3 .secbtn:focus-visible { text-decoration:underline; text-underline-offset:3px; }
   .steps3 .secarrow { margin-left:auto; padding-left:12px; color:var(--muted); font-size:12px; }
@@ -1587,14 +1567,6 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .lpdetails .ask label { margin-right:16px; font-size:14px; }
   .steps3 .lpdetails .ask input[type="number"] { font:400 14px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k5); background:none; padding:2px; }
   .steps3 .lpdetails .wpills { margin:0; }
-  .steps3 .lpplanwrap { position:relative; }
-  .steps3 .lpplanpop { position:absolute; left:0; top:100%; margin-top:6px; z-index:3; width:320px; padding:14px 16px; background:#fff; border:1px solid var(--k6); box-shadow:0 2px 8px rgba(0,0,0,.12); border-radius:6px; font-weight:400; }
-  .steps3 .lpplanpop[hidden] { display:none; }
-  .steps3 .lpplanlabel { margin:0 0 10px; font-size:13px; color:var(--muted); }
-  .steps3 .lpplangrid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; }
-  .steps3 .lpplanpick { padding:0; border:1px solid var(--k6); border-radius:4px; background:#f6f5f2; cursor:pointer; aspect-ratio:1; overflow:hidden; }
-  .steps3 .lpplanpick:hover { border-color:var(--ink); }
-  .steps3 .lpplanpick img { width:100%; height:100%; object-fit:contain; display:block; }
   .steps3 .mktprep { margin-top:12px; padding-top:12px; border-top:1px solid var(--k6); }
   .steps3 .mktprep #mkt_toggle { font-size:14px; }
   .steps3 .mktchoice { display:flex; gap:8px; margin:10px 0; }
@@ -4982,14 +4954,78 @@ let dcOpenAfterRender = false;   // set right before a re-render that just added
 const underBars = (el, how) => { el.style.scrollMarginTop = $(".band").offsetHeight + $("#searchbar_sticky").offsetHeight + $("#dealbar_sticky").offsetHeight + "px"; el.scrollIntoView({block: "start", ...how}); el.style.scrollMarginTop = ""; };
 // EVERYTHING A DEAL'S PAGE NEEDS, asked together (Frans 2026-12-28: "I need that to be smooth and almost instantly"). It was 15 questions, each waiting for the one before.
 // A new question for this page belongs in here, not as an await further down. Only what depends on another answer waits for that one.
+// ---- PHOTOGRAPHS AND PLANS (Frans 2026-12-29: "there is no need to create a window to collect the jobs, each job has its own details in the listing prep"): one dropdown for each.
+// The agent orders, chooses the photographs or approves the plan, sends back, talks. No bill and no amount here: "the agents dont pay, bills get submitted to the brokers".
+const LPJ_ITEMS = [["photos", "Photographs", ["photographer"]], ["floorplan", "Floor plan", ["floorplan"]], ["video", "Video", ["videographer", "photographer"]], ["threed", "3D tour", ["3d_tour", "photographer"]]];
+const LPJ = {open: {}, pick: {}, again: {}, text: {}, url: {}, deal: null};
+const feetIn = x => `${Math.floor(x / 12)}\u2032${x % 12 ? ` ${x % 12}\u2033` : ""}`;   // a height kept in inches
+function lpjBox(root, id, got, whole) {
+  if (LPJ.deal !== id) Object.assign(LPJ, {deal: id, open: {}, pick: {}, again: {}, text: {}});
+  const F = {lp: (got.prep && got.prep.checklist) || {}, jobs: Array.isArray(got.jobs) ? got.jobs : [], files: got.files || {}}, vendors = ((got.vendors || {}).rows || []), plans = got.plans || {}, own = !!(got.deal && got.deal.mine);
+  const day = at => new Date(at).toLocaleString("en-US", {weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"}).replace(" at ", ", "), short = at => new Date(at).toLocaleDateString("en-US", {month: "short", day: "numeric"});
+  const jobOf = k => F.jobs.find(j => j.id === F.lp[k + "_job"]) || null, ok = (j, k) => !!j.approved[k], mine = k => F.files[k] || [], work = (j, k) => j.files.filter(f => f.item === k), url = u => /^https?:\/\//i.test(u || "") ? u : "";
+  const state = k => { const j = jobOf(k); if (k === "floorplan" && F.lp.floorplan_skip) return ["green", "On file"]; if (j) return ok(j, k) ? ["green", "Finished"] : j.sent ? ["amber", k === "photos" ? "To choose" : "To approve"] : !j.account && F.lp[k] ? ["green", "Finished"] : ["red", j.confirmed ? "Confirmed" : j.account ? "Requested" : "Ordered"]; return F.lp[k] && mine(k).length ? ["green", "Finished"] : ["", "Order"]; };
+  const picked = (j, k) => (LPJ.pick[j.id] = LPJ.pick[j.id] || Object.fromEntries(work(j, k).filter(f => f.used).map(f => [f.id, true])));
+  const img = (f, x = "") => `<img alt="${escHtml(f.filename || f.name)}" data-path="${escHtml(f.storage_path || f.path)}" loading="lazy"${LPJ.url[f.storage_path || f.path] ? ` src="${LPJ.url[f.storage_path || f.path]}"` : ""}${x}>`;
+  const files = k => { const L = mine(k); return `${L.length ? `<div class="lpjpics" data-cat="${DEAL_LP[k]}">${L.map(f => `<div class="lpjpic${k === "photos" ? '" draggable="true' : " plan"}" data-id="${escHtml(f.id)}">${img(f, ' draggable="false"')}</div>`).join("")}</div>` : ""}${own ? `<label class="lpjown">${k === "photos" ? "Add your own pictures" : "Add your own floor plan"}<input type="file" accept="image/jpeg,image/png"${k === "photos" ? " multiple" : ""} data-jadd="${k}"></label>` : ""}`; };
+  const line = (t, v, was) => `<p><span>${t}</span><b>${v}${was == null ? "" : `<small>was ${was}</small>`}</b></p>`, n = v => Number(v || 0).toLocaleString("en-US");
+  const facts = j => { const r = j.rooms || {}, w = j.known || {}; return `<div class="ldov lpjf">${[["rooms", "Rooms"], ["beds", "Bedrooms"], ["baths", "Bathrooms"], ["half_baths", "Half bathrooms"], ["interior_sf", "Interior square feet"], ["exterior_sf", "Exterior square feet"]].map(([k, t]) => line(t, n(r[k]), w[k] != null && Number(w[k]) !== Number(r[k] || 0) ? n(w[k]) : null)).join("")}${r.ceiling_in ? line("Ceiling height", feetIn(r.ceiling_in), w.ceiling_in != null && Number(w.ceiling_in) !== Number(r.ceiling_in) ? feetIn(w.ceiling_in) : null) : ""}${r.outdoor && r.outdoor !== "none" ? line("Outdoor space", r.outdoor[0].toUpperCase() + r.outdoor.slice(1)) : ""}</div>`; };
+  const order = (k, kinds) => { const L = vendors.filter(v => kinds.includes(v.kind)).sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || a.name.localeCompare(b.name));
+    return `${own ? `<div class="lpjord"><label>Vendor<select data-jwho><option value="">Choose</option>${L.map(v => `<option value="${v.id}">${escHtml(v.name)}${v.company ? ` (${escHtml(v.company)})` : ""}</option>`).join("")}</select></label><label>Date<input type="date" data-jdate value="${todayIso()}"></label><label>Time<input type="time" data-jtime value="10:00"></label><button type="button" class="btn" data-jorder>Order</button></div><p class="lpjmiss" role="status" hidden></p>` : ""}
+    ${k === "floorplan" ? `<div class="lpjb lpjpast"><h4>Past floor plans${plans.apartment_label ? ` of ${escHtml(plans.apartment_label)}` : ""}</h4>${(plans.plans || []).length ? `<div class="lpjpics">${plans.plans.map(p => `<button type="button" class="lpjpic plan" data-jplan="${escHtml(p.storage_key)}" aria-label="Use this floor plan${p.opened ? ", " + escHtml(p.opened) : ""}"${own ? "" : " disabled"}><img alt="" data-plan="${escHtml(p.storage_key)}" loading="lazy"><i>Use this${p.opened ? ", " + escHtml(p.opened) : ""}</i></button>`).join("")}</div>` : '<p class="nnote">None on file.</p>'}${own ? '<button type="button" class="lpjbtn" data-jhave>I have one</button>' : ""}</div>` : ""}
+    ${k === "photos" || (k === "floorplan" && mine(k).length) ? `<div class="lpjb">${files(k)}</div>` : ""}`; };
+  const skip = () => `<div class="lpjb">${F.lp.floorplan_pick ? `<div class="lpjpics"><button type="button" class="lpjpic plan" data-jsee aria-label="Open the floor plan"><img alt="" data-plan="${escHtml(F.lp.floorplan_pick)}"></button></div>` : ""}${files("floorplan")}</div>${own ? '<div class="lpjend"><button type="button" class="lpjbtn" data-junskip>Order one instead</button></div>' : ""}`;
+  const job = (k, t, j) => { const done = ok(j, k), choose = k === "photos" && j.sent && (!done || LPJ.again[j.id]) && own, link = url((j.links || {})[k]), P = choose ? picked(j, k) : {}, W = work(j, k);
+    return `<div class="lpjb"><h4>Appointment</h4><p class="lpjwhen">${day(j.at)}</p>${j.confirmed || j.sent || !j.account ? "" : '<p class="nnote">Not confirmed yet</p>'}${own && !j.sent && !done ? '<button type="button" class="lpjbtn" data-jcancel>Cancel the order</button>' : ""}</div>
+    ${choose ? `<div class="lpjb"><h4>Click the ones you want</h4><div class="lpjpics">${W.map(f => `<button type="button" class="lpjpic" data-jpick="${f.id}" aria-pressed="${!!P[f.id]}" aria-label="${escHtml(f.name)}">${img(f)}<i>${escHtml(f.name)}</i></button>`).join("")}</div></div>` : ""}
+    ${k === "floorplan" && j.sent ? `<div class="lpjb"><h4>Floor plan</h4>${done ? "" : `<div class="lpjpics">${W.map(f => `<button type="button" class="lpjpic plan" data-jbig="${escHtml(f.path)}" aria-label="Open the floor plan">${img(f)}</button>`).join("")}</div>`}${done ? files(k) : ""}${facts(j)}</div>` : ""}
+    ${link ? `<div class="lpjb"><h4>${t}</h4><a class="lpjlink" href="${escHtml(link)}" target="_blank" rel="noopener noreferrer">${escHtml(link)}</a></div>` : ""}
+    ${(k === "photos" && !choose) || (k === "floorplan" && !j.sent) ? `<div class="lpjb">${files(k)}</div>` : ""}
+    ${j.account ? `<div class="lpjb"><h4>Messages</h4>${j.messages.map(m => `<div class="lpjm${m.me ? " me" : ""}"><small>${m.me ? "You" : escHtml(j.vendor)}</small>${escHtml(m.text)}</div>`).join("")}${own ? `<div class="lpjsay"><input type="text" maxlength="4000" data-jtext aria-label="Message to ${escHtml(j.vendor)}" placeholder="Message to ${escHtml(j.vendor)}" value="${escHtml(LPJ.text[k] || "")}"><button type="button" class="lpjbtn" data-jsend>Send</button></div>` : ""}</div>` : '<div class="lpjb"><p class="nnote">No e-mail address on file for this vendor, so nothing was sent.</p></div>'}
+    ${own && j.sent && (!done || choose) ? `<div class="lpjend"><button type="button" class="btn" data-jyes>${k === "photos" ? "Use these" : "Approve"}</button>${done ? "" : '<button type="button" class="lpjbtn" data-jback>Send back</button>'}<p class="lpjmiss" role="status" hidden></p></div>` : own && done ? `<div class="lpjend">${k === "photos" && j.sent ? '<button type="button" class="lpjbtn" data-jagain>Choose again</button>' : ""}<button type="button" class="lpjbtn" data-jcancel>Order again</button><p class="lpjmiss" role="status" hidden></p></div>` : '<p class="lpjmiss" role="status" hidden></p>'}`; };
+  const draw = () => { root.innerHTML = LPJ_ITEMS.map(([k, t, kinds], i) => { const [c, w] = state(k), j = jobOf(k), sk = k === "floorplan" && F.lp.floorplan_skip, nw = j && k === (j.items.find(i => !ok(j, i)) || j.items[0]) && j.messages.some(m => m.new);
+    return `<section class="exsec lpplain lpj${i % 2 ? "" : " gray"}" data-j="${k}" data-status="${c}"><h3><button type="button" class="secbtn" data-jopen aria-expanded="${!!LPJ.open[k]}"><b>${t}</b><span class="lpjs">${j && !sk ? `${escHtml(j.vendor)}, ${short(j.at)}` : ""}</span><span class="lpjw">${nw ? "<em>New message</em>" : ""}${w}</span><span class="secarrow"></span></button></h3>${LPJ.open[k] ? `<div class="lpjbody">${sk ? skip() : j ? job(k, t, j) : order(k, kinds)}</div>` : ""}</section>`; }).join(""); paint(); };
+  const paint = () => { for (const [bucket, at] of [["listing-prep-files", "path"], ["floor-plans", "plan"]]) { const im = [...root.querySelectorAll(`img[data-${at}]`)].filter(x => !x.src), p = [...new Set(im.map(x => x.dataset[at]))];
+    if (p.length) sbc.storage.from(bucket).createSignedUrls(p, 3600).then(({data}) => (data || []).forEach(x => { if (!x.signedUrl) return; LPJ.url[x.path] = x.signedUrl; im.filter(q => q.dataset[at] === x.path).forEach(q => { q.src = x.signedUrl; }); })); } };
+  const load = async () => { const [p, jobs, a, b] = await Promise.all([rpc("kad_listing_prep_get", {p_id: id}), rpc("kad_vendor_jobs_for", {p_deal: id}), rpc("kad_listing_prep_documents", {p_id: id, p_category: DEAL_LP.photos}), rpc("kad_listing_prep_documents", {p_id: id, p_category: DEAL_LP.floorplan})]);
+    if (p && p.checklist) F.lp = p.checklist; if (Array.isArray(jobs)) F.jobs = jobs; F.files = {photos: Array.isArray(a) ? a : [], floorplan: Array.isArray(b) ? b : []}; if (root.isConnected) draw(); };
+  // the e-mail to the vendor; what was done here stands also when it does not go out, and the next one takes it along
+  const mail = async (job, k) => { const e = await callEdge("vendor-invite", {job_id: job}).catch(() => null); if (!e || !e.ok) say(k, "Saved, but the e-mail to the vendor did not go out."); };
+  const say = (k, t) => { const m = root.querySelector(`[data-j="${k}"] .lpjmiss`); if (m) { m.textContent = t; m.hidden = !t; } else $("#detail_msg").textContent = t; };
+  root.onclick = async e => { const b = e.target.closest("button"); if (!b || b.disabled) return; const sec = b.closest("[data-j]"), k = sec.dataset.j, j = jobOf(k), d = b.dataset, q = x => sec.querySelector(x);
+    const go = async (fn, body) => { b.disabled = true; const r = await rpc(fn, body); b.disabled = false; if (!r || r.code) { say(k, (r && r.message) || "That did not work. Try again."); return null; } return r; };
+    if ("jopen" in d) { LPJ.open[k] = !LPJ.open[k]; if (LPJ.open[k] && own && j && j.messages.some(m => m.new)) { F.jobs.filter(x => x.vendor === j.vendor).forEach(x => x.messages.forEach(m => { m.new = false; })); rpc("kad_vendor_job_read", {p_job: j.id}); } draw(); root.querySelector(`[data-j="${k}"] [data-jopen]`).focus({preventScroll: true}); }
+    else if (d.jpick) { const P = picked(j, k); P[d.jpick] = !P[d.jpick]; b.setAttribute("aria-pressed", P[d.jpick]); say(k, ""); }
+    else if (d.jbig) { const w = window.open("", "_blank"); const {data} = await sbc.storage.from("listing-prep-files").createSignedUrl(d.jbig, 3600); if (data && data.signedUrl) w.location = data.signedUrl; else w.close(); }
+    else if ("jsee" in d) { const w = window.open("", "_blank"); const {data} = await sbc.storage.from("floor-plans").createSignedUrl(F.lp.floorplan_pick, 3600); if (data && data.signedUrl) w.location = data.signedUrl; else w.close(); }
+    else if ("jagain" in d) { LPJ.again[j.id] = true; delete LPJ.pick[j.id]; draw(); }
+    else if ("jorder" in d) { const who = q("[data-jwho]").value, on = q("[data-jdate]").value; if (!who || !on) return say(k, "Choose the vendor and the date."); const r = await go("kad_vendor_order", {p_deal: id, p_item: k, p_directory: who, p_at: on + "T" + (q("[data-jtime]").value || "10:00")}); if (!r) return; await load(); if (r.mail) mail(r.job, k); }
+    else if ("jcancel" in d) { const sent = j.sent, r = await go("kad_vendor_job_change", {p_job: j.id, p_item: k}); if (!r) return; delete LPJ.pick[j.id]; delete LPJ.again[j.id]; await load(); if (!sent && j.account) mail(j.id, k); }
+    else if ("jyes" in d) { const P = k === "photos" ? work(j, k).filter(f => picked(j, k)[f.id]).map(f => f.id) : null; if (P && !P.length) return say(k, "Click the photographs you want first."); if (!await go("kad_vendor_job_approve", {p_job: j.id, p_item: k, p_files: P})) return; delete LPJ.again[j.id]; delete LPJ.pick[j.id]; whole(); }
+    else if ("jsend" in d || "jback" in d) { const t = q("[data-jtext]").value.trim(); if (!t) { if ("jback" in d) say(k, "Write what has to change in Messages first."); q("[data-jtext]").focus(); return; } if (!await go("jback" in d ? "kad_vendor_job_back" : "kad_vendor_job_say", {p_job: j.id, p_text: t})) return; delete LPJ.text[k]; if ("jback" in d) delete LPJ.pick[j.id]; await load(); const i = root.querySelector(`[data-j="${k}"] [data-jtext]`); if (i && "jsend" in d) i.focus({preventScroll: true}); mail(j.id, k); }
+    else if (d.jplan) { if (await go("kad_listing_prep_use_plan", {p_id: id, p_storage_key: d.jplan})) whole(); } else if ("jhave" in d) { if (await go("kad_listing_prep_mark", {p_id: id, p_item: "floorplan_skip", p_val: true})) whole(); }
+    else if ("junskip" in d) { if (await go("kad_listing_prep_mark", {p_id: id, p_item: "floorplan_skip", p_val: false})) whole(); } };
+  root.oninput = e => { if (e.target.matches("[data-jtext]")) LPJ.text[e.target.closest("[data-j]").dataset.j] = e.target.value; };
+  root.onkeydown = e => { if (e.key === "Enter" && e.target.matches("[data-jtext]")) { e.preventDefault(); e.target.nextElementSibling.click(); } };
+  root.onchange = async e => { const k = e.target.dataset.jadd; if (!k) return; const bad = [], L = [...e.target.files]; e.target.disabled = true; $("#detail_msg").textContent = "Uploading\u2026"; let any = false;
+    for (const f of L) { if (!["image/jpeg", "image/png"].includes(f.type) || f.size > 20971520) { bad.push(`${f.name}: only JPG or PNG, up to 20 MB.`); continue; }
+      const doc = crypto.randomUUID(), path = `${id}/${DEAL_LP[k]}/${doc}/${f.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-120)}`, up = await sbc.storage.from("listing-prep-files").upload(path, f, {contentType: f.type}), r = up.error ? null : await rpc("kad_listing_prep_document_add", {p_id: doc, p_deal_id: id, p_category: DEAL_LP[k], p_storage_path: path, p_filename: f.name, p_size_bytes: f.size});
+      if (!r || r.code) bad.push(`${f.name} was not added.`); else any = true; }
+    if (any) await whole(); else await load(); $("#detail_msg").textContent = bad.join(" "); };
+  let held = null; root.ondragstart = e => { held = e.target.closest(".lpjpic[draggable]"); if (held) held.classList.add("dragging"); }; root.ondragend = () => { if (held) held.classList.remove("dragging"); held = null; };
+  root.ondragover = e => { if (held && e.target.closest(".lpjpic[draggable]")) e.preventDefault(); };
+  root.ondrop = async e => { const f = e.target.closest(".lpjpic[draggable]"); if (!held || !f) return; e.preventDefault(); if (f === held || f.parentElement !== held.parentElement) return; const w = f.parentElement; f.insertAdjacentElement(held.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING ? "afterend" : "beforebegin", held);
+    const r = await rpc("kad_listing_prep_reorder", {p_deal_id: id, p_category: w.dataset.cat, p_ordered_ids: [...w.children].map(x => x.dataset.id)}); if (!r || r.code) $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); load(); };
+  draw();
+}
 const DEAL_MINE = {}, DEAL_LP = {photos: "listing_prep_photos", floorplan: "listing_prep_floorplan", video: "listing_prep_video", threed: "listing_prep_threed"}; let DEAL_AHEAD = null, DEAL_TURN = 0;
 async function dealData(side, id) {
   const seller = side === "seller", deal = rpc("kad_deal_get", {p_id: id}), own = f => DEAL_MINE[id] ? f() : deal.then(d => d && d.mine ? f() : null);
-  const prep = seller ? rpc("kad_listing_prep_get", {p_id: id}) : null, begun = (l, k) => !!(l[k] || l[k + "_vendor_id"]) && !(k === "floorplan" && l.floorplan_skip), list = f => prep ? prep.then(q => f((q && q.checklist) || {})) : null;
+  const prep = seller ? rpc("kad_listing_prep_get", {p_id: id}) : null;
   const all = {deal, teams: own(() => rpc("kad_teams", {})), tx: rpc("kad_transactions", {p_deal: id}), guests: own(() => rpc("kad_deal_guests_list", {p_deal_id: id})), me: sbc.auth.getSession(), people: rpc("kad_deal_participants", {p_deal_id: id}), docs: rpc("kad_deal_documents_list", {p_deal_id: id}),
     mkt: rpc("kad_marketing_prep_get", {p_id: id}), cma: rpc("kad_deal_cma_get", {p_id: id}), prep, facts: seller ? rpc("kad_listing_facts_get", {p_id: id}) : null, agreements: seller ? own(() => rpc("kad_agreements", {p_deal: id})) : null,
     vendors: seller ? rpc("kad_directory_page", {p: {kinds: ["photographer", "floorplan", "videographer", "3d_tour"], limit: 100}}) : null, plans: seller ? rpc("kad_listing_prep_floor_plans", {p_id: id}) : null,
-    files: list(async l => Object.fromEntries(await Promise.all(Object.keys(DEAL_LP).filter(k => begun(l, k) || (k === "floorplan" && l.floorplan_skip)).map(async k => [k, await rpc("kad_listing_prep_documents", {p_id: id, p_category: DEAL_LP[k]})])))), overage: list(l => begun(l, "photos") ? rpc("kad_photo_overage_get", {p_id: id}) : null),
+    jobs: seller ? rpc("kad_vendor_jobs_for", {p_deal: id}) : null, files: seller ? Promise.all(["photos", "floorplan"].map(async k => [k, (await rpc("kad_listing_prep_documents", {p_id: id, p_category: DEAL_LP[k]})) || []])).then(Object.fromEntries) : null,
     buckets: rpc("kad_marketing_bucket_get", {p_id: id}), activity: rpc("kad_deal_activity_list", {p_id: id})};
   const v = await Promise.all(Object.values(all)); return Object.fromEntries(Object.keys(all).map((k, i) => [k, v[i]]));
 }
@@ -5090,7 +5126,7 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfApartment = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`;
     const val = (k, show) => o[k] == null ? "" : show ? show(o[k]) : n(o[k]);
-    return `<div class="ldov">${line("Rooms", val("rooms"))}${line("Bedrooms", val("beds", x => Number(x) === 0 ? "Studio" : n(x)))}${line("Bathrooms", val("baths"))}${line("Half bathrooms", val("half_baths"))}${line("Interior square feet", val("interior_sf"))}${line("Exterior square feet", val("exterior_sf"))}
+    return `<div class="ldov">${line("Rooms", val("rooms"))}${line("Bedrooms", val("beds", x => Number(x) === 0 ? "Studio" : n(x)))}${line("Bathrooms", val("baths"))}${line("Half bathrooms", val("half_baths"))}${line("Interior square feet", val("interior_sf"))}${line("Exterior square feet", val("exterior_sf"))}${line("Ceiling height", val("ceiling_in", feetIn))}
       <div class="ext"${ldfExt ? "" : " hidden"}><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div>
       ${o.bbl && d.unit ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-aqask data-aq-bbl="${escHtml(o.bbl)}" data-aq-unit="${escHtml(d.unit)}">Suggest a change</button></p>` : ""}</div>`; };
   const ldfBuilding = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
@@ -5115,29 +5151,6 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfCondStatus = ldfCondFilled === 0 ? "red" : ldfCondFilled === ldfCondFields.length ? "green" : "amber";
   const exAll = side === "seller" && d.mine ? got1.agreements : null, exRows = (exAll && exAll.rows) || [];
   if (AG.ex && AG.ex.deal !== d.id) AG.ex = null; AG.host = null;
-  // Vendor pickers for the Photos/Floor plan order rows below - the same shared directory_card
-  // list (kind='photographer'/'floorplan') the Contacts search already reads via kad_directory_page.
-  // Status per item: clear (never ordered), red (ordered, nothing uploaded), amber (uploaded, not yet
-  // agent-cleared), green (cleared, or floor plan skipped - "using the one on file" is already resolved).
-  const lpItemStatus = key => key === "floorplan" && lp.floorplan_skip ? "green"
-    : !lp[key] && !lp[key + "_vendor_id"] ? "clear" : lp[key + "_cleared"] ? "green" : lp[key] ? "amber" : "red";
-  const LP_ITEMS = [
-    {key: "photos", label: "Photographs", category: "listing_prep_photos", vendorKind: "photographer", vendorLabel: "Photographer…", reorder: true},
-    {key: "floorplan", label: "Floor plan", category: "listing_prep_floorplan", vendorKind: "floorplan", vendorLabel: "Floor plan vendor…"},
-    {key: "video", label: "Video", category: "listing_prep_video", vendorKind: "videographer", vendorLabel: "Videographer…"},
-    {key: "threed", label: "3D tour", category: "listing_prep_threed", vendorKind: "3d_tour", vendorLabel: "3D vendor…"},
-  ];
-  const lpDir = side === "seller" && LP_ITEMS.some(it => lpItemStatus(it.key) === "clear")
-    ? got1.vendors || {} : {};
-  const lpVendorsFor = kind => (lpDir.rows || []).filter(r => r.kind === kind);
-  const lpFiles = {};
-  for (const it of LP_ITEMS) if (side === "seller" && lpItemStatus(it.key) !== "clear")
-    lpFiles[it.key] = (got1.files || {})[it.key] || [];
-  const lpOverage = side === "seller" && lpItemStatus("photos") !== "clear" ? got1.overage || null : null;
-  // Past floor plans on file for this apartment (Schedule A scans, 20270415070000) - "so I can
-  // decide if I have one, use one, or this [order a new one]." Metadata only here; the signed
-  // image URLs are fetched lazily, when the popover is actually opened.
-  const lpPlans = (side === "seller" && !lp.floorplan && !lp.floorplan_skip) ? got1.plans || {} : {};
   // Marketing plan (Frans 2026-12-26: nurture a lead with holiday cards, market reports, absorption
   // reports - a client we may know for months or years before they become an active seller). The
   // choice is made right in the dropdown - no separate screen. Comps is deliberately left out here:
@@ -5336,48 +5349,7 @@ async function renderDealDetail(side, dealId, fromList) {
               <div class="lpsave"><button type="button" class="btn" id="lp_details_save">Save</button><span class="nnote" id="lp_details_msg" role="status"></span></div></section>
               <div class="ldtip" id="ldf_tip" role="tooltip" hidden></div>
             </div>
-        <section class="exsec"><h3><i>5</i>Photographs and plans</h3>
-        <ul class="lpcheck">
-          ${LP_ITEMS.map(it => {
-            const status = lpItemStatus(it.key), ordered = !!lp[it.key + "_vendor_id"], done = !!lp[it.key], files = lpFiles[it.key] || [];
-            let line;
-            if (it.key === "floorplan" && lp.floorplan_skip) {
-              line = `<span class="lpdone">Floor plan — ${lp.floorplan_pick ? `using <a href="#" class="lpplanlink" data-key="${escHtml(lp.floorplan_pick)}">this past plan</a>` : "using the one on file"}</span>
-                <button type="button" class="lnk" id="lp_floorplan_undo">Undo</button>`;
-            } else if (ordered) {
-              line = `<span class="lpdone">${it.label} — ${escHtml(lp[it.key + "_vendor"] || "")}${lp[it.key + "_when"] ? `, ${escHtml(lp[it.key + "_when"])}` : ""}</span>
-                <button type="button" class="lnk" data-lpchange="${it.key}">Change</button>`;
-            } else {
-              line = `<span class="lplabel">${it.label}</span>
-                <span class="lporder">
-                  <select data-lpvendor="${it.key}"><option value="">${it.vendorLabel}</option>${lpVendorsFor(it.vendorKind).map(v => `<option value="${v.id}">${escHtml(v.name)}${v.company ? ` (${escHtml(v.company)})` : ""}</option>`).join("")}</select>
-                  <input type="date" data-lpdate="${it.key}" value="${todayIso()}">
-                  <input type="time" data-lptime="${it.key}" value="10:00">
-                  <button type="button" class="btn" data-lporder="${it.key}">Order</button>
-                </span>
-                ${it.key === "floorplan" ? `<span class="lpplanwrap">
-                  <button type="button" class="lnk" id="lp_floorplan_seeplans" aria-haspopup="true" aria-expanded="false">Past plans</button>
-                  <div class="lpplanpop" id="lp_plan_pop" hidden>
-                    ${lpPlans.apartment_label ? `<p class="lpplanlabel">${escHtml(lpPlans.apartment_label)}</p>` : ""}
-                    ${(lpPlans.plans || []).length ? `<div class="lpplangrid">${(lpPlans.plans || []).map(p => `<button type="button" class="lpplanpick" data-key="${escHtml(p.storage_key)}" title="${escHtml(p.opened || "")}"><img data-key="${escHtml(p.storage_key)}" alt="Floor plan${p.opened ? ", " + escHtml(p.opened) : ""}"></button>`).join("")}</div>`
-                      : `<p class="nnote">No floor plans on file for this apartment.</p>`}
-                    <button type="button" class="lnk" id="lp_floorplan_haveone">I have one, not shown here</button>
-                  </div>
-                </span>` : ""}`;
-            }
-            const filesBlock = status === "clear" ? "" : `
-              <div class="lpfiles" data-cat="${it.category}">${files.map(f => `<div class="lpfile" data-id="${escHtml(f.id)}"${it.reorder ? ' draggable="true"' : ""}>
-                  <img data-path="${escHtml(f.storage_path)}" alt="${escHtml(f.filename)}" title="${escHtml(f.filename)}"></div>`).join("")}
-                <label class="lnk lpaddimg">+ Add image<input type="file" accept="image/jpeg,image/png" hidden data-lpadd="${it.key}"></label>
-              </div>
-              ${done ? `<label class="lpcleared"><input type="checkbox" data-lpclear="${it.key}"${lp[it.key + "_cleared"] ? " checked" : ""}> Cleared for use</label>` : ""}
-              ${it.key === "photos" && lpOverage ? (lpOverage.overage > 0 ? `<div class="lpoverage"><p class="nnote">${lpOverage.actual} of ${lpOverage.preapproved} photos pre-approved — ${lpOverage.overage} extra need a decision.</p>
-                  ${lpOverage.decision ? `<p class="nnote">${lpOverage.decision === "approved" ? "Approved for payment" : "Charged to agent"}${lpOverage.note ? `: ${escHtml(lpOverage.note)}` : ""}.</p>`
-                    : `<input type="text" id="lp_overage_note" placeholder="Note (optional)"><button type="button" class="lnk" data-lpoverage="approved">Approve for payment</button><button type="button" class="lnk" data-lpoverage="charged">Charge to agent</button>`}</div>`
-                : `<p class="nnote">${lpOverage.actual} of ${lpOverage.preapproved} photos pre-approved.</p>`) : ""}`;
-            return `<li class="lpitem${status !== "clear" && status !== "red" ? " done" : ""}" data-status="${status}"><span class="dot" role="img" aria-label="${{clear: "Not ordered", red: "Ordered, nothing uploaded", amber: "Uploaded, not cleared", green: "Cleared"}[status]}"></span>${line}${filesBlock}</li>`;
-          }).join("")}
-        </ul></section></div></div>
+        <section class="exsec"><h3><i>5</i>Photographs and plans</h3></section><div id="lpj"></div></div></div>
       </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
@@ -5700,80 +5672,8 @@ async function renderDealDetail(side, dealId, fromList) {
   if (trigLp) {
     trigLp.onclick = () => { const open = rowLp.hidden; if (open) { closeFu(); closeGenericStep(); }
       rowLp.hidden = !open; trigLp.setAttribute("aria-expanded", String(open)); syncTrig(); };
-    // Ordering records who and when, and checks the box in the same call; no separate Save. The step
-    // advances by itself (renderDealDetail's own re-render) once photos, details and (floorplan or
-    // "already have one") are all set. Frans, 2026-12-27, asked for more than the record: "give the
-    // photographer and floorplan person access (an account) so we can set the appointment direct...
-    // they can share there work directly into the system" - so when the picked directory_card has an
-    // e-mail on file, kad_listing_prep_order itself now also invites them as a guest on this one deal
-    // (read+write on just their own category), and this calls the SAME vendor-invite edge function the
-    // agent-side guest-invite flow already calls right after kad_guest_invite_db, to create their account
-    // and send the first sign-in code - not a new e-mail pipeline, the one this project already has.
-    const lpOrder = async (item, vendorSel, dateId, timeId) => { const sel = $(vendorSel);
-      if (!sel.value) { $("#detail_msg").textContent = "Pick a " + (item === "photos" ? "photographer" : "vendor") + " first."; return; }
-      const when = $(dateId).value + ($(timeId).value ? " " + $(timeId).value : "");
-      const r = await rpc("kad_listing_prep_order", {p_id: d.id, p_item: item, p_vendor_id: sel.value, p_vendor_name: sel.selectedOptions[0].textContent, p_when: when});
-      if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
-      let edgeErr = null;
-      if (r.vendor_invited && r.vendor_account_id) {
-        const edge = await callEdge("vendor-invite", {vendor_id: r.vendor_account_id});
-        if (!edge || !edge.ok) edgeErr = "Ordered, but the vendor's sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer");
-      }
-      renderDealDetail(side, dealId);
-      if (edgeErr) $("#detail_msg").textContent = edgeErr; };
-    document.querySelectorAll("[data-lporder]").forEach(btn => { const key = btn.dataset.lporder;
-      btn.onclick = () => lpOrder(key, `[data-lpvendor="${key}"]`, `[data-lpdate="${key}"]`, `[data-lptime="${key}"]`); });
-    document.querySelectorAll("[data-lpchange]").forEach(btn => btn.onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: btn.dataset.lpchange, p_val: false}));
-    document.querySelectorAll("[data-lpclear]").forEach(cb => cb.onchange = () => act("kad_listing_prep_clear", {p_id: d.id, p_item: cb.dataset.lpclear, p_val: cb.checked}));
-    document.querySelectorAll("[data-lpoverage]").forEach(btn => btn.onclick = () => act("kad_photo_overage_decide",
-      {p_id: d.id, p_decision: btn.dataset.lpoverage, p_note: ($("#lp_overage_note") || {}).value || null}));
-    // "once uploaded we need the ability to rearrange the photos... we need the ability to add our own
-    // images" (Frans 2026-12-28) - the office uploads straight into the same listing-prep-files bucket
-    // the vendor already writes to (kad_listing_prep_document_add), and drags the thumbnails to reorder
-    // (kad_listing_prep_reorder, photos only - the one item he actually asked to rearrange).
-    document.querySelectorAll("[data-lpadd]").forEach(inp => inp.onchange = async () => {
-      const file = inp.files[0]; if (!file) return;
-      const key = inp.dataset.lpadd, cat = inp.closest(".lpfiles").dataset.cat, msg = $("#detail_msg");
-      if (!["image/jpeg", "image/png"].includes(file.type)) { msg.textContent = "Only JPEG/PNG images can be uploaded."; return; }
-      if (file.size > 20971520) { msg.textContent = "Too large - 20 MB max."; return; }
-      msg.textContent = "Uploading\u2026";
-      const id = crypto.randomUUID(), path = `${d.id}/${cat}/${id}/${file.name}`;
-      const up = await sbc.storage.from("listing-prep-files").upload(path, file, {contentType: file.type});
-      if (up.error) { msg.textContent = "Not uploaded: " + up.error.message; return; }
-      const r = await rpc("kad_listing_prep_document_add", {p_id: id, p_deal_id: d.id, p_category: cat, p_storage_path: path, p_filename: file.name, p_size_bytes: file.size});
-      if (!r || r.code) { msg.textContent = "Not uploaded: " + ((r && r.message) || "no answer"); return; }
-      msg.textContent = ""; renderDealDetail(side, dealId);
-    });
-    document.querySelectorAll(".lpfiles").forEach(wrap => {
-      const sign = () => { const imgs = wrap.querySelectorAll("img[data-path]"), paths = [...imgs].map(im => im.dataset.path);
-        if (paths.length) sbc.storage.from("listing-prep-files").createSignedUrls(paths, 3600).then(({data}) => (data || []).forEach(x => {
-          if (!x.signedUrl) return; const im = wrap.querySelector(`img[data-path="${CSS.escape(x.path)}"]`); if (im) im.src = x.signedUrl; })); };
-      sign();
-      let dragged = null;
-      wrap.querySelectorAll(".lpfile[draggable]").forEach(f => {
-        f.ondragstart = () => { dragged = f; f.classList.add("dragging"); };
-        f.ondragend = () => f.classList.remove("dragging");
-        f.ondragover = e => e.preventDefault();
-        f.ondrop = e => { e.preventDefault(); if (!dragged || dragged === f) return;
-          f.insertAdjacentElement(dragged.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING ? "afterend" : "beforebegin", dragged);
-          const ids = [...wrap.querySelectorAll(".lpfile")].map(el => el.dataset.id);
-          act("kad_listing_prep_reorder", {p_deal_id: d.id, p_category: wrap.dataset.cat, p_ordered_ids: ids}); };
-      });
-    });
-    // "See past floor plans ... so I can decide if I have one, use one, or this [order a new one]."
-    // Picking a thumbnail (kad_listing_prep_use_plan) and "I have one, not shown here" both count as
-    // the existing floorplan_skip; only picking one also remembers which (floorplan_pick).
-    if ($("#lp_floorplan_seeplans")) { const seeBtn = $("#lp_floorplan_seeplans"), pop = $("#lp_plan_pop");
-      seeBtn.onclick = () => { const open = pop.hidden; pop.hidden = !open; seeBtn.setAttribute("aria-expanded", String(open));
-        if (open) { const imgs = pop.querySelectorAll(".lpplanpick img[data-key]"), keys = [...imgs].map(im => im.dataset.key);
-          if (keys.length) sbc.storage.from("floor-plans").createSignedUrls(keys, 3600).then(({data}) => (data || []).forEach(x => {
-            if (!x.signedUrl) return; const im = pop.querySelector(`img[data-key="${CSS.escape(x.path)}"]`); if (im) im.src = x.signedUrl; })); } }; }
-    if ($("#lp_floorplan_haveone")) $("#lp_floorplan_haveone").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: true});
-    if ($("#lp_plan_pop")) $("#lp_plan_pop").querySelectorAll(".lpplanpick").forEach(btn => btn.onclick = () =>
-      act("kad_listing_prep_use_plan", {p_id: d.id, p_storage_key: btn.dataset.key}));
-    if ($("#lp_floorplan_undo")) $("#lp_floorplan_undo").onclick = () => act("kad_listing_prep_mark", {p_id: d.id, p_item: "floorplan_skip", p_val: false});
-    if ($(".lpplanlink")) $(".lpplanlink").onclick = e => { e.preventDefault();
-      sbc.storage.from("floor-plans").createSignedUrl(e.target.dataset.key, 3600).then(({data}) => { if (data && data.signedUrl) window.open(data.signedUrl, "_blank"); }); };
+    // photographs, floor plan, video, 3D tour: lpjBox() has all of it. "whole": the page again, with Listing prep as it stood - the step can move and the counts can change
+    lpjBox($("#lpj"), d.id, got1, async () => { await renderDealDetail(side, dealId); if ($("#lp_toggle") && $("#lp_ask_row") && $("#lp_ask_row").hidden) $("#lp_toggle").click(); const box = $("#lpj"); if (box) box.scrollIntoView({block: "center"}); });
     if ($("#lp_details_name")) $("#lp_details_name").onclick = () => $("#lp_details_toggle").click();
     if ($("#lp_details_toggle")) $("#lp_details_toggle").onclick = () => {
       const drop = $("#lp_details_drop"), open = drop.hidden, btn = $("#lp_details_toggle");
@@ -6959,7 +6859,9 @@ async function openSettings() {
   showCalendar(false); showSettings(true);
   $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
-  SET = (await rpc("kad_settings", {})) || {};
+  const [set, firm] = await Promise.all([rpc("kad_settings", {}), rpc("kad_people", {})]); SET = set || {};
+  // the vendors' bills go to the broker: only an administrator of the firm has this one (the database refuses anybody else)
+  if (firm && firm.admin && !$('#stabs [data-st="bills"]')) { $("#stabs").insertAdjacentHTML("beforeend", '<button class="choice" type="button" data-st="bills"><span class="t">Vendor bills</span></button>'); $('#stabs [data-st="bills"]').onclick = () => settingsTab("bills"); }
   settingsTab(stab);
   $("#setview").scrollTop = 0;
 }
@@ -9331,6 +9233,19 @@ async function teamList(box) {
     const ok = await keep([...rows, {bhs_agent_id: a.id, name_first: String(a.first_name || "").trim(), name_last: String(a.last_name || "").trim(), license: x.license_number || "", email: a.email || "", mobile: phoneFmt(a.mobile || x.cell_phone || ""), office: a.office_name || "", office_phone: phoneFmt(o.phone || "")}]); if (!here()) return; if (ok) { adding = false; draw(); } else { q.disabled = false; $("#tm_menu").hidden = false; q.focus(); } };
   draw();
 }
+// THE VENDORS' BILLS (Frans 2026-12-29: "bills get submitted to the brokers"). A bill can be marked paid once the agent has approved the work; paying itself happens outside Kadaster.
+const VBILL = {open: null};
+async function vendorBills(box) {
+  if (!box.querySelector(".vbs")) box.innerHTML = '<div class="loading">Loading</div>';
+  const R = await rpc("kad_vendor_bills", {}); if (stab !== "bills") return;
+  if (!Array.isArray(R)) { box.innerHTML = `<p class="sub">${esc((R && R.message) || "This did not load.")}</p>`; return; }
+  const usd = n => "$" + Number(n || 0).toLocaleString("en-US", {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}), day = x => new Date(x).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}), NAME = {photos: "Photographs", floorplan: "Floor plan", video: "Video", threed: "3D tour"};
+  const one = b => { const on = VBILL.open === b.id; return `<div class="vb" data-s="${b.paid ? "green" : b.approved ? "red" : "amber"}"><button type="button" class="vbh" data-vb="${b.id}" aria-expanded="${on}"><b>${esc(b.address)}</b><b>${usd(b.total)}</b><span>${esc(b.vendor)}, ${b.items.map(i => NAME[i]).join(", ")}</span><span>${b.paid ? "Paid " + day(b.paid) : day(b.sent)}</span></button>${on ? `<div class="vbb">${b.bill.map(([t, a]) => `<p><span>${esc(t)}</span><b>${usd(a)}</b></p>`).join("")}<p><span>Appointment</span><b>${day(b.at)}</b></p><p><span>Agent</span><b>${esc(b.agent)}</b></p>${b.email ? `<p><span>E-mail</span><b>${esc(b.email)}</b></p>` : ""}${b.photos != null && b.approved ? `<p><span>Photographs chosen</span><b>${b.photos}${b.allowed == null ? "" : `, ${b.allowed} agreed beforehand`}</b></p>` : ""}${b.paid ? '<button type="button" class="btn ghost" data-vpay="0">Undo</button>' : b.approved ? '<button type="button" class="btn" data-vpay="1">Mark as paid</button>' : ""}</div>` : ""}</div>`; };
+  const g = (t, f) => { const L = R.filter(f); return L.length ? `<h3>${t}</h3>${L.map(one).join("")}` : ""; };
+  box.innerHTML = `<div class="vbs">${R.length ? g("To pay", b => b.approved && !b.paid) + g("Waiting for the agent", b => !b.approved) + g("Paid", b => b.paid) : '<p class="sub">No bills yet.</p>'}<p class="sub" id="vb_msg" role="status"></p></div>`;
+  box.querySelectorAll("[data-vb]").forEach(x => { x.onclick = async () => { VBILL.open = VBILL.open === x.dataset.vb ? null : x.dataset.vb; await vendorBills(box); const y = box.querySelector(`[data-vb="${x.dataset.vb}"]`); if (y) y.focus({preventScroll: true}); }; });
+  box.querySelectorAll("[data-vpay]").forEach(x => { x.onclick = async () => { x.disabled = true; const q = await rpc("kad_vendor_bill_paid", {p_job: VBILL.open, p_paid: x.dataset.vpay === "1"}); if (q && !q.code) vendorBills(box); else { x.disabled = false; $("#vb_msg").textContent = (q && q.message) || "That did not work. Try again."; } }; });
+}
 async function settingsTab(k) {
   stab = k;
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === k));
@@ -9401,6 +9316,7 @@ async function settingsTab(k) {
     return;
   }
   if (k === "team") return teamList(box);
+  if (k === "bills") return vendorBills(box);
   const L = LISTS[k], rows = ((SET[k] && SET[k].value) || []).slice();
   const draw = () => {
     box.innerHTML = `<p class="sub" style="margin:0 0 12px">${L.what}</p>
