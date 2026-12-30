@@ -4619,7 +4619,7 @@ function wireGuestPopover(pop, dealId, side, initialGuests) {
     const def = guestDefaults(partyType, side);
     for (const c of GUEST_CATS) { const box = pop.querySelector("#gi_new_" + c.key), want = !!(box && box.checked), d2 = def[c.key] || {r: false, w: false};
       if (want !== d2.r) await rpc("kad_guest_grant_set", {p_deal_guest_id: inv.deal_guest_id, p_category: c.key, p_can_read: want, p_can_write: want && d2.w, p_reason: "agent changed at invite"}); }
-    const edge = await callEdge("vendor-invite", {vendor_id: inv.vendor_id});
+    const edge = await callEdge("vendor-invite", {vendor_id: inv.vendor_id, deal_id: dealId}).catch(() => null);
     if (!edge || !edge.ok) alert("Invited, but the sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer"));
     emailEl.value = ""; hintEl.innerHTML = ""; sendBtn.disabled = false; sendBtn.textContent = "Send invite"; applyDefaults();
     refresh();

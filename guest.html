@@ -241,6 +241,7 @@ async function rpc(fn, body) {
   if (!session) { showSignIn(); return null; }
   const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method: "POST",
     headers: {apikey: KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+  if (r.status === 204) return true;   // done, with nothing to tell: null means it failed
   const d = await r.json().catch(() => null);
   if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
   if (!r.ok) { alert((d && (d.message || d.error)) || "Something went wrong."); return null; }
@@ -418,7 +419,7 @@ async function dashboard(plain) {
   if (deals.length) {
     html += `<div class="card"><h3>Your deals</h3>` + deals.map(d => `
       <div class="list-item" data-deal="${d.deal_id}"><div class="row"><div>${esc(d.headline || "Untitled")}</div>
-      <div class="sub">${esc(d.side || "")}</div></div></div>`).join("") + `</div>`;
+      <div class="sub">${esc(gWord(d.side))}</div></div></div>`).join("") + `</div>`;
   }
   if (maint.length) {
     html += `<div class="card"><h3>Buildings you manage</h3>` + maint.map(m => `
@@ -432,6 +433,7 @@ async function dashboard(plain) {
 }
 
 // ---- A single deal: status, PFS, documents (placeholders - not built yet), messaging ----
+const gWord = w => { w = String(w || "").replace(/_/g, " "); return w.charAt(0).toUpperCase() + w.slice(1); };
 async function dealView(dealId) {
   view.innerHTML = `<div class="sub">Loading…</div>`;
   const [d, participants] = await Promise.all([rpc("kad_guest_deal_view", {p_deal_id: dealId}), rpc("kad_deal_participants", {p_deal_id: dealId})]);
@@ -462,8 +464,8 @@ async function dealView(dealId) {
         <div class="sub" id="${item}_msg" style="margin-top:8px"></div>` : ""}
       </div>`; };
   let html = `<span class="back" id="back">&larr; Your deals</span>
-    <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(d.side || "")}</div>
-    ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(d.status.stage || "")}</div></div>` : ""}
+    <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(gWord(d.side))}</div>
+    ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(gWord(d.status.stage))}</div></div>` : ""}
     </div>`;
   // The agent's own PFS, shared with this guest (read-only note only - rendering it in full is a separate,
   // pre-existing gap, out of scope for today's build: see docs/buyer-ownership-expansion-design.md section 1).
