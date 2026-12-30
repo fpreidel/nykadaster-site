@@ -2173,6 +2173,20 @@ const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1Ni
 // only a signed-in owner account; the public key alone gets "permission denied".
 const byMail = location.hash.includes("access_token");   // this page was opened from a sign-in link (read before the sign-in clears it)
 const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+// PRIVATE PICTURES NEVER STAY BROKEN (Frans 2026-12-30: "this is something that can't happen"). A private picture is shown through a link that works for one hour; a page stays open all day.
+// linkOk: is this link still good? Nothing kept may be used without asking it. And any picture on the page whose link fails gets a new one by itself, wherever it stands; so does a click on such a link.
+const linkTo = u => { const m = /\/storage\/v1\/object\/sign\/([^/]+)\/([^?]+)\?token=[^.]+\.([^.&]+)/.exec(u || ""); if (!m) return null; let till = 0; try { till = JSON.parse(atob(m[3].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch {} return {bucket: m[1], path: decodeURIComponent(m[2]), till}; };
+const linkOk = u => { const l = linkTo(u); return !!u && (!l || l.till > Date.now() + 60000); };
+const linkNew = async l => { try { const {data} = await sbc.storage.from(l.bucket).createSignedUrl(l.path, 3600); return (data && data.signedUrl) || null; } catch { return null; } };
+const picTries = new WeakMap();
+document.addEventListener("error", async e => { const i = e.target, l = i && i.tagName === "IMG" && linkTo(i.src); if (!l) return;
+  const was = i.src, t = (picTries.get(i) || []).filter(x => x > Date.now() - 60000); if (t.length > 2) return;   // three times in a minute, then the page's own answer to a missing picture
+  e.stopImmediatePropagation(); picTries.set(i, [...t, Date.now()]); if (t.length) await new Promise(ok => setTimeout(ok, t.length * 1000));
+  const u = await linkNew(l); if (i.src !== was) return; if (u) i.src = u; else i.dispatchEvent(new Event("error")); }, true);
+const picsAgain = () => { if (document.visibilityState === "visible") document.querySelectorAll('img[src*="/object/sign/"]').forEach(i => { if (i.complete && !i.naturalWidth) { picTries.delete(i); i.dispatchEvent(new Event("error")); } }); };
+addEventListener("online", picsAgain); document.addEventListener("visibilitychange", picsAgain);   // back from sleep, or the internet is back
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href*="/object/sign/"]'); if (!a || linkOk(a.href)) return; e.preventDefault(); e.stopPropagation();
+  const w = window.open("", "_blank"); linkNew(linkTo(a.href)).then(u => { if (!u) { if (w) w.close(); return; } a.href = u; if (w) w.location = u; else location.href = u; }); }, true);
 // TTE's own public photo bucket (Frans 2026-12-07: "add the building images from the TTE.app ... I collected it
 // myself") - a straight hotlink to tte-platform's public `unit_media` bucket, confirmed public (storage.buckets,
 // public:true) and confirmed serving (a real key returned 200). Nothing else of TTE's crosses with it.
@@ -4983,7 +4997,7 @@ const SMALL_BUSY = {};
 // show(path, url) for every photograph asked for, as soon as it is there
 async function smallShow(paths, show) {
   const store = sbc.storage.from("listing-prep-files"), sign = async l => l.length ? ((await store.createSignedUrls(l, 3600)).data || []) : [], put = (p, u) => { LPJ.url[p] = u; show(p, u); };
-  const all = [...new Set(paths.filter(Boolean))], need = all.filter(p => !LPJ.url[p]), tiny = need.filter(p => !noSmall(p)); all.filter(p => LPJ.url[p]).forEach(p => show(p, LPJ.url[p]));
+  const all = [...new Set(paths.filter(Boolean))], need = all.filter(p => !linkOk(LPJ.url[p])), tiny = need.filter(p => !noSmall(p)); all.filter(p => linkOk(LPJ.url[p])).forEach(p => show(p, LPJ.url[p]));
   const [a, b] = await Promise.all([sign(tiny.map(smallOf)), sign(need.filter(noSmall))]); b.forEach(x => { if (x.signedUrl) put(x.path, x.signedUrl); });
   const have = Object.fromEntries(a.filter(x => x.signedUrl).map(x => [x.path, x.signedUrl])), miss = tiny.filter(p => !have[smallOf(p)] || (put(p, have[smallOf(p)]), false));
   for (const p of miss) { const u = await (SMALL_BUSY[p] = SMALL_BUSY[p] || (async () => { let full = null; try { full = (await store.createSignedUrl(p, 3600)).data; full = full && full.signedUrl; if (!full) return null; const g = await fetch(full); if (!g.ok) return null; return await smallPut(p, await g.blob()) || full; } catch { return LPJ.url[p] || full; } finally { delete SMALL_BUSY[p]; } })()); if (u) put(p, u); }
@@ -5011,7 +5025,7 @@ function lpjBox(root, id, got, whole) {
     if (m.mode === "budget") return `<p><b>${c.n} chosen</b></p>${m.bill > 0 ? `<p>This job: ${usd(m.bill)} from your ad budget${left(c.had - m.bill)}</p>` : ""}`;
     return `<p><b>${c.n} chosen, ${c.inc} included</b></p>${m.asked ? `<p>You asked the sales manager for ${m.asked} extra.</p>` : m.answer != null ? `<p>The sales manager approved ${m.answer} of ${m.of} extra.</p>` : ""}${!c.over ? "" : m.price == null ? `<p class="lpjneg">${c.over} too many.</p>` : `<p>${c.over} extra: ${usd(c.sum)} from your ad budget${left(c.had - c.sum)}</p>`}${c.over && !m.asked ? '<button type="button" class="lpjbtn" data-jask>Ask the sales manager</button>' : ""}`; };
   const paid = j => { const m = j.money; return own && m && m.bill > 0 ? `<div class="lpjb"><h4>Cost</h4><div class="ldov lpjf">${line("Bill", usd(m.bill))}${m.charge ? line("From your ad budget", usd(m.charge)) + line("Left in your ad budget", `<span${m.left < 0 ? ' class="lpjneg"' : ""}>${usd(m.left)}</span>`) : line("Paid by the company", usd(m.bill))}</div></div>` : ""; };
-  const img = (f, x = "") => `<img alt="${escHtml(f.filename || f.name)}" data-path="${escHtml(f.storage_path || f.path)}" loading="lazy"${LPJ.url[f.storage_path || f.path] ? ` src="${LPJ.url[f.storage_path || f.path]}"` : ""}${x}>`;
+  const img = (f, x = "") => `<img alt="${escHtml(f.filename || f.name)}" data-path="${escHtml(f.storage_path || f.path)}" loading="lazy"${linkOk(LPJ.url[f.storage_path || f.path]) ? ` src="${LPJ.url[f.storage_path || f.path]}"` : ""}${x}>`;
   const files = k => { const L = mine(k); return `${L.length ? `<div class="lpjpics" data-cat="${DEAL_LP[k]}">${L.map(f => `<div class="lpjpic${k === "photos" ? '" draggable="true' : " plan"}" data-id="${escHtml(f.id)}">${img(f, ' draggable="false"')}</div>`).join("")}</div>` : ""}${own ? `<label class="lpjown">${k === "photos" ? "Add your own pictures" : "Add your own floor plan"}<input type="file" accept="image/jpeg,image/png"${k === "photos" ? " multiple" : ""} data-jadd="${k}"></label>` : ""}`; };
   const line = (t, v, was) => `<p><span>${t}</span><b>${v}${was == null ? "" : `<small>was ${was}</small>`}</b></p>`, n = v => Number(v || 0).toLocaleString("en-US");
   const facts = j => { const r = j.rooms || {}, w = j.known || {}; return `<div class="ldov lpjf">${[["rooms", "Rooms"], ["beds", "Bedrooms"], ["baths", "Bathrooms"], ["half_baths", "Half bathrooms"], ["interior_sf", "Interior square feet"], ["exterior_sf", "Exterior square feet"]].map(([k, t]) => line(t, n(r[k]), w[k] != null && Number(w[k]) !== Number(r[k] || 0) ? n(w[k]) : null)).join("")}${r.ceiling_in ? line("Ceiling height", feetIn(r.ceiling_in), w.ceiling_in != null && Number(w.ceiling_in) !== Number(r.ceiling_in) ? feetIn(w.ceiling_in) : null) : ""}${r.outdoor && r.outdoor !== "none" ? line("Outdoor space", r.outdoor[0].toUpperCase() + r.outdoor.slice(1)) : ""}</div>`; };
