@@ -1697,8 +1697,17 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .cxwords button { display:flex; align-items:center; gap:9px; background:none; border:0; border-bottom:3px solid transparent; padding:8px 0 13px; color:#b4bac0; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.2em; text-transform:uppercase; cursor:pointer; }
   .cxwords button:hover { color:var(--brass); } .cxwords button.on { color:#fff; border-bottom-color:var(--brass); } .cxwords button:focus-visible { outline:2px solid var(--brass); outline-offset:-2px; }
   /* MARKETING (Frans 2026-12-19): requests to the marketing department */
-  #contactsview:is(.mkt, .it) :is(#cx_filters, .cx-heading, #contactsbody) { display:none !important; } #contactsview:not(.mkt) #cx_mkt { display:none; } #contactsview:not(.it) #cx_it { display:none; }
+  #contactsview:is(.mkt, .it, .docs) :is(#cx_filters, .cx-heading, #contactsbody) { display:none !important; } #contactsview:not(.mkt) #cx_mkt { display:none; } #contactsview:not(.it) #cx_it { display:none; } #contactsview:not(.docs) #cx_docs { display:none; }
   #contactsview.listings :is(#cx_filters, .cx-heading, #contactsbody) { display:none !important; } #contactsview:not(.listings) #cx_listings { display:none; }
+  /* Frans 2026-12-30: one sort-by-anything list of every e-signed document, reached from a dashboard
+  tile and from here - "2 ways to reach the same layout". */
+  .docboard { padding:4px 4px 0; max-width:900px; } .docboard .tiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin:14px 0 26px; }
+  .docboard .tile { border:1px solid var(--k6); padding:14px 16px; } .docboard .tile .v { font-size:28px; font-weight:500; color:var(--ink); } .docboard .tile .k { font-size:13px; color:var(--muted); margin-top:2px; }
+  .docboard table { width:100%; border-collapse:collapse; font-size:14px; } .docboard th { text-align:left; font-weight:500; color:var(--k3); padding:8px 10px; border-bottom:1px solid var(--k6); cursor:pointer; user-select:none; white-space:nowrap; }
+  .docboard th .arr { margin-left:4px; color:var(--muted); } .docboard tr.docrow { cursor:pointer; } .docboard tr.docrow:hover { background:var(--k8); } .docboard td { padding:10px; border-bottom:1px solid var(--k7); vertical-align:top; }
+  .docboard .docstate { display:inline-flex; align-items:center; gap:6px; } .docboard .docstate::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .docboard .docstate.out, .docboard .docstate.sealing, .docboard .docstate.expired { color:#b8860b; } .docboard .docstate.done { color:#2f7d4f; } .docboard .docstate.declined, .docboard .docstate.cancelled { color:#c0392b; }
+  @media (max-width:760px) { .docboard .tiles { grid-template-columns:repeat(2, 1fr); } }
   :is(#cx_mkt, #cx_it) { padding-top:22px; color:var(--ink); } :is(#cx_mkt, #cx_it) h2 { margin:16px 0 4px; font-size:24px; font-weight:500; } :is(#cx_mkt, #cx_it) h3 { margin:30px 0 0; padding:0 0 8px; font-size:13px; font-weight:500; color:var(--k3); border-bottom:1px solid var(--k5); }
   :is(#cx_mkt, #cx_it) .lnk { border:0; background:none; padding:4px 0; font:inherit; font-size:14px; color:var(--k3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } :is(#cx_mkt, #cx_it) .btn.ghost { color:var(--k2); border-color:var(--k5); } :is(#cx_mkt, #cx_it) .btn:disabled { opacity:.5; cursor:default; }
   .mkr { display:flex; flex-wrap:wrap; gap:3px 24px; width:100%; box-sizing:border-box; padding:13px 12px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; font-size:15px; text-align:left; color:var(--ink); cursor:pointer; } .mkr:hover { background:var(--k9); } .mkr > span { flex:1 1 300px; min-width:0; } .mkr b { display:block; font-size:16px; font-weight:600; } .mkr i { font-style:normal; font-size:14px; color:var(--k3); } .mkr em { font-style:normal; font-size:14px; color:var(--k2); align-self:center; } .mkr em.now { font-weight:600; color:var(--ink); } .mkr em.bad, .mkst .bad { color:var(--bad); }
@@ -2083,7 +2092,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
     </div>
     <button class="slideover-close" id="cx_panel_close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="cxwords" id="cx_words" role="group" aria-label="Contacts"><button type="button" data-cv="people" class="on">People</button><button type="button" data-cv="msgs">Messages <span class="badge" id="msgword" hidden></span></button><button type="button" data-cv="mkt">Marketing</button><button type="button" data-cv="it">IT</button><button type="button" data-cv="listings" hidden>Listings</button></div>
+  <div class="cxwords" id="cx_words" role="group" aria-label="Contacts"><button type="button" data-cv="people" class="on">People</button><button type="button" data-cv="msgs">Messages <span class="badge" id="msgword" hidden></span></button><button type="button" data-cv="mkt">Marketing</button><button type="button" data-cv="it">IT</button><button type="button" data-cv="docs">Documents</button><button type="button" data-cv="listings" hidden>Listings</button></div>
   <div class="choices stabs-cx" id="cx_filters"></div>
   <div class="cx-heading" id="so_heading" hidden>
     <div class="brbox" id="so_box"><button type="button" class="brcar" id="so_car" tabindex="-1" aria-label="Show the choices"></button><span class="brchips" id="so_chips"></span>
@@ -2099,6 +2108,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   <div id="cx_msgs"></div>
   <div id="cx_mkt"></div>
   <div id="cx_it"></div>
+  <div id="cx_docs"></div>
   <div id="cx_listings"></div>
 </section>
 <!-- The deal-detail header, pinned under #searchbar_sticky while a deal is open (Frans, 2026-12-27:
@@ -6229,7 +6239,7 @@ async function dashboard() {
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
   const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
   $("#dash").innerHTML = `
-    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div><div class="tile mgtile" id="d_bq" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Building facts to check</div><div class="s"></div></div><div class="tile mgtile" id="d_mail" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Mailers to approve</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
+    <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div><div class="tile mgtile" id="d_bq" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Building facts to check</div><div class="s"></div></div><div class="tile mgtile" id="d_mail" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Mailers to approve</div><div class="s"></div></div><div class="tile mgtile" id="d_docs" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Documents</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-market"><div class="mktfake"><h2 class="sec">Market</h2><div class="tiles">${market.map(k => off(k, "Needs listings")).join("")}</div></div>
@@ -6243,6 +6253,8 @@ async function dashboard() {
   // MAILERS TO APPROVE (Frans 2026-12-19): only there when one waits. One opens itself, more open the list.
   $("#d_mail").onclick = async () => { const l = MK.due; if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt", l.length === 1 ? l[0] : null); };
   $("#d_mail").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_mail").click(); } };
+  $("#d_docs").onclick = async () => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("docs"); };
+  $("#d_docs").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_docs").click(); } };
   $("#d_bq").onclick = bqPool; $("#d_bq").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bqPool(); } };
   mktLoad(); calDay(); agOut(); bqLoad();
   document.querySelectorAll("[data-caltile]").forEach(t => { t.onclick = () => t.dataset.caltile !== "out" ? calOpen({view: "list"}) : (AG.out || []).length ? openClient(AG.out[0].side || "seller", AG.out[0].deal_id) : workTab("sellers"); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; });
@@ -7107,7 +7119,9 @@ async function calFor(box, ask, seed) {
   box.querySelectorAll("[data-i]").forEach(b => b.onclick = () => open(r[b.dataset.i])); if (seed) box.querySelector("[data-go]").onclick = () => open({on: today, ...seed});
 }
 async function agOut() {
-  const r = await rpc("kad_out_for_signature", {}); if (!Array.isArray(r)) return; AG.out = r; actionCount(); const t = document.querySelector('[data-caltile="out"]'); if (!t) return;
+  const r = await rpc("kad_out_for_signature", {}); if (!Array.isArray(r)) return; AG.out = r; actionCount();
+  const d = $("#d_docs"); if (d) { d.hidden = !r.length; if (r.length) { d.querySelector(".v").textContent = r.length; d.querySelector(".s").textContent = `${r.length} out for signature`; DOCS.rows = null; } }
+  const t = document.querySelector('[data-caltile="out"]'); if (!t) return;
   t.querySelector(".v").textContent = r.length; t.querySelector(".s").textContent = r.length ? `${r.length > 1 ? "longest: " : ""}${r[0].side === "buyer" ? r[0].about : mkStreet(r[0].about)}, since ${dayOf(r[0].on)}` : "nothing out";
 }
 // the tiles of the dashboard that the calendar can answer, and the number on the dashboard's icon
@@ -7129,14 +7143,45 @@ const MSG = {n: 0, rows: [], total: 0, q: "", open: null, ask: 0};
 const onMsgs = () => $("#contactsview").classList.contains("msgs");
 const onMkt = () => $("#contactsview").classList.contains("mkt");
 function cxView(v, req) {
-  const on = v === "msgs", mk = v === "mkt", it = v === "it", lst = v === "listings"; $("#contactsview").classList.toggle("msgs", on); $("#contactsview").classList.toggle("mkt", mk); $("#contactsview").classList.toggle("it", it); $("#contactsview").classList.toggle("listings", lst); mktTidy(); itTidy();
+  const on = v === "msgs", mk = v === "mkt", it = v === "it", lst = v === "listings", doc = v === "docs"; $("#contactsview").classList.toggle("msgs", on); $("#contactsview").classList.toggle("mkt", mk); $("#contactsview").classList.toggle("it", it); $("#contactsview").classList.toggle("listings", lst); $("#contactsview").classList.toggle("docs", doc); mktTidy(); itTidy();
   document.querySelectorAll("#cx_words [data-cv]").forEach(b => { const me = b.dataset.cv === v; b.classList.toggle("on", me); b.setAttribute("aria-pressed", String(me)); });
   const f = $("#cx_collapsed_search"); f.value = ""; f.placeholder = on ? "Find a conversation, or write to someone" : "Search all contacts…"; $("#cx_collapsed_results").hidden = true;
   MSG.q = ""; MSG.open = null; $("#contactsview").scrollTop = 0;
   if (on) { $("#cx_msgs").innerHTML = `<div class="loading">Loading</div>`; msgList(); } else $("#cx_msgs").innerHTML = "";
   if (mk) req ? mktOpen(req) : mktList(); else $("#cx_mkt").innerHTML = "";
   if (it) req ? itOpen(req) : itList(); else $("#cx_it").innerHTML = "";
+  if (doc) docsList(); else $("#cx_docs").innerHTML = "";
   if (lst) lstList(); else $("#cx_listings").innerHTML = "";
+}
+// DOCUMENTS (Frans 2026-12-30): every e-signed document across every deal, one sort-by-anything list.
+// Reached from here and from the dashboard's "Agreements out for signature" tile - same view, two doors.
+const DOC_SAY = {out: "Out for signature", sealing: "Making the sealed PDF", done: "Completed", declined: "Declined", cancelled: "Cancelled", expired: "Expired"};
+let DOCS = {rows: null, sort: "created_at", dir: -1};
+async function docsList() {
+  const box = $("#cx_docs");
+  if (!DOCS.rows) { box.innerHTML = `<div class="loading">Loading</div>`; const r = await rpc("kad_sign_board", {}); if (!$("#contactsview").classList.contains("docs")) return;
+    if (!Array.isArray(r)) { box.innerHTML = `<p class="nodata">This did not load: ${escHtml((r && r.message) || "no answer")}</p>`; return; } DOCS.rows = r; }
+  drawDocs();
+}
+function drawDocs() {
+  const box = $("#cx_docs"), l = DOCS.rows, counts = {out: 0, done: 0, declined: 0, cancelled: 0};
+  l.forEach(x => { const k = x.state === "sealing" || x.state === "expired" ? "out" : x.state; if (counts[k] != null) counts[k]++; });
+  const cols = [["title", "Document"], ["people", "Recipient"], ["created_at", "Sent"], ["state", "Status"]];
+  const sorted = [...l].sort((a, b) => { const k = DOCS.sort, av = k === "people" ? (a.people || []).join(", ") : a[k] || "", bv = k === "people" ? (b.people || []).join(", ") : b[k] || "";
+    return (av < bv ? -1 : av > bv ? 1 : 0) * DOCS.dir; });
+  box.innerHTML = `<div class="docboard"><div class="tiles">
+      <div class="tile"><div class="v">${counts.out}</div><div class="k">Out for signature</div></div>
+      <div class="tile"><div class="v">${counts.done}</div><div class="k">Completed</div></div>
+      <div class="tile"><div class="v">${counts.declined}</div><div class="k">Declined</div></div>
+      <div class="tile"><div class="v">${counts.cancelled}</div><div class="k">Cancelled</div></div>
+    </div>${l.length ? `<table><thead><tr>${cols.map(([k, t]) => `<th data-sort="${k}">${t}${DOCS.sort === k ? `<span class="arr">${DOCS.dir < 0 ? "\u25BE" : "\u25B4"}</span>` : ""}</th>`).join("")}</tr></thead>
+      <tbody>${sorted.map(x => `<tr class="docrow" data-row="${x.id}" data-contact="${x.contact_id || ""}"><td>${escHtml(x.title)}<br><small class="sub">${escHtml(x.headline || "")}</small></td><td>${escHtml((x.people || []).join(", ") || "\u2014")}</td><td>${dayOf(x.created_at)}</td><td><span class="docstate ${x.state}">${DOC_SAY[x.state] || x.state}</span></td></tr>`).join("")}</tbody>
+      </table>` : `<p class="nodata">No e-signed documents yet.</p>`}</div>`;
+  box.querySelectorAll("th[data-sort]").forEach(th => th.onclick = () => { const k = th.dataset.sort; if (DOCS.sort === k) DOCS.dir *= -1; else { DOCS.sort = k; DOCS.dir = k === "created_at" ? -1 : 1; } drawDocs(); });
+  box.querySelectorAll("tr.docrow").forEach(tr => tr.onclick = () => {
+    const id = tr.dataset.contact; if (!id) return; if (!confirm("Go to this deal? You will leave the documents list.")) return;
+    cxView("people"); CX_OPEN = id; cxSwitchTo("filter:all");
+  });
 }
 // LISTINGS (Frans 2026-12-21: marketing's own narrow view - "no real access to anything except for the
 // listings and all its information"). Every signed exclusive that is marked public, across every broker;
