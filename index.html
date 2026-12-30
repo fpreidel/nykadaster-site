@@ -7186,11 +7186,11 @@ function drawDocs() {
       <div class="tile"><div class="v">${counts.declined}</div><div class="k">Declined</div></div>
       <div class="tile"><div class="v">${counts.cancelled}</div><div class="k">Cancelled</div></div>
     </div>${l.length ? `<div class="docsort">Sort by ${sorts.map(([k, t]) => `<button type="button" class="lnk${DOCS.sort === k ? " on" : ""}" data-sort="${k}">${t}${DOCS.sort === k ? (DOCS.dir < 0 ? " \u25BE" : " \u25B4") : ""}</button>`).join("")}</div>
-      ${sorted.map(x => `<div class="mkr docrow" data-contact="${x.contact_id || ""}" role="button" tabindex="0"><span><b>${escHtml(x.title)}</b><i>${escHtml((x.people || []).join(", ") || "\u2014")}</i></span><span><em class="docstate ${x.state}">${DOC_SAY[x.state] || x.state}</em><i>${dayOf(x.created_at)}</i></span></div>`).join("")}`
+      ${sorted.map(x => `<div class="mkr docrow" data-deal="${x.deal_id || ""}" data-side="${x.side || "seller"}" role="button" tabindex="0"><span><b>${escHtml(x.title)}</b><i>${escHtml((x.people || []).join(", ") || "\u2014")}</i></span><span><em class="docstate ${x.state}">${DOC_SAY[x.state] || x.state}</em><i>${dayOf(x.created_at)}</i></span></div>`).join("")}`
       : `<p class="nodata">No e-signed documents yet.</p>`}</div>`;
   box.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; if (DOCS.sort === k) DOCS.dir *= -1; else { DOCS.sort = k; DOCS.dir = k === "created_at" ? -1 : 1; } drawDocs(); });
-  box.querySelectorAll(".docrow").forEach(row => { const go = () => { const id = row.dataset.contact; if (!id) return; if (!confirm("Go to this deal? You will leave the documents list.")) return;
-    cxView("people"); CX_OPEN = id; cxSwitchTo("filter:all"); }; row.onclick = go; row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  box.querySelectorAll(".docrow").forEach(row => { const go = () => { const id = row.dataset.deal; if (!id) return; if (!confirm("Go to this deal? You will leave the documents list.")) return;
+    openClient(row.dataset.side, id); }; row.onclick = go; row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
 }
 // LISTINGS (Frans 2026-12-21: marketing's own narrow view - "no real access to anything except for the
 // listings and all its information"). Every signed exclusive that is marked public, across every broker;
