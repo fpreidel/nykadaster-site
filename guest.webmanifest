@@ -1,9 +1,9 @@
 {
-  "id": "/guest.html",
+  "id": "/guest",
   "name": "New York Kadaster",
   "short_name": "Kadaster",
-  "start_url": "/guest.html",
-  "scope": "/guest.html",
+  "start_url": "/guest",
+  "scope": "/guest",
   "display": "standalone",
   "background_color": "#e9edf1",
   "theme_color": "#0a0b0d",
