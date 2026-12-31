@@ -8,6 +8,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+// FIRM AND ACCOUNTING (Frans 2026-12-31: "instead of calling it Kadaster, we can call it firm or staff"): the same page at /firm and /accounting, with its own name, icon and sign-in, so he stays himself in Kadaster next to it
+const PLACE = {"/firm": ["firm", "Firm"], "/accounting": ["accounting", "Accounting"]}[location.pathname.replace(/\/$/, "")] || null, TITLE = PLACE ? PLACE[1] : "New York Kadaster";
+if (PLACE) { document.title = TITLE; document.querySelector('link[rel="manifest"]').href = `/${PLACE[0]}.webmanifest`; document.querySelectorAll('link[rel$="icon"]').forEach(l => { l.href = `/${PLACE[0]}-192.png`; }); }
+</script>
 <meta name="theme-color" content="#0a0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kadaster">
@@ -2186,7 +2191,8 @@ const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1Ni
 const byMail = location.hash.includes("access_token");   // this page was opened from a sign-in link (read before the sign-in clears it)
 // UPLOADS (Frans 2026-12-30: "it is very slow"): the storage has its own address that takes a file two to three times as fast. When a network does not let it through, the ordinary one takes it
 const upFetch = (u, o) => { const s = String((u && u.url) || u); return !o || !/^(POST|PUT)$/i.test(o.method || "") || !s.startsWith(SB + "/storage/v1/object/") || /^\/storage\/v1\/object\/(sign|list|move|copy|info|upload)\b/.test(s.slice(SB.length)) ? fetch(u, o) : fetch(s.replace(".supabase.co/", ".storage.supabase.co/"), o).catch(e => o.signal && o.signal.aborted ? Promise.reject(e) : fetch(u, o)); };
-const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}, global: {fetch: upFetch}});
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: !PLACE, ...(PLACE ? {storageKey: `kad-${PLACE[0]}`} : {})}, global: {fetch: upFetch}});
+if (PLACE) document.querySelector(".band .name .tag").textContent = TITLE;
 // A FILE DROPPED ON THE PAGE NEVER OPENS IN THE BROWSER (Frans 2026-12-30). On a button that takes files it is taken, as if chosen there; anywhere else nothing happens. A place with its own drop comes first.
 const dropFiles = e => !e.defaultPrevented && e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !(e.target.matches && e.target.matches('input[type="file"]:not(:disabled)'));
 const dropInput = e => { const l = e.target.closest && e.target.closest("label"), i = l && l.querySelector('input[type="file"]'); return i && !i.disabled ? i : null; };
@@ -3319,7 +3325,7 @@ function drawStretchPage() {
 }
 function leaveStretch(state) {
   if (!stOn || stAsked() === null) return;
-  history.pushState(state, "", location.pathname); document.title = "New York Kadaster";
+  history.pushState(state, "", location.pathname); document.title = TITLE;
 }
 new MutationObserver(() => { if (!document.querySelector("#view [data-stpage], #view .signin")) leaveStretch(null); }).observe($("#view"), {childList: true});
 window.addEventListener("popstate", e => {
@@ -3327,7 +3333,7 @@ window.addEventListener("popstate", e => {
   const shown = document.querySelector("#view [data-stpage]"); if (stAsked() === null && !shown) return;
   if ($("#nav_set").classList.contains("on")) showSettings(false); if ($("#nav_contacts").classList.contains("on")) showContacts(false); if ($("#nav_cal").classList.contains("on")) showCalendar(false);
   if (stAsked() !== null) { drawStretchPage(); return; }
-  document.title = "New York Kadaster";
+  document.title = TITLE;
   if (e.state && e.state.b) showBuilding(e.state.b); else $("#home").click();
 });
 // Someone signed out opens a stretch's address: the sign-in link comes by mail and opens the plain address in a new tab, so the
@@ -6499,6 +6505,7 @@ function showSignIn(note) {
   if ($("#contactsview")) { $("#contactsview").hidden = true; $("#contactsview").classList.remove("open"); $("#cx_backdrop").hidden = true; $("#cx_backdrop").classList.remove("open");
     $("#nav_contacts").classList.remove("on"); }
   $("#dash").innerHTML = "";
+  if (PLACE) return codeSignIn(note);
   $("#view").innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
     <div class="sub">New York Kadaster is private. Enter your e-mail address and a sign-in link is sent to it.</div>
     <input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
@@ -6514,6 +6521,18 @@ function showSignIn(note) {
   };
   $("#si_go").onclick = go;
   $("#si_email").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+// Firm and Accounting: a code by e-mail, typed here. A link would open in the browser, as whoever is signed in there
+function codeSignIn(note) {
+  const ask = body => fetch(SB + "/functions/v1/firm-invite", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
+  $("#view").innerHTML = `<form class="signin" novalidate><span class="lbl">${TITLE}</span><h2>Sign in</h2><input type="email" id="si_email" placeholder="E-mail address" aria-label="E-mail address" autocomplete="email"><input id="si_code" inputmode="numeric" maxlength="10" placeholder="Code from the e-mail" aria-label="Code from the e-mail" autocomplete="one-time-code" hidden>
+    <button class="btn" id="si_go">E-mail me a code</button><div class="msg" id="si_msg" role="status">${note || ""}</div></form>`;
+  const form = $("#view form"), m = $("#si_msg"), b = $("#si_go"), c = $("#si_code"), at = $("#si_email"); let to = "";
+  at.oninput = () => { if (to) { to = ""; c.hidden = true; c.value = ""; b.textContent = "E-mail me a code"; m.textContent = ""; } };
+  form.onsubmit = async e => { e.preventDefault(); const mail = at.value.trim(), code = c.value.replace(/\D/g, ""); if (!mail) return at.focus(); if (to && !code) return c.focus(); b.disabled = true; m.textContent = "One moment\u2026";
+    if (to) { const {error} = await sbc.auth.verifyOtp({email: to, token: code, type: "email"}); if (error) { b.disabled = false; m.textContent = "That is not the code, or it has run out."; c.select(); } return; }
+    const q = await ask({code_for: mail}); b.disabled = false; if (!q || !q.ok) { m.textContent = "That did not work. Try again."; return; }
+    to = mail; c.hidden = false; b.textContent = "Sign in"; m.textContent = `We sent a code to ${mail}.`; c.focus(); };
 }
 let started = false, MARKETING = false, ACCOUNTING = false, SUPPORT = false, SUPPORT_AGENT = null, SUPPORT_AGENTS = [];
 // Frans 2026-12-21: marketing signs in to "no real access to anything except for the listings ... and to
