@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
 // FIRM AND ACCOUNTING (Frans 2026-12-31: "instead of calling it Kadaster, we can call it firm or staff"): the same page at /firm and /accounting, with its own name, icon and sign-in, so he stays himself in Kadaster next to it
-const PLACE = {"/firm": ["firm", "Firm"], "/accounting": ["accounting", "Accounting"]}[location.pathname.replace(/\/$/, "")] || null, TITLE = PLACE ? PLACE[1] : "New York Kadaster";
+const PLACE = {"/firm": ["firm", "Firm"], "/accounting": ["accounting", "Accounting"], "/staff": ["staff", "Staff"], "/it": ["it", "IT"]}[location.pathname.replace(/\/$/, "")] || null, TITLE = PLACE ? PLACE[1] : "New York Kadaster";
 if (PLACE) { document.title = TITLE; document.querySelector('link[rel="manifest"]').href = `/${PLACE[0]}.webmanifest`; document.querySelectorAll('link[rel$="icon"]').forEach(l => { l.href = `/${PLACE[0]}-192.png`; }); }
 </script>
 <meta name="theme-color" content="#0a0b0d">
@@ -6571,7 +6571,7 @@ async function codeSignIn(note) {
     if (error) { b.disabled = false; m.textContent = WHO && !q ? "That did not work. Try again." : "That is not the code, or it has run out."; c.select(); } };
   if (WHO) send(false);
 }
-let started = false, MARKETING = false, ACCOUNTING = false, SUPPORT = false, SUPPORT_AGENT = null, SUPPORT_AGENTS = [];
+let started = false, MARKETING = false, ACCOUNTING = false, SUPPORT = false, ITDESK = false, SUPPORT_AGENT = null, SUPPORT_AGENTS = [];
 // Frans 2026-12-21: marketing signs in to "no real access to anything except for the listings ... and to
 // the brokers' individual information" - kad_department() is already granted to authenticated for this.
 // A visibly narrower shell, not just empty screens behind the ordinary one: no Sales/Rentals/Buildings/
@@ -6689,7 +6689,7 @@ async function supSetPaint() {
 }
 function supportPaint() {
   if (!SUPPORT_AGENT) {
-    $("#view").innerHTML = `<div class="signin"><span class="lbl">Support</span><h2>Who are you looking at?</h2>
+    $("#view").innerHTML = `<div class="signin"><span class="lbl">Staff</span><h2>Who are you looking at?</h2>
       <div class="sub">Pick the agent you have been given access to.</div>
       ${SUPPORT_AGENTS.map(a => `<button type="button" class="btn" data-sup-pick="${esc(a.id)}">${esc(a.name || "")}</button>`).join("") || '<p class="sub">Nobody has given you access to an agent yet.</p>'}</div>`;
     document.querySelectorAll("[data-sup-pick]").forEach(b => { b.onclick = () => { SUPPORT_AGENT = b.dataset.supPick; supportPaint(); }; });
@@ -6719,8 +6719,8 @@ async function startApp() {
   if (started) return; started = true;
   $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_cal").hidden = false; $("#cal_day").textContent = +cityToday().slice(8); $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
-  const [dep, role] = await Promise.all([rpc("kad_department", {}), rpc("kad_my_role", {})]); MARKETING = dep === "marketing"; ACCOUNTING = role === "accounting"; SUPPORT = role === "support";
-  if (ACCOUNTING) accountingShell(); else if (MARKETING) marketingShell(); else if (SUPPORT) supportShell(); else { dashboard(); stArrive(byMail); }
+  const [dep, role] = await Promise.all([rpc("kad_department", {}), rpc("kad_my_role", {})]); MARKETING = dep === "marketing"; ACCOUNTING = role === "accounting"; SUPPORT = role === "support"; ITDESK = role === "it";
+  if (ACCOUNTING) accountingShell(); else if (MARKETING) marketingShell(); else if (SUPPORT) supportShell(); else if (ITDESK) itShell(); else { dashboard(); stArrive(byMail); }
 }
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
@@ -6728,6 +6728,7 @@ $("#home").onclick = () => {
   if (ACCOUNTING) { accountingShell(); return; }
   if (MARKETING) { marketingShell(); return; }
   if (SUPPORT) { supportPaint(); return; }
+  if (ITDESK) { itShell(); return; }
   tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
@@ -8128,7 +8129,8 @@ async function mktAsk(box, m, why) {
 const ITR = {rows: [], open: null, ask: 0, loose: []};
 function itTidy() { const l = ITR.loose.splice(0); if (l.length) sbc.storage.from("outbox-files").remove(l); }
 const onIt = () => $("#contactsview").classList.contains("it");
-async function itLoad() { const r = await rpc("kad_marketing_list", {p_department: "it"}); if (Array.isArray(r)) ITR.rows = r; return r; }
+// desk: this firm has an IT sign-in, so a request goes straight there and the answer comes back here (Frans 2026-12-31). Without one it is an e-mail, as before
+async function itLoad() { const [r, desk] = await Promise.all([rpc("kad_marketing_list", {p_department: "it"}), rpc("kad_it_ready", {})]); ITR.desk = desk === true; if (Array.isArray(r)) ITR.rows = r; return r; }
 // one line in a log of past requests, Marketing's or IT's; mkSay's "With Marketing since..." is overridden for IT
 function reqLine(m, dept) {
   let [t, c] = mkSay(m); if (dept === "it" && m.state === "asked" && !m.answered) t = `With IT since ${dayOf(m.state_on)}`;
@@ -8157,14 +8159,14 @@ async function itForm(box, m, back, seed) {
   const staffOf = id2 => team.find(p => p.id === id2), earlier = (ITR.rows || []).filter(x => x.id !== id);
   box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
       <h2 style="margin:0;font-size:30px;font-weight:600">${m && m.state !== "draft" ? "Change the message" : "Ask IT"}</h2>
-      ${team.length ? `<label class="wl" style="flex:0 1 220px;margin:0;display:block;font-style:normal;font-size:12px;color:var(--muted)">To<select data-staff style="display:block;width:100%;height:38px;box-sizing:border-box;border:0;border-bottom:1px solid var(--k4);background:none;font:400 16px Helvetica Neue,Arial,sans-serif;color:var(--ink);padding:0 2px">${team.map(p => `<option value="${p.id}" ${p.id === v.staff_id ? "selected" : ""}>${escHtml(full(p))}</option>`).join("")}</select></label>` : `<p class="mkn" style="margin:0">Nobody in IT is on record. Add them under Settings, Office.</p>`}
+      ${ITR.desk ? "" : team.length ? `<label class="wl" style="flex:0 1 220px;margin:0;display:block;font-style:normal;font-size:12px;color:var(--muted)">To<select data-staff style="display:block;width:100%;height:38px;box-sizing:border-box;border:0;border-bottom:1px solid var(--k4);background:none;font:400 16px Helvetica Neue,Arial,sans-serif;color:var(--ink);padding:0 2px">${team.map(p => `<option value="${p.id}" ${p.id === v.staff_id ? "selected" : ""}>${escHtml(full(p))}</option>`).join("")}</select></label>` : `<p class="mkn" style="margin:0">Nobody in IT is on record. Add them under Settings, Office.</p>`}
     </div>
     <div class="wform" style="margin-top:18px">
     <div class="wrow"><label class="wl wide">What's it about<input type="text" data-k="title" maxlength="200" value="${escHtml(v.title)}" placeholder="A link that goes nowhere" autocomplete="off"></label></div>
     ${v.context ? `<p class="mkn" style="margin:-8px 0 14px">From: ${escHtml(v.context.view || v.context.title || "")}${!v.context.view && v.context.url ? " (" + escHtml(v.context.url) + ")" : ""}${v.context.device ? " \u2014 " + escHtml(v.context.device) : ""}</p>` : ""}
     <div class="wrow"><label class="wl wide">Message<textarea rows="7" data-k="message" placeholder="${(staffOf(v.staff_id) || {}).name_first ? `Hi ${escHtml(staffOf(v.staff_id).name_first)},` : ""}" maxlength="10000">${escHtml(v.message)}</textarea></label></div>
     <div class="wrow"><div class="wl wide"><i>Pictures to attach</i><input type="file" accept="image/png,image/jpeg" multiple data-att><div class="wchips" data-attchips></div><p class="mkn" data-attsay role="status"></p></div></div>
-    <div class="wend"><button type="button" class="btn" data-next>${m && m.state !== "draft" ? "Done" : "Next: write to IT"}</button><button type="button" class="lnk" data-del ${id ? "" : "hidden"}>Remove this request</button><span class="nnote" role="status">Saves by itself</span></div></div><div data-ask></div>
+    <div class="wend"><button type="button" class="btn" data-next>${m && m.state !== "draft" ? "Done" : ITR.desk ? "Send" : "Next: write to IT"}</button><button type="button" class="lnk" data-del ${id ? "" : "hidden"}>Remove this request</button><span class="nnote" role="status">Saves by itself</span></div></div><div data-ask></div>
     ${earlier.length ? `<h3>Earlier</h3>${earlier.map(x => reqLine(x, "it")).join("")}` : ""}`;
   const g = q => box.querySelector(q), say = (t, bad) => { const n = g(".wend .nnote"); n.textContent = t; n.classList.toggle("bad", !!bad); };
   const mine = () => ({kind: "other", title: v.title, message: v.message, staff_id: v.staff_id || null, attachments: v.attachments, department: "it", ...(v.context ? {context: v.context} : {})}); let last = JSON.stringify(mine());
@@ -8191,7 +8193,7 @@ async function itForm(box, m, back, seed) {
   g("[data-del]").onclick = () => itDrop(id, e => say(e, true), queue);
   g("[data-next]").onclick = async () => {
     if (!v.message && !v.title) { say("Still missing: what it's about, or a message.", true); return; }
-    if (!await save()) return; if (m.state !== "draft") return itOpen(m); g("[data-next]").hidden = true; itAsk(g("[data-ask]"), m); };
+    if (!await save()) return; if (m.state !== "draft") return itOpen(m); if (ITR.desk) return itSend(m, t => say(t, true)); g("[data-next]").hidden = true; itAsk(g("[data-ask]"), m); };
   box.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => itOpen(ITR.rows.find(x => x.id === b.dataset.rl)));
   attChips();
 }
@@ -8225,12 +8227,13 @@ async function itAsk(box, m) {
   };
   w.querySelector("[data-p]").onchange = write; await write(); if (box.isConnected) box.scrollIntoView({block: "start", behavior: "smooth"});
 }
+async function itSend(m, say) { const r = await rpc("kad_it_ask", {p_id: m.id}); if (!r || !r.ok) return say("Not sent: " + ((r && r.message) || "no answer")); await itLoad(); const x = ITR.rows.find(q => q.id === m.id); if (x) itOpen(x); else itList(); }
 function itShow(box, m) {
-  box.innerHTML = `<h2>${escHtml(m.title || "Untitled")}</h2><div class="mkst"><b>${m.answered ? `IT answered ${dayOf(m.answered)}` : `With IT since ${dayOf(m.state_on)}`}</b><p>They will write back by e-mail.</p>${m.mail === "failed" ? `<p class="bad">Your last e-mail to IT did not go out${m.mail_error ? ": " + escHtml(m.mail_error) : ""}. Write to them again.</p>` : ""}<div class="wend"><button type="button" class="lnk" data-w>Write to IT again</button><span class="nnote" role="status"></span></div></div><div data-ask></div>
+  box.innerHTML = `<h2>${escHtml(m.title || "Untitled")}</h2><div class="mkst"><b>${m.answered ? `IT answered ${dayOf(m.answered)}` : `With IT since ${dayOf(m.state_on)}`}</b><p style="white-space:pre-wrap">${ITR.desk ? escHtml(m.answered ? (m.context || {}).answer || "" : "The answer comes here.") : "They will write back by e-mail."}</p>${m.mail === "failed" ? `<p class="bad">Your last e-mail to IT did not go out${m.mail_error ? ": " + escHtml(m.mail_error) : ""}. Write to them again.</p>` : ""}<div class="wend"><button type="button" class="lnk" data-w ${ITR.desk && !m.answered ? "hidden" : ""}>${ITR.desk ? "Not solved yet" : "Write to IT again"}</button><span class="nnote" role="status"></span></div></div><div data-ask></div>
     <dl class="mksum">${m.message ? `<dt>It says</dt><dd>${escHtml(m.message)}</dd>` : ""}${m.attachments && m.attachments.length ? `<dt>Pictures</dt><dd>${escHtml(m.attachments.map(a => a.name).join(", "))}</dd>` : ""}${m.context ? `<dt>From</dt><dd>${escHtml(m.context.view || m.context.title || "")}${!m.context.view && m.context.url ? " (" + escHtml(m.context.url) + ")" : ""}${m.context.device ? " \u2014 " + escHtml(m.context.device) : ""}</dd>` : ""}</dl>
     <p style="margin:22px 0 0;display:flex;gap:20px"><button type="button" class="lnk" data-del>Remove this request</button></p>`;
   const say = t => { const n = box.querySelector(".mkst .nnote"); n.textContent = t; n.classList.add("bad"); };
-  box.querySelector("[data-w]").onclick = () => itAsk(box.querySelector("[data-ask]"), m);
+  box.querySelector("[data-w]").onclick = () => ITR.desk ? itSend(m, say) : itAsk(box.querySelector("[data-ask]"), m);
   box.querySelector("[data-del]").onclick = () => itDrop(m.id, say);
 }
 async function itDrop(id, say, queue) { if (!confirm("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) itList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
@@ -9757,7 +9760,7 @@ async function adBudgets(box, tab) {
 const EXTRA = {rows: []};
 // WORK THAT CAME IN (Frans 2026-12-30: "a dashboard tile is lit up to indicate the pictures are available for review"): one tile for each, a click opens it in Listing prep
 const WORK = {rows: []}, WORK_SAY = {photos: "Photographs to review", floorplan: "Floor plan to review", video: "Video to review", threed: "3D tour to review"};
-async function workLoad() { if (MARKETING || ACCOUNTING || SUPPORT) return; const r = await rpc("kad_vendor_reviews", {}); WORK.rows = Array.isArray(r) ? r : []; actionCount(); const at = $("#d_extra"); if (!at) return; document.querySelectorAll(".d_work").forEach(x => x.remove());
+async function workLoad() { if (MARKETING || ACCOUNTING || SUPPORT || ITDESK) return; const r = await rpc("kad_vendor_reviews", {}); WORK.rows = Array.isArray(r) ? r : []; actionCount(); const at = $("#d_extra"); if (!at) return; document.querySelectorAll(".d_work").forEach(x => x.remove());
   at.insertAdjacentHTML("beforebegin", WORK.rows.map((w, i) => `<div class="tile mgtile d_work" data-w="${i}" role="button" tabindex="0"><div class="v num">${w.n}</div><div class="k">${w.ask ? "Extra photographs to decide" : WORK_SAY[w.item]}</div><div class="s">${esc(w.address)}</div></div>`).join(""));
   document.querySelectorAll(".d_work").forEach(t => { t.onclick = () => workOpen(WORK.rows[t.dataset.w]); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; }); }
 async function workOpen(w) { Object.assign(LPJ, {deal: w.deal, open: {[w.item]: true}, pick: {}, again: {}, text: {}, no: {}}); openClient("seller", w.deal);
@@ -9779,6 +9782,31 @@ function accountingShell() {
   $("#view").innerHTML = '<div class="books"><div class="bkt"><button type="button" data-bk="bills">Vendor bills</button><button type="button" data-bk="ads">Ad budgets</button></div><div id="bk_box"></div></div>';
   const go = k => { stab = k; document.querySelectorAll("[data-bk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bk === k)); const x = $("#bk_box"); x.innerHTML = ""; return k === "ads" ? adBudgets(x, "ads") : vendorBills(x); };
   document.querySelectorAll("[data-bk]").forEach(b => { b.onclick = () => go(b.dataset.bk); }); go("bills");
+}
+// IT (Frans 2026-12-31: "IT obviously is exactly like the word says"): what people of the firm sent to IT, and the answer. Nothing else: the database knows him as a stranger everywhere else.
+const DESK = {rows: [], k: "open", timer: null};
+function itShell() {
+  for (const q of ["#tabs", "#nav_dash", "#nav_cal", "#nav_contacts", "#nav_set", "#find", "#dash", "#help_fab"]) if ($(q)) $(q).hidden = true;
+  $("#view").innerHTML = '<div class="books"><div class="bkt"><button type="button" data-ik="open">Open</button><button type="button" data-ik="done">Solved</button></div><div id="it_box" class="vbs"></div></div>';
+  document.querySelectorAll("[data-ik]").forEach(b => { b.onclick = () => { DESK.k = b.dataset.ik; deskPaint(); deskLoad(); }; }); DESK.k = "open"; $("#it_box").innerHTML = '<div class="loading">Loading</div>'; deskLoad();
+  if (!DESK.timer) { DESK.timer = setInterval(() => { if (document.visibilityState === "visible") deskLoad(); }, 60000); addEventListener("focus", deskLoad); }   // a new request comes in by itself
+}
+async function deskLoad() {
+  const r = await rpc("kad_it_requests", {}), x = $("#it_box"); if (!x) return;
+  if (!Array.isArray(r)) { if (!DESK.rows.length) x.innerHTML = '<p class="nodata">This did not load. Try again.</p>'; return; }
+  if (JSON.stringify(r) === JSON.stringify(DESK.rows) && !x.querySelector(".loading")) return;
+  DESK.rows = r; if (![...x.querySelectorAll("textarea")].some(t => t.value.trim() || t === document.activeElement)) deskPaint();   // never under an answer being written
+}
+function deskPaint() {
+  const x = $("#it_box"), done = DESK.k === "done", l = DESK.rows.filter(r => !!r.answered === done); if (done) l.sort((a, b) => a.answered < b.answered ? 1 : -1);
+  document.querySelectorAll("[data-ik]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ik === DESK.k));
+  x.innerHTML = l.map(r => `<div class="vb" data-s="${done ? "green" : "red"}" data-it="${r.id}"><div class="vbh" style="cursor:default"><b>${esc(r.title || "Question")}</b><span>${when(r.asked)}</span><span>${esc(r.name || "")}</span><a href="mailto:${esc(r.email)}" style="color:inherit">${esc(r.email)}</a></div>
+    <div class="vbb"><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.45;color:var(--ink);padding-bottom:10px">${esc(r.message)}</div>${r.view ? `<p><span>Page</span><b>${esc(r.view)}</b></p>` : ""}${r.device ? `<p><span>Computer</span><b>${esc(r.device)}</b></p>` : ""}
+      <div data-pics style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"></div>
+      ${done ? `<p><span>Solved ${when(r.answered)}</span><b style="white-space:pre-wrap">${esc(r.answer || "")}</b></p>` : `<textarea rows="3" aria-label="Answer" placeholder="Answer" style="width:100%;box-sizing:border-box;margin-top:12px;padding:10px 12px;border:1px solid var(--k5);font:400 17px/1.45 Helvetica Neue,Arial,sans-serif;color:var(--ink)"></textarea><button type="button" class="btn">Solved</button> <span class="sub" role="status"></span>`}</div></div>`).join("") || `<p class="sub">${done ? "Nothing solved yet." : "Nothing open."}</p>`;
+  x.querySelectorAll("[data-it]").forEach(c => { const r = DESK.rows.find(q => q.id === c.dataset.it), b = c.querySelector(".vbb .btn");
+    (r.attachments || []).forEach(async a => { const {data} = await sbc.storage.from("it-files").createSignedUrl(a.path, 3600); if (data && data.signedUrl) c.querySelector("[data-pics]").insertAdjacentHTML("beforeend", `<a href="${esc(data.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(data.signedUrl)}" alt="${esc(a.name)}" style="display:block;height:150px;max-width:100%;object-fit:cover;border:1px solid var(--k6)"></a>`); });
+    if (b) b.onclick = async () => { b.disabled = true; const q = await rpc("kad_it_answer", {p_id: r.id, p_answer: c.querySelector("textarea").value}); if (!q || !q.ok) { b.disabled = false; c.querySelector("[role=status]").textContent = "That did not work. Try again."; return; } r.answered = new Date().toISOString(); c.remove(); await deskLoad(); if (!x.querySelector("[data-it]")) deskPaint(); }; });
 }
 async function settingsTab(k) {
   stab = k;
@@ -9820,21 +9848,24 @@ async function settingsTab(k) {
   }
   if (k === "people") {
     box.innerHTML = '<div class="loading">Loading</div>';
-    const [F, T] = await Promise.all([rpc("kad_people", {}), rpc("kad_teams", {})]), people = (F && F.people) || [], teams = Array.isArray(T) ? T : [];
+    const [F, T, G] = await Promise.all([rpc("kad_people", {}), rpc("kad_teams", {}), rpc("kad_support_grant_list", {})]), people = (F && F.people) || [], teams = Array.isArray(T) ? T : [];
     const again = r => { if (r && !r.code) settingsTab("people"); else $("#pp_msg").textContent = "Not done: " + ((r && r.message) || "no answer"); };
-    const ROLE = {admin: "Administrator", manager: "Sales manager", agent: "Agent"}, BOOK = {accounting: "Accounting", none: "Remove"};
+    const ROLE = {admin: "Administrator", manager: "Sales manager", agent: "Agent"}, OWN = {accounting: "Accounting", support: "Staff", it: "IT"}, staff = people.filter(p => p.role === "support"), agents = people.filter(p => !OWN[p.role]), grants = Array.isArray(G) ? G : [];
     box.innerHTML = `<h3 class="pph">${esc((F && F.firm) || "Your firm")}</h3>
       <p class="sub" style="margin:0 0 12px">Administrators can change the firm&#8217;s agent list and roles. Contacts and deals are private to each person unless they share them. E-mails and texts are always private.</p>
       <table class="ltable"><tr><th>NAME</th><th>E-MAIL</th><th>ROLE</th>${F && F.admin ? "<th>LAST SIGNED IN</th>" : ""}</tr>
-      ${people.map(p => `<tr><td>${esc(p.name)}${p.me ? " (you)" : ""}</td><td>${esc(p.email)}</td><td>${F.admin && !p.me ? `<select data-role="${p.id}">${Object.entries(p.role === "accounting" ? BOOK : ROLE).map(([k2, t]) => `<option value="${k2}" ${p.role === k2 ? "selected" : ""}>${t}</option>`).join("")}</select>` : ROLE[p.role] || BOOK[p.role]}</td>${F.admin ? `<td>${when(p.last_sign_in_at)}</td>` : ""}</tr>`).join("")}</table>
-      ${F.admin ? `<form class="adf" id="fi" style="margin-top:14px"><label>Name<input type="text" id="fi_n" autocomplete="off"></label><label>E-mail<input type="email" id="fi_e" autocomplete="off"></label><label>Role<select id="fi_r"><option value="accounting">Accounting</option><option value="manager">Sales manager</option></select></label><button class="btn" id="fi_go">Add and e-mail</button></form><p class="sub" id="fi_m" role="status"></p>` : ""}
+      ${people.map(p => `<tr><td>${esc(p.name)}${p.me ? " (you)" : ""}</td><td>${esc(p.email)}</td><td>${F.admin && !p.me ? `<select data-role="${p.id}">${Object.entries(OWN[p.role] ? {[p.role]: OWN[p.role], none: "Remove"} : ROLE).map(([k2, t]) => `<option value="${k2}" ${p.role === k2 ? "selected" : ""}>${t}</option>`).join("")}</select>` : ROLE[p.role] || OWN[p.role]}</td>${F.admin ? `<td>${when(p.last_sign_in_at)}</td>` : ""}</tr>`).join("")}</table>
+      ${F.admin ? `<form class="adf" id="fi" style="margin-top:14px"><label>Name<input type="text" id="fi_n" autocomplete="off"></label><label>E-mail<input type="email" id="fi_e" autocomplete="off"></label><label>Role<select id="fi_r"><option value="accounting">Accounting</option><option value="it">IT</option><option value="manager">Sales manager</option><option value="support">Staff</option></select></label><button class="btn" id="fi_go">Add and e-mail</button></form><p class="sub" id="fi_m" role="status"></p>` : ""}
+      ${F.admin && staff.length ? `<h3 class="pph">Staff helps</h3>${staff.map(s => { const has = grants.filter(g => g.support_id === s.id), rest = agents.filter(a => !has.some(g => g.agent_id === a.id)); return `<div class="ppteam"><b>${esc(s.name || s.email)}</b> ${has.map(g => `<span class="ppm">${esc(g.agent_name)} <button type="button" data-sgx="${g.id}" aria-label="Take ${esc(g.agent_name)} away">&times;</button></span>`).join("")}${rest.length ? `<select data-sg="${esc(s.email)}" aria-label="Add somebody"><option value="">Add an agent</option>${rest.map(a => `<option value="${a.id}">${esc(a.name || a.email)}</option>`).join("")}</select>` : ""}</div>`; }).join("")}` : ""}
       <h3 class="pph">Teams</h3><p class="sub" style="margin:0 0 12px">A team sees only what one of its members shares with it, one deal or contact at a time.</p>
       ${teams.map(t => `<div class="ppteam"><b>${esc(t.name)}</b> ${t.members.map(m => `<span class="ppm">${esc(m.name)}${m.role === "lead" ? ", lead" : ""}${t.can_edit && m.role !== "lead" ? ` <button type="button" data-out="${t.id}" data-who="${m.id}" aria-label="Take ${esc(m.name)} out">&times;</button>` : ""}</span>`).join("")}
-        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => p.role !== "accounting" && !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
+        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => !OWN[p.role] && !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
       <div class="go" style="margin-top:16px"><input type="text" id="pp_new" placeholder="New team name" style="max-width:260px"><button class="btn" id="pp_add" type="button">Add team</button><span class="sub" id="pp_msg"></span></div>`;
     box.querySelectorAll("[data-role]").forEach(e => e.onchange = async () => { if (e.value === "none" && !confirm("Take this sign-in away?")) return settingsTab("people"); again(await rpc("kad_firm_role_set", {p_user: e.dataset.role, p_role: e.value})); });
     if ($("#fi")) $("#fi").onsubmit = async e => { e.preventDefault(); const m = $("#fi_m"), to = $("#fi_e").value.trim(); if (!$("#fi_n").value.trim() || !to) { m.textContent = "Type the name and the e-mail address."; return; } $("#fi_go").disabled = true; m.textContent = "One moment\u2026"; const q = await callEdge("firm-invite", {email: to, name: $("#fi_n").value.trim(), role: $("#fi_r").value}).catch(() => null);
       if (!q || !q.ok) { $("#fi_go").disabled = false; m.textContent = (q && q.message) || "That did not work. Try again."; return; } await settingsTab("people"); if ($("#fi_m")) $("#fi_m").textContent = q.sent ? `Added. An e-mail went to ${to}.` : `Added, but the e-mail to ${to} did not go out. They can sign in at nykadaster.com.`; };
+    box.querySelectorAll("[data-sg]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_support_grant_add", {p_support_email: e.dataset.sg, p_agent_id: e.value})); });
+    box.querySelectorAll("[data-sgx]").forEach(e => e.onclick = async () => again(await rpc("kad_support_grant_remove", {p_id: e.dataset.sgx})));
     box.querySelectorAll("[data-in]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_team_member_set", {p_team: e.dataset.in, p_user: e.value, p_in: true})); });
     box.querySelectorAll("[data-out]").forEach(e => e.onclick = async () => again(await rpc("kad_team_member_set", {p_team: e.dataset.out, p_user: e.dataset.who, p_in: false})));
     $("#pp_add").onclick = async () => { const n = $("#pp_new").value.trim(); if (n) again(await rpc("kad_team_add", {p_name: n})); else $("#pp_new").focus(); };

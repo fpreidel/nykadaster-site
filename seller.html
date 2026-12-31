@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New York Kadaster</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.png">
+<link rel="manifest" href="guest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kadaster">
+<meta name="theme-color" content="#0a0b0d">
+<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="numbers.js"></script>
+<script src="pfs.js"></script>
+<script>
+// BUYER AND SELLER (Frans 2026-12-31: "I need more tabs to be created ... a buyer, a seller"): this same page at /buyer and /seller, each with its own name, icon and sign-in, showing only that side. The published copies are made by tools/publish_site.py
+const PLACE = {"/buyer": ["buyer", "Buyer"], "/seller": ["seller", "Seller"]}[location.pathname.replace(/(\.html)?\/?$/, "")] || null, KEEP = PLACE ? `kad-${PLACE[0]}` : "kad-guest";
+if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manifest"]').href = `/${PLACE[0]}.webmanifest`; document.querySelectorAll('link[rel$="icon"]').forEach(l => { l.href = `/${PLACE[0]}-192.png`; }); }
+</script>
+<style id="g_css">
+  :root {
+    --k0:#0a0b0d; --k1:#15171a; --k4:#666b71; --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df;
+    --ink:#16191c; --muted:#4f555b; --brass:#FFD400;
+    /* site/index.html's own agent-side palette (same hex values) - the shared PFS CSS below (copied
+       verbatim from there) is written against these, not guest.html's own --k4/--k8/--k9/--line/--brass. */
+    --k2:#24272b; --k3:#3d4146; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7; --yel:#FFD400;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:400 15px/1.55 "Helvetica Neue", -apple-system, "SF Pro Text", Arial, sans-serif;
+         color:var(--ink); background:var(--k8); -webkit-font-smoothing:antialiased; }
+  .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:500; }
+  .sub { color:var(--muted); font-size:14px; letter-spacing:.03em; }
+  .btn { background:var(--brass); color:#15171a; border:0; padding:11px 24px; font:600 13px "Helvetica Neue", Arial, sans-serif;
+         letter-spacing:.03em; cursor:pointer; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--ink); font-weight:500; padding:9px 18px; }
+  .wrap { max-width:720px; margin:0 auto; padding:24px 20px 80px; }
+  header.top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+  header.top .word { font-size:18px; letter-spacing:.01em; }
+  header.top .word b { font-weight:600; }
+  .bkmk { background:var(--k1); color:#fff; font-size:13px; letter-spacing:.02em; padding:10px 20px; text-align:center; }
+  .bkmk b { color:var(--brass); }
+  .card { background:var(--k9); border:1px solid var(--line); padding:20px 22px; margin-bottom:16px; }
+  .card h3 { margin:0 0 4px; font-weight:400; font-size:19px; }
+  .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .list-item { padding:14px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .list-item:last-child { border-bottom:0; }
+  .list-item:hover { background:#fff; }
+  .back { color:var(--muted); cursor:pointer; font-size:13px; margin-bottom:14px; display:inline-block; }
+  .signin { max-width:440px; margin:70px auto; background:var(--k9); border:1px solid var(--line); padding:28px 30px; }
+  .signin h2 { margin:6px 0 8px; font-weight:400; font-size:26px; }
+  .signin input { width:100%; padding:11px 2px; font:400 18px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k4);
+                  background:transparent; margin:14px 0 18px; outline:0; color:var(--ink); }
+  .signin input:focus { border-bottom-color:var(--brass); }
+  .signin .msg { margin-top:14px; font-size:17px; } .signin .msg:empty { display:none; }
+  .signin p, .signin .kind { font-size:18px; line-height:1.45; color:var(--ink); } .signin p { margin:14px 0 0; } .signin h2 { font-size:30px; font-weight:500; } .signin input { font-size:22px; } .signin .btn { min-height:48px; font-size:17px; } .again { margin-top:18px; padding:8px 0; border:0; background:none; font:400 17px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px; }
+  .field input, .field select, .field textarea { width:100%; padding:9px 10px; font:400 15px "Helvetica Neue", Arial, sans-serif;
+    border:1px solid var(--line); background:#fff; color:var(--ink); }
+  .field textarea { resize:vertical; min-height:60px; }
+  .grant { display:inline-block; font-size:11.5px; padding:2px 8px; border:1px solid var(--line); color:var(--muted); margin-left:8px; }
+  .placeholder { color:var(--muted); font-style:italic; font-size:14px; }
+  .msgs { max-height:320px; overflow-y:auto; padding:10px 0; }
+  .msg-row { margin-bottom:10px; max-width:80%; }
+  .msg-row.mine { margin-left:auto; text-align:right; }
+  .msg-bubble { display:inline-block; padding:8px 12px; background:#fff; border:1px solid var(--line); text-align:left; }
+  .msg-row.mine .msg-bubble { background:var(--brass); border-color:var(--brass); }
+  .msg-time { font-size:11px; color:var(--muted); margin-top:2px; }
+  .unread { background:#c0392b; color:#fff; border-radius:9px; font-size:11px; padding:1px 7px; margin-left:6px; }
+  .tabs2 { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .tabs2 button { background:transparent; border:1px solid var(--line); padding:6px 12px; font-size:13px; cursor:pointer; color:var(--ink); }
+  .tabs2 button.on { background:var(--k1); color:#fff; border-color:var(--k1); }
+  /* Everything below (through .pfstotrow) is site/index.html's own PFS CSS, copied verbatim - the buyer's
+     own full PFS (site/pfs.js's render functions) needs the same classes styled the same way; only the two
+     .actionbar rules (an agent-only toolbar guest.html has no equivalent of) were left out. */
+  .nform { padding:6px 24px 26px; }
+  .nform input[type=date]:not(:required):not(.set) { color:var(--k5); }
+  .nform h3 { margin:0 0 12px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--k3); }
+  .nform .nrow { display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-end; margin-bottom:34px; }
+  .nform label { display:block; font-size:12px; color:var(--muted); min-width:0; }
+  .nform label[hidden], .nform .nnote[hidden] { display:none; }
+  .nform .w1 { flex:1 1 130px; } .nform .w2 { flex:2 1 190px; } .nform .w3 { flex:3 1 300px; }
+  .nform .nfield { position:relative; display:block; }
+  .nform input[type=text], .nform input[type=date], .nform input[type=number], .nform select { display:block; width:100%; height:38px; box-sizing:border-box; margin:0;
+    padding:6px 2px; border:0; border-bottom:2px solid var(--k6); border-radius:0; background:transparent; color:var(--ink);
+    font:400 17px "Helvetica Neue", Arial, sans-serif; outline:0; -webkit-appearance:none; appearance:none; }
+  .nform select { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666b71' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center; padding-right:18px; }
+  .nform input:focus, .nform select:focus { border-bottom-color:var(--k2); }
+  .nform :is(input, select):required:invalid { border-bottom-color:var(--yel); border-bottom-width:3px; }
+  .nform .whole { display:flex; align-items:center; gap:7px; height:38px; font-size:14px; color:var(--ink); cursor:pointer; }
+  .nform .nnote { font-size:14px; color:var(--muted); line-height:38px; }
+  .nform .nnote:empty { margin:0; }
+  .nform .nbtns { display:flex; gap:12px; align-items:center; }
+  .nform .btn.ghost { color:var(--k2); border-color:var(--k5); }
+  .nform .sug { top:40px; }
+  .nform .sug div { text-align:left; }
+  .pfs.nform > h3:not(:first-child) { border-top:1px solid var(--k7); padding-top:20px; margin-top:4px; }
+  .pfs .pfsdate { flex:0 0 160px; }
+  .pfs input, .pfs select { height:30px !important; font-size:13px; }
+  .pfs .pfsrows .nrow { gap:10px 18px; }
+  .pfs .pfssummary { border:2px solid var(--k2); border-radius:0; overflow:hidden; margin-bottom:6px; }
+  .pfs .pfsgrid { display:grid; grid-template-columns:1fr 1fr; }
+  .pfs .pfscol:first-child { border-right:2px solid var(--k2); }
+  .pfs .pfsgh { background:var(--k2); font-weight:700; font-size:15px; letter-spacing:.02em; text-transform:uppercase; color:#fff; text-align:center; padding:9px 12px 7px; border-bottom:2px solid var(--k2); }
+  .pfs .pfsgr { display:flex; align-items:baseline; gap:10px; padding:8px 12px; font-size:13px; color:var(--ink); border-bottom:1px solid var(--k8); }
+  .pfs .pfsgr:nth-child(even) { background:var(--k9); }
+  .pfs .pfsgr > *:first-child { flex:1; }
+  .pfs .pfsgr > *:not(:first-child) { flex:0 0 112px; text-align:right; font-variant-numeric:tabular-nums; }
+  .pfs .pfsgr input[type="number"] { flex:0 0 112px; height:auto !important; padding:0; margin:0; border:none; background:transparent;
+    font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; -moz-appearance:textfield; }
+  .pfs .pfsgr input[type="number"]::-webkit-inner-spin-button, .pfs .pfsgr input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .pfs .pfsgr input[type="number"]:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
+  .pfs .pfsgr input[type="number"]::placeholder { color:var(--ink); opacity:1; font-weight:700; }
+  .pfs .pfsgr.pfssub span { padding-left:18px; color:var(--k4); font-style:italic; }
+  .pfs .pfsgr.pfsghead2 span { font-weight:700; }
+  .pfs .pfsgr.pfsindent span { padding-left:18px; }
+  .pfs .pfsgr span small { display:block; font-size:10px; font-weight:400; font-style:italic; color:var(--k4); }
+  .pfs .pfsgr[data-sched] { cursor:pointer; }
+  .pfs .pfsgr[data-sched]:hover { background:var(--k8) !important; }
+  .pfs .pfsgr input.pfsval2, .pfs .pfsgr select.pfsval2, .pfs .pfsgr span.pfsval2 { flex:0 0 234px; }
+  .pfs .pfsgr select.pfsval2 { height:auto !important; padding:0; margin:0; border:none; background:transparent;
+    font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; text-align-last:right; }
+  .pfs .pfsgr select.pfsval2:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
+  .pfs .pfsgr input.pfstextval, .pfs .pfsgr span.pfstextval { text-align:left; font-weight:400; font-variant-numeric:normal; }
+  .pfs .pfsgr.pfsbold span { font-weight:700; }
+  .pfs .pfsgr.pfsqrow select.pfsqval { flex:0 0 70px; height:auto !important; padding:0; margin:0; border:none; background:transparent;
+    font-size:13px !important; font-weight:700; color:var(--ink); text-align:right; text-align-last:right; }
+  .pfs .pfsgr.pfsqrow select.pfsqval:focus { outline:2px solid var(--k4); outline-offset:3px; background:#fff; }
+  .pfs .pfsgr.pfsexplainrow input { flex:1 1 auto; text-align:left; font-weight:400; }
+  .pfs .pfsgr span.pfscomputed { color:var(--k4); font-style:italic; }
+  .pfs .pfsgr.pfsghd { background:var(--k8) !important; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--k4); border-bottom:2px solid var(--k2); }
+  .pfs .pfsgr.pfsgtot { background:var(--k7) !important; border-top:2px solid var(--k2); border-bottom:0; font-weight:700; }
+  .pfs .pfsgr.pfsgtot b.pfsspan2 { flex:0 0 234px; }
+  .pfs .pfsgr.pfsnet { background:var(--k6) !important; }
+  .pfs details.pfssched { border:1px solid var(--k7); border-radius:6px; margin-bottom:10px; overflow:hidden; }
+  .pfs details.pfssched:last-of-type { margin-bottom:0; }
+  .pfs details.pfssched > summary { cursor:pointer; font-weight:700; font-size:12px; letter-spacing:.05em; color:var(--k1); text-transform:uppercase; background:var(--k8); padding:7px 12px; border-bottom:1px solid var(--k7); }
+  .pfs details.pfssched.pfsinline { margin:8px 0; background:#fff; border:1px solid var(--k2); box-shadow:0 2px 10px rgba(0,0,0,.08);
+    animation:pfsSlideDown .18s ease-out; }
+  .pfs details.pfssched.pfsinline > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  @keyframes pfsSlideDown { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+  .pfs .pfspopclose { flex:none; width:24px; height:24px; border:0; border-radius:3px; background:none; color:var(--k2);
+    font-size:18px; line-height:1; cursor:pointer; text-transform:none; letter-spacing:normal; }
+  .pfs .pfspopclose:hover { background:rgba(0,0,0,.08); }
+  .pfs .pfsrows { padding:2px 12px 0; }
+  .pfs .pfsrows .nrow { margin-bottom:0; padding:8px 10px; border-bottom:1px solid var(--k8); border-radius:4px; }
+  .pfs .pfsrows .nrow:nth-child(even) { background:var(--k9); }
+  .pfs .pfsrows .nrow:last-child { border-bottom:0; }
+  .pfs .pfsadd { margin:8px 12px; }
+  .pfs .pfstot { background:var(--k9); padding:6px 12px; border-top:1px solid var(--k7); font-weight:700; margin:0; font-size:13px; }
+  .pfs .pfsfile { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; flex:1 1 220px; font-size:12px; }
+  .pfs .pfsfiledrop { border:1px dashed var(--k5); border-radius:4px; padding:4px 8px; }
+  .pfs .pfsfiledrop.dragover { border-color:var(--k2); background:var(--k8); }
+  .pfs .pfslinkin { flex:1 1 160px; font:inherit; border:1px solid var(--k7); border-radius:3px; padding:2px 6px; min-width:0; }
+  .pfs .pfssrc { display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex:1 1 auto; }
+  .pfs .pfsor { font-size:11px; color:var(--muted); white-space:nowrap; }
+  .pfs .pfsormanual { flex-basis:100%; margin:2px 0 -4px; }
+  .pfs .pfsdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:6px; vertical-align:middle; }
+  .pfs .pfsdot-red { background:#c0392b; }
+  .pfs .pfsdot-amber { background:#c88a00; }
+  .pfs .pfsdot-green { background:#2e7d32; }
+  .pfs .pfsdot-review { background:#6b4fbb; }
+  .pfs .pfsaichecking { flex:1 1 100%; font-size:11px; font-style:italic; color:var(--k5); }
+  .pfs .pfsaimismatch { flex:1 1 100%; font-size:11px; color:#6b4fbb; }
+  .pfs .pfsgr > span .pfsdotslot { display:inline-block; width:16px; vertical-align:middle; }
+  .pfs .pfsgr > span .pfsdotslot .pfsdot { margin-left:0; }
+  .pfs .pfscarhint { flex:1 1 220px; font-size:12px; color:var(--k5); align-self:center; }
+  .pfs .pfsmoneyin { display:flex; align-items:center; gap:2px; height:30px; border-bottom:2px solid var(--k6); color:var(--k5); }
+  .pfs .pfsmoneyin:focus-within { border-bottom-color:var(--k2); }
+  .pfs .pfsmoneyin input { flex:1; min-width:0; border:0 !important; padding:6px 2px 6px 0 !important; }
+  .pfs .pfstotrow { font-weight:700; background:var(--k9); border:1px solid var(--k7); border-radius:4px; padding:6px 10px !important; }
+  /* Guest-page-only: the share/unshare control sitting above the buyer's own PFS (site/index.html has no
+     equivalent - sharing is the buyer's own decision, made here, not on the agent's page). */
+  .pfsshare { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px;
+    background:var(--k9); border:1px solid var(--k7); margin-bottom:14px; font-size:13px; }
+  .pfsshare .btn.ghost { padding:6px 14px; font-size:12px; }
+</style>
+<!-- photographers and floor plan vendors: a page of its own, in its own style; one of the two is on -->
+<style id="vj_css" media="not all">
+  :root { --k1:#15171a; --k2:#24272b; --k3:#3d4146; --k4:#666b71; --k5:#9399a0; --k6:#c3c9cf; --k7:#dde2e7; --k8:#e9edf1; --ink:#16191c; --yel:#FFD400; --red:#c0392b; --amb:#b8860b; --grn:#2f7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--k8); color:var(--ink); font:400 16px/1.45 "Helvetica Neue", -apple-system, Arial, sans-serif; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font:inherit; color:inherit; border-radius:0; }
+  button { cursor:pointer; } :focus-visible { outline:3px solid var(--yel); outline-offset:2px; }
+  [hidden] { display:none !important; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 24px; background:var(--k1); color:#fff; }
+  .word { font-size:18px; letter-spacing:.12em; text-transform:uppercase; } .word b { font-weight:600; } .who { font-size:15px; color:var(--k6); }
+  .wrap { max-width:900px; margin:0 auto; padding:28px 20px 90px; }
+  h1 { margin:0; font-size:26px; line-height:1.2; font-weight:500; } h2 { margin:30px 0 10px; font-size:16px; font-weight:500; color:var(--k3); }
+  .back { min-height:44px; margin:0 0 12px; padding:0 16px; border:1px solid var(--k4); background:#fff; }
+  .job { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 20px; width:100%; margin:0 0 8px; padding:16px 20px; border:0; border-left:6px solid var(--c); background:#fff; text-align:left; }
+  .job:hover { background:var(--k7); } .job b { font-size:19px; font-weight:500; } .job span { color:var(--k3); } .job .r { text-align:right; }
+  [data-s=red] { --c:var(--red); } [data-s=amber] { --c:var(--amb); } [data-s=green] { --c:var(--grn); }
+  .sum { margin:4px 0 20px; color:var(--k3); }
+  section { margin:0 0 2px; padding:20px 24px 24px; border-left:6px solid var(--c, var(--k6)); background:#fff; } section:nth-of-type(even) { background:#f3f5f8; }
+  section h3 { margin:0 0 14px; font-size:17px; font-weight:500; }
+  .btn { min-height:48px; padding:0 26px; border:0; background:var(--yel); color:var(--k1); font-weight:600; } .btn:hover { background:#ffdf3d; }
+  .btn2 { min-height:44px; padding:0 18px; border:1px solid var(--k3); background:none; } .btn2:hover { background:var(--k1); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; } .big { font-size:23px; line-height:1.25; font-weight:500; }
+  .f { display:block; } .f > span { display:block; font-size:14px; color:var(--k3); }
+  .f input, .f textarea { width:100%; height:44px; padding:0; border:0; border-bottom:2px solid var(--k5); background:none; font-size:20px; font-weight:500; } .f input:focus, .f textarea:focus { outline:0; border-color:var(--ink); }
+  .pics { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px,1fr)); gap:10px; } .pic { position:relative; aspect-ratio:4/3; background:var(--k7); } .pic img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pic button { position:absolute; top:4px; right:4px; width:36px; height:36px; border:0; background:rgba(21,23,26,.8); color:#fff; font-size:18px; line-height:1; } .pic i { position:absolute; left:0; right:0; bottom:0; padding:4px 8px; background:rgba(21,23,26,.75); color:#fff; font-style:normal; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .add { display:grid; place-items:center; min-height:98px; padding:12px; border:2px dashed var(--k5); text-align:center; cursor:pointer; } .add:hover, .add.over { border-color:var(--ink); background:var(--k7); } .add input { position:absolute; width:1px; height:1px; opacity:0; } .add:focus-within { outline:3px solid var(--yel); }
+  .cnt { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 40px; } .cnt > div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--k7); }
+  .step { display:flex; align-items:center; } .step button { width:44px; height:44px; border:1px solid var(--k5); background:#fff; font-size:21px; line-height:1; } .step b { min-width:58px; font-size:21px; font-weight:500; text-align:center; }
+  .cnt small { display:block; font-size:14px; line-height:1.3; color:var(--k3); }
+  .cnt .calc { min-width:58px; margin-right:44px; line-height:44px; font-size:21px; font-weight:500; text-align:center; }
+  .sf input { width:52px; height:40px; padding:0 6px; border:1px solid var(--k5); background:#fff; font-size:17px; font-weight:500; text-align:right; } .sf u { margin:0 8px 0 4px; text-decoration:none; font-size:14px; color:var(--k4); }
+  .sf { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 40px; margin-top:6px; } .sf label { display:flex; align-items:center; justify-content:space-between; padding:8px 0; } .sf input { width:104px; } .cei input { width:52px; height:40px; padding:0 6px; border:1px solid var(--k5); background:#fff; font-size:17px; font-weight:500; text-align:right; } .cei u { margin:0 8px 0 4px; text-decoration:none; font-size:14px; color:var(--k4); } .cei u:last-child { margin-right:0; }
+  .seg { display:flex; flex-wrap:wrap; gap:8px; } .seg button { min-height:44px; padding:0 16px; border:1px solid var(--k5); background:#fff; } .seg button[aria-pressed=true] { background:var(--k1); border-color:var(--k1); color:#fff; }
+  .msgs { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; } .m { max-width:80%; padding:10px 14px; background:var(--k7); } .m { white-space:pre-line; } .m.me { align-self:flex-end; background:#fff4b8; } .m small { display:block; font-size:14px; color:var(--k3); }
+  .say { display:flex; gap:10px; } .say input { flex:1; min-width:0; height:48px; padding:0 12px; border:1px solid var(--k5); background:#fff; }
+  .bill { width:100%; border-collapse:collapse; } .bill td { padding:8px 0; border-bottom:1px solid var(--k7); } .bill td:last-child { width:170px; text-align:right; font-size:20px; font-weight:500; } .bill input { height:42px; border:0; border-bottom:2px solid var(--k5); background:none; } .bill input.t { width:100%; } .bill input.a { width:140px; text-align:right; font-size:20px; font-weight:500; } .bill input:focus { outline:0; border-color:var(--ink); } .bill .tot td { border:0; padding-top:14px; font-weight:500; } .bill .tot td:last-child { font-size:26px; }
+  .miss { margin:14px 0 0; color:var(--red); font-weight:500; } .end { padding:22px 24px; background:var(--k2); color:#fff; } .end .miss { color:#ffb3a8; } .ok { font-size:20px; font-weight:500; }
+  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 40px; } .facts p { display:flex; justify-content:space-between; align-items:baseline; margin:0; padding:8px 0; border-bottom:1px solid var(--k7); color:var(--k3); } .facts b { font-size:18px; font-weight:500; color:var(--ink); } .facts .chg b::after { content:" (was " attr(data-was) ")"; font-size:14px; font-weight:400; color:var(--red); }
+  .top { justify-content:space-between; } .tabs { display:flex; margin:0 0 22px; border-bottom:2px solid var(--k5); } .tabs button { min-height:50px; padding:0 24px; border:0; background:none; font-size:17px; } .tabs button[aria-pressed=true] { background:var(--k1); color:#fff; }
+  .sync { margin-top:18px; } .tip { position:relative; } .tip [role=tooltip] { position:absolute; left:0; bottom:calc(100% + 10px); width:320px; padding:12px 14px; background:var(--k1); color:#fff; font-size:15px; line-height:1.4; visibility:hidden; opacity:0; transition:opacity .12s; pointer-events:none; } .tip:hover [role=tooltip], .tip:focus-within [role=tooltip] { visibility:visible; opacity:1; } @media (hover:none) { .tip [role=tooltip] { position:static; display:block; width:auto; margin-top:10px; padding:0; background:none; color:inherit; visibility:visible; opacity:1; } .tip { display:flex; flex-direction:column; align-items:flex-start; } } @media (max-width:640px) { .sync b { flex-basis:100%; } } a.btn2 { display:inline-flex; align-items:center; color:inherit; text-decoration:none; } a.btn2:hover { color:#fff; }
+  .mon { margin-bottom:14px; } .mon h1 { min-width:250px; text-align:center; } .mon .btn2 { width:48px; padding:0; font-size:21px; }
+  .cal { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:1px; background:var(--k6); border:1px solid var(--k6); } .wd { padding:8px; background:var(--k8); font-size:14px; color:var(--k3); } .d { min-height:92px; padding:6px; background:#fff; } .d.no { background:#f3f5f8; } .dn { font-size:15px; } .dn em { display:none; font-style:normal; } .d.now .dn { padding:2px 7px; background:var(--yel); }
+  .ap { display:block; width:100%; margin-top:6px; padding:6px; border:0; border-left:4px solid var(--c); background:var(--k7); font-size:14px; line-height:1.3; text-align:left; overflow-wrap:anywhere; } .ap:hover { background:var(--k6); } .ap b { font-weight:600; }
+  .log { width:100%; border-collapse:collapse; background:#fff; } .log th { padding:10px 14px; font-size:14px; font-weight:400; color:var(--k3); text-align:left; border-bottom:2px solid var(--k5); } .log td { padding:12px 14px; border-bottom:1px solid var(--k7); } .log tr[data-s] td:first-child { border-left:6px solid var(--c); white-space:nowrap; } .log .n { text-align:right; } .lk { min-height:36px; padding:0; border:0; background:none; font-weight:500; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+  @media (max-width:640px) { .tabs button { flex:1; padding:0 6px; font-size:16px; } .cal { grid-template-columns:minmax(0,1fr); } .wd, .d:not(.has) { display:none; } .d { min-height:0; padding:12px; } .dn em { display:inline; } .ap { font-size:16px; padding:10px; } .mon h1 { min-width:0; flex:1; font-size:21px; } .log thead { display:none; } .log tr { display:block; padding:10px 14px; border-left:6px solid var(--c); border-bottom:1px solid var(--k6); } .log td, .log tr[data-s] td:first-child { display:block; padding:1px 0; border:0; text-align:left; } .log td.n { text-align:left; } .log .n:empty { display:none; } }
+  @media (max-width:640px) { header { padding:14px 16px; } .word { font-size:15px; } .wrap { padding:20px 12px 70px; } section { padding:18px 16px 20px; } .cnt, .sf, .facts { grid-template-columns:minmax(0,1fr); } .job { grid-template-columns:minmax(0,1fr); } .job .r { text-align:left; } .bill td:last-child { width:120px; } .bill input.a { width:112px; } }
+  .job .nw, .up { color:var(--red); font-weight:500; } .up:empty { display:none; } .pic .un { position:absolute; inset:0; display:grid; place-items:center; background:rgba(255,255,255,.7); font-size:14px; } .wrap .out { display:block; margin:34px auto 0; } .wrap .off { display:block; margin:26px auto 0; font-weight:400; } .whose { margin:0 0 20px; } .whose h1 { margin:0; } .whose .sum { margin:4px 0 0; } a { color:inherit; } .job[data-s=gray], .log tr[data-s=gray], .ap[data-s=gray] { --c:var(--k5); }
+ .fin { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; } .fin h4 { margin:0 0 8px; font-size:15px; font-weight:400; } .pic.no img { opacity:.4; } .pic.no em { background:#c0392b; } .pic em { position:absolute; top:6px; left:6px; padding:3px 8px; background:#2f7d4f; color:#fff; font-style:normal; font-size:13px; } .fin .pics { display:block; } @media (max-width:640px) { .fin { grid-template-columns:1fr; } }
+ .fin .pic img, [data-sec=floorplan] .pic img { object-fit:contain; background:#fff; } .pic .pdf { display:flex; align-items:center; justify-content:center; top:0; right:0; width:100%; height:100%; border:1px solid var(--k7); background:#fff; font-size:17px; font-weight:500; cursor:pointer; position:static; color:inherit; }
+  .per { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; padding:12px 0; border-bottom:1px solid var(--k7); } .per + .btn2, .per + .pf { margin-top:16px; } .per span, .goes { display:flex; flex-wrap:wrap; gap:2px 18px; overflow-wrap:anywhere; } .per b, .goes b { font-weight:500; } .goes { margin:10px 0 0; } .pf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 24px; padding:4px 0 8px; } .pf .row, .pf .miss { grid-column:1 / -1; margin:0; } .pf .miss:empty, [data-dmiss]:empty { display:none; }
+  .xpr { max-width:240px; margin-top:18px; } .who1 select { min-width:240px; height:44px; padding:0; border:0; border-bottom:2px solid var(--k5); background:none; font-size:20px; font-weight:500; } @media (max-width:640px) { .pf { grid-template-columns:minmax(0,1fr); } .per { grid-template-columns:auto auto 1fr; } .per span { grid-column:1 / -1; } .tabs button { padding:0 2px; font-size:15px; } }
+  .hand { margin-top:18px; gap:10px 18px; } .hand .btn { min-height:44px; padding:0 34px; margin-left:auto; } .hand p { margin:0 0 0 auto; } [data-lack]:empty { display:none; }
+</style>
+</head>
+<body>
+<header class="top"><div class="word">New York <b>Kadaster</b></div><div class="sub" id="whoami"></div></header>
+<div class="bkmk" id="bkmk_note" hidden>You're signed in on this device - <b>bookmark this page</b> or add it to your favorites. You won't need to wait for another e-mail to get back in.</div>
+<div class="wrap" id="view"></div>
+<script>
+const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3aWZjYmZyY3J4YWt4eGt5eWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODYyNTIsImV4cCI6MjExMTQ2MjI1Mn0.iUaO8k8ToaM6IaqcIc0epEeVDqiKw603SkZ4hIqmSL0";
+// Same anon key as site/index.html (Frans 2026-12-06's own comment there applies here too): RLS, not this
+// key, is what gates access - kad_guest/kad_maintainer policies answer only a signed-in vendor account,
+// scoped to exactly their own invites and grants (docs/deal-guest-portal-design.md).
+// UPLOADS (Frans 2026-12-30: "it is very slow"): the storage has its own address that takes a file two to three times as fast. When a network does not let it through, the ordinary one takes it
+const upFetch = (u, o) => { const s = String((u && u.url) || u); return !o || !/^(POST|PUT)$/i.test(o.method || "") || !s.startsWith(SB + "/storage/v1/object/") || /^\/storage\/v1\/object\/(sign|list|move|copy|info|upload)\b/.test(s.slice(SB.length)) ? fetch(u, o) : fetch(s.replace(".supabase.co/", ".storage.supabase.co/"), o).catch(e => o.signal && o.signal.aborted ? Promise.reject(e) : fetch(u, o)); };
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: KEEP}, global: {fetch: upFetch}});
+// A FILE DROPPED ON THE PAGE NEVER OPENS IN THE BROWSER (Frans 2026-12-30). On a button that takes files it is taken, as if chosen there; anywhere else nothing happens. A place with its own drop comes first.
+const dropFiles = e => !e.defaultPrevented && e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !(e.target.matches && e.target.matches('input[type="file"]:not(:disabled)'));
+const dropInput = e => { const l = e.target.closest && e.target.closest("label"), i = l && l.querySelector('input[type="file"]'); return i && !i.disabled ? i : null; };
+addEventListener("dragover", e => { if (!dropFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = dropInput(e) ? "copy" : "none"; });
+addEventListener("drop", e => { if (!dropFiles(e)) return; e.preventDefault(); const i = dropInput(e), L = [...e.dataTransfer.files]; if (!i || !L.length) return; const d = new DataTransfer(); (i.multiple ? L : L.slice(0, 1)).forEach(f => d.items.add(f)); i.files = d.files; i.dispatchEvent(new Event("change", {bubbles: true})); });
+// PRIVATE PICTURES NEVER STAY BROKEN (Frans 2026-12-30: "this is something that can't happen"). A private picture is shown through a link that works for one hour; a page stays open all day.
+// linkOk: is this link still good? Nothing kept may be used without asking it. And any picture on the page whose link fails gets a new one by itself, wherever it stands; so does a click on such a link.
+const linkTo = u => { const m = /\/storage\/v1\/object\/sign\/([^/]+)\/([^?]+)\?token=[^.]+\.([^.&]+)/.exec(u || ""); if (!m) return null; let till = 0; try { till = JSON.parse(atob(m[3].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch {} return {bucket: m[1], path: decodeURIComponent(m[2]), till}; };
+const linkOk = u => { const l = linkTo(u); return !!u && (!l || l.till > Date.now() + 60000); };
+const linkNew = async l => { try { const {data} = await sbc.storage.from(l.bucket).createSignedUrl(l.path, 3600); return (data && data.signedUrl) || null; } catch { return null; } };
+const picTries = new WeakMap();
+document.addEventListener("error", async e => { const i = e.target, l = i && i.tagName === "IMG" && linkTo(i.src); if (!l) return;
+  const was = i.src, t = (picTries.get(i) || []).filter(x => x > Date.now() - 60000); if (t.length > 2) return;   // three times in a minute, then the page's own answer to a missing picture
+  e.stopImmediatePropagation(); picTries.set(i, [...t, Date.now()]); if (t.length) await new Promise(ok => setTimeout(ok, t.length * 1000));
+  const u = await linkNew(l); if (i.src !== was) return; if (u) i.src = u; else i.dispatchEvent(new Event("error")); }, true);
+const picsAgain = () => { if (document.visibilityState === "visible") document.querySelectorAll('img[src*="/object/sign/"]').forEach(i => { if (i.complete && !i.naturalWidth) { picTries.delete(i); i.dispatchEvent(new Event("error")); } }); };
+addEventListener("online", picsAgain); document.addEventListener("visibilitychange", picsAgain);   // back from sleep, or the internet is back
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href*="/object/sign/"]'); if (!a || linkOk(a.href)) return; e.preventDefault(); e.stopPropagation();
+  const w = window.open("", "_blank"); linkNew(linkTo(a.href)).then(u => { if (!u) { if (w) w.close(); return; } a.href = u; if (w) w.location = u; else location.href = u; }); }, true);
+const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+// site/pfs.js's own dependency (its one external escaping helper) - same exact implementation index.html
+// uses, including the single-quote case pfs.js's attribute-value rendering relies on.
+const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits: 0});
+const $ = s => document.querySelector(s);
+const view = $("#view");
+// Per-card save queue (site/index.html's own queueSave, copied - two cards (purchaser/guarantor) can be open
+// and edited on the same page, each its own key, so one card's save in flight never clobbers the other's).
+const SAVE_QUEUE = {};
+function queueSave(id, fn) { const prev = SAVE_QUEUE[id] || Promise.resolve(); const next = prev.then(fn, fn); SAVE_QUEUE[id] = next; return next; }
+
+async function rpc(fn, body) {
+  const {data: {session}} = await sbc.auth.getSession();
+  if (!session) { showSignIn(); return null; }
+  const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method: "POST",
+    headers: {apikey: KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+  if (r.status === 204) return true;   // done, with nothing to tell: null means it failed
+  const d = await r.json().catch(() => null);
+  if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
+  if (!r.ok) { alert((d && (d.message || d.error)) || "Something went wrong."); return null; }
+  return d;
+}
+
+// WHOSE PAGE (Frans 2026-12-30: "can we have the photography log in say the photographer name"): the link in the e-mail carries its job; whose it is and what kind of work stands on the sign-in and on the page.
+// This page keeps a sign-in of its own (storageKey), so an agent stays himself in Kadaster on the same computer
+const held = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch {} return ""; };
+let WANT = (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get("job") || (PLACE && held(KEEP + "-job")) || "") || [null])[0];
+if (PLACE && WANT) held(KEEP + "-job", WANT);   // the buyer's and the seller's page keep whose it is: no address to type, also the next time
+const VKIND = {photos: "Photography", floorplan: "Floor plans", video: "Video", threed: "3D tours"}, vkinds = l => Object.keys(VKIND).filter(k => l.includes(k)).map(k => VKIND[k]).join(", ");
+const doorOf = (id, key) => fetch(SB + "/rest/v1/rpc/kad_vendor_job_door", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + key, "Content-Type": "application/json"}, body: JSON.stringify({p_job: id})}).then(r => r.ok ? r.json() : null).catch(() => null);
+const DOOR = WANT ? doorOf(WANT, KEY) : Promise.resolve(null);
+// THE LINK KNOWS WHO HE IS (Frans 2026-12-29: "you have the email address ... why are you asking for the email address"): the code goes out at once, he fills in only that. An address is asked only of somebody who comes without a link
+const knock = body => fetch(SB + "/functions/v1/vendor-invite", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({door: WANT, ...body})}).then(r => r.json()).catch(() => null);
+async function showCode() {
+  const id = WANT, o = await DOOR; if (WANT !== id || INSIDE) return; if (!o) { WANT = null; return showSignIn(); }
+  view.innerHTML = `<div class="signin"><h2>${esc(o.name || "Sign in")}</h2>${o.items.length ? `<div class="kind">${vkinds(o.items)}</div>` : ""}<p id="dc_to" role="status">One moment…</p>
+    <form id="dc_f"><input type="text" id="dc_code" placeholder="Your code" aria-label="Your code" inputmode="numeric" autocomplete="one-time-code" maxlength="12"><button class="btn" id="dc_go">Sign in</button></form>
+    <p class="msg" id="dc_msg" role="alert"></p><button type="button" class="again" id="dc_more">Send a new code</button></div>`;
+  const told = to => { const e = $("#dc_to"); if (e) e.textContent = `We e-mailed a code to ${to}.`; }, say = t => { const e = $("#dc_msg"); if (e) e.textContent = t; };
+  const send = async () => { const r = await knock({}); if (!r || !r.ok) { if ($("#dc_to")) $("#dc_to").textContent = "The code could not be sent."; return false; } held(KEEP + "-code", JSON.stringify({id, to: r.to, at: Date.now()})); told(r.to); return true; };
+  $("#dc_f").onsubmit = async e => { e.preventDefault(); const c = $("#dc_code").value.replace(/\D/g, ""), b = $("#dc_go"); if (!c) return $("#dc_code").focus(); b.disabled = true; say("");
+    const r = await knock({code: c}), {data} = r && r.ok ? await sbc.auth.setSession({access_token: r.access_token, refresh_token: r.refresh_token}) : {};
+    if (data && data.session) { held(KEEP + "-code", ""); return enter(data.session); } b.disabled = false; if ($("#dc_code")) $("#dc_code").select(); say(r ? "That is not the code, or it has run out." : "No internet. Try again."); };
+  $("#dc_more").onclick = async e => { e.target.disabled = true; say(""); if (await send()) say("A new code is on its way."); e.target.disabled = false; };
+  $("#dc_code").focus();
+  let was = null; try { was = JSON.parse(held(KEEP + "-code")); } catch {} if (was && was.id === id && Date.now() - was.at < 600000) told(was.to); else await send();
+}
+const signOff = async () => { await sbc.auth.signOut({scope: "local"}).catch(() => {}); VJ.jobs = []; showSignIn(); };
+// the link is for somebody else than who is signed in here
+function otherOne(door, me) {
+  vjStyle(false); $("#whoami").textContent = ""; $("#bkmk_note").hidden = true;
+  view.innerHTML = `<div class="signin"><h2>${esc(door.name)}</h2><div class="kind">${vkinds(door.items)}</div><p style="margin:18px 0">You are signed in as ${esc(me)}.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:14px"><button type="button" class="btn" id="oo_go">Sign in as ${esc(door.name)}</button><button type="button" class="btn ghost" id="oo_stay">Stay as ${esc(me)}</button></div></div>`;
+  $("#oo_go").onclick = signOff; $("#oo_stay").onclick = () => { WANT = null; history.replaceState(null, "", location.pathname); dashboard(); };
+}
+
+// Code, not link (Frans 2026-12-28, after the stock "Supabase Auth" e-mail: "nobody will trust this") - the
+// vendor-invite edge function now sends our own branded e-mail with a typed code, same as sign/index.ts
+// already does for site/client.html; this mirrors that page's own two-step e-mail/code form.
+function showSignIn(note) {
+  vjStyle(false); INSIDE = null;
+  $("#whoami").textContent = "";
+  $("#bkmk_note").hidden = true;
+  if (WANT && !note) { view.innerHTML = ""; showCode(); return; }
+  let mail = "";
+  view.innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
+    <p>We e-mail you a code.</p>
+    <form id="ef"><input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
+      <div style="margin-top:16px"><button class="btn" id="si_go">E-mail me a code</button></div></form>
+    <form id="cf" hidden><input type="text" id="si_code" placeholder="Code from the e-mail" inputmode="numeric" autocomplete="one-time-code" maxlength="12">
+      <div style="margin-top:16px;display:flex;gap:14px;align-items:center"><button class="btn" id="si_signin">Sign in</button>
+      <button type="button" class="btn ghost" id="si_other">Use another address</button></div></form>
+    <div class="msg" id="si_msg">${note || ""}</div></div>`;
+  $("#si_email").value = held(KEEP + "-mail");   // his address from last time
+  const send = async () => {
+    mail = $("#si_email").value.trim().toLowerCase(); if (!mail) return;
+    $("#si_go").disabled = true; $("#si_msg").textContent = "One moment…";
+    const {data: {session}} = await sbc.auth.getSession();
+    await fetch(SB + "/functions/v1/vendor-invite", {method: "POST",
+      headers: {apikey: KEY, Authorization: "Bearer " + (session ? session.access_token : KEY), "Content-Type": "application/json"},
+      body: JSON.stringify({email: mail})}).catch(() => null);
+    $("#si_go").disabled = false; $("#ef").hidden = true; $("#cf").hidden = false; $("#si_code").value = ""; $("#si_code").focus();
+    $("#si_msg").textContent = `If ${esc(mail)} has an account, a code is on its way. It works for one hour. Not there? Look in your junk mail.`;
+  };
+  const signIn = async () => {
+    const token = $("#si_code").value.replace(/\D/g, ""); if (!token) return;
+    $("#si_signin").disabled = true; $("#si_msg").textContent = "One moment…";
+    const {data: got, error} = await sbc.auth.verifyOtp({email: mail, token, type: "email"});
+    $("#si_signin").disabled = false;
+    if (error) { $("#si_code").select(); $("#si_msg").textContent = "That is not the code, or it has run out."; return; }
+    enter(got.session);
+  };
+  $("#ef").onsubmit = e => { e.preventDefault(); send(); };
+  $("#cf").onsubmit = e => { e.preventDefault(); signIn(); };
+  $("#si_other").onclick = () => showSignIn();
+}
+
+// ---- Dashboard: whatever this vendor has - deals they're a guest on, buildings they maintain ----
+// ---- THE VENDORS' JOBS (Frans 2026-12-29, "Build it"; drafts V363-V368): photographer, video, 3D, floor plan ----
+// To do, Calendar and Job log; one job: the appointment, the work, the rooms and measurements, messages. What he uploads is with the agent at once; after the approval comes the bill (Frans 2026-12-30).
+// Everything typed is kept as he goes (kad_vendor_job_save); the database decides what he may see and change, this page only shows it.
+const VJ = {jobs: [], does: [], people: [], form: null, name: "", open: null, tab: "todo", month: new Date(), more: false, dirty: {}, timer: null, url: {}, busy: 0, bad: ""};
+const VNAMES = {photos: "Photographs", video: "Video", threed: "3D tour", floorplan: "Floor plan"}, $$ = q => [...document.querySelectorAll(q)];
+const VCOUNT = [["beds", "Bedrooms"], ["other", "Other rooms", "Dining room, maid’s room, den, office"], ["baths", "Bathrooms"], ["half_baths", "Half bathrooms"]];
+// The room count is worked out from what the vendor finds, never typed and never the broker's (Frans 2026-12-30): bedrooms, living room, kitchen and the other rooms. What is on file, from an earlier Kadaster listing or
+// the offering plan, leads: it is filled in and stays until he finds something else. The same as kad_room_count in the database, which decides
+const vHad = (j, k) => (j.known || {})[k] == null ? null : Number(j.known[k]);
+const vOther = j => { const r = vHad(j, "rooms"), b = vHad(j, "beds") ?? j.now.beds; return j.now.other ?? (r == null || b == null ? 0 : Math.max(0, Math.floor(r - b - 2))); };
+const vRoomNo = j => { const r = vHad(j, "rooms"), b = j.now.beds, h = vHad(j, "beds") ?? b, o = vOther(j); return b == null ? r : r != null && b === h && o === Math.max(0, Math.floor(r - h - 2)) ? r : o == null ? null : Math.ceil(b) + 2 + o; };
+function vjStyle(on) { $("#vj_css").media = on ? "all" : "not all"; $("#g_css").media = on ? "not all" : "all"; if (!on) { document.onclick = document.oninput = document.onchange = document.onsubmit = document.ondragover = document.ondrop = null; onpopstate = null; } }
+const vusd = n => "$" + Number(n || 0).toLocaleString("en-US", {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}), vnum = x => { const n = Number(String(x ?? "").replace(/[$,\s]/g, "")); return isFinite(n) && n > 0 ? n : 0; };
+const vday = at => new Date(at).toLocaleString("en-US", {weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"}).replace(" at ", ", "), vshort = at => new Date(at).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}), vhour = at => new Date(at).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
+const vcur = () => VJ.jobs.find(j => j.id === VJ.open), vgone = j => j.gone || (j.closed && !j.sent), vhas = (j, k) => j.items.includes(k), vfiles = (j, k) => j.files.filter(f => f.item === k), vready = f => !f.up;
+// a floor plan goes in two rounds: a plan to review; once approved the web, print and general version, with the bill (Frans 2026-12-30)
+const VFINAL = [["plan_web", "Web version"], ["plan_print", "Print version"], ["plan_general", "General use version"]];
+const vfin = j => vhas(j, "floorplan") && !!j.ok.plan && !j.ok.floorplan, vopen = j => !j.sent, vreview = j => vhas(j, "floorplan") && !j.ok.plan;
+// with the agent (vin), all approved so the bill can go (vbill), something to do for the vendor (vtodo)
+const vin = (j, k) => !!(j.review && j.review[k]), vbill = j => vopen(j) && j.items.every(k => j.ok[k] && !vin(j, k)), vtodo = j => vopen(j) && (!j.confirmed || vbill(j) || j.items.some(k => !j.ok[k] && !vin(j, k)));
+const vcolor = j => vgone(j) ? "gray" : j.paid ? "green" : vtodo(j) ? "red" : "amber", vstate = j => vgone(j) ? "Withdrawn" : j.paid ? "Paid" : j.sent ? "Bill sent" : vbill(j) ? "Approved, submit your bill" : !vtodo(j) ? "With the agent" : vfin(j) ? "Final files" : j.confirmed ? "To do" : "New", vwork = j => j.items.map(k => VNAMES[k]).join(", "), vnew = j => j.messages.some(m => m.new);
+const vtotal = j => !vopen(j) ? Number(j.total || 0) : j.bill.reduce((a, b) => a + vnum(b[1]), 0);
+// what the page keeps next to what came from the database
+function vjTake(home) { const was = Object.fromEntries(VJ.jobs.map(j => [j.id, j])); VJ.name = home.name; VJ.price = home.price ?? null; VJ.does = home.services || []; VJ.people = home.people || []; VJ.synced = !!home.synced;
+  VJ.jobs = home.jobs.map(j => { j.links = j.links || {}; const old = was[j.id]; if (old && vopen(old) && vopen(j) && VJ.dirty[j.id]) { j.links = old.links; j.now = old.now; j.bill = old.bill; }
+    else { if (vhas(j, "floorplan")) { const q = j.rooms || {}, k = j.known || {}; j.now = {outdoor: q.outdoor || ""}; j.now.other = q.other ?? null; for (const c of ["beds", "baths", "half_baths"]) j.now[c] = q[c] ?? (k[c] == null ? c === "half_baths" ? 0 : null : Number(k[c])); j.now.interior_sf = q.interior_sf || ""; j.now.exterior_sf = q.exterior_sf || ""; const c = Number(q.ceiling_in ?? k.ceiling_in) || 0; j.now.ft = c ? Math.floor(c / 12) : ""; j.now.inch = c ? c % 12 : ""; }
+      if (!j.bill.length) j.bill = j.items.map(k => [VNAMES[k], ""]); else j.bill = j.bill.map(([t, a]) => [t, a || ""]); }
+    if (old) j.files = j.files.concat(old.files.filter(f => f.up && !j.files.some(x => x.id === f.id))); return j; }); }
+async function vjLoad() { await vjSave(); const home = await rpc("kad_vendor_home", {}); if (home) vjTake(home); return !!home; }
+const vjTell = t => { VJ.bad = t || ""; const e = $("#vj_bad"); if (e) e.textContent = VJ.bad; };
+// one call that says in the page itself what went wrong
+async function vjDo(fn, body) { const {data: {session}} = await sbc.auth.getSession(); if (!session) { showSignIn(); return null; }
+  let q, d; try { q = await fetch(SB + "/rest/v1/rpc/" + fn, {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json"}, body: JSON.stringify(body)}); d = await q.json().catch(() => ({})); } catch { vjTell("There is no connection. Try again."); return null; }
+  if (!q.ok) { vjTell((d && d.message) || "That did not work. Try again."); return null; } vjTell(""); return d || {}; }
+// what the database answers after a change: which parts are with the agent now. He gets one e-mail, a few seconds after the last file or change
+function vjNow(id, g) { const j = VJ.jobs.find(x => x.id === id); if (!j || !g || !g.review) return; j.review = g.review; j.ok = g.approved; if (!j.confirmed && Object.keys(g.review).length) { j.confirmed = true; if (VJ.open === id && !/INPUT/.test((document.activeElement || {}).tagName)) vjDraw(true); } if (VJ.open === id) vjMarks(); vjPing(); }
+const vjUntold = () => VJ.jobs.filter(j => vopen(j) && !vgone(j) && Object.values(j.review || {}).some(x => !x.told));
+function vjPing(now) { clearTimeout(VJ.ping); if (!vjUntold().length) return; if (!now) { VJ.ping = setTimeout(() => VJ.busy || Object.keys(VJ.dirty).length ? vjPing() : vjPing(true), 5000); return; }
+  for (const j of vjUntold()) { Object.values(j.review).forEach(x => { x.told = true; }); fetch(SB + "/functions/v1/vendor-invite", {method: "POST", keepalive: true, headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({work_id: j.id})}).catch(() => null); } }
+const vjTouch = (j, k) => { (VJ.dirty[j.id] = VJ.dirty[j.id] || {})[k] = 1; clearTimeout(VJ.timer); VJ.timer = setTimeout(vjSave, 900); };
+// feet and inches as inches; 0 when it cannot be a ceiling
+const vHigh = n => { const c = vnum(n.ft) * 12 + vnum(n.inch); return vnum(n.inch) < 12 && c >= 60 && c <= 720 ? c : 0; };
+async function vjSave() { clearTimeout(VJ.timer); let good = true;
+  for (const j of VJ.jobs) { const w = VJ.dirty[j.id]; if (!w || !vopen(j)) continue; delete VJ.dirty[j.id]; const p = {};
+    if (w.links) p.links = Object.fromEntries(Object.entries(j.links).filter(([k]) => vhas(j, k)).map(([k, v]) => [k, String(v || "").trim().slice(0, 500)]));
+    if (w.bill) p.bill = j.bill.map(([t, a]) => [String(t).trim().slice(0, 200), vnum(a)]);
+    if (w.rooms && j.now) { const n = j.now; p.rooms = {other: vOther(j), beds: n.beds, baths: n.baths, half_baths: n.half_baths, interior_sf: vnum(n.interior_sf) || null, exterior_sf: n.outdoor === "none" ? 0 : vnum(n.exterior_sf) || null, outdoor: n.outdoor || null, ceiling_in: vHigh(n) || null}; }
+    const g = await vjDo("kad_vendor_job_save", {p_job: j.id, p}); vjNow(j.id, g); if (!g) { good = false; VJ.dirty[j.id] = {...w, ...VJ.dirty[j.id]}; } }
+  return good; }
+const vWorkOk = (j, k) => j.ok[k] ? true : k === "floorplan" && vfin(j) ? VFINAL.every(([v]) => vfiles(j, v).some(vready)) : k === "photos" || k === "floorplan" ? vfiles(j, k).some(f => vready(f) && !f.rejected) : /^https?:\/\/\S+\.\S+$/i.test(String(j.links[k] || "").trim());
+const vjRooms = j => { const n = j.now; return !!n && VCOUNT.every(([k]) => (k === "other" ? vOther(j) : n[k]) != null) && !!vnum(n.interior_sf) && !!vHigh(n) && !!n.outdoor && (n.outdoor === "none" || !!vnum(n.exterior_sf)); };
+// the colour of a part: red still to do, amber with the agent, green approved
+const vjTone = (j, sec) => { const one = k => vin(j, k) ? "amber" : j.ok[k] || (k === "floorplan" && j.ok.plan && sec !== "final") ? "green" : "red"; if (sec === "bill") return vtotal(j) ? "green" : "red"; if (sec === "final") return j.ok.floorplan ? "green" : "red"; if (sec === "rooms") return one("floorplan") === "red" && vjRooms(j) ? "green" : one("floorplan"); if (sec === "floorplan" && one(sec) === "red" && vWorkOk(j, sec)) return "green";
+  if (sec === "links") { const t = j.items.filter(k => k === "video" || k === "threed").map(one); return t.includes("red") ? "red" : t.includes("amber") ? "amber" : "green"; } return one(sec); };
+// sent back, and complete again without a change the database can see
+// what still has to be there before the floor plan can be submitted
+const vjLacks = j => { const n = j.now, l = []; if (vfiles(j, "floorplan").some(f => f.up)) l.push("the floor plan, it is still uploading"); else if (!vWorkOk(j, "floorplan")) l.push("the floor plan"); if (n.beds == null) l.push("bedrooms"); if (n.baths == null) l.push("bathrooms"); if (!vnum(n.interior_sf)) l.push("interior square feet"); if (!vHigh(n)) l.push("ceiling height"); if (!n.outdoor) l.push("outdoor space"); else if (n.outdoor !== "none" && !vnum(n.exterior_sf)) l.push("exterior square feet"); return l; };
+const vjAgain = (j, k) => vopen(j) && !j.ok[k] && !vin(j, k) && !(k === "floorplan" && (j.ok.plan || !vjRooms(j))) && vWorkOk(j, k);
+function vjList() { const row = j => `<button type="button" class="job" data-job="${j.id}" data-s="${vcolor(j)}"><b>${esc(j.address)}</b><span class="r">${vstate(j)}</span><span>${vwork(j)}${vnew(j) ? ` <span class="nw">New message</span>` : ""}</span><span class="r">${vday(j.at)}</span></button>`, todo = VJ.jobs.filter(j => vtodo(j) && !vgone(j)), wait = VJ.jobs.filter(j => vopen(j) && !vtodo(j) && !vgone(j));
+  return `<div class="whose"><h1>${esc(VJ.name || "")}</h1><p class="sum">${vkinds(VJ.does)}</p></div><div class="tabs">${[["todo", "To do"], ["cal", "Calendar"], ["log", "Job log"], ["set", "Details"]].map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${VJ.tab === k}">${t}</button>`).join("")}</div>`
+    + (VJ.tab === "cal" ? vjCal() : VJ.tab === "log" ? vjLog() : VJ.tab === "set" ? vjSet() : (todo.length ? todo.map(row).join("") : `<p class="sum">Nothing to do.</p>`) + (wait.length ? `<h2>With the agent</h2>${wait.map(row).join("")}` : "") + (w => w.length ? `<h2>New messages</h2>${w.map(row).join("")}` : "")(VJ.jobs.filter(j => !vopen(j) && vnew(j))))
+    + (VJ.more ? `<button type="button" class="btn2 out" data-plain>Your deals and buildings</button>` : "") + `<button type="button" class="lk off" data-off>Sign out</button>`; }
+function vjCal() { const y = VJ.month.getFullYear(), m = VJ.month.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), now = new Date().toDateString(), cells = [], live = VJ.jobs.filter(j => !vgone(j));
+  for (let i = 0; i < first; i++) cells.push('<div class="d no"></div>');
+  for (let i = 1; i <= n; i++) { const d = new Date(y, m, i), L = live.filter(j => new Date(j.at).toDateString() === d.toDateString()); cells.push(`<div class="d${L.length ? " has" : ""}${d.toDateString() === now ? " now" : ""}"><span class="dn"><em>${d.toLocaleDateString("en-US", {weekday: "long"})}, ${d.toLocaleDateString("en-US", {month: "long"})} </em>${i}</span>${L.map(j => `<button type="button" class="ap" data-job="${j.id}" data-s="${vcolor(j)}"><b>${vhour(j.at)}</b> ${esc(j.address)}</button>`).join("")}</div>`); }
+  while (cells.length % 7) cells.push('<div class="d no"></div>');
+  return `<div class="row mon"><button type="button" class="btn2" data-mon="-1" aria-label="Month before">‹</button><h1>${VJ.month.toLocaleDateString("en-US", {month: "long", year: "numeric"})}</h1><button type="button" class="btn2" data-mon="1" aria-label="Next month">›</button></div><div class="cal">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(w => `<div class="wd">${w}</div>`).join("")}${cells.join("")}</div>${live.some(j => new Date(j.at).getMonth() === m && new Date(j.at).getFullYear() === y) ? "" : `<p class="sum">No appointments this month.</p>`}${vjSync()}`; }
+// once in his own calendar, his jobs keep coming in there by themselves (supabase/functions/vendor-calendar)
+// gone as soon as his calendar has asked for the jobs (kad_vendor_home: synced)
+function vjSync() { if (VJ.synced) return ""; if (!VJ.cal) return '<div class="row sync"><span class="tip"><button type="button" class="btn2" data-cal aria-describedby="cal_tip">Add to my calendar</button><span role="tooltip" id="cal_tip">Shows your Kadaster jobs in your own calendar. New jobs and changes are added by themselves.</span></span></div>'; const u = SB.replace(/^https?:/, "") + "/functions/v1/vendor-calendar/" + VJ.cal + ".ics", q = encodeURIComponent, o = "/calendar/0/addfromweb?name=" + q("New York Kadaster") + "&url=" + q("https:" + u);
+  return `<div class="row sync"><b>Which calendar do you use?</b>${[["Apple", "webcal:" + u], ["Google", "https://calendar.google.com/calendar/render?cid=" + q("webcal:" + u)], ["Outlook.com", "https://outlook.live.com" + o], ["Microsoft 365", "https://outlook.office.com" + o]].map(([t, h]) => `<a class="btn2" href="${h}"${t === "Apple" ? "" : ' target="_blank" rel="noopener noreferrer"'}>${t}</a>`).join("")}</div>`; }
+const vjLog = () => `<table class="log"><thead><tr><th>Date</th><th>Address</th><th>Work</th><th class="n">Bill</th><th>Status</th></tr></thead><tbody>${[...VJ.jobs].reverse().map(j => `<tr data-s="${vcolor(j)}"><td>${vshort(j.at)}</td><td>${vgone(j) ? esc(j.address) : `<button type="button" class="lk" data-job="${j.id}">${esc(j.address)}</button>`}</td><td>${vwork(j)}</td><td class="n">${!vopen(j) && vtotal(j) ? vusd(vtotal(j)) : ""}</td><td>${vstate(j)}</td></tr>`).join("")}</tbody></table>`;
+// WHAT HE DOES AND WHO WORKS THERE (Frans 2026-12-31: "so that seth can send manon to measure the floorplan"): the agent finds him under each kind of work he puts on, and sees who comes
+const vTel = x => { const d = String(x ?? "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(x ?? "").trim(); };
+const vjPerson = () => { const f = VJ.form, i = (k, t, x) => `<label class="f"><span>${t}</span><input data-p="${k}" value="${esc(f[k])}" ${x}></label>`; return `<form class="pf" data-person novalidate>${i("name", "Name", 'maxlength="100" autocomplete="off"')}${i("phone", "Mobile", 'type="tel" maxlength="40" autocomplete="off"')}${i("email", "E-mail", 'type="email" maxlength="200" autocomplete="off"')}<div class="row"><button class="btn">Save</button><button type="button" class="btn2" data-pstop>Cancel</button></div><p class="miss" role="alert" data-pmiss>${esc(f.bad)}</p></form>`; };
+const vjWho = p => `<b>${esc(p.name)}</b>${p.phone ? `<a href="tel:${esc(p.phone.replace(/[^\d+]/g, ""))}">${esc(p.phone)}</a>` : ""}${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : ""}`;
+// what he asks for a photograph over the maximum (Frans 2026-12-31: "the price for each extra photo needs to be set by the photographer"); in a job only while he has no price
+const vjPrice = () => `<label class="f xpr"><span>Price of an extra photograph</span><input inputmode="decimal" data-xprice data-fmt="usd" autocomplete="off" value="${VJ.price == null ? "" : kadShow(VJ.price, "usd")}" placeholder="$"></label><p class="miss" role="alert" data-xmiss></p>`;
+const vjSet = () => `<section><h3>What do you do?</h3><div class="seg">${Object.keys(VKIND).map(k => `<button type="button" data-does="${k}" aria-pressed="${VJ.does.includes(k)}">${VKIND[k]}</button>`).join("")}</div><p class="miss" role="alert" data-dmiss></p>${VJ.does.includes("photos") ? vjPrice() : ""}</section>
+  <section><h3>People</h3>${VJ.people.map(p => VJ.form && VJ.form.id === p.id ? vjPerson() : `<div class="per"><span>${vjWho(p)}</span><button type="button" class="btn2" data-pedit="${p.id}" aria-label="Change ${esc(p.name)}">Change</button><button type="button" class="btn2" data-prm="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`).join("")}${VJ.form && !VJ.form.id ? vjPerson() : VJ.form ? "" : '<button type="button" class="btn2" data-pnew>Add a person</button>'}</section>`;
+// in the job: who goes to this appointment
+const vjGoes = j => j.sent ? (j.person ? `<p class="goes">${vjWho(j.person)}</p>` : "") : VJ.form ? `<div style="margin-top:18px">${vjPerson()}</div>` : !VJ.people.length && !j.person ? '<div class="row" style="margin-top:16px"><span>Who is coming?</span><button type="button" class="btn2" data-pnew>Add a person</button></div>'
+  : `<div class="row" style="margin-top:16px"><label class="f who1"><span>Who is coming?</span><select data-goes><option value="">Choose</option>${j.person && !VJ.people.some(p => p.id === j.person.id) ? `<option value="${j.person.id}" selected disabled>${esc(j.person.name)}</option>` : ""}${VJ.people.map(p => `<option value="${p.id}"${j.person && j.person.id === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}<option value="new">Add a person</option></select></label></div>${j.person ? `<p class="goes">${vjWho(j.person)}</p>` : ""}`;
+const vjFormOpen = f => { VJ.form = {id: null, name: "", phone: "", email: "", bad: "", ...f}; vjDraw(true); const i = $('[data-p="name"]'); if (i) i.focus({preventScroll: true}); };
+const vjGoSave = async (j, id) => { const g = await vjDo("kad_vendor_job_person", {p_job: j.id, p_person: id}); const n = VJ.jobs.find(x => x.id === j.id); if (g && n) n.person = g.person; vjDraw(true); return !!g; };
+const vjMsgs = j => `<section><h3>Messages</h3>${j.messages.length ? `<div class="msgs">${j.messages.map(m => `<div class="m${m.me ? " me" : ""}"><small>${m.me ? "You" : esc(j.agent)}, ${new Date(m.at).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}</small>${esc(m.text)}</div>`).join("")}</div>` : ""}${j.closed ? "" : `<form class="say" data-say><input aria-label="Message" maxlength="4000" placeholder="Message to the agent"><button class="btn2" hidden>Send</button></form>`}</section>`;
+const vpdf = f => /\.pdf$/i.test(f.name), vtake = k => k === "photos" || k === "plan_web" ? ["image/jpeg", "image/png"] : ["image/jpeg", "image/png", "application/pdf"];
+const vjPics = (j, k, ro, add = !ro) => `<div class="pics">${vfiles(j, k).map(f => `<div class="pic${f.rejected ? " no" : ""}">${vpdf(f) ? `<button type="button" class="pdf" data-see="${f.id}" aria-label="Open ${esc(f.name)}">PDF</button>` : `<img alt="${esc(f.name)}" data-path="${esc(f.path || "")}" loading="lazy"${linkOk(VJ.url[f.id]) ? ` src="${VJ.url[f.id]}"` : ""}>`}<i>${f.no ? f.no + "&nbsp; " : ""}${esc(f.name)}</i>${f.rejected ? "<em>Rejected</em>" : j.ok[k] && f.used && k === "photos" ? "<em>Chosen</em>" : ""}${f.up ? '<span class="un">Sending…</span>' : ro && !(f.rejected && add) ? "" : `<button type="button" data-rm="${f.id}" aria-label="Remove ${esc(f.name)}">×</button>`}</div>`).join("")}${!add || (/^plan_/.test(k) && vfiles(j, k).length) ? "" : `<label class="add"><span>${k === "photos" ? "Add photographs" : k === "floorplan" ? "Add the floor plan" : "Add the file"}</span><input type="file"${/^plan_/.test(k) ? "" : " multiple"} accept="${vtake(k).join()}" data-add="${k}"></label>`}</div>`;
+const vjFinal = (j, ro) => `<div class="fin">${VFINAL.map(([v, t]) => `<div><h4>${t}</h4>${vjPics(j, v, ro)}</div>`).join("")}</div>`;
+const vLink = u => /^https?:\/\//i.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>` : esc(u);
+function vjFacts(j) { const f = (k, t) => { const v = Number((j.rooms || {})[k] || 0), w = (j.known || {})[k]; return `<p class="${w != null && Number(w) !== v ? "chg" : ""}"><span>${t}</span><b${w != null ? ` data-was="${Number(w).toLocaleString("en-US")}"` : ""}>${v.toLocaleString("en-US")}</b></p>`; };
+  return `<div class="facts">${f("rooms", "Rooms")}${VCOUNT.filter(([k]) => k !== "other").map(([k, t]) => f(k, t)).join("")}${f("interior_sf", "Interior square feet")}${f("exterior_sf", "Exterior square feet")}${(h => h ? `<p><span>Ceiling height</span><b>${Math.floor(h / 12)}′${h % 12 ? ` ${h % 12}″` : ""}</b></p>` : "")(Number((j.rooms || {}).ceiling_in))}</div>`; }
+function vjJob(j) { const sent = j.sent, tone = k => vjTone(j, k), links = j.items.filter(k => k === "video" || k === "threed"), n = j.now, again = k => `<button type="button" class="btn2" data-ready="${k}"${vjAgain(j, k) ? "" : " hidden"} style="margin-top:14px">Ready for the agent</button>`;
+  const c = ([k, t, s]) => `<div><span>${t}${s ? `<small>${s}</small>` : ""}</span><span class="step"><button type="button" data-n="${k}" data-d="-1" aria-label="Fewer ${t.toLowerCase()}">−</button><b>${(k === "other" ? vOther(j) : n[k]) ?? "–"}</b><button type="button" data-n="${k}" data-d="1" aria-label="More ${t.toLowerCase()}">+</button></span></div>`;
+  let h = `<section data-s="${j.confirmed ? "green" : "red"}"><h3>Appointment</h3><div class="row"><span class="big">${vday(j.at)}</span>${sent || vbill(j) ? "" : j.confirmed ? `<button type="button" class="btn2" data-other>Another time</button>` : `<button type="button" class="btn" data-ok>Confirm</button><button type="button" class="btn2" data-other>Another time</button>`}</div>${sent ? "" : `<form class="row" data-newtime hidden style="margin-top:14px"><label class="f"><span>Date</span><input type="date" required value="${j.at.slice(0, 10)}"></label><label class="f"><span>Time</span><input type="time" required value="${j.at.slice(11, 16)}"></label><button class="btn">Send</button></form>`}${vjGoes(j)}</section>`;
+  if (vfin(j)) h = `<section data-s="${tone("final")}" data-sec="final"><h3>The floor plan is approved. Add the final files</h3>${vjFinal(j)}</section>` + h;
+  for (const k of ["photos", "floorplan"]) if (vhas(j, k)) { const ok = j.ok[k] || (k === "floorplan" && j.ok.plan), ro = sent || ok; h += `<section data-s="${tone(k)}" data-sec="${k}"><h3>${VNAMES[k]}</h3>${k === "floorplan" && j.ok.floorplan ? vjFinal(j, sent) : vjPics(j, k, ro, !ro || (k === "photos" && !sent))}${ro || k === "floorplan" ? "" : again(k)}${k === "photos" && !sent && VJ.price == null ? vjPrice() : ""}</section>`; }
+  if (vhas(j, "floorplan")) h += sent || j.ok.plan ? `<section data-s="green"><h3>Rooms and measurements</h3>${vjFacts(j)}</section>` : `<section data-s="${tone("rooms")}" data-sec="rooms"><h3>Rooms and measurements</h3><div class="cnt">${VCOUNT.map(c).join("")}<div><span>Rooms</span><b class="calc">${vRoomNo(j) ?? "–"}</b></div><div class="cei"><span>Ceiling height</span><span><input inputmode="numeric" maxlength="2" aria-label="Ceiling height, feet" data-high="ft" value="${esc(n.ft)}"><u>ft</u><input inputmode="numeric" maxlength="2" aria-label="Ceiling height, inches" data-high="inch" value="${esc(n.inch)}"><u>in</u></span></div></div>
+    <div class="sf"><label>Interior square feet<input inputmode="numeric" data-sf="interior_sf" data-fmt="num" value="${n.interior_sf ? Number(n.interior_sf).toLocaleString("en-US") : ""}"></label><label ${n.outdoor && n.outdoor !== "none" ? "" : "hidden"}>Exterior square feet<input inputmode="numeric" data-sf="exterior_sf" data-fmt="num" value="${n.exterior_sf ? Number(n.exterior_sf).toLocaleString("en-US") : ""}"></label></div>
+    <div class="row hand"><span>Outdoor space</span><div class="seg">${["None", "Balcony", "Terrace", "Garden"].map(o => `<button type="button" data-out="${o.toLowerCase()}" aria-pressed="${n.outdoor === o.toLowerCase()}">${o}</button>`).join("")}</div>${vin(j, "floorplan") ? `<p class="ok">Submitted</p>` : `<button type="button" class="btn" data-submit>Submit</button>`}</div><p class="miss" data-lack role="alert"></p></section>`;
+  if (links.length) h += `<section data-s="${tone("links")}" data-sec="links"><h3>${links.map(k => VNAMES[k]).join(", ")}</h3>${links.map(k => sent || j.ok[k] ? `<p style="margin:0 0 6px;overflow-wrap:anywhere">${vLink(j.links[k])}</p>` : `<label class="f" style="margin-bottom:14px"><span>Link to the ${k === "threed" ? "3D tour" : "video"}</span><input type="url" maxlength="500" data-link="${k}" value="${esc(j.links[k])}" placeholder="https://"></label>${again(k)}`).join("")}</section>`;
+  h += vjMsgs(j);
+  if (sent) h += `<section data-s="${j.paid ? "green" : "amber"}"><h3>Bill</h3><table class="bill">${j.bill.map(([t, a]) => `<tr><td>${esc(t)}</td><td>${vusd(vnum(a))}</td></tr>`).join("")}<tr class="tot"><td>${j.paid ? "Paid" : "Total"}</td><td>${vusd(vtotal(j))}</td></tr></table></section><div class="end"><span class="ok">${j.paid ? "Paid" : "Bill submitted"}</span></div>`;
+  else if (vbill(j)) h += `<section data-s="${tone("bill")}" data-sec="bill"><h3>Bill</h3><table class="bill">${j.bill.map(([t, a], i) => `<tr><td><input class="t" maxlength="200" aria-label="For what" data-bt="${i}" value="${esc(t)}" placeholder="For what"></td><td><input class="a" inputmode="decimal" aria-label="Amount" data-ba="${i}" data-fmt="usd" value="${vnum(a) ? vusd(vnum(a)) : ""}" placeholder="$"></td></tr>`).join("")}<tr class="tot"><td><button type="button" class="btn2" data-line>Add a line</button></td><td data-total>${vusd(vtotal(j))}</td></tr></table></section><div class="end"><button type="button" class="btn" data-send>Submit bill</button><p class="miss" role="status" data-miss hidden></p></div>`;
+  return h; }
+async function vjPaint() { const im = $$("#view img[data-path]").filter(i => !i.src && i.dataset.path), p = im.map(i => i.dataset.path); if (!p.length) return;
+  // the small ones; the photograph itself only where there is no small one
+  const small = x => /\/vendor_photos\//.test(x) ? x.replace(/[^/]+$/, "_small.jpg") : x, sign = async l => l.length ? ((await sbc.storage.from("listing-prep-files").createSignedUrls(l, 3600)).data || []).filter(x => x.signedUrl) : [];
+  const put = (x, u) => { const f = VJ.jobs.flatMap(j => j.files).find(f => f.path === x); if (f) VJ.url[f.id] = u; im.filter(i => i.dataset.path === x).forEach(i => { i.src = u; }); }, all = [...new Set(p)], got = Object.fromEntries((await sign(all.map(small))).map(x => [x.path, x.signedUrl]));
+  all.filter(x => got[small(x)]).forEach(x => put(x, got[small(x)])); (await sign(all.filter(x => !got[small(x)] && small(x) !== x))).forEach(x => put(x.path, x.signedUrl)); }
+function vjDraw(keep) { const y = scrollY, j = vcur(); $("#whoami").textContent = j ? [VJ.name, vkinds(VJ.does)].filter(Boolean).join(", ") : "";
+  view.innerHTML = `<p class="up" id="vj_bad" role="status">${esc(VJ.bad)}</p>` + (!j ? vjList() : `<button type="button" class="back" data-list>‹ Back</button><h1>${esc(j.address)}</h1><p class="sum">${esc(j.agent)}${j.phone ? `, <a href="tel:${esc(j.phone.replace(/[^\d+]/g, ""))}">${esc(j.phone)}</a>` : ""}</p>` + vjJob(j)); scrollTo(0, keep ? y : 0); vjPaint(); }
+const vjMarks = () => { const j = vcur(); if (!j) return; $$("#view [data-sec]").forEach(e => { e.dataset.s = vjTone(j, e.dataset.sec); }); $$("#view [data-ready]").forEach(b => { b.hidden = !vjAgain(j, b.dataset.ready); }); const t = $("[data-total]"); if (t) t.textContent = vusd(vtotal(j)); const m = $("[data-miss]"); if (m) m.hidden = true; };
+// the small copy the agent chooses from; the photograph itself opens for him after the approval
+async function vjCopy(blob) { const b = await createImageBitmap(blob, {imageOrientation: "from-image"}), q = Math.min(1, 1400 / Math.max(b.width, b.height)), c = document.createElement("canvas"), x = c.getContext("2d"); c.width = Math.max(1, Math.round(b.width * q)); c.height = Math.max(1, Math.round(b.height * q)); x.drawImage(b, 0, 0, c.width, c.height);
+  // and two without the words, one small and one that fills a screen, for after the approval (index.html, smallShow)
+  const t = document.createElement("canvas"), y = t.getContext("2d"), z = Math.min(1, 720 / Math.max(b.width, b.height)); t.width = Math.max(1, Math.round(b.width * z)); t.height = Math.max(1, Math.round(b.height * z)); y.fillStyle = "#fff"; y.fillRect(0, 0, t.width, t.height); y.imageSmoothingQuality = "high"; y.drawImage(b, 0, 0, t.width, t.height);
+  const l = document.createElement("canvas"), v = l.getContext("2d"), w = Math.min(1, 2000 / Math.max(b.width, b.height)); l.width = Math.max(1, Math.round(b.width * w)); l.height = Math.max(1, Math.round(b.height * w)); v.fillStyle = "#fff"; v.fillRect(0, 0, l.width, l.height); v.imageSmoothingQuality = "high"; v.drawImage(b, 0, 0, l.width, l.height); b.close();
+  x.font = `600 ${Math.round(c.width / 12)}px "Helvetica Neue", Arial, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = Math.max(1, c.width / 700); x.strokeStyle = "rgba(0,0,0,.35)"; x.fillStyle = "rgba(255,255,255,.45)"; x.strokeText("FOR REVIEW", c.width / 2, c.height / 2); x.fillText("FOR REVIEW", c.width / 2, c.height / 2);
+  return Promise.all([c, t, l].map(n => new Promise(r => n.toBlob(r, "image/jpeg", .82)))); }
+const vjCopyUp = async (j, id, blob) => { const [c, t, l] = await vjCopy(blob), up = (n, b) => sbc.storage.from("listing-prep-files").upload(`${j.deal}/vendor_photos/${id}/${n}.jpg`, b, {contentType: "image/jpeg"}), [u] = await Promise.all([c && up("_review", c), t && up("_small", t).catch(() => null), l && up("_large", l).catch(() => null)]); return !!u && (!u.error || /exist|duplicate/i.test(u.error.message || "")); };
+// photographs from before the copies, or whose copy did not arrive
+async function vjHeal() { for (const j of VJ.jobs.filter(j => vopen(j) && !vgone(j))) for (const f of j.files.filter(f => f.copy === false && f.path)) { f.copy = true; try { const {data} = await sbc.storage.from("listing-prep-files").createSignedUrl(f.path, 600); await vjCopyUp(j, f.id, await (await fetch(data.signedUrl)).blob()); } catch {} } }
+function vjOpen(id, push) { VJ.open = id; VJ.form = null; VJ.bad = ""; if (push) history.pushState({job: id}, ""); vjDraw(); const j = vcur(); if (j && vnew(j)) { j.messages.forEach(m => { m.new = false; }); vjDo("kad_vendor_job_read", {p_job: id}); } }
+async function vjAdd(list, k) { const j = vcur(), all = [...list], take = all.filter(f => vtake(k).includes(f.type) && f.size <= 20971520).slice(0, /^plan_/.test(k) ? 1 : 200), no = all.length - take.length;
+  const jobs = take.map(f => { const id = crypto.randomUUID(), x = {id, item: k, name: f.name.slice(0, 200), up: true, file: f}; VJ.url[id] = URL.createObjectURL(f); j.files.push(x); return x; }); VJ.busy += jobs.length;
+  const say = t => vjTell(t), bad = []; let turn = Promise.resolve(); if (no) bad.push(`${no === 1 ? "1 file was" : no + " files were"} not added: only ${vtake(k).length > 2 ? "JPG, PNG or PDF" : "JPG or PNG"}, up to 20 MB each.`); vjDraw(true); say(bad.join(" "));
+  const one = async (x, before, mine) => { const path = `${j.deal}/vendor_${k === "photos" ? k : "floorplan"}/${x.id}/${x.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-120).replace(/^_(review|small)/, "$1")}`; let ok = false, g = null;
+    try { const [u, c] = await Promise.all([sbc.storage.from("listing-prep-files").upload(path, x.file, {contentType: x.file.type}), k === "photos" ? vjCopyUp(j, x.id, x.file) : true]); await before; if (!u.error && c) { g = await vjDo("kad_vendor_job_file_add", {p_job: j.id, p_id: x.id, p_item: k, p_path: path, p_name: x.name, p_size: x.file.size}); ok = !!g; } } catch {} mine();
+    const J2 = VJ.jobs.find(q => q.id === j.id), here = J2.files.find(f => f.id === x.id); VJ.busy--; if (ok) { delete here.up; delete here.file; here.path = path; here.copy = true; here.no = g.no; vjNow(j.id, g); } else { J2.files = J2.files.filter(f => f.id !== x.id); bad.push(`${x.name} did not arrive. Add it again.`); }
+    if (VJ.open === j.id) vjDraw(true); say(bad.join(" ")); };
+  const line = jobs.slice(); await Promise.all([0, 1, 2].map(async () => { while (line.length) { const x = line.shift(), before = turn; let mine; turn = new Promise(r => { mine = r; }); await one(x, before, mine); } })); }
+function vjStart(home, more) { VJ.jobs = []; VJ.more = more; VJ.open = null; VJ.tab = "todo"; VJ.month = new Date(); VJ.month.setDate(1); vjTake(home); vjStyle(true); $("#bkmk_note").hidden = true; history.replaceState({}, "");
+  const again = async () => { if (await vjLoad()) vjDraw(true); };
+  onpopstate = async e => { const id = e.state && e.state.job; if (id && VJ.jobs.some(j => j.id === id)) return vjOpen(id); VJ.open = null; VJ.form = null; vjDraw(); again(); };
+  // he picked his calendar: look every 5 seconds, for 5 minutes, whether it has come for the jobs
+  document.onclick = async e => { if (e.target.closest(".sync a")) { clearInterval(VJ.wait); let n = 0; VJ.wait = setInterval(async () => { if (++n > 60 || VJ.synced || $("#vj_css").media !== "all") return clearInterval(VJ.wait); if (VJ.tab !== "cal" || vcur() || VJ.busy) return; await vjLoad(); if (VJ.synced) { clearInterval(VJ.wait); vjDraw(true); } }, 5000); return; }
+    const b = e.target.closest("button"); if (!b || !view.contains(b)) return; const d = b.dataset, j = vcur();
+    if ("pnew" in d) return vjFormOpen({}); if ("pstop" in d) { VJ.form = null; return vjDraw(true); } if (d.pedit) { const p = VJ.people.find(p => p.id === d.pedit); return vjFormOpen({...p, phone: p.phone || "", email: p.email || ""}); }
+    if (d.prm) { if (!confirm(`Remove ${VJ.people.find(p => p.id === d.prm).name}?`)) return; b.disabled = true; if (await vjDo("kad_vendor_person_remove", {p_id: d.prm})) await vjLoad(); return vjDraw(true); }
+    if (d.does) { const was = VJ.does, now = was.includes(d.does) ? was.filter(k => k !== d.does) : [...was, d.does]; if (!now.length) { $("[data-dmiss]").textContent = "Choose at least one."; return; } VJ.does = now; vjDraw(true); $(`[data-does="${d.does}"]`).focus({preventScroll: true});
+      VJ.said = (VJ.said || Promise.resolve()).then(async () => { if (!await vjDo("kad_vendor_services_save", {p_services: now})) { VJ.does = was; vjDraw(true); } }); return; }
+    if (d.tab || d.job || "list" in d) VJ.form = null; const miss = t => { const m = $("[data-miss]"); m.textContent = t; m.hidden = false; };
+    if (d.tab) { VJ.tab = d.tab; vjDraw(); again(); } else if ("cal" in d) { b.disabled = true; const k = await rpc("kad_vendor_calendar_link"); if (k) VJ.cal = k; vjDraw(true); } else if (d.mon) { VJ.month = new Date(VJ.month.getFullYear(), VJ.month.getMonth() + +d.mon, 1); vjDraw(true); }
+    else if (d.job) vjOpen(d.job, true); else if ("list" in d) { if (history.state && history.state.job) history.back(); else { VJ.open = null; vjDraw(); again(); } } else if ("plain" in d) { await vjSave(); dashboard(true); } else if ("off" in d) { await vjSave(); signOff(); }
+    else if ("ok" in d) { b.disabled = true; if (await vjDo("kad_vendor_job_time", {p_job: j.id, p_at: null})) j.confirmed = true; vjDraw(true); } else if ("other" in d) { const f = $("[data-newtime]"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("input").focus(); }
+    else if (d.rm) { b.disabled = true; const g = await vjDo("kad_vendor_job_file_remove", {p_job: j.id, p_id: d.rm}); if (g) { j.files = j.files.filter(f => f.id !== d.rm); vjNow(j.id, g); if (g.path) sbc.storage.from("listing-prep-files").remove([g.path, ...(/\/vendor_photos\//.test(g.path) ? ["_review.jpg", "_small.jpg", "_large.jpg"].map(n => g.path.replace(/[^/]+$/, n)) : [])]); } vjDraw(true); }
+    else if (d.see) { const w = window.open("", "_blank"), f = j.files.find(f => f.id === d.see), {data} = f.path ? await sbc.storage.from("listing-prep-files").createSignedUrl(f.path, 3600) : {}; if (data && data.signedUrl) w.location = data.signedUrl; else w.close(); }
+    else if (d.out) { j.now.outdoor = d.out; if (d.out === "none") j.now.exterior_sf = ""; vjTouch(j, "rooms"); vjDraw(true); }
+    else if (d.n) { const n = j.now, k = d.n, was = k === "other" ? vOther(j) : n[k], up = +d.d; n[k] = was == null ? (up > 0 ? 1 : 0) : Math.min(20, Math.max(0, was + up)); vjTouch(j, "rooms"); vjDraw(true); const f = $(`[data-n="${k}"][data-d="${d.d}"]`); if (f) f.focus({preventScroll: true}); }
+    else if ("line" in d) { j.bill.push(["", ""]); vjTouch(j, "bill"); vjDraw(true); $(`[data-bt="${j.bill.length - 1}"]`).focus(); }
+    else if ("submit" in d) { const l = vjLacks(j), m = $("[data-lack]"); if (l.length) { m.textContent = `Still missing: ${l.join(", ")}.`; return; } b.disabled = true; (VJ.dirty[j.id] = VJ.dirty[j.id] || {}).rooms = 1; const g = await vjSave() && await vjDo("kad_vendor_job_ready", {p_job: j.id, p_item: "floorplan"});
+      if (g && g.review && g.review.floorplan) { vjNow(j.id, g); vjDraw(true); vjPing(true); } else { b.disabled = false; m.textContent = VJ.bad || "That did not work. Try again."; } }
+    else if (d.ready) { b.disabled = true; await vjSave(); vjNow(j.id, await vjDo("kad_vendor_job_ready", {p_job: j.id, p_item: d.ready})); vjDraw(true); }
+    else if ("send" in d) { if (!vtotal(j)) { miss("Type the amount first."); const i = $("[data-ba]"); if (i) i.focus(); return; } b.disabled = true; VJ.dirty[j.id] = {bill: 1};
+      if (!await vjSave() || !await vjDo("kad_vendor_job_send", {p_job: j.id})) { b.disabled = false; miss(VJ.bad || "That did not work. Try again."); return; } if (await vjLoad()) vjDraw(); } };
+  document.onsubmit = async e => { if (!view.contains(e.target)) return; e.preventDefault(); const j = vcur(), f = e.target, go = f.querySelector("button"); go.disabled = true;
+    if ("person" in f.dataset) { const p = VJ.form, g = await vjDo("kad_vendor_person_save", {p_id: p.id, p_name: p.name, p_phone: vTel(p.phone), p_email: p.email}); if (!g) { p.bad = VJ.bad; vjTell(""); if (VJ.form === p) { const m = $("[data-pmiss]"); if (m) m.textContent = p.bad; } go.disabled = false; return; }
+      if (VJ.form === p) VJ.form = null; await vjLoad(); if (j && !p.id) return vjGoSave(j, g.id); return vjDraw(true); }
+    if ("say" in f.dataset) { const i = f.querySelector("input"), t = i.value.trim(); if (t) { const g = await vjDo("kad_vendor_job_say", {p_job: j.id, p_text: t}); if (g) { j.messages = g.messages; vjDraw(true); $("[data-say] input").focus({preventScroll: true}); return; } } }
+    else { const [a, c] = f.querySelectorAll("input"), at = a.value + "T" + c.value; if (await vjDo("kad_vendor_job_time", {p_job: j.id, p_at: at})) { if (await vjLoad()) vjDraw(true); return; } } go.disabled = false; };
+  document.oninput = e => { const d = e.target.dataset, j = vcur(), x = e.target.value; if (d.p) { if (VJ.form) { VJ.form[d.p] = x; VJ.form.bad = ""; $("[data-pmiss]").textContent = ""; } return; } if (!j) return; const say = e.target.closest("[data-say]"); if (say) { say.querySelector("button").hidden = !x.trim(); return; } const lack = $("[data-lack]"); if (lack) lack.textContent = ""; if (d.high) { j.now[d.high] = x.replace(/\D/g, ""); vjTouch(j, "rooms"); } else if (d.sf) { j.now[d.sf] = vnum(x) || ""; vjTouch(j, "rooms"); } else if (d.link) { j.links[d.link] = x; vjTouch(j, "links"); } else if (d.bt) { j.bill[d.bt][0] = x; vjTouch(j, "bill"); } else if (d.ba) { j.bill[d.ba][1] = vnum(x) || ""; vjTouch(j, "bill"); } else return; vjMarks(); };
+  const price = async i => { const m = $("[data-xmiss]"), v = i.value.trim() ? kadNum(i.value) : null; if (i.value.trim() && (v === null || v < 0 || v > 10000)) { m.textContent = "Check the price."; return; } m.textContent = ""; const g = await vjDo("kad_vendor_price_save", {p_price: v}); if (g) VJ.price = v; else if (m.isConnected) m.textContent = "Not saved. Try again."; };
+  document.onchange = e => { const d = e.target.dataset; if ("xprice" in d) price(e.target); else if ("goes" in d) { const j = vcur(); if (e.target.value === "new") vjFormOpen({}); else { e.target.disabled = true; vjGoSave(j, e.target.value || null); } } else if (d.p === "phone") { e.target.value = VJ.form.phone = vTel(e.target.value); } else if (d.add) vjAdd(e.target.files, d.add); else if (d.ba) e.target.value = vnum(e.target.value) ? vusd(vnum(e.target.value)) : ""; else if (d.sf) e.target.value = vnum(e.target.value) ? vnum(e.target.value).toLocaleString("en-US") : ""; };
+  document.ondragover = e => { e.preventDefault(); const a = e.target.closest(".add"); $$(".add").forEach(x => x.classList.toggle("over", x === a)); };
+  document.ondrop = e => { e.preventDefault(); const a = e.target.closest("[data-sec]"), i = (e.target.closest(".add") || document).querySelector(e.target.closest(".add") ? "[data-add]" : "none") || (a && a.dataset.sec !== "final" && a.querySelector("[data-add]")) || ($$("[data-add]").length === 1 ? $("[data-add]") : null); if (i) vjAdd(e.dataTransfer.files, i.dataset.add); };
+  vjDraw(); vjHeal(); vjPing(); }
+// coming back to the page: what the agent did meanwhile; leaving it: nothing typed is lost
+document.addEventListener("visibilitychange", async () => { if (!VJ.jobs.length || $("#vj_css").media !== "all") return; if (document.hidden) { vjSave().then(() => { if (!VJ.busy) vjPing(true); }); return; } if (VJ.busy || VJ.form) return; if (!vcur()) { if (await vjLoad()) vjDraw(true); return; }
+  const a = document.activeElement; if (a && view.contains(a) && /INPUT|SELECT/.test(a.tagName)) return; if (await vjLoad()) { if (!vcur()) VJ.open = null; vjDraw(true); } });
+
+async function dashboard(plain) {
+  vjStyle(false);
+  const {data: {user}} = await sbc.auth.getUser();
+  $("#whoami").textContent = user ? user.email : "";
+  $("#bkmk_note").hidden = !user;
+  view.innerHTML = `<div class="sub">Loading…</div>`;
+  let [deals, maint, home] = await Promise.all([
+    rpc("kad_guest_my_deals", {}),
+    rpc("kad_maintainer_my_buildings", {}),
+    rpc("kad_vendor_home", {}),
+  ]);
+  if (deals === null || maint === null || home === null) return;   // showSignIn already took over
+  if (WANT && !plain) { const o = await DOOR, id = WANT; const now = o && await sbc.auth.getSession(), me = now && now.data.session ? await doorOf(id, now.data.session.access_token) : null; if (o && me && !me.mine) return otherOne(o, home.name || user.email);
+    WANT = null; history.replaceState(null, "", location.pathname); if (o && !home.jobs.some(j => j.id === id)) return dashboard(!o.items.length); if (o) { vjStart(home, deals.length + maint.length > 0); return vjOpen(id, true); } }
+  if (PLACE) { deals = deals.filter(d => d.side === PLACE[0]); maint = []; home = {...home, jobs: []}; $("#bkmk_note").hidden = true; if (deals.length === 1) return dealView(deals[0].deal_id, true); }
+  if (home.jobs.length && !plain) return vjStart(home, deals.length + maint.length > 0);
+  if (!deals.length && !maint.length) {
+    view.innerHTML = `<div class="card"><h3>Nothing here yet</h3>
+      <div class="sub">This account has no active deal or building access right now. If you were expecting
+      to see something, ask the agent who invited you.</div></div>`;
+    return;
+  }
+  let html = "";
+  if (deals.length) {
+    html += `<div class="card"><h3>Your deals</h3>` + deals.map(d => `
+      <div class="list-item" data-deal="${d.deal_id}"><div class="row"><div>${esc(d.headline || "Untitled")}</div>
+      <div class="sub">${esc(gWord(d.side))}</div></div></div>`).join("") + `</div>`;
+  }
+  if (maint.length) {
+    html += `<div class="card"><h3>Buildings you manage</h3>` + maint.map(m => `
+      <div class="list-item" data-building="${m.building_id}" data-can-write='${JSON.stringify(m.can_write || [])}'>
+        <div class="row"><div>${esc(m.address || m.kad_code || m.building_id)}</div><div class="sub">${esc(m.kad_code || "")}</div></div></div>`
+    ).join("") + `</div>`;
+  }
+  view.innerHTML = html;
+  view.querySelectorAll("[data-deal]").forEach(el => el.onclick = () => dealView(el.dataset.deal));
+  view.querySelectorAll("[data-building]").forEach(el => el.onclick = () => buildingView(el.dataset.building, JSON.parse(el.dataset.canWrite)));
+}
+
+// ---- A single deal: status, PFS, documents (placeholders - not built yet), messaging ----
+const gWord = w => { w = String(w || "").replace(/_/g, " "); return w.charAt(0).toUpperCase() + w.slice(1); };
+async function dealView(dealId, alone) {
+  view.innerHTML = `<div class="sub">Loading…</div>`;
+  const [d, participants] = await Promise.all([rpc("kad_guest_deal_view", {p_deal_id: dealId}), rpc("kad_deal_participants", {p_deal_id: dealId})]);
+  if (d === null) return;
+  // kad_guest_deal_view always includes all three document keys (json_build_object never omits a key for a
+  // NULL value) - v is null when the category isn't granted at all, else a (possibly empty) document array.
+  const docRow = (label, v) => `<div style="margin:10px 0"><div class="lbl" style="margin-bottom:6px">${label}</div>` +
+    (v === null ? `<div class="placeholder">Not shared</div>` :
+      v.length ? v.map(doc => `<div class="row" style="margin:6px 0"><div>${esc(doc.filename)}</div>` +
+        `<div><a href="#" data-doc="${doc.id}" data-path="${esc(doc.storage_path)}">View</a></div></div>`).join("")
+      : `<div class="placeholder">Nothing uploaded yet.</div>`) + `</div>`;
+  // One card per listing-prep item this vendor is granted (null when not granted at all - same
+  // omit-the-whole-section convention as the document categories above).
+  const prepCardHtml = (item, label, lp) => { if (!lp) return "";
+    const [onDate, onTime] = (lp.when || "").split(" ");
+    return `<div class="card"><h3>${label}</h3>${lp.done ? `<div class="sub" style="margin-bottom:8px">Marked done.</div>` : ""}
+      <div class="field"><label>Requested date/time</label>
+        <div class="row" style="gap:8px"><input type="date" id="${item}_date" value="${esc(onDate || "")}" ${lp.can_write ? "" : "disabled"} style="flex:1">
+        <input type="time" id="${item}_time" value="${esc(onTime || "")}" ${lp.can_write ? "" : "disabled"} style="flex:1"></div></div>
+      ${lp.can_write ? `<button type="button" class="btn ghost" id="${item}_when_save">Save time</button>` : ""}
+      <div style="margin:14px 0 6px" class="lbl">Files</div>
+      ${lp.files.length ? lp.files.map(f => `<div class="row" style="margin:6px 0"><div>${esc(f.filename)}</div>` +
+          `<div><a href="#" data-prepdoc="${f.id}" data-path="${esc(f.storage_path)}" data-bucket="listing-prep-files">View</a></div></div>`).join("")
+        : `<div class="placeholder">Nothing uploaded yet.</div>`}
+      ${lp.can_write ? `<div class="field" style="margin-top:14px"><label>Upload a photo or floor-plan image (JPEG or PNG)</label>
+        <input type="file" id="${item}_file" accept="image/jpeg,image/png"></div>
+        <button type="button" class="btn" id="${item}_upload">Upload</button>
+        <div class="sub" id="${item}_msg" style="margin-top:8px"></div>` : ""}
+      </div>`; };
+  let html = `<span class="back" id="back"${alone ? ' style="display:none"' : ""}>&larr; Your deals</span>
+    <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(gWord(d.side))}</div>
+    ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(gWord(d.status.stage))}</div></div>` : ""}
+    </div>`;
+  // The agent's own PFS, shared with this guest (read-only note only - rendering it in full is a separate,
+  // pre-existing gap, out of scope for today's build: see docs/buyer-ownership-expansion-design.md section 1).
+  const pfsFullNoteHtml = (title, full) => full ? `<div class="card"><h3>${title}</h3>
+      <div class="sub">The agent's own PFS for this deal has been shared with you.</div></div>` : "";
+  // The buyer's OWN full PFS (2026-12-19) - site/pfs.js's real schedule machinery, not the old 3-field
+  // stand-in: manual entry and link-paste only, no file upload (no tested kad_guest storage policy on the
+  // pfs-statements bucket yet - named in the handoff as a scope cut, not silently solved here).
+  const pfsClientCardHtml = (px, field, role, title, sharedAt) => {
+    const p = pfsNorm(d, field, role);
+    return `<div class="card"><h3>${esc(title)}</h3>
+      <div class="pfsshare"><span id="${px}pfs_share_note">${sharedAt
+        ? `Shared with the brokerage on ${new Date(sharedAt).toLocaleDateString("en-US")}.`
+        : "Not shared with the brokerage yet \u2014 only you can see this."}</span>
+      <button type="button" class="btn ghost" id="${px}pfs_share_btn">${sharedAt ? "Unshare" : "Share with the brokerage"}</button></div>
+      <div class="pfs nform" id="${px}pfs_root">
+        ${pfsNameDateHtml(p, px)}
+        ${pfsSummaryHtml(p)}
+        <h3>Sources of income &amp; contingent liabilities</h3>
+        ${pfsIncomeSectionHtml(p)}
+        <h3>General information &amp; projected expenses</h3>
+        ${pfsGeneralSectionHtml(p)}
+        <p class="nnote" id="${px}pfs_msg"></p>
+      </div></div>`;
+  };
+  if (d.pfs_full !== undefined) html += pfsFullNoteHtml("Personal financial statement", d.pfs_full);
+  if (d.can_write_pfs) html += pfsClientCardHtml("", "pfs_client", "buyer", "Personal financial statement", d.pfs_client_shared_at);
+  if (d.has_guarantor) {
+    if (d.pfs_guarantor_full !== undefined) html += pfsFullNoteHtml("Personal financial statement \u2014 Guarantor", d.pfs_guarantor_full);
+    if (d.can_write_pfs_guarantor) html += pfsClientCardHtml("pfsg_", "pfs_guarantor_client", "guarantor", "Personal financial statement \u2014 Guarantor", d.pfs_guarantor_client_shared_at);
+  }
+  const docs = docRow("Contract (draft)", d.contract_draft) + docRow("Contract (executed)", d.contract_executed) + docRow("Building application", d.building_application);
+  if (docs) html += `<div class="card"><h3>Documents</h3>${docs}</div>`;
+  // Listing-prep: photographer/floor-plan vendor's own narrow card (Frans, 2026-12-27: "they can share
+  // there work directly into the system... only allow them to upload and audit the photos / plans") -
+  // set the requested date/time themselves, see what's already there, upload what site/index.html's own
+  // Order flow is waiting on. Present only when kad_guest_deal_view actually granted the category.
+  html += prepCardHtml("photos", "Photographs", d.listing_prep_photos) + prepCardHtml("floorplan", "Floor plan", d.listing_prep_floorplan);
+  const SHL_STATUS = [["interested", "Interested"], ["pass", "Not interested"], ["more_info", "I'd like more information"], ["showing_requested", "I'd like to see it"]];
+  if (d.shared_listings !== null) {
+    html += `<div class="card"><h3>Shared listings</h3>` + (d.shared_listings.length ? d.shared_listings.map(l => `<div class="row" style="display:block;margin:10px 0;padding-bottom:10px;border-bottom:1px solid var(--line)">
+        <div><b>${esc(l.address)}</b>${l.price ? ` \u2014 ${money(l.price)}` : ""}</div>
+        ${l.url ? `<div><a href="${esc(l.url)}" target="_blank" rel="noopener">Listing link</a></div>` : ""}
+        ${l.notes ? `<div class="sub">${esc(l.notes)}</div>` : ""}
+        <div class="sub" data-shl-status="${l.id}">${l.status === "shared" ? "Not yet answered" : SHL_STATUS.find(s => s[0] === l.status)?.[1] || l.status}${l.buyer_note ? `: \u201c${esc(l.buyer_note)}\u201d` : ""}</div>
+        <div style="margin-top:8px"><select data-shl-sel="${l.id}"><option value="">Your answer\u2026</option>${SHL_STATUS.map(([v, lb]) => `<option value="${v}" ${l.status === v ? "selected" : ""}>${lb}</option>`).join("")}</select>
+        <textarea data-shl-note="${l.id}" placeholder="A note (optional)" style="width:100%;margin-top:6px;padding:7px 8px;border:1px solid var(--line);min-height:40px">${esc(l.buyer_note || "")}</textarea>
+        <button type="button" class="btn" data-shl-send="${l.id}" style="margin-top:6px">Send</button></div></div>`).join("")
+      : `<div class="placeholder">Nothing shared yet.</div>`) + `</div>`;
+  }
+  if (participants && participants.length) {
+    html += `<div class="card"><h3>Messages</h3><div class="tabs2" id="msg_tabs">` +
+      participants.map((p, i) => `<button data-kind="${p.kind}" data-id="${p.id}" class="${i === 0 ? "on" : ""}">${esc(p.name)}</button>`).join("") +
+      `</div><div class="msgs" id="msgs"></div>
+      <textarea id="msg_body" placeholder="Write a message…" style="width:100%;padding:9px 10px;border:1px solid var(--line);min-height:50px"></textarea>
+      <button class="btn" id="msg_send" style="margin-top:8px">Send</button></div>`;
+  }
+  view.innerHTML = html;
+  $("#back").onclick = dashboard;
+  view.querySelectorAll("[data-shl-send]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.shlSend, sel = view.querySelector(`[data-shl-sel="${id}"]`), note = view.querySelector(`[data-shl-note="${id}"]`);
+    if (!sel.value) { alert("Choose an answer first."); return; }
+    b.disabled = true;
+    const r = await rpc("kad_guest_shared_listing_respond", {p_deal_id: dealId, p_listing_id: id, p_status: sel.value, p_buyer_note: note.value.trim() || null});
+    b.disabled = false;
+    if (!r || !r.ok) { alert("Not sent: " + ((r && r.message) || "no answer")); return; }
+    dealView(dealId, alone);
+  });
+  // Blank tab opened synchronously on the click, then pointed at the signed URL once it comes back, so a
+  // browser doesn't treat the later window.open as an unrequested popup and block it.
+  view.querySelectorAll("[data-doc]").forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const w = window.open("", "_blank");
+    sbc.storage.from("deal-documents").createSignedUrl(a.dataset.path, 60).then(({data, error}) => {
+      if (error || !data) { if (w) w.close(); alert("Could not open that document."); return; }
+      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+    });
+  });
+  view.querySelectorAll("[data-prepdoc]").forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const w = window.open("", "_blank");
+    sbc.storage.from(a.dataset.bucket).createSignedUrl(a.dataset.path, 60).then(({data, error}) => {
+      if (error || !data) { if (w) w.close(); alert("Could not open that file."); return; }
+      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+    });
+  });
+  ["photos", "floorplan"].forEach(item => {
+    const lp = d["listing_prep_" + item]; if (!lp || !lp.can_write) return;
+    const category = "listing_prep_" + item;
+    const saveBtn = $(`#${item}_when_save`);
+    if (saveBtn) saveBtn.onclick = async () => {
+      const date = $(`#${item}_date`).value; if (!date) { alert("Pick a date first."); return; }
+      const time = $(`#${item}_time`).value;
+      saveBtn.disabled = true;
+      const r = await rpc("kad_guest_prep_set_when", {p_deal_id: dealId, p_item: item, p_when: date + (time ? " " + time : "")});
+      saveBtn.disabled = false;
+      if (r !== null) dealView(dealId, alone);
+    };
+    const upBtn = $(`#${item}_upload`);
+    if (upBtn) upBtn.onclick = async () => {
+      const fileEl = $(`#${item}_file`), f = fileEl.files[0], msg = $(`#${item}_msg`);
+      if (!f) { alert("Choose a file first."); return; }
+      upBtn.disabled = true; msg.textContent = "Uploading…";
+      const id = crypto.randomUUID(), path = `${dealId}/${category}/${id}/${f.name}`;
+      const up = await sbc.storage.from("listing-prep-files").upload(path, f, {contentType: f.type});
+      if (up.error) { upBtn.disabled = false; msg.textContent = "Not uploaded: " + up.error.message; return; }
+      const r = await rpc("kad_guest_deal_document_add", {p_id: id, p_deal_id: dealId, p_category: category, p_storage_path: path, p_filename: f.name, p_size_bytes: f.size});
+      upBtn.disabled = false;
+      if (r === null) { msg.textContent = "Uploaded, but not recorded - try again."; return; }
+      dealView(dealId, alone);
+    };
+  });
+  if (d.can_write_pfs) wirePfsGuest(d, "", "pfs_client", "buyer", "kad_guest_pfs_submit", dealId, "purchaser");
+  if (d.can_write_pfs_guarantor) wirePfsGuest(d, "pfsg_", "pfs_guarantor_client", "guarantor", "kad_guest_pfs_guarantor_submit", dealId, "guarantor");
+  if (participants && participants.length) {
+    let current = participants[0];
+    const loadThread = async () => {
+      const msgs = await rpc("kad_messages_for", {p_deal_id: dealId, p_other_kind: current.kind, p_other_id: current.id});
+      if (msgs === null) return;
+      $("#msgs").innerHTML = msgs.length ? msgs.map(m => `<div class="msg-row ${m.from_me ? "mine" : ""}">
+        <div class="msg-bubble">${esc(m.body)}</div><div class="msg-time">${new Date(m.sent_at).toLocaleString("en-US")}</div></div>`).join("")
+        : `<div class="placeholder">No messages yet.</div>`;
+      $("#msgs").scrollTop = $("#msgs").scrollHeight;
+    };
+    $("#msg_tabs").querySelectorAll("button").forEach(b => b.onclick = () => {
+      $("#msg_tabs").querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+      current = {kind: b.dataset.kind, id: b.dataset.id}; loadThread();
+    });
+    $("#msg_send").onclick = async () => {
+      const body = $("#msg_body").value.trim(); if (!body) return;
+      $("#msg_send").disabled = true;
+      const r = await rpc("kad_message_send", {p_deal_id: dealId, p_to_kind: current.kind, p_to_id: current.id, p_body: body});
+      $("#msg_send").disabled = false;
+      if (r !== null) { $("#msg_body").value = ""; loadThread(); }
+    };
+    loadThread();
+  }
+}
+
+// ---- The buyer's own full PFS: site/index.html's own wirePfs, trimmed down for this page (2026-12-19) -
+// no file-attach (guestMode passed to pfsScheduleHtml/pfsRowHtml strips that control - see site/pfs.js),
+// no drag-drop, no car-make/model/institution autocomplete (manual entry + link-paste only, named in the
+// handoff as a scope cut). Saves via saveRpc (kad_guest_pfs_submit/kad_guest_pfs_guarantor_submit), which
+// replaces the whole pfs_client/pfs_guarantor_client document - same full-replace contract wirePfs itself
+// relies on for the agent's own pfs/pfs_guarantor.
+function wirePfsGuest(d, px, field, role, saveRpc, dealId, shareWhich) {
+  const p = pfsNorm(d, field, role);
+  const root = $(`#${px}pfs_root`); if (!root) return;
+  const msg = $(`#${px}pfs_msg`);
+  const save = () => { if (msg) msg.textContent = "Saving…";
+    queueSave(field + "_" + dealId, () => rpc(saveRpc, {p_deal_id: dealId, p_pfs: p})).then(r => { if (msg) msg.textContent = (r !== null) ? "" : "Not saved - check your connection."; }); };
+  const wireDataPf = container => container.querySelectorAll("[data-pf]").forEach(el => {
+    const ev = (el.tagName === "SELECT" || el.type === "radio") ? "change" : "blur";
+    el.addEventListener(ev, () => { pfsSetPath(p, el.dataset.pf, el.value); save();
+      if (el.dataset.pf === "co_borrower.name" || PFS_QS.some(([k]) => el.dataset.pf === "q." + k)) refreshSummary(); });
+  });
+  const refreshSummary = () => {
+    const els = [...root.querySelectorAll(".pfssummary")];
+    const blocks = [pfsSummaryHtml(p), pfsIncomeSectionHtml(p), pfsGeneralSectionHtml(p)];
+    const det = pfsInlineDet && root.contains(pfsInlineDet) ? pfsInlineDet : null;
+    if (det) document.body.appendChild(det);
+    els.forEach((el, i) => { if (blocks[i] != null) el.outerHTML = blocks[i]; });
+    [...root.querySelectorAll(".pfssummary")].forEach(el => wireDataPf(el));
+    if (det) { const newRow = root.querySelector(`.pfsgr[data-sched="${pfsInlineSk}"]`);
+      if (newRow) newRow.insertAdjacentElement("afterend", det); }
+  };
+  const refreshSchedTotal = sk => { const sch = PFS_SCHED.find(s => s.k === sk), el = root.querySelector(`.pfstot[data-tot-for="${sk}"]`);
+    if (el) el.innerHTML = sch.tot.map(tk => `${sch.cols.find(c => c.k === tk).l}: ${pfsMoney(pfsTotal(p.sched[sk], tk))}`).join(" &middot; "); };
+  wireDataPf(root);
+  root.addEventListener("click", e => { const row = e.target.closest(".pfsgr[data-sched]"); if (!row) return;
+    const sch = PFS_SCHED.find(s => s.k === row.dataset.sched); if (!sch) return;
+    if (pfsInlineSk === row.dataset.sched && pfsInlineDet && root.contains(pfsInlineDet)) { pfsCloseInline(); return; }
+    const det = pfsHtmlToNode(pfsScheduleHtml(sch, p.sched[sch.k], p.co_borrower.name, p.borrower.name, true));
+    pfsOpenInline(sch, det, row);
+    wireSchedule(sch, det); });
+  pfsEnsureInlineEscListener();
+  function wireSchedule(sch, det) {
+    const rowsEl = det.querySelector(".pfsrows");
+    const refreshRow = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`);
+      if (nrow) nrow.outerHTML = pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name, true); };
+    const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
+      row[el.dataset.col] = pfsCell(el); save(); refreshSchedTotal(sch.k); refreshSummary(); };
+    rowsEl.addEventListener("blur", e => { if (e.target.matches("[data-col]") && e.target.tagName !== "SELECT") commit(e.target); }, true);
+    rowsEl.addEventListener("change", e => { if (e.target.matches("[data-col]") && e.target.tagName === "SELECT") commit(e.target); });
+    rowsEl.addEventListener("click", e => { const btn = e.target.closest(".pfsdel"); if (!btn) return;
+      const id = btn.closest("[data-id]").dataset.id;
+      p.sched[sch.k] = p.sched[sch.k].filter(r => r._id !== id);
+      rowsEl.innerHTML = p.sched[sch.k].length ? p.sched[sch.k].map(r => pfsRowHtml(sch, r, p.co_borrower.name, p.borrower.name, true)).join("") : `<p class="nnote">No entries yet.</p>`;
+      save(); refreshSchedTotal(sch.k); refreshSummary(); });
+    // Submit-a-link + AI verification only (no file attach/drag-drop - the guest-mode scope cut).
+    rowsEl.addEventListener("click", e => {
+      const linkSubmit = e.target.closest(".pfslinksubmit");
+      if (linkSubmit) { const inp = linkSubmit.closest(".pfsfiledrop").querySelector(".pfslinkin"), url = inp.value.trim();
+        if (!url) return;
+        const row = p.sched[sch.k].find(r => r._id === linkSubmit.closest("[data-id]").dataset.id); if (!row) return;
+        row.source_url = url; save(); refreshRow(row); refreshSummary();
+        pfsVerifyStatement(sch, row).then(() => { save(); refreshRow(row); refreshSchedTotal(sch.k); refreshSummary(); }); return; }
+      const linkRmBtn = e.target.closest(".pfslinkremove");
+      if (linkRmBtn) { const row = p.sched[sch.k].find(r => r._id === linkRmBtn.closest("[data-id]").dataset.id); if (!row) return;
+        row.source_url = null; save(); refreshRow(row); refreshSummary(); return; }
+    });
+    rowsEl.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".pfslinkin")) {
+      e.preventDefault(); e.target.closest(".pfsfiledrop").querySelector(".pfslinksubmit")?.click(); } });
+    const addRow = () => {
+      const row = {_id: crypto.randomUUID()}; p.sched[sch.k].push(row);
+      if (rowsEl.querySelector(".nnote")) rowsEl.innerHTML = "";
+      rowsEl.insertAdjacentHTML("beforeend", pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name, true));
+    };
+    det.querySelector(".pfsadd").onclick = addRow;
+    if (!p.sched[sch.k].length) addRow();
+  }
+  // The buyer's sole ability to share this document with the brokerage, or not (Frans's own words) - an act
+  // on their OWN data, gated the same as the write itself (kad_guest_pfs_share_set), not a separate grant.
+  const shareBtn = $(`#${px}pfs_share_btn`);
+  if (shareBtn) shareBtn.onclick = async () => {
+    const sharing = shareBtn.textContent.trim().startsWith("Share");
+    shareBtn.disabled = true;
+    const r = await rpc("kad_guest_pfs_share_set", {p_deal_id: dealId, p_which: shareWhich, p_shared: sharing});
+    shareBtn.disabled = false;
+    if (r === null) return;
+    shareBtn.textContent = sharing ? "Unshare" : "Share with the brokerage";
+    const note = $(`#${px}pfs_share_note`);
+    if (note) note.textContent = sharing ? `Shared with the brokerage on ${new Date().toLocaleDateString("en-US")}.` : "Not shared with the brokerage yet \u2014 only you can see this.";
+  };
+}
+
+// ---- A single building: current insurance/financials, and a write form if granted ----
+async function buildingView(buildingId, canWrite) {
+  view.innerHTML = `<div class="sub">Loading…</div>`;
+  const v = await rpc("kad_maintainer_building_view", {p_building_id: buildingId});
+  if (v === null) return;
+  const ins = v.insurance || [], f = v.financials;
+  let html = `<span class="back" id="back">&larr; Buildings you manage</span>
+    <div class="card"><h3>Insurance</h3>` +
+    (ins.length ? ins.map(p => `<div class="row" style="margin:10px 0"><div>${esc(p.policy_type.replace(/_/g, " "))}</div>
+      <div class="sub">${esc(p.carrier || "—")} · ${money(p.coverage_amount)} · expires ${p.expiration_date || "—"}</div></div>`).join("")
+      : `<div class="placeholder">No policy on file yet.</div>`) +
+    (canWrite.includes("master_insurance") ? `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+      <div class="lbl" style="margin-bottom:10px">Submit a policy</div>
+      <div class="field"><label>Policy type</label><select id="ins_type">
+        ${["master_hazard", "liability", "flood", "umbrella", "fidelity_bond", "directors_officers"].map(t => `<option value="${t}">${t.replace(/_/g, " ")}</option>`).join("")}
+      </select></div>
+      <div class="field"><label>Carrier</label><input id="ins_carrier"></div>
+      <div class="field"><label>Policy number</label><input id="ins_number"></div>
+      <div class="field"><label>Coverage amount</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="ins_amount"></div>
+      <div class="field"><label>Deductible</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="ins_deductible"></div>
+      <div class="field"><label>Effective date</label><input type="date" id="ins_eff"></div>
+      <div class="field"><label>Expiration date</label><input type="date" id="ins_exp"></div>
+      <button class="btn" id="ins_save">Submit</button><div class="sub" id="ins_msg" style="margin-top:8px"></div></div>` : "") +
+    `</div>`;
+  html += `<div class="card"><h3>Financials</h3>` +
+    (f ? `<div class="row" style="margin:6px 0"><div>Fiscal year end</div><div>${f.fiscal_year_end || "—"}</div></div>
+      <div class="row" style="margin:6px 0"><div>Operating budget</div><div>${money(f.operating_budget)}</div></div>
+      <div class="row" style="margin:6px 0"><div>Reserve fund balance</div><div>${money(f.reserve_fund_balance)}</div></div>
+      <div class="row" style="margin:6px 0"><div>Underlying mortgage balance</div><div>${money(f.underlying_mortgage_balance)}</div></div>
+      ${f.special_assessment_amount ? `<div class="row" style="margin:6px 0"><div>Special assessment</div><div>${money(f.special_assessment_amount)} - ${esc(f.special_assessment_note || "")}</div></div>` : ""}`
+      : `<div class="placeholder">Nothing on file yet.</div>`) +
+    (canWrite.includes("financials") ? `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+      <div class="lbl" style="margin-bottom:10px">Submit financials</div>
+      <div class="field"><label>Fiscal year end</label><input type="date" id="fin_fye"></div>
+      <div class="field"><label>Operating budget</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_budget"></div>
+      <div class="field"><label>Reserve fund balance</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_reserve"></div>
+      <div class="field"><label>Underlying mortgage balance</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_mortgage"></div>
+      <div class="field"><label>Special assessment amount</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_special"></div>
+      <div class="field"><label>Special assessment note</label><input id="fin_special_note"></div>
+      <button class="btn" id="fin_save">Submit</button><div class="sub" id="fin_msg" style="margin-top:8px"></div></div>` : "") +
+    `</div>`;
+  view.innerHTML = html;
+  $("#back").onclick = dashboard;
+  if (canWrite.includes("master_insurance")) $("#ins_save").onclick = async () => {
+    $("#ins_save").disabled = true; $("#ins_msg").textContent = "Saving…";
+    const r = await rpc("kad_building_insurance_set", {p_building_id: buildingId, p_policy_type: $("#ins_type").value,
+      p_carrier: $("#ins_carrier").value || null, p_policy_number: $("#ins_number").value || null,
+      p_coverage_amount: kadNum($("#ins_amount").value),
+      p_deductible: kadNum($("#ins_deductible").value),
+      p_effective_date: $("#ins_eff").value || null, p_expiration_date: $("#ins_exp").value || null});
+    $("#ins_save").disabled = false;
+    if (r !== null) buildingView(buildingId, canWrite);
+  };
+  if (canWrite.includes("financials")) $("#fin_save").onclick = async () => {
+    $("#fin_save").disabled = true; $("#fin_msg").textContent = "Saving…";
+    const r = await rpc("kad_building_financials_set", {p_building_id: buildingId,
+      p_fiscal_year_end: $("#fin_fye").value || null,
+      p_operating_budget: kadNum($("#fin_budget").value),
+      p_reserve_fund_balance: kadNum($("#fin_reserve").value),
+      p_underlying_mortgage_balance: kadNum($("#fin_mortgage").value),
+      p_special_assessment_amount: kadNum($("#fin_special").value),
+      p_special_assessment_note: $("#fin_special_note").value || null});
+    $("#fin_save").disabled = false;
+    if (r !== null) buildingView(buildingId, canWrite);
+  };
+}
+
+// the sign-in service says SIGNED_IN again each time somebody comes back to this tab: only a new person starts the page over, or half-done work would be gone
+let INSIDE = null;
+function enter(session) { const id = session && session.user && session.user.id; if (!id || id === INSIDE) return; INSIDE = id; if (session.user.email) held(KEEP + "-mail", session.user.email); dashboard(); }
+(async () => {
+  const {data: {session}} = await sbc.auth.getSession();
+  if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
+  if (session) enter(session); else showSignIn();
+  sbc.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN") enter(session); });
+})();
+</script>
+</body>
+</html>

@@ -14,6 +14,11 @@
 <script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="numbers.js"></script>
 <script src="pfs.js"></script>
+<script>
+// BUYER AND SELLER (Frans 2026-12-31: "I need more tabs to be created ... a buyer, a seller"): this same page at /buyer and /seller, each with its own name, icon and sign-in, showing only that side. The published copies are made by tools/publish_site.py
+const PLACE = {"/buyer": ["buyer", "Buyer"], "/seller": ["seller", "Seller"]}[location.pathname.replace(/(\.html)?\/?$/, "")] || null, KEEP = PLACE ? `kad-${PLACE[0]}` : "kad-guest";
+if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manifest"]').href = `/${PLACE[0]}.webmanifest`; document.querySelectorAll('link[rel$="icon"]').forEach(l => { l.href = `/${PLACE[0]}-192.png`; }); }
+</script>
 <style id="g_css">
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k4:#666b71; --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df;
@@ -239,7 +244,7 @@ const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1Ni
 // scoped to exactly their own invites and grants (docs/deal-guest-portal-design.md).
 // UPLOADS (Frans 2026-12-30: "it is very slow"): the storage has its own address that takes a file two to three times as fast. When a network does not let it through, the ordinary one takes it
 const upFetch = (u, o) => { const s = String((u && u.url) || u); return !o || !/^(POST|PUT)$/i.test(o.method || "") || !s.startsWith(SB + "/storage/v1/object/") || /^\/storage\/v1\/object\/(sign|list|move|copy|info|upload)\b/.test(s.slice(SB.length)) ? fetch(u, o) : fetch(s.replace(".supabase.co/", ".storage.supabase.co/"), o).catch(e => o.signal && o.signal.aborted ? Promise.reject(e) : fetch(u, o)); };
-const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kad-guest"}, global: {fetch: upFetch}});
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: KEEP}, global: {fetch: upFetch}});
 // A FILE DROPPED ON THE PAGE NEVER OPENS IN THE BROWSER (Frans 2026-12-30). On a button that takes files it is taken, as if chosen there; anywhere else nothing happens. A place with its own drop comes first.
 const dropFiles = e => !e.defaultPrevented && e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !(e.target.matches && e.target.matches('input[type="file"]:not(:disabled)'));
 const dropInput = e => { const l = e.target.closest && e.target.closest("label"), i = l && l.querySelector('input[type="file"]'); return i && !i.disabled ? i : null; };
@@ -285,26 +290,27 @@ async function rpc(fn, body) {
 
 // WHOSE PAGE (Frans 2026-12-30: "can we have the photography log in say the photographer name"): the link in the e-mail carries its job; whose it is and what kind of work stands on the sign-in and on the page.
 // This page keeps a sign-in of its own (storageKey), so an agent stays himself in Kadaster on the same computer
-let WANT = (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get("job") || "") || [null])[0];
+const held = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch {} return ""; };
+let WANT = (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get("job") || (PLACE && held(KEEP + "-job")) || "") || [null])[0];
+if (PLACE && WANT) held(KEEP + "-job", WANT);   // the buyer's and the seller's page keep whose it is: no address to type, also the next time
 const VKIND = {photos: "Photography", floorplan: "Floor plans", video: "Video", threed: "3D tours"}, vkinds = l => Object.keys(VKIND).filter(k => l.includes(k)).map(k => VKIND[k]).join(", ");
 const doorOf = (id, key) => fetch(SB + "/rest/v1/rpc/kad_vendor_job_door", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + key, "Content-Type": "application/json"}, body: JSON.stringify({p_job: id})}).then(r => r.ok ? r.json() : null).catch(() => null);
 const DOOR = WANT ? doorOf(WANT, KEY) : Promise.resolve(null);
 // THE LINK KNOWS WHO HE IS (Frans 2026-12-29: "you have the email address ... why are you asking for the email address"): the code goes out at once, he fills in only that. An address is asked only of somebody who comes without a link
 const knock = body => fetch(SB + "/functions/v1/vendor-invite", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({door: WANT, ...body})}).then(r => r.json()).catch(() => null);
-const held = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch {} return ""; };
 async function showCode() {
   const id = WANT, o = await DOOR; if (WANT !== id || INSIDE) return; if (!o) { WANT = null; return showSignIn(); }
   view.innerHTML = `<div class="signin"><h2>${esc(o.name || "Sign in")}</h2>${o.items.length ? `<div class="kind">${vkinds(o.items)}</div>` : ""}<p id="dc_to" role="status">One moment…</p>
     <form id="dc_f"><input type="text" id="dc_code" placeholder="Your code" aria-label="Your code" inputmode="numeric" autocomplete="one-time-code" maxlength="12"><button class="btn" id="dc_go">Sign in</button></form>
     <p class="msg" id="dc_msg" role="alert"></p><button type="button" class="again" id="dc_more">Send a new code</button></div>`;
   const told = to => { const e = $("#dc_to"); if (e) e.textContent = `We e-mailed a code to ${to}.`; }, say = t => { const e = $("#dc_msg"); if (e) e.textContent = t; };
-  const send = async () => { const r = await knock({}); if (!r || !r.ok) { if ($("#dc_to")) $("#dc_to").textContent = "The code could not be sent."; return false; } held("kad-guest-code", JSON.stringify({id, to: r.to, at: Date.now()})); told(r.to); return true; };
+  const send = async () => { const r = await knock({}); if (!r || !r.ok) { if ($("#dc_to")) $("#dc_to").textContent = "The code could not be sent."; return false; } held(KEEP + "-code", JSON.stringify({id, to: r.to, at: Date.now()})); told(r.to); return true; };
   $("#dc_f").onsubmit = async e => { e.preventDefault(); const c = $("#dc_code").value.replace(/\D/g, ""), b = $("#dc_go"); if (!c) return $("#dc_code").focus(); b.disabled = true; say("");
     const r = await knock({code: c}), {data} = r && r.ok ? await sbc.auth.setSession({access_token: r.access_token, refresh_token: r.refresh_token}) : {};
-    if (data && data.session) { held("kad-guest-code", ""); return enter(data.session); } b.disabled = false; if ($("#dc_code")) $("#dc_code").select(); say(r ? "That is not the code, or it has run out." : "No internet. Try again."); };
+    if (data && data.session) { held(KEEP + "-code", ""); return enter(data.session); } b.disabled = false; if ($("#dc_code")) $("#dc_code").select(); say(r ? "That is not the code, or it has run out." : "No internet. Try again."); };
   $("#dc_more").onclick = async e => { e.target.disabled = true; say(""); if (await send()) say("A new code is on its way."); e.target.disabled = false; };
   $("#dc_code").focus();
-  let was = null; try { was = JSON.parse(held("kad-guest-code")); } catch {} if (was && was.id === id && Date.now() - was.at < 600000) told(was.to); else await send();
+  let was = null; try { was = JSON.parse(held(KEEP + "-code")); } catch {} if (was && was.id === id && Date.now() - was.at < 600000) told(was.to); else await send();
 }
 const signOff = async () => { await sbc.auth.signOut({scope: "local"}).catch(() => {}); VJ.jobs = []; showSignIn(); };
 // the link is for somebody else than who is signed in here
@@ -332,7 +338,7 @@ function showSignIn(note) {
       <div style="margin-top:16px;display:flex;gap:14px;align-items:center"><button class="btn" id="si_signin">Sign in</button>
       <button type="button" class="btn ghost" id="si_other">Use another address</button></div></form>
     <div class="msg" id="si_msg">${note || ""}</div></div>`;
-  $("#si_email").value = held("kad-guest-mail");   // his address from last time
+  $("#si_email").value = held(KEEP + "-mail");   // his address from last time
   const send = async () => {
     mail = $("#si_email").value.trim().toLowerCase(); if (!mail) return;
     $("#si_go").disabled = true; $("#si_msg").textContent = "One moment…";
@@ -534,7 +540,7 @@ async function dashboard(plain) {
   $("#whoami").textContent = user ? user.email : "";
   $("#bkmk_note").hidden = !user;
   view.innerHTML = `<div class="sub">Loading…</div>`;
-  const [deals, maint, home] = await Promise.all([
+  let [deals, maint, home] = await Promise.all([
     rpc("kad_guest_my_deals", {}),
     rpc("kad_maintainer_my_buildings", {}),
     rpc("kad_vendor_home", {}),
@@ -542,6 +548,7 @@ async function dashboard(plain) {
   if (deals === null || maint === null || home === null) return;   // showSignIn already took over
   if (WANT && !plain) { const o = await DOOR, id = WANT; const now = o && await sbc.auth.getSession(), me = now && now.data.session ? await doorOf(id, now.data.session.access_token) : null; if (o && me && !me.mine) return otherOne(o, home.name || user.email);
     WANT = null; history.replaceState(null, "", location.pathname); if (o && !home.jobs.some(j => j.id === id)) return dashboard(!o.items.length); if (o) { vjStart(home, deals.length + maint.length > 0); return vjOpen(id, true); } }
+  if (PLACE) { deals = deals.filter(d => d.side === PLACE[0]); maint = []; home = {...home, jobs: []}; $("#bkmk_note").hidden = true; if (deals.length === 1) return dealView(deals[0].deal_id, true); }
   if (home.jobs.length && !plain) return vjStart(home, deals.length + maint.length > 0);
   if (!deals.length && !maint.length) {
     view.innerHTML = `<div class="card"><h3>Nothing here yet</h3>
@@ -568,7 +575,7 @@ async function dashboard(plain) {
 
 // ---- A single deal: status, PFS, documents (placeholders - not built yet), messaging ----
 const gWord = w => { w = String(w || "").replace(/_/g, " "); return w.charAt(0).toUpperCase() + w.slice(1); };
-async function dealView(dealId) {
+async function dealView(dealId, alone) {
   view.innerHTML = `<div class="sub">Loading…</div>`;
   const [d, participants] = await Promise.all([rpc("kad_guest_deal_view", {p_deal_id: dealId}), rpc("kad_deal_participants", {p_deal_id: dealId})]);
   if (d === null) return;
@@ -597,7 +604,7 @@ async function dealView(dealId) {
         <button type="button" class="btn" id="${item}_upload">Upload</button>
         <div class="sub" id="${item}_msg" style="margin-top:8px"></div>` : ""}
       </div>`; };
-  let html = `<span class="back" id="back">&larr; Your deals</span>
+  let html = `<span class="back" id="back"${alone ? ' style="display:none"' : ""}>&larr; Your deals</span>
     <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(gWord(d.side))}</div>
     ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(gWord(d.status.stage))}</div></div>` : ""}
     </div>`;
@@ -666,7 +673,7 @@ async function dealView(dealId) {
     const r = await rpc("kad_guest_shared_listing_respond", {p_deal_id: dealId, p_listing_id: id, p_status: sel.value, p_buyer_note: note.value.trim() || null});
     b.disabled = false;
     if (!r || !r.ok) { alert("Not sent: " + ((r && r.message) || "no answer")); return; }
-    dealView(dealId);
+    dealView(dealId, alone);
   });
   // Blank tab opened synchronously on the click, then pointed at the signed URL once it comes back, so a
   // browser doesn't treat the later window.open as an unrequested popup and block it.
@@ -696,7 +703,7 @@ async function dealView(dealId) {
       saveBtn.disabled = true;
       const r = await rpc("kad_guest_prep_set_when", {p_deal_id: dealId, p_item: item, p_when: date + (time ? " " + time : "")});
       saveBtn.disabled = false;
-      if (r !== null) dealView(dealId);
+      if (r !== null) dealView(dealId, alone);
     };
     const upBtn = $(`#${item}_upload`);
     if (upBtn) upBtn.onclick = async () => {
@@ -709,7 +716,7 @@ async function dealView(dealId) {
       const r = await rpc("kad_guest_deal_document_add", {p_id: id, p_deal_id: dealId, p_category: category, p_storage_path: path, p_filename: f.name, p_size_bytes: f.size});
       upBtn.disabled = false;
       if (r === null) { msg.textContent = "Uploaded, but not recorded - try again."; return; }
-      dealView(dealId);
+      dealView(dealId, alone);
     };
   });
   if (d.can_write_pfs) wirePfsGuest(d, "", "pfs_client", "buyer", "kad_guest_pfs_submit", dealId, "purchaser");
@@ -895,7 +902,7 @@ async function buildingView(buildingId, canWrite) {
 
 // the sign-in service says SIGNED_IN again each time somebody comes back to this tab: only a new person starts the page over, or half-done work would be gone
 let INSIDE = null;
-function enter(session) { const id = session && session.user && session.user.id; if (!id || id === INSIDE) return; INSIDE = id; if (session.user.email) held("kad-guest-mail", session.user.email); dashboard(); }
+function enter(session) { const id = session && session.user && session.user.id; if (!id || id === INSIDE) return; INSIDE = id; if (session.user.email) held(KEEP + "-mail", session.user.email); dashboard(); }
 (async () => {
   const {data: {session}} = await sbc.auth.getSession();
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
