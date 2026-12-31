@@ -5741,8 +5741,8 @@ async function renderDealDetail(side, dealId, fromList) {
   // available... never should they both be open") - opening either closes the other first.
   const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
   const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
-  const trigLp = $("#lp_toggle"), rowLp = $("#lp_ask_row");
-  const trigMkt = $("#mktstep_toggle"), rowMkt = $("#mktstep_row");
+  const trigLp = $("#lp_toggle"), rowLp = $("#lp_ask_row"), lpLook = trigLp && trigLp.className;
+  const trigMkt = $("#mktstep_toggle"), rowMkt = $("#mktstep_row"), mktLook = trigMkt && trigMkt.className;
   if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
     trigMkplan.onclick = () => { const open = rowMkplan.hidden; if (open) closeGenericStep(); rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
     rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
@@ -5752,8 +5752,12 @@ async function renderDealDetail(side, dealId, fromList) {
   // once Follow-up is actually open, for ANY step's own trigger, not just evaluation_set/_done's.
   const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
     if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen);
-    if (trigLp) trigLp.classList.toggle("plain", fuOpen);
-    if (trigMkt) trigMkt.classList.toggle("plain", fuOpen);
+    // trigLp/trigMkt's own look can legitimately already BE "trigbtn plain" (once past or now, same
+    // pattern as Exclusive) - a plain classList.toggle("plain", fuOpen) would strip that the moment
+    // Follow-up is closed. Dim to plain while Follow-up is open; otherwise put back exactly what the
+    // render itself chose.
+    if (trigLp) trigLp.className = fuOpen ? "trigbtn plain" : lpLook;
+    if (trigMkt) trigMkt.className = fuOpen ? "trigbtn plain" : mktLook;
     const stepTrig = rowFu && rowFu.closest("li").querySelector("[data-step].trigbtn");
     if (stepTrig) stepTrig.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
