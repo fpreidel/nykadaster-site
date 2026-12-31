@@ -516,7 +516,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #dash.home .dsec.personal { display:none; }
   /* Buildings tab (2026-12-07, Frans: "remove all these buckets and go straight to the building buckets"):
      skip Your day/Sellers/Buyers and the fake Market tiles, straight to the live Residential buildings tiles */
-  #dash.buildings-mode .dsec.personal, #dash.buildings-mode .mktfake { display:none; }
+  #dash.buildings-mode .s-help, #dash.buildings-mode .dsec.personal, #dash.buildings-mode .mktfake { display:none; }
   .navb.on { border-color:var(--brass); }
   .dsec .tile .v, .dsec .tile.off .v { color:var(--yel); font-weight:400; font-size:34px; }
   .dsec .tile .k { color:#f1f4f6; font-size:15px; }
@@ -796,6 +796,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .adf { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 18px; padding-top:10px; } .adf label, .adn label { font-size:14px; color:var(--k3); } .adf :is(input, select), .adn input { display:block; height:42px; margin-top:4px; padding:0 10px; border:1px solid var(--k5); border-radius:0; background:#fff; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); } .adf .btn { min-height:42px; margin-top:0 !important; }
   .adm label { display:flex; gap:10px; padding:8px 0; font-size:16px; color:var(--ink); cursor:pointer; } .adm input { width:20px; height:20px; margin:0; flex:none; accent-color:var(--k1); } .adn { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:14px 22px; padding:10px 0; } .adn[hidden] { display:none; } .adn input { width:120px; } .adx { grid-column:1/-1; margin:0; font-size:16px; color:var(--ink); } .vbs .go { margin-bottom:26px; }
   .adxx { border:0; background:none; padding:0 6px; font-size:20px; line-height:1; color:var(--k3); cursor:pointer; } .adleft { margin:6px 0 10px; font-size:24px; color:#fff; } .adleft span { font-size:16px; } .adrow { display:grid; grid-template-columns:110px minmax(0,1fr) auto; gap:12px; margin:0; padding:7px 0; border-top:1px solid var(--k3); font-size:15px; } .adrow b { font-weight:500; }
+  .bkt { flex-wrap:wrap; } @media (max-width:560px) { .books .bkt button { padding:12px 9px; font-size:16px; } }
+  .books [data-help-back] { margin:0 0 14px; padding:6px 0; border:0; background:none; font:400 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .books .setgrid label { color:var(--k3); } .books .setgrid .setval { color:var(--ink); font-size:17px; text-transform:none; letter-spacing:0; } #sup_cx_q { width:min(100%, 360px); height:44px; padding:0 2px; border:0; border-bottom:2px solid var(--k5); background:none; font:400 18px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
   .books { max-width:900px; margin:0 auto; padding:24px 0 60px; } .bkt { display:flex; gap:4px; margin-bottom:22px; border-bottom:2px solid var(--k5); } .bkt button { padding:12px 22px; border:0; background:none; font:400 18px "Helvetica Neue", Arial, sans-serif; color:var(--ink); cursor:pointer; } .bkt button[aria-pressed=true] { background:var(--k1); color:#fff; } .books .btn.ghost { color:var(--ink); border-color:var(--k3); }
   @media (max-width:640px) { .adf label, .adf :is(input, select) { width:100%; } .adrow { grid-template-columns:minmax(0,1fr) auto; } .adrow span:first-child { grid-column:1/-1; } }
   .vbb { padding:0 16px 16px; } .vbb p { display:flex; justify-content:space-between; gap:16px; margin:0; padding:8px 0; border-top:1px solid var(--k7); font-size:15px; color:var(--k3); } .vbb p b { font-weight:500; color:var(--ink); text-align:right; overflow-wrap:anywhere; } .vbb .btn { margin-top:12px; } .vbs .vbb .btn.ghost { color:var(--ink); border-color:var(--k3); }
@@ -6463,7 +6465,7 @@ async function dashboard() {
   const sellers = ["Exclusives ending", "Out for signature", "Owners to call back", "Listings to price"];
   const buyers = ["Buyers to connect", "New matches for buyers", "Showings this week", "Offers out"];
   const market = ["Active listings", "In contract", "Sold, last 90 days", "Price changes this week"];
-  $("#dash").innerHTML = `
+  $("#dash").innerHTML = `${helpSection()}
     <section class="dsec s-day personal"><h2 class="sec">Your day</h2><div class="tiles">${day.map(k => k === "Waiting for your reply" ? `<div class="tile mgtile" id="d_wait" role="button" tabindex="0"><div class="v num">&mdash;</div><div class="k">${k}</div><div class="s"></div></div><div class="tile mgtile" id="d_bq" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Building facts to check</div><div class="s"></div></div><div class="tile mgtile" id="d_mail" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Mailers to approve</div><div class="s"></div></div><div class="tile mgtile" id="d_docs" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Documents</div><div class="s"></div></div><div class="tile mgtile" id="d_extra" role="button" tabindex="0" hidden><div class="v num"></div><div class="k">Extra photographs to approve</div><div class="s"></div></div>` : off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-sellers personal"><h2 class="sec">Sellers</h2><div class="tiles">${sellers.map(k => off(k, "Not connected yet")).join("")}</div></section>
     <section class="dsec s-buyers personal"><h2 class="sec">Buyers</h2><div class="tiles">${buyers.map(k => off(k, "Not connected yet")).join("")}</div></section>
@@ -6482,7 +6484,7 @@ async function dashboard() {
   $("#d_docs").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_docs").click(); } };
   $("#d_extra").onclick = async () => { stab = "extra"; if (!$("#nav_set").classList.contains("on")) await openSettings(); else settingsTab("extra"); }; $("#d_extra").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#d_extra").click(); } };
   $("#d_bq").onclick = bqPool; $("#d_bq").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bqPool(); } };
-  mktLoad(); calDay(); agOut(); bqLoad(); extraLoad(); workLoad();
+  mktLoad(); calDay(); agOut(); bqLoad(); extraLoad(); workLoad(); helpTiles();
   document.querySelectorAll("[data-caltile]").forEach(t => { t.onclick = () => t.dataset.caltile !== "out" ? calOpen({view: "list"}) : (AG.out || []).length ? openClient(AG.out[0].side || "seller", AG.out[0].deal_id) : workTab("sellers"); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; });
   // Found-set counts for all five tabs (Frans 2026-12-10, nav bar design discussion: "just mark the
   // numbers, for the found set in each"). Sales/Rentals have no real listings table yet - 0 is the honest
@@ -6583,96 +6585,43 @@ function marketingShell() {
   if (!$("#nav_contacts").classList.contains("on")) openContacts();   // openContacts toggles closed if it is already open - home must never close this, only land on Listings
   cxView("listings");
 }
-// SUPPORT (Frans 2026-12-30: in-house support - "limited, somewhat limited access... we can curate that as
-// we go along" - should not log in "under our name" the way ReSource lets them; a new role the database
-// treats as a stranger everywhere else, same as accounting, with only this hand-built surface). First picks
-// which agent they've been curated into (kad_support_agents - a firm admin grants these), then sees that
-// agent's due/overdue/exclusive-ending counts and the firm's listing-prep steps. Contacts is left as the
-// ordinary shared panel - already safe to open as-is, since every private field there is keyed to true row
-// ownership, never to "is the viewer a user" - so it needed no shell of its own. No Sales/Rentals/Buildings/
-// Sellers/Buyers switcher, no raw deal access: this role fails kad_is_user() by design.
-function supportShell() {
-  for (const q of ["#tabs", "#find", "#dash", "#nav_dash", "#help_fab"]) if ($(q)) $(q).hidden = true;
-  if ($("#nav_cal")) $("#nav_cal").hidden = true;   // the ordinary Calendar panel calls RPCs this role can't use
-  (async () => { SUPPORT_AGENTS = (await rpc("kad_support_agents", {})) || []; if (!SUPPORT_AGENT && SUPPORT_AGENTS.length === 1) SUPPORT_AGENT = SUPPORT_AGENTS[0].id; supportPaint(); })();
+// STAFF AND IT (Frans 2026-12-31: "The staff and the IT need to start from an agent version ... they need to have all the tools that an agent does"): the whole agent app, and one section more on the dashboard.
+// So nothing here ever hides or replaces a part of the app; what is changed for agents is theirs too. Staff: the agents he was given to help (kad_support_agents), to look at only. IT: the questions people sent (further down, DESK)
+const helper = () => SUPPORT || ITDESK, helpSection = () => helper() ? `<section class="dsec s-day s-help"><h2 class="sec">${SUPPORT ? "Agents you help" : "Questions to IT"}</h2><div class="tiles" id="dash_help"></div></section>` : "";
+// a page of its own in the main view, the menus stay
+function helpPage(html) { $("#home").click(); $("#dash").hidden = true; $("#view").innerHTML = `<div class="books"><button type="button" class="lnk" data-help-back>&lsaquo; Dashboard</button>${html}</div>`; $("#view [data-help-back]").onclick = () => $("#nav_dash").click(); }
+async function helpTiles() {
+  if (ITDESK) return deskLoad(); if (!SUPPORT) return;
+  SUPPORT_AGENTS = (await rpc("kad_support_agents", {})) || []; const box = $("#dash_help"); if (!box) return;
+  if (!SUPPORT_AGENTS.length) { box.innerHTML = '<div class="tile"><div class="k">Nobody yet</div></div>'; return; }
+  const T = await Promise.all(SUPPORT_AGENTS.map(a => rpc("kad_support_agent_tiles", {p_agent_id: a.id})));
+  box.innerHTML = SUPPORT_AGENTS.map((a, i) => { const t = T[i] && !T[i].code ? T[i] : null; return `<div class="tile live" role="button" tabindex="0" data-helpa="${esc(a.id)}"><div class="v num">${t ? t.due : "&mdash;"}</div><div class="k">${esc(a.name || "")}</div><div class="s">${t ? `due today or before${t.overdue ? `, ${t.overdue} overdue` : ""}` : ""}</div></div>`; }).join("");
+  box.querySelectorAll("[data-helpa]").forEach(t => { t.onclick = () => supportPaint(t.dataset.helpa); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; });
 }
-// Contacts, read-only: the acting-as agent's own Rolodex (kad_support_contact_page), the firm's
-// shared directory (vendors/attorneys/etc), the outside-broker search, and the firm's own people.
-// No star/add/edit/delete here - those RPCs write under kad_uid() (the support login), not the
-// agent being acted for, which would misattribute the record. That needs its own design, not a
-// gate widen - left out of this increment on purpose.
-let SUP_CX_TAB = "mine", SUP_CX_Q = "";
-function openSupportContacts() {
-  if ($("#nav_contacts").classList.contains("on")) { showContacts(false); return; }
-  for (const q of ["#cx_words", "#cx_filters", "#cx_heading", "#so_heading"]) if ($(q)) $(q).hidden = true;
-  $("#cx_collapsed_search").closest(".personsearch-wrap").hidden = true;
-  showContacts(true);
-  supCxPaint();
-}
+let SUP_CX_Q = "", SUP_TAB = "cal";
 function supCxRow(name, company, email, phones, type) {
   return cardHtml({name, pic: "", own: false, emails: email ? [email] : [], phones: (phones || []).map(v => typeof v === "string" ? {v} : {v: v.v, l: v.l}), company: escHtml(company || ""), address: "", type: escHtml(type || ""), extra: "", sideText: false, side: ""});
 }
-function supCxPaint() {
-  const who = (SUPPORT_AGENTS.find(a => a.id === SUPPORT_AGENT) || {}).name || "";
-  $("#contactsbody").innerHTML = `<div class="cxwords" role="group" aria-label="Contacts">
-      <button type="button" data-supcv="mine" class="${SUP_CX_TAB === "mine" ? "on" : ""}">${esc(who)}'s contacts</button>
-      <button type="button" data-supcv="dir" class="${SUP_CX_TAB === "dir" ? "on" : ""}">Shared directory</button>
-      <button type="button" data-supcv="brokers" class="${SUP_CX_TAB === "brokers" ? "on" : ""}">Brokers</button>
-      <button type="button" data-supcv="people" class="${SUP_CX_TAB === "people" ? "on" : ""}">Firm people</button>
-    </div>
-    <div class="card cxcard"><div class="cxtop"><input type="text" id="sup_cx_q" placeholder="Search" value="${esc(SUP_CX_Q)}" autocomplete="off"><span class="cxn" id="sup_cx_n"></span></div>
-      <div id="sup_cx_list"><div class="loading">Loading</div></div>
-      <p class="sub">Read-only: this view is for looking somebody up, not for adding or changing contacts.</p></div>`;
-  document.querySelectorAll("[data-supcv]").forEach(b => b.onclick = () => { SUP_CX_TAB = b.dataset.supcv; SUP_CX_Q = ""; supCxPaint(); });
+function supCxPaint(box) {
+  SUP_CX_Q = ""; box.innerHTML = `<div class="card cxcard"><div class="cxtop"><input type="text" id="sup_cx_q" placeholder="Search" aria-label="Search" autocomplete="off"><span class="cxn" id="sup_cx_n"></span></div><div id="sup_cx_list"><div class="loading">Loading</div></div></div>`;
   let t; $("#sup_cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { SUP_CX_Q = $("#sup_cx_q").value.trim(); supCxLoad(); }, 200); };
   supCxLoad();
 }
 async function supCxLoad() {
   const list = $("#sup_cx_list"), n = $("#sup_cx_n"), q = SUP_CX_Q; if (!list) return;
-  if (SUP_CX_TAB === "mine") {
-    const r = await rpc("kad_support_contact_page", {p_agent_id: SUPPORT_AGENT, p: {q, limit: 200}}); if (!list.isConnected) return;
-    if (!r || !r.rows) { list.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
-    n.textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " contact" : " contacts");
-    list.innerHTML = r.rows.map(c => `<div class="cxrow pcrow still">${supCxRow(c.name, c.company, c.email, c.phones || (c.phone ? [c.phone] : []), [TYPE_LABEL[c.bucket] || c.bucket, c.licensed ? licText(c.licensed) : ""].filter(Boolean).join(" · "))}</div>`).join("") || `<p class="nodata">${q ? "Nobody found." : "No contacts yet."}</p>`;
-  } else if (SUP_CX_TAB === "dir") {
-    const r = await rpc("kad_directory_page", {p: {q, limit: 200}}); if (!list.isConnected) return;
-    if (!r || !r.rows) { list.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
-    n.textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " card" : " cards");
-    list.innerHTML = r.rows.map(c => `<div class="cxrow pcrow still">${supCxRow(c.name, c.company, c.email, c.phones, TYPE_LABEL[c.kind] || c.kind)}</div>`).join("") || `<p class="nodata">${q ? "Nobody found." : "No cards yet."}</p>`;
-  } else if (SUP_CX_TAB === "brokers") {
-    const r = await rpc("kad_broker_page", {p: {q, limit: 200}}); if (!list.isConnected) return;
-    if (!r || !r.rows) { list.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
-    n.textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " broker" : " brokers");
-    list.innerHTML = r.rows.map(b => { const w = b.reach || {}; return `<div class="cxrow pcrow still">${supCxRow(`${b.first} ${b.last}`.trim(), b.company, (w.emails || [])[0], w.phones, licText(b))}</div>`; }).join("") || `<p class="nodata">${q ? "Nobody found." : "No brokers found."}</p>`;
-  } else {
-    const r = await rpc("kad_people", {}); if (!list.isConnected) return;
-    const people = ((r && r.people) || []).filter(p => !q || p.name.toLowerCase().includes(q.toLowerCase()) || (p.email || "").toLowerCase().includes(q.toLowerCase()));
-    n.textContent = people.length.toLocaleString("en-US") + (people.length === 1 ? " person" : " people");
-    list.innerHTML = people.map(p => `<div class="cxrow pcrow still">${supCxRow(p.name, "", p.email, [], p.role)}</div>`).join("") || `<p class="nodata">${q ? "Nobody found." : "Nobody listed."}</p>`;
-  }
+  const r = await rpc("kad_support_contact_page", {p_agent_id: SUPPORT_AGENT, p: {q, limit: 200}}); if (!list.isConnected || q !== SUP_CX_Q) return;
+  if (!r || !r.rows) { list.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
+  n.textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " contact" : " contacts");
+  list.innerHTML = r.rows.map(c => `<div class="cxrow pcrow still">${supCxRow(c.name, c.company, c.email, c.phones || (c.phone ? [c.phone] : []), [TYPE_LABEL[c.bucket] || c.bucket, c.licensed ? licText(c.licensed) : ""].filter(Boolean).join(" · "))}</div>`).join("") || `<p class="nodata">${q ? "Nobody found." : "No contacts yet."}</p>`;
 }
-// Settings, read-only: just the Details tab (profile/license/bio fields), via
-// kad_support_settings_details - scoped down in conversation from the whole Settings area
-// (Frans: "Just Details, view-only", then "Profile/license/bio only" once Commission entries and
-// the Access log turned out to also live on that tab). No Team/Proposals/Agreements/Directors/
-// Firm here, and no headshot or CE certificate (both read via a signed storage URL whose RLS has
-// no support carve-out - see the migration's own comment).
-function openSupportSettings() {
-  if ($("#nav_set").classList.contains("on")) { showSettings(false); return; }
-  if ($("#nav_contacts").classList.contains("on")) showContacts(false);
-  showCalendar(false); showSettings(true);
-  $("#stabs").hidden = true; $("#stabs").innerHTML = "";
-  supSetPaint();
-}
-async function supSetPaint() {
-  const box = $("#setbody"), who = (SUPPORT_AGENTS.find(a => a.id === SUPPORT_AGENT) || {}).name || "";
-  box.innerHTML = `<div class="loading">Loading</div>`;
+// his Settings, Details: name, license and bio, to look something up
+async function supSetPaint(box) {
+  const who = (SUPPORT_AGENTS.find(a => a.id === SUPPORT_AGENT) || {}).name || "";
   const d = await rpc("kad_support_settings_details", {p_agent_id: SUPPORT_AGENT}); if (!box.isConnected) return;
   if (!d) { box.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
   const b = d.broker || {};
   const row = (label, val) => val ? `<label>${esc(label)}<span class="setval">${esc(val)}</span></label>` : "";
   box.innerHTML = `<h3 class="pph">${esc([b.first_name, b.last_name].filter(Boolean).join(" ") || who)}</h3>
-    <p class="sub" style="margin:0 0 14px">Read-only: ${esc(who)}&#8217;s own Settings &gt; Details, for looking something up, not for changing it.</p>
     <div class="setgrid">${row("Sign-in e-mail", d.email)}${row("Pronouns", b.pronouns)}${row("Title", b.title)}${row("Firm", b.firm)}
       ${row("Office", b.office_address)}${row("Office telephone", b.office_phone)}${row("Mobile", b.mobile)}${row("Website", b.website)}${row("Public e-mail", b.public_email)}
       ${row("License number", b.license_number)}${row("Licensed as", b.licensed_as)}${row("License type", b.license_type)}
@@ -6687,48 +6636,29 @@ async function supSetPaint() {
         ${d.ce_courses.map(c => `<tr><td>${esc(c.course_title || "")}</td><td>${c.course_date ? cityDay(c.course_date) : ""}</td><td>${esc(c.hours != null ? c.hours : "")}</td></tr>`).join("")}</table>`
       : `<p class="offempty">Nothing logged yet.</p>`}`;
 }
-function supportPaint() {
-  if (!SUPPORT_AGENT) {
-    $("#view").innerHTML = `<div class="signin"><span class="lbl">Staff</span><h2>Who are you looking at?</h2>
-      <div class="sub">Pick the agent you have been given access to.</div>
-      ${SUPPORT_AGENTS.map(a => `<button type="button" class="btn" data-sup-pick="${esc(a.id)}">${esc(a.name || "")}</button>`).join("") || '<p class="sub">Nobody has given you access to an agent yet.</p>'}</div>`;
-    document.querySelectorAll("[data-sup-pick]").forEach(b => { b.onclick = () => { SUPPORT_AGENT = b.dataset.supPick; supportPaint(); }; });
-    return;
-  }
-  const who = (SUPPORT_AGENTS.find(a => a.id === SUPPORT_AGENT) || {}).name || "";
-  $("#view").innerHTML = `<div class="books"><div class="bkt">
-      <button type="button" data-sk="cal">Calendar &amp; dashboard</button>
-      <button type="button" data-sk="prep">Listing prep</button>
-    </div><div id="sup_box"></div>
-    <p class="sub">Acting as <b>${esc(who)}</b>${SUPPORT_AGENTS.length > 1 ? ` &middot; <a href="#" id="sup_switch">switch</a>` : ""}. Contacts and Settings (top right) are read-only for now.</p></div>`;
-  const go = async k => { stab = k; document.querySelectorAll("[data-sk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sk === k));
-    const x = $("#sup_box"); x.innerHTML = '<div class="loading">Loading</div>';
-    if (k === "cal") { const t = await rpc("kad_support_agent_tiles", {p_agent_id: SUPPORT_AGENT});
-      x.innerHTML = !t || t.code ? '<p class="sub">That did not work.</p>' : `<div class="vbs">
-        <div class="vb"><div class="vbh"><b>${t.due}</b><span>due today or before</span></div></div>
-        <div class="vb" data-s="${t.overdue ? "red" : ""}"><div class="vbh"><b>${t.overdue}</b><span>overdue</span></div></div>
-        <div class="vb"><div class="vbh"><b>${t.ending}</b><span>exclusives ending within 30 days</span></div></div>
-      </div>`;
-    } else { const r = await rpc("kad_support_listing_steps", {});
-      x.innerHTML = Array.isArray(r) ? `<div class="vbs">${r.map(s => `<div class="vb"><div class="vbh"><b>${esc(s.headline)}</b><span>${esc(s.agent)}</span></div><div class="vbb"><span>${esc(s.label)}</span></div></div>`).join("") || '<p class="sub">No listings in prep.</p>'}</div>` : '<p class="sub">That did not work.</p>'; }
-  };
+function supportPaint(id) {
+  SUPPORT_AGENT = id; const who = (SUPPORT_AGENTS.find(a => a.id === id) || {}).name || "";
+  helpPage(`<h2 style="margin:0 0 14px;font-size:28px;font-weight:500">${esc(who)}</h2><div class="bkt">${[["cal", "To do"], ["prep", "Listing prep"], ["cx", "Contacts"], ["set", "Details"]].map(([k, t]) => `<button type="button" data-sk="${k}">${t}</button>`).join("")}</div><div id="sup_box"></div>`);
+  const go = async k => { SUP_TAB = k; document.querySelectorAll("[data-sk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sk === k));
+    const x = $("#sup_box"); x.innerHTML = '<div class="loading">Loading</div>'; if (k === "cx") return supCxPaint(x); if (k === "set") return supSetPaint(x);
+    const r = await rpc(...(k === "cal" ? ["kad_support_agent_tiles", {p_agent_id: id}] : ["kad_support_listing_steps", {}])); if (!x.isConnected || SUP_TAB !== k) return;
+    if (!r || r.code) { x.innerHTML = '<p class="sub">This did not load. Try again.</p>'; return; }
+    x.innerHTML = `<div class="vbs">${k === "cal" ? [[r.due, "due today or before"], [r.overdue, "overdue", r.overdue ? "red" : ""], [r.ending, "exclusives ending within 30 days"]].map(([n, t, s]) => `<div class="vb" data-s="${s || ""}"><div class="vbh" style="cursor:default"><b>${n}</b><span>${t}</span></div></div>`).join("")
+      : r.filter(s => s.agent_id === id).map(s => `<div class="vb"><div class="vbh" style="cursor:default"><b>${esc(s.headline)}</b><span>${esc(s.label)}</span></div></div>`).join("") || '<p class="sub">No listings in prep.</p>'}</div>`; };
   document.querySelectorAll("[data-sk]").forEach(b => { b.onclick = () => go(b.dataset.sk); }); go("cal");
-  if ($("#sup_switch")) $("#sup_switch").onclick = e => { e.preventDefault(); SUPPORT_AGENT = null; supportPaint(); };
 }
 async function startApp() {
   if (started) return; started = true;
   $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_cal").hidden = false; $("#cal_day").textContent = +cityToday().slice(8); $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
   const [dep, role] = await Promise.all([rpc("kad_department", {}), rpc("kad_my_role", {})]); MARKETING = dep === "marketing"; ACCOUNTING = role === "accounting"; SUPPORT = role === "support"; ITDESK = role === "it";
-  if (ACCOUNTING) accountingShell(); else if (MARKETING) marketingShell(); else if (SUPPORT) supportShell(); else if (ITDESK) itShell(); else { dashboard(); stArrive(byMail); }
+  if (ACCOUNTING) accountingShell(); else if (MARKETING) marketingShell(); else { dashboard(); stArrive(byMail); }
 }
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
   if (!started) return;
   if (ACCOUNTING) { accountingShell(); return; }
   if (MARKETING) { marketingShell(); return; }
-  if (SUPPORT) { supportPaint(); return; }
-  if (ITDESK) { itShell(); return; }
   tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
@@ -6738,7 +6668,7 @@ $("#home").onclick = () => {
   window.scrollTo({top: 0, behavior: "smooth"});
 };
 // ---- Dashboard button: back to the main screen, dashboard in view ----
-$("#nav_dash").onclick = () => { mktLoad(); calDay(); agOut(); bqLoad(); extraLoad(); workLoad(); if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
+$("#nav_dash").onclick = () => { helpTiles(); mktLoad(); calDay(); agOut(); bqLoad(); extraLoad(); workLoad(); if ($("#nav_dash").classList.contains("on")) { $("#home").click(); return; }
   $("#settings").hidden = true; $("#nav_set").setAttribute("aria-expanded", "false"); $("#home").click();
   $("#dash").classList.remove("home"); $("#nav_dash").classList.add("on");   // the dashboard: all four sections
   // Frans, 2026-12-09: "when this button is pushed from anywhere it needs to open to the top of the page" -
@@ -7247,7 +7177,6 @@ function showSettings(on) {
   if (on) openPanel("#setview", "#set_backdrop"); else closePanel("#setview", "#set_backdrop");
 }
 async function openSettings() {
-  if (SUPPORT) return openSupportSettings();
   if ($("#nav_set").classList.contains("on")) { showSettings(false); return; }
   if ($("#nav_contacts").classList.contains("on")) showContacts(false);
   showCalendar(false); showSettings(true);
@@ -8908,7 +8837,6 @@ async function cxCollapsedSearch(q) {
   });
 }
 async function openContacts() {
-  if (SUPPORT) return openSupportContacts();
   if ($("#nav_contacts").classList.contains("on")) { showContacts(false); return; }
   if ($("#nav_set").classList.contains("on")) showSettings(false);
   showCalendar(false); showContacts(true);
@@ -9760,7 +9688,7 @@ async function adBudgets(box, tab) {
 const EXTRA = {rows: []};
 // WORK THAT CAME IN (Frans 2026-12-30: "a dashboard tile is lit up to indicate the pictures are available for review"): one tile for each, a click opens it in Listing prep
 const WORK = {rows: []}, WORK_SAY = {photos: "Photographs to review", floorplan: "Floor plan to review", video: "Video to review", threed: "3D tour to review"};
-async function workLoad() { if (MARKETING || ACCOUNTING || SUPPORT || ITDESK) return; const r = await rpc("kad_vendor_reviews", {}); WORK.rows = Array.isArray(r) ? r : []; actionCount(); const at = $("#d_extra"); if (!at) return; document.querySelectorAll(".d_work").forEach(x => x.remove());
+async function workLoad() { if (MARKETING || ACCOUNTING) return; const r = await rpc("kad_vendor_reviews", {}); WORK.rows = Array.isArray(r) ? r : []; actionCount(); const at = $("#d_extra"); if (!at) return; document.querySelectorAll(".d_work").forEach(x => x.remove());
   at.insertAdjacentHTML("beforebegin", WORK.rows.map((w, i) => `<div class="tile mgtile d_work" data-w="${i}" role="button" tabindex="0"><div class="v num">${w.n}</div><div class="k">${w.ask ? "Extra photographs to decide" : WORK_SAY[w.item]}</div><div class="s">${esc(w.address)}</div></div>`).join(""));
   document.querySelectorAll(".d_work").forEach(t => { t.onclick = () => workOpen(WORK.rows[t.dataset.w]); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; }); }
 async function workOpen(w) { Object.assign(LPJ, {deal: w.deal, open: {[w.item]: true}, pick: {}, again: {}, text: {}, no: {}}); openClient("seller", w.deal);
@@ -9783,19 +9711,18 @@ function accountingShell() {
   const go = k => { stab = k; document.querySelectorAll("[data-bk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bk === k)); const x = $("#bk_box"); x.innerHTML = ""; return k === "ads" ? adBudgets(x, "ads") : vendorBills(x); };
   document.querySelectorAll("[data-bk]").forEach(b => { b.onclick = () => go(b.dataset.bk); }); go("bills");
 }
-// IT (Frans 2026-12-31: "IT obviously is exactly like the word says"): what people of the firm sent to IT, and the answer. Nothing else: the database knows him as a stranger everywhere else.
+// IT (Frans 2026-12-31: "IT obviously is exactly like the word says"): what people of the firm sent to IT, and the answer. The tile on his dashboard opens it.
 const DESK = {rows: [], k: "open", timer: null};
-function itShell() {
-  for (const q of ["#tabs", "#nav_dash", "#nav_cal", "#nav_contacts", "#nav_set", "#find", "#dash", "#help_fab"]) if ($(q)) $(q).hidden = true;
-  $("#view").innerHTML = '<div class="books"><div class="bkt"><button type="button" data-ik="open">Open</button><button type="button" data-ik="done">Solved</button></div><div id="it_box" class="vbs"></div></div>';
-  document.querySelectorAll("[data-ik]").forEach(b => { b.onclick = () => { DESK.k = b.dataset.ik; deskPaint(); deskLoad(); }; }); DESK.k = "open"; $("#it_box").innerHTML = '<div class="loading">Loading</div>'; deskLoad();
-  if (!DESK.timer) { DESK.timer = setInterval(() => { if (document.visibilityState === "visible") deskLoad(); }, 60000); addEventListener("focus", deskLoad); }   // a new request comes in by itself
+function itDesk() {
+  helpPage('<h2 style="margin:0 0 14px;font-size:28px;font-weight:500">Questions to IT</h2><div class="bkt"><button type="button" data-ik="open">Open</button><button type="button" data-ik="done">Solved</button></div><div id="it_box" class="vbs"></div>');
+  document.querySelectorAll("[data-ik]").forEach(b => { b.onclick = () => { DESK.k = b.dataset.ik; deskPaint(); deskLoad(); }; }); DESK.k = "open"; deskPaint(); deskLoad();
 }
 async function deskLoad() {
-  const r = await rpc("kad_it_requests", {}), x = $("#it_box"); if (!x) return;
-  if (!Array.isArray(r)) { if (!DESK.rows.length) x.innerHTML = '<p class="nodata">This did not load. Try again.</p>'; return; }
-  if (JSON.stringify(r) === JSON.stringify(DESK.rows) && !x.querySelector(".loading")) return;
-  DESK.rows = r; if (![...x.querySelectorAll("textarea")].some(t => t.value.trim() || t === document.activeElement)) deskPaint();   // never under an answer being written
+  if (!DESK.timer) { DESK.timer = setInterval(() => { if (document.visibilityState === "visible") deskLoad(); }, 60000); addEventListener("focus", deskLoad); }   // a new question comes in by itself
+  const r = await rpc("kad_it_requests", {}), ok = Array.isArray(r), same = ok && JSON.stringify(r) === JSON.stringify(DESK.rows), x = $("#it_box"), box = $("#dash_help"); if (ok) DESK.rows = r;
+  if (box) { const l = DESK.rows.filter(q => !q.answered), last = l[l.length - 1]; box.innerHTML = `<div class="tile live" role="button" tabindex="0"><div class="v num">${ok ? l.length : "&mdash;"}</div><div class="k">Open</div><div class="s">${last ? esc(`${last.name || ""}: ${last.title || "Question"}`) : ""}</div></div>`; const t = box.firstElementChild; t.onclick = itDesk; t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); itDesk(); } }; }
+  if (!x) return; if (!ok) { if (!DESK.rows.length) x.innerHTML = '<p class="nodata">This did not load. Try again.</p>'; return; }
+  if (!same && ![...x.querySelectorAll("textarea")].some(t => t.value.trim() || t === document.activeElement)) deskPaint();   // never under an answer being written
 }
 function deskPaint() {
   const x = $("#it_box"), done = DESK.k === "done", l = DESK.rows.filter(r => !!r.answered === done); if (done) l.sort((a, b) => a.answered < b.answered ? 1 : -1);
@@ -9859,7 +9786,7 @@ async function settingsTab(k) {
       ${F.admin && staff.length ? `<h3 class="pph">Staff helps</h3>${staff.map(s => { const has = grants.filter(g => g.support_id === s.id), rest = agents.filter(a => !has.some(g => g.agent_id === a.id)); return `<div class="ppteam"><b>${esc(s.name || s.email)}</b> ${has.map(g => `<span class="ppm">${esc(g.agent_name)} <button type="button" data-sgx="${g.id}" aria-label="Take ${esc(g.agent_name)} away">&times;</button></span>`).join("")}${rest.length ? `<select data-sg="${esc(s.email)}" aria-label="Add somebody"><option value="">Add an agent</option>${rest.map(a => `<option value="${a.id}">${esc(a.name || a.email)}</option>`).join("")}</select>` : ""}</div>`; }).join("")}` : ""}
       <h3 class="pph">Teams</h3><p class="sub" style="margin:0 0 12px">A team sees only what one of its members shares with it, one deal or contact at a time.</p>
       ${teams.map(t => `<div class="ppteam"><b>${esc(t.name)}</b> ${t.members.map(m => `<span class="ppm">${esc(m.name)}${m.role === "lead" ? ", lead" : ""}${t.can_edit && m.role !== "lead" ? ` <button type="button" data-out="${t.id}" data-who="${m.id}" aria-label="Take ${esc(m.name)} out">&times;</button>` : ""}</span>`).join("")}
-        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => !OWN[p.role] && !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
+        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => p.role !== "accounting" && !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
       <div class="go" style="margin-top:16px"><input type="text" id="pp_new" placeholder="New team name" style="max-width:260px"><button class="btn" id="pp_add" type="button">Add team</button><span class="sub" id="pp_msg"></span></div>`;
     box.querySelectorAll("[data-role]").forEach(e => e.onchange = async () => { if (e.value === "none" && !confirm("Take this sign-in away?")) return settingsTab("people"); again(await rpc("kad_firm_role_set", {p_user: e.dataset.role, p_role: e.value})); });
     if ($("#fi")) $("#fi").onsubmit = async e => { e.preventDefault(); const m = $("#fi_m"), to = $("#fi_e").value.trim(); if (!$("#fi_n").value.trim() || !to) { m.textContent = "Type the name and the e-mail address."; return; } $("#fi_go").disabled = true; m.textContent = "One moment\u2026"; const q = await callEdge("firm-invite", {email: to, name: $("#fi_n").value.trim(), role: $("#fi_r").value}).catch(() => null);
