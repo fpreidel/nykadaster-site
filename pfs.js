@@ -513,6 +513,8 @@ async function pfsLoadCarValue(year, make, model) {
     return data;
   } catch { return null; }
 }
+// an amount is kept as the plain number it always was, whatever the box shows (numbers.js)
+const pfsCell = el => el.dataset.fmt === "usd" ? (n => n === null ? "" : String(n))(kadNum(el.value)) : el.value;
 function pfsRowHtml(sch, r, coName, purchaserName, guestMode) {
   // Who/amount/statement-date always render now (Frans 2026-12-18) - there's no mode to hide them behind.
   const fields = sch.cols.map(c => {
@@ -529,7 +531,7 @@ function pfsRowHtml(sch, r, coName, purchaserName, guestMode) {
         if (!coName) return `<select data-col="${c.k}" disabled><option value="Purchaser" selected>${pLabel}</option></select>`;
         return `<select data-col="${c.k}"><option value="Purchaser" ${!isCo ? "selected" : ""}>${pLabel}</option><option value="Co-Purchaser" ${isCo ? "selected" : ""}>${cLabel}</option></select>`; })()
       : c.y ? `<select data-col="${c.k}"><option value=""></option><option value="Yes" ${val === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${val === "No" ? "selected" : ""}>No</option></select>`
-      : c.m ? `<span class="pfsmoneyin">$<input type="number" step="0.01" data-col="${c.k}" value="${escHtml(val)}" placeholder="0.00"></span>`
+      : c.m ? `<span class="pfsmoneyin"><input type="text" inputmode="decimal" data-fmt="usd" data-only data-col="${c.k}" value="${escHtml(kadShow(val, "usd"))}" placeholder="$0.00"></span>`
       : c.p ? `<input type="number" step="0.01" min="0" max="100" data-col="${c.k}" value="${escHtml(val)}" placeholder="0">`
       : c.dt ? `<input type="date" data-col="${c.k}" value="${escHtml(val)}">`
       : c.auto === "makes" ? `<input type="text" list="pfs_car_makes" data-col="${c.k}" value="${escHtml(val)}">`

@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Kadaster">
 <meta name="theme-color" content="#0a0b0d">
 <script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="numbers.js"></script>
 <script src="pfs.js"></script>
 <style id="g_css">
   :root {
@@ -452,12 +453,12 @@ function vjJob(j) { const sent = j.sent, tone = k => vjTone(j, k), links = j.ite
   if (vfin(j)) h = `<section data-s="${tone("final")}" data-sec="final"><h3>The floor plan is approved. Add the final files</h3>${vjFinal(j)}</section>` + h;
   for (const k of ["photos", "floorplan"]) if (vhas(j, k)) { const ok = j.ok[k] || (k === "floorplan" && j.ok.plan), ro = sent || ok; h += `<section data-s="${tone(k)}" data-sec="${k}"><h3>${VNAMES[k]}</h3>${k === "floorplan" && j.ok.floorplan ? vjFinal(j, sent) : vjPics(j, k, ro, !ro || (k === "photos" && !sent))}${ro || k === "floorplan" ? "" : again(k)}</section>`; }
   if (vhas(j, "floorplan")) h += sent || j.ok.plan ? `<section data-s="green"><h3>Rooms and measurements</h3>${vjFacts(j)}</section>` : `<section data-s="${tone("rooms")}" data-sec="rooms"><h3>Rooms and measurements</h3><div class="cnt">${VCOUNT.map(c).join("")}<div><span>Rooms</span><b class="calc">${vRoomNo(j) ?? "–"}</b></div><div class="cei"><span>Ceiling height</span><span><input inputmode="numeric" maxlength="2" aria-label="Ceiling height, feet" data-high="ft" value="${esc(n.ft)}"><u>ft</u><input inputmode="numeric" maxlength="2" aria-label="Ceiling height, inches" data-high="inch" value="${esc(n.inch)}"><u>in</u></span></div></div>
-    <div class="sf"><label>Interior square feet<input inputmode="numeric" data-sf="interior_sf" value="${n.interior_sf ? Number(n.interior_sf).toLocaleString("en-US") : ""}"></label><label ${n.outdoor && n.outdoor !== "none" ? "" : "hidden"}>Exterior square feet<input inputmode="numeric" data-sf="exterior_sf" value="${n.exterior_sf ? Number(n.exterior_sf).toLocaleString("en-US") : ""}"></label></div>
+    <div class="sf"><label>Interior square feet<input inputmode="numeric" data-sf="interior_sf" data-fmt="num" value="${n.interior_sf ? Number(n.interior_sf).toLocaleString("en-US") : ""}"></label><label ${n.outdoor && n.outdoor !== "none" ? "" : "hidden"}>Exterior square feet<input inputmode="numeric" data-sf="exterior_sf" data-fmt="num" value="${n.exterior_sf ? Number(n.exterior_sf).toLocaleString("en-US") : ""}"></label></div>
     <div class="row hand"><span>Outdoor space</span><div class="seg">${["None", "Balcony", "Terrace", "Garden"].map(o => `<button type="button" data-out="${o.toLowerCase()}" aria-pressed="${n.outdoor === o.toLowerCase()}">${o}</button>`).join("")}</div>${vin(j, "floorplan") ? `<p class="ok">Submitted</p>` : `<button type="button" class="btn" data-submit>Submit</button>`}</div><p class="miss" data-lack role="alert"></p></section>`;
   if (links.length) h += `<section data-s="${tone("links")}" data-sec="links"><h3>${links.map(k => VNAMES[k]).join(", ")}</h3>${links.map(k => sent || j.ok[k] ? `<p style="margin:0 0 6px;overflow-wrap:anywhere">${vLink(j.links[k])}</p>` : `<label class="f" style="margin-bottom:14px"><span>Link to the ${k === "threed" ? "3D tour" : "video"}</span><input type="url" maxlength="500" data-link="${k}" value="${esc(j.links[k])}" placeholder="https://"></label>${again(k)}`).join("")}</section>`;
   h += vjMsgs(j);
   if (sent) h += `<section data-s="${j.paid ? "green" : "amber"}"><h3>Bill</h3><table class="bill">${j.bill.map(([t, a]) => `<tr><td>${esc(t)}</td><td>${vusd(vnum(a))}</td></tr>`).join("")}<tr class="tot"><td>${j.paid ? "Paid" : "Total"}</td><td>${vusd(vtotal(j))}</td></tr></table></section><div class="end"><span class="ok">${j.paid ? "Paid" : "Bill submitted"}</span></div>`;
-  else if (vbill(j)) h += `<section data-s="${tone("bill")}" data-sec="bill"><h3>Bill</h3><table class="bill">${j.bill.map(([t, a], i) => `<tr><td><input class="t" maxlength="200" aria-label="For what" data-bt="${i}" value="${esc(t)}" placeholder="For what"></td><td><input class="a" inputmode="decimal" aria-label="Amount" data-ba="${i}" value="${vnum(a) ? vusd(vnum(a)) : ""}" placeholder="$"></td></tr>`).join("")}<tr class="tot"><td><button type="button" class="btn2" data-line>Add a line</button></td><td data-total>${vusd(vtotal(j))}</td></tr></table></section><div class="end"><button type="button" class="btn" data-send>Submit bill</button><p class="miss" role="status" data-miss hidden></p></div>`;
+  else if (vbill(j)) h += `<section data-s="${tone("bill")}" data-sec="bill"><h3>Bill</h3><table class="bill">${j.bill.map(([t, a], i) => `<tr><td><input class="t" maxlength="200" aria-label="For what" data-bt="${i}" value="${esc(t)}" placeholder="For what"></td><td><input class="a" inputmode="decimal" aria-label="Amount" data-ba="${i}" data-fmt="usd" value="${vnum(a) ? vusd(vnum(a)) : ""}" placeholder="$"></td></tr>`).join("")}<tr class="tot"><td><button type="button" class="btn2" data-line>Add a line</button></td><td data-total>${vusd(vtotal(j))}</td></tr></table></section><div class="end"><button type="button" class="btn" data-send>Submit bill</button><p class="miss" role="status" data-miss hidden></p></div>`;
   return h; }
 async function vjPaint() { const im = $$("#view img[data-path]").filter(i => !i.src && i.dataset.path), p = im.map(i => i.dataset.path); if (!p.length) return;
   // the small ones; the photograph itself only where there is no small one
@@ -777,7 +778,7 @@ function wirePfsGuest(d, px, field, role, saveRpc, dealId, shareWhich) {
     const refreshRow = row => { const nrow = rowsEl.querySelector(`[data-id="${row._id}"]`);
       if (nrow) nrow.outerHTML = pfsRowHtml(sch, row, p.co_borrower.name, p.borrower.name, true); };
     const commit = el => { const row = p.sched[sch.k].find(r => r._id === el.closest("[data-id]").dataset.id); if (!row) return;
-      row[el.dataset.col] = el.value; save(); refreshSchedTotal(sch.k); refreshSummary(); };
+      row[el.dataset.col] = pfsCell(el); save(); refreshSchedTotal(sch.k); refreshSummary(); };
     rowsEl.addEventListener("blur", e => { if (e.target.matches("[data-col]") && e.target.tagName !== "SELECT") commit(e.target); }, true);
     rowsEl.addEventListener("change", e => { if (e.target.matches("[data-col]") && e.target.tagName === "SELECT") commit(e.target); });
     rowsEl.addEventListener("click", e => { const btn = e.target.closest(".pfsdel"); if (!btn) return;
@@ -840,8 +841,8 @@ async function buildingView(buildingId, canWrite) {
       </select></div>
       <div class="field"><label>Carrier</label><input id="ins_carrier"></div>
       <div class="field"><label>Policy number</label><input id="ins_number"></div>
-      <div class="field"><label>Coverage amount</label><input type="number" id="ins_amount"></div>
-      <div class="field"><label>Deductible</label><input type="number" id="ins_deductible"></div>
+      <div class="field"><label>Coverage amount</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="ins_amount"></div>
+      <div class="field"><label>Deductible</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="ins_deductible"></div>
       <div class="field"><label>Effective date</label><input type="date" id="ins_eff"></div>
       <div class="field"><label>Expiration date</label><input type="date" id="ins_exp"></div>
       <button class="btn" id="ins_save">Submit</button><div class="sub" id="ins_msg" style="margin-top:8px"></div></div>` : "") +
@@ -856,10 +857,10 @@ async function buildingView(buildingId, canWrite) {
     (canWrite.includes("financials") ? `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
       <div class="lbl" style="margin-bottom:10px">Submit financials</div>
       <div class="field"><label>Fiscal year end</label><input type="date" id="fin_fye"></div>
-      <div class="field"><label>Operating budget</label><input type="number" id="fin_budget"></div>
-      <div class="field"><label>Reserve fund balance</label><input type="number" id="fin_reserve"></div>
-      <div class="field"><label>Underlying mortgage balance</label><input type="number" id="fin_mortgage"></div>
-      <div class="field"><label>Special assessment amount</label><input type="number" id="fin_special"></div>
+      <div class="field"><label>Operating budget</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_budget"></div>
+      <div class="field"><label>Reserve fund balance</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_reserve"></div>
+      <div class="field"><label>Underlying mortgage balance</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_mortgage"></div>
+      <div class="field"><label>Special assessment amount</label><input type="text" inputmode="decimal" data-fmt="usd" data-only id="fin_special"></div>
       <div class="field"><label>Special assessment note</label><input id="fin_special_note"></div>
       <button class="btn" id="fin_save">Submit</button><div class="sub" id="fin_msg" style="margin-top:8px"></div></div>` : "") +
     `</div>`;
@@ -869,8 +870,8 @@ async function buildingView(buildingId, canWrite) {
     $("#ins_save").disabled = true; $("#ins_msg").textContent = "Saving…";
     const r = await rpc("kad_building_insurance_set", {p_building_id: buildingId, p_policy_type: $("#ins_type").value,
       p_carrier: $("#ins_carrier").value || null, p_policy_number: $("#ins_number").value || null,
-      p_coverage_amount: $("#ins_amount").value ? Number($("#ins_amount").value) : null,
-      p_deductible: $("#ins_deductible").value ? Number($("#ins_deductible").value) : null,
+      p_coverage_amount: kadNum($("#ins_amount").value),
+      p_deductible: kadNum($("#ins_deductible").value),
       p_effective_date: $("#ins_eff").value || null, p_expiration_date: $("#ins_exp").value || null});
     $("#ins_save").disabled = false;
     if (r !== null) buildingView(buildingId, canWrite);
@@ -879,10 +880,10 @@ async function buildingView(buildingId, canWrite) {
     $("#fin_save").disabled = true; $("#fin_msg").textContent = "Saving…";
     const r = await rpc("kad_building_financials_set", {p_building_id: buildingId,
       p_fiscal_year_end: $("#fin_fye").value || null,
-      p_operating_budget: $("#fin_budget").value ? Number($("#fin_budget").value) : null,
-      p_reserve_fund_balance: $("#fin_reserve").value ? Number($("#fin_reserve").value) : null,
-      p_underlying_mortgage_balance: $("#fin_mortgage").value ? Number($("#fin_mortgage").value) : null,
-      p_special_assessment_amount: $("#fin_special").value ? Number($("#fin_special").value) : null,
+      p_operating_budget: kadNum($("#fin_budget").value),
+      p_reserve_fund_balance: kadNum($("#fin_reserve").value),
+      p_underlying_mortgage_balance: kadNum($("#fin_mortgage").value),
+      p_special_assessment_amount: kadNum($("#fin_special").value),
       p_special_assessment_note: $("#fin_special_note").value || null});
     $("#fin_save").disabled = false;
     if (r !== null) buildingView(buildingId, canWrite);
