@@ -1775,10 +1775,10 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #cx_mkt h3.bfh { display:flex; justify-content:space-between; align-items:baseline; gap:16px; } #cx_mkt h3.bfh .lnk { font-weight:400; } .bfmail { max-width:600px; margin-top:8px; border:1px solid var(--k6); background:#fff; color:#222; } .bfmail .top, .bfmail .foot { display:block; width:100%; } .bfmail .tx { padding:24px 28px; font-size:15px; line-height:1.5; } .bfmail .tx p { margin:0 0 14px; } .bfmail .lg { display:block; max-width:180px; max-height:70px; margin-top:14px; }
   .bfc { display:flex; align-items:center; gap:10px; } .bfc input[type=color] { width:38px; height:38px; padding:0; border:1px solid var(--k5); background:none; cursor:pointer; }
   #deal_mk .mkr { padding-left:0; padding-right:0; } #deal_mk .btn { margin-top:14px; }
-  .mktabs { display:flex; gap:22px; margin:10px 0 14px; border-bottom:1px solid var(--k6); }
-  .mktabs button { background:none; border:0; padding:0 0 10px; margin-bottom:-1px; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--k4); cursor:pointer; border-bottom:2px solid transparent; }
-  .mktabs button.on { color:var(--ink); border-bottom-color:var(--brass); }
-  .mktabs button:hover { color:var(--brass); }
+  .mktoggles { display:flex; flex-wrap:wrap; gap:8px 22px; margin:4px 0 10px; }
+  .mktog { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--k2); cursor:pointer; }
+  .mktog input { accent-color:var(--ink); }
+  .mktog.locked { color:var(--k5); cursor:default; }
   .mkday { font-size:14px !important; color:var(--k2) !important; } .mkday input { border:0; border-bottom:1px solid var(--k4); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
   .mksum { margin:20px 0 0; display:grid; grid-template-columns:max-content 1fr; gap:8px 24px; font-size:15px; line-height:1.45; } .mksum dt { color:var(--muted); } .mksum dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
   .mkask { margin-top:22px; padding-top:20px; border-top:1px solid var(--k5); } .mkask .tick { display:flex; align-items:baseline; gap:10px; margin:14px 0; font-size:15px; cursor:pointer; } .mkask .tick input { accent-color:var(--ink); } .mkask .tick small { display:block; margin-top:2px; font-size:13px; color:var(--muted); } .mkask .compose { border-top:0; padding-top:0; }
@@ -5370,7 +5370,7 @@ async function renderDealDetail(side, dealId, fromList) {
       : d.thanks ? (() => { const t = d.thanks, n = escHtml(t.to || "them"); return `<div class="nudge done"><div class="nq">${t.state === "sent" ? `You thanked ${n}, ${dayOf(t.on)}.` : t.state === "failed" ? `Not sent to ${n}.` : t.mac_on ? `Your text to ${n} is going out.` : `Your text to ${n} is waiting for your Mac.`}</div>
         ${t.body ? `<div class="bubble">${escHtml(t.body)}</div>` : ""}${t.error ? `<div class="tst">${escHtml(t.error)}</div>` : ""}${t.state === "waiting" || t.state === "failed" ? `<button type="button" class="lnk" id="nudge_again">${t.state === "waiting" ? "Undo" : "Back to writing"}</button>` : ""}</div>`; })() : ""}
     <h3>Progress</h3>
-    <ol class="steps3">${(() => { const liArr = d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
+    <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       const isNext = next && x.step === next.step && state !== "past";
       const upNext = x.ord === d.step_ord + 1 && !inTx;
       const evalSched = x.step === "evaluation_set" && upNext && side === "seller" && d.mine;
@@ -5386,6 +5386,10 @@ async function renderDealDetail(side, dealId, fromList) {
       // calendar popup every other future step falls back to (data-step, site-wide below). Dropped
       // the upNext gate so the real checklist opens whenever it's clicked, not only once it's next.
       const lpTrig = x.step === "listing_ready" && side === "seller" && d.mine;
+      // Frans, 2026-12-31: Marketing is a real step now (it sits at its own ord in kad_deal_step,
+      // right after Listing prep - see the migration) with its own dropdown, same "always the way
+      // in" pattern as Listing prep just above: clickable whether past, now or still todo.
+      const mktStepTrig = x.step === "marketing" && side === "seller" && d.mine;
       // Frans, 2026-12-26: "we know a client months or years before they become active sellers" - a
       // nurture schedule (holiday cards, market reports, comps...) that runs in parallel to the actual
       // steps, from day one. Reuses the Calendar system already built for the Transaction page (calFor/
@@ -5422,6 +5426,7 @@ async function renderDealDetail(side, dealId, fromList) {
           : evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : lpTrig ? `<span class="pcp lppcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="lp_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+          : mktStepTrig ? `<span class="pcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="mktstep_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : reached ? `<span class="pcp"><button type="button" class="trigbtn plain"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
           : upNext ? `<span class="pcp"><button type="button" class="btn trigbtn" data-step="${x.step}" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
@@ -5495,6 +5500,17 @@ async function renderDealDetail(side, dealId, fromList) {
             </div>
         <div id="lpj"></div></div></div>
       </div>` : ""}
+      ${mktStepTrig ? `<div class="stdrop" id="mktstep_row" hidden>
+        <div class="mktoggles">
+          <label class="mktog"><input type="checkbox" data-mch="active"> Active listing</label>
+          <label class="mktog" data-mchlock><input type="checkbox" data-mch="bhs"> BHS</label>
+          <label class="mktog" data-mchlock><input type="checkbox" data-mch="streeteasy"> Activate on StreetEasy</label>
+          <label class="mktog" data-mchlock><input type="checkbox" data-mch="social"> Social media posting</label>
+        </div>
+        <p class="nnote" id="mkt_locked_note" hidden></p>
+        <h4>Mailer</h4>
+        <div id="deal_mk"></div>
+      </div>` : ""}
       ${isNext ? `<form class="stdrop fuform" id="fu_new" novalidate hidden>
         <span class="ask">
           <select id="fu_type" required>${followOpts}</select>
@@ -5503,30 +5519,14 @@ async function renderDealDetail(side, dealId, fromList) {
           <button type="submit" class="btn">Save</button>
           <button type="button" class="lnk" id="fu_cancel">Cancel</button>
         </span>
-      </form>` : ""}</li>`; });
-      const lpIdx = d.steps.filter(x => x.ord <= last).findIndex(x => x.step === "listing_ready");
-      if (side === "seller" && d.mine && lpIdx !== -1) liArr.splice(lpIdx + 1, 0,
-        // Frans, 2026-12-31: "marketing is the next step after the prep, you can't market without the
-        // prep" - so it sits in the actual Progress sequence, right after Listing prep. But it stays
-        // non-blocking (his call, separately): no ord of its own in kad_deal_step, no past/now state,
-        // just a quiet todo-styled row that jumps down to the real Marketing section below.
-        `<li class="todo"><div class="sthead"><span class="dot"></span><button type="button" class="sl slbtn" id="mkt_jump">Marketing</button></div></li>`);
-      return liArr.join(""); })()}</ol>
-    ${side === "seller" && d.mine ? `<h3>Marketing</h3>
-      <div class="mktabs" role="tablist" aria-label="Marketing channel">
-        <button type="button" data-mktab="web">Web</button>
-        <button type="button" data-mktab="emails">Emails</button>
-        <button type="button" data-mktab="eblast">Eblast</button>
-        <button type="button" data-mktab="social">Social</button>
-      </div>
-      <div id="deal_mk"></div>` : ""}
+      </form>` : ""}</li>`; }).join("")}</ol>
     ${docCardHtml(docsByCat, d.mine)}
     ${dealActivityCardHtml()}
     <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
   clientTransactions(d, side, txs);
-  if (side === "buyer") { wishCard(d); sharedListingsCard(d); if (d.mine) blindPacketCard(d); } else if (d.mine) mktShell(d);
+  if (side === "buyer") { wishCard(d); sharedListingsCard(d); if (d.mine) blindPacketCard(d); }
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu && $("#fu_form")) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
@@ -5735,10 +5735,10 @@ async function renderDealDetail(side, dealId, fromList) {
   const trigEval = $("#eval_sched"), trigFu = $("#fu_toggle"), rowEval = $("#eval_ask_row"), rowFu = $("#fu_new");
   const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
   const trigLp = $("#lp_toggle"), rowLp = $("#lp_ask_row");
+  const trigMkt = $("#mktstep_toggle"), rowMkt = $("#mktstep_row");
   if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
     trigMkplan.onclick = () => { const open = rowMkplan.hidden; if (open) closeGenericStep(); rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
     rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
-  if ($("#mkt_jump")) $("#mkt_jump").onclick = () => $("#deal_mk").scrollIntoView({behavior: "smooth", block: "start"});
   // Frans 2026-12-27: "only one item is bright yellow... it either is the default we expect to be
   // clicked next, or the one hovered, or the one that's been clicked on - never both." The hover case
   // was already right (the :has() rule below swaps looks on hover alone); this covers the same swap
@@ -5746,11 +5746,13 @@ async function renderDealDetail(side, dealId, fromList) {
   const syncTrig = () => { const fuOpen = !!(rowFu && !rowFu.hidden);
     if (trigEval) trigEval.classList.toggle("plain", fuOpen); if (trigEvalDone) trigEvalDone.classList.toggle("plain", fuOpen);
     if (trigLp) trigLp.classList.toggle("plain", fuOpen);
+    if (trigMkt) trigMkt.classList.toggle("plain", fuOpen);
     const stepTrig = rowFu && rowFu.closest("li").querySelector("[data-step].trigbtn");
     if (stepTrig) stepTrig.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
   const closeEvalDone = () => { if (rowEvalDone && !rowEvalDone.hidden) { rowEvalDone.hidden = true; if (trigEvalDone) trigEvalDone.setAttribute("aria-expanded", "false"); } };
   const closeListingPrep = () => { if (rowLp && !rowLp.hidden) { rowLp.hidden = true; if (trigLp) trigLp.setAttribute("aria-expanded", "false"); } };
+  const closeMktStep = () => { if (rowMkt && !rowMkt.hidden) { rowMkt.hidden = true; if (trigMkt) trigMkt.setAttribute("aria-expanded", "false"); } };
   const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
     if (trigFu) { trigFu.setAttribute("aria-expanded", "false"); trigFu.classList.remove("btn", "trigbtn"); trigFu.classList.add("lnk", "nx"); } } };
   // Frans 2026-12-27: "only one pop-over at a time" - the rule above (closeEval/closeEvalDone/closeFu)
@@ -5765,7 +5767,7 @@ async function renderDealDetail(side, dealId, fromList) {
     const was = AG.ex || {}; AG.ex = null; (async () => { if (was.fresh) await rpc("kad_agreement_delete", {p_id: was.fresh}); if (was.dirty) { AG.exStay = true; renderDealDetail(side, dealId); } })(); };
   // only the step he is in is yellow, so the next one steps back while this is open
   const openEx = () => { if (exLook !== "trigbtn plain") trigEx.className = "btn trigbtn"; const b = exNext(); if (b && exLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowEx.hidden = false; trigEx.setAttribute("aria-expanded", "true"); if (!AG.ex) AG.ex = {deal: d.id, past: exLook === "trigbtn plain"}; exBox($("#ex_box"), d, exAll, () => { if (AG.ex) renderDealDetail(side, dealId); }); };
-  if (trigEx) { const back = !!AG.ex; trigEx.onclick = () => { if (!rowEx.hidden) return closeEx(); closeEval(); closeEvalDone(); closeListingPrep(); closeFu(); closeGenericStep(); syncTrig(); openEx(); };
+  if (trigEx) { const back = !!AG.ex; trigEx.onclick = () => { if (!rowEx.hidden) return closeEx(); closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeFu(); closeGenericStep(); syncTrig(); openEx(); };
     if ($("#ex_out")) $("#ex_out").onclick = () => { const q = $("#ex_out_row"); q.hidden = !q.hidden; $("#ex_out").setAttribute("aria-expanded", String(!q.hidden)); };
     $("#ex_out_row button").onclick = () => { const on = $("#ex_out_row input").value || null; act(...($("#ex_out_row").dataset.edit ? ["kad_deal_step_edit", {p_id: d.id, p_step: "exclusive_sent", p_on: on}] : ["kad_deal_step_set", {p_id: d.id, p_step: "exclusive_sent", p_on: on}])); };
     if (back) openEx(); }
@@ -5774,9 +5776,9 @@ async function renderDealDetail(side, dealId, fromList) {
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
   if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
-    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeGenericStep(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
+    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeGenericStep(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
   }
-  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeGenericStep(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
+  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeGenericStep(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
     trigFu.classList.remove("lnk", "nx"); trigFu.classList.add("btn", "trigbtn"); syncTrig(); $("#fu_type").focus(); };
   if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { closeFu(); syncTrig(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
@@ -5794,7 +5796,7 @@ async function renderDealDetail(side, dealId, fromList) {
   // what the date being asked for even was. Now it stays put and toggles, like Follow-up/Evaluation.
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
     const li = b.closest("li"), already = li.querySelector(".stdrop:not([id])");
-    closeEval(); closeEvalDone(); closeListingPrep(); closeFu(); closeGenericStep(); syncTrig();
+    closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeFu(); closeGenericStep(); syncTrig();
     b.setAttribute("aria-expanded", String(!already));
     if (already) return;
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
@@ -5830,7 +5832,7 @@ async function renderDealDetail(side, dealId, fromList) {
     $("#evaldone_cancel").onclick = () => { closeEvalDone(); syncTrig(); };
   }
   if (trigLp) {
-    trigLp.onclick = () => { const open = rowLp.hidden; if (open) { closeFu(); closeGenericStep(); }
+    trigLp.onclick = () => { const open = rowLp.hidden; if (open) { closeFu(); closeMktStep(); closeGenericStep(); }
       rowLp.hidden = !open; trigLp.setAttribute("aria-expanded", String(open)); syncTrig(); };
     // photographs, floor plan, video, 3D tour: lpjBox() has all of it. "whole": the page again, with Listing prep as it stood - the step can move and the counts can change
     lpjBox($("#lpj"), d.id, got1, async () => { await renderDealDetail(side, dealId); if ($("#lp_toggle") && $("#lp_ask_row") && $("#lp_ask_row").hidden) $("#lp_toggle").click(); const box = $("#lpj"); if (box) box.scrollIntoView({block: "center"}); });
@@ -5887,6 +5889,10 @@ async function renderDealDetail(side, dealId, fromList) {
       ta.value = data.text; ta.dispatchEvent(new Event("input", {bubbles: true}));
       msg.textContent = "Rewritten \u2014 review before saving.";
     };
+  }
+  if (trigMkt) {
+    trigMkt.onclick = () => { const open = rowMkt.hidden; if (open) { closeFu(); closeListingPrep(); closeGenericStep(); }
+      rowMkt.hidden = !open; trigMkt.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) mktStepOpen(d); };
   }
   const mktToggle = $("#mkt_toggle");
   if (mktToggle) {
@@ -8614,24 +8620,30 @@ function agMail(box, x, d, form, after, low) {
     room.querySelectorAll("input").forEach(i => i.onchange = () => { if (i.name === "agm_who") who = i.value; else what = i.value; go(); }); go(); if (copy) room.scrollIntoView({block: "nearest"}); };
   return {open: () => open(null), signed: open, shut: () => { if (which) shut(); }};
 }
-// Marketing, one deal's own section (Frans, 2026-12-31: "a section between listing prep, and
-// showing... web, emails, eblast, social and any other way you can think of marketing"). Non-
-// blocking, parallel - it doesn't gate the Progress stepper from reaching Showing, so it stays
-// its own shell here rather than a step in kad_deal_step, and keeps its own tab memory (MKTAB)
-// across a re-render of the same deal. Eblast is the pre-existing mailer campaign tool
-// (dealMarketing, below), just moved under a tab; Web, Emails and Social are placeholders for
-// their own increments - Web especially, since it means deciding what "published" means (this
-// site, StreetEasy, the firm's own site) and who approves it, not just wiring a toggle.
-let MKTAB = "eblast";
-function mktShell(d) {
-  const bar = document.querySelector(".mktabs"); if (!bar) return;
-  bar.querySelectorAll("[data-mktab]").forEach(b => { b.classList.toggle("on", b.dataset.mktab === MKTAB); b.onclick = () => { MKTAB = b.dataset.mktab; mktShell(d); }; });
-  const box = $("#deal_mk"); if (!box) return;
-  if (MKTAB === "eblast") return dealMarketing(d);
-  const soon = {web: "Publishing this listing to the web \u2014 this site, StreetEasy, the rest \u2014 isn\u2019t built yet.",
-    emails: "Sending a one-off e-mail about this listing to a contact isn\u2019t built yet.",
-    social: "Posting this listing to social media isn\u2019t built yet."};
-  box.innerHTML = `<p class="nnote">${esc(soon[MKTAB] || "")}</p>`;
+// Marketing's own dropdown, opened from its step row (mktstep_toggle, in renderDealDetail).
+// Active listing / BHS / StreetEasy / Social are just a saved on/off each (his call: no real
+// posting integration yet); BHS/StreetEasy/Social grey out with an explanation when the deal's
+// signed agreement is PSO, PSO w. Exclusions or RLS OptOut (kad_marketing_public_locked, server-
+// enforced too, not just this UI) - "those mean that no marketing can be done" except a targeted
+// mailer, which is the existing Eblast tool below, unchanged (dealMarketing).
+async function mktStepOpen(d) {
+  const box = $("#mktstep_row"); if (!box) return;
+  const c = await rpc("kad_marketing_channels_get", {p_id: d.id});
+  if (!box.isConnected || !c) return;
+  box.querySelectorAll("[data-mch]").forEach(i => { i.checked = !!c[i.dataset.mch]; });
+  box.querySelectorAll("[data-mchlock]").forEach(l => { l.classList.toggle("locked", !!c.locked); l.querySelector("input").disabled = !!c.locked; });
+  const note = $("#mkt_locked_note");
+  note.hidden = !c.locked;
+  if (c.locked) note.textContent = "This agreement does not allow public marketing. A targeted mailer, to one contact, is still fine — not a broadcast.";
+  box.querySelectorAll("[data-mch]").forEach(i => i.onchange = async () => {
+    i.disabled = true;
+    const r = await rpc("kad_marketing_channels_set", {p_id: d.id, p_channel: i.dataset.mch, p_val: i.checked});
+    if (!box.isConnected) return;
+    i.disabled = false;
+    if (!r) { i.checked = !i.checked; return; }
+    box.querySelectorAll("[data-mch]").forEach(x => { x.checked = !!r[x.dataset.mch]; });
+  });
+  dealMarketing(d);
 }
 // the mailers of one listing, on the seller's file, and the start of a new one
 async function dealMarketing(d) {
@@ -8650,7 +8662,7 @@ async function dealMarketing(d) {
     "Commission Agreement (Off-Market Sellers Agreement  no Co-Broker)", "Commission Agreement (Off-Market Sellers Agreement  with Co-Broker)"];
   const [ag, r] = await Promise.all([rpc("kad_agreements", {p_deal: d.id}), mktLoad()]);
   const signed = !!((ag && ag.rows) || []).find(a => MKT_AUTH_KINDS.includes(a.kind) && exSigned(a) && (!a.fields.end || a.fields.end >= cityToday()));
-  if (!box.isConnected || MKTAB !== "eblast") return;   // the Eblast tab may no longer be the one showing by the time this lands
+  if (!box.isConnected) return;
   const mine = Array.isArray(r) ? r.filter(m => m.deal_id === d.id) : [], go = async (m, seed) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt"); mktOpen(m, false, seed); };
   box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : ""}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
     ${signed ? `<button type="button" class="btn" data-mkgo>Market this listing</button>` : ""}`;
