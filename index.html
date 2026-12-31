@@ -5749,6 +5749,7 @@ async function renderDealDetail(side, dealId, fromList) {
   const trigEvalDone = $("#evaldone_sched"), rowEvalDone = $("#evaldone_ask_row");
   const trigLp = $("#lp_toggle"), rowLp = $("#lp_ask_row"), lpLook = trigLp && trigLp.className;
   const trigMkt = $("#mktstep_toggle"), rowMkt = $("#mktstep_row"), mktLook = trigMkt && trigMkt.className;
+  const mktOrd = trigMkt && d.steps.find(x => x.step === "marketing").ord;
   if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
     trigMkplan.onclick = () => { const open = rowMkplan.hidden; if (open) closeGenericStep(); rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
     rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
@@ -5768,10 +5769,10 @@ async function renderDealDetail(side, dealId, fromList) {
     if (stepTrig) stepTrig.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
   const closeEvalDone = () => { if (rowEvalDone && !rowEvalDone.hidden) { rowEvalDone.hidden = true; if (trigEvalDone) trigEvalDone.setAttribute("aria-expanded", "false"); } };
-  const closeListingPrep = () => { if (!rowLp || rowLp.hidden) return; rowLp.hidden = true; trigLp.setAttribute("aria-expanded", "false"); trigLp.className = lpLook; const b = otherBright("lp_toggle"); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); } };
-  const openLp = () => { if (lpLook !== "trigbtn plain") trigLp.className = "btn trigbtn"; const b = otherBright("lp_toggle"); if (b && lpLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowLp.hidden = false; trigLp.setAttribute("aria-expanded", "true"); };
-  const closeMktStep = () => { if (!rowMkt || rowMkt.hidden) return; rowMkt.hidden = true; trigMkt.setAttribute("aria-expanded", "false"); trigMkt.className = mktLook; const b = otherBright("mktstep_toggle"); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); } };
-  const openMkt = () => { if (mktLook !== "trigbtn plain") trigMkt.className = "btn trigbtn"; const b = otherBright("mktstep_toggle"); if (b && mktLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowMkt.hidden = false; trigMkt.setAttribute("aria-expanded", "true"); mktStepOpen(d); };
+  const closeListingPrep = () => { if (!rowLp || rowLp.hidden) return; rowLp.hidden = true; trigLp.setAttribute("aria-expanded", "false"); trigLp.className = lpLook; restoreDimmed(); };
+  const openLp = () => { trigLp.className = "btn trigbtn"; dimOther(trigLp); rowLp.hidden = false; trigLp.setAttribute("aria-expanded", "true"); };
+  const closeMktStep = () => { if (!rowMkt || rowMkt.hidden) return; rowMkt.hidden = true; trigMkt.setAttribute("aria-expanded", "false"); trigMkt.className = mktLook; restoreDimmed(); };
+  const openMkt = () => { trigMkt.className = "btn trigbtn"; dimOther(trigMkt); rowMkt.hidden = false; trigMkt.setAttribute("aria-expanded", "true"); mktStepOpen(d); };
   const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
     if (trigFu) { trigFu.setAttribute("aria-expanded", "false"); trigFu.classList.remove("btn", "trigbtn"); trigFu.classList.add("lnk", "nx"); } } };
   // Frans 2026-12-27: "only one pop-over at a time" - the rule above (closeEval/closeEvalDone/closeFu)
@@ -5779,19 +5780,23 @@ async function renderDealDetail(side, dealId, fromList) {
   // [data-step] ask-row (e.g. Exclusive) wasn't part of it, so it and Follow-up's own row could end up
   // open together on the same row. closeGenericStep folds that trigger into the same exclusivity set.
   const closeGenericStep = () => { document.querySelectorAll(".stdrop:not([id])").forEach(drop => {
-    const b = drop.closest("li").querySelector("[data-step]"); if (b) b.setAttribute("aria-expanded", "false"); drop.remove(); }); closeEx(); };
+    const b = drop.closest("li").querySelector("[data-step], [data-step-edit]");
+    if (b) { b.setAttribute("aria-expanded", "false"); b.className = b.dataset.look || b.className; }
+    drop.remove(); }); restoreDimmed(); closeEx(); };
   const trigEx = $("#ex_toggle"), rowEx = $("#ex_row"), exLook = trigEx && trigEx.className;
-  // Frans, 2026-12-31: "only one drop down should be open at a time... the button that shows it is
-  // the one that should pop up yellow... when none are down, the next one in progress is yellow" -
-  // one shared rule, not a per-step reinvention. otherBright() finds whichever OTHER trigger is
-  // currently wearing the yellow "what's next" look (or was already dimmed for an earlier swap);
-  // closeAllSteps() is the one list of every step's own close(), called before any step opens, so
-  // "only one at a time" can never again be missed for a given trigger.
-  const otherBright = selfId => document.querySelector(`.steps3 .sthead .btn.trigbtn:not(#${selfId}), .steps3 .sthead .trigbtn[data-exoff]`);
-  const closeEx = () => { if (!rowEx || rowEx.hidden) return; if (AG.ex && AG.ex.flush) AG.ex.flush(); rowEx.hidden = true; trigEx.setAttribute("aria-expanded", "false"); trigEx.className = exLook; const b = otherBright("ex_toggle"); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); }
+  // Frans, 2026-12-31: "every single step should be accessible and should be shown in black on
+  // yellow if selected... when none are down, the next logical step should show black and yellow,
+  // and all the others should close" - one shared rule, no exceptions for a done or future step:
+  // whichever trigger you open goes bright, whichever else was bright (the default "what's next"
+  // one, or another step you had open) goes back to its own look, and only one is ever open.
+  // otherBright/dimOther/restoreDimmed work by element reference, so they cover both the fixed
+  // step toggles (Exclusive, Listing prep, Marketing) and the per-row date buttons further below.
+  const otherBright = self => { for (const el of document.querySelectorAll(".steps3 .sthead .btn.trigbtn")) if (el !== self) return el; return null; };
+  const dimOther = self => { const b = otherBright(self); if (b) { b.dataset.exoff = 1; b.classList.add("plain"); } };
+  const restoreDimmed = () => { const el = document.querySelector("[data-exoff]"); if (el) { delete el.dataset.exoff; el.classList.remove("plain"); } };
+  const closeEx = () => { if (!rowEx || rowEx.hidden) return; if (AG.ex && AG.ex.flush) AG.ex.flush(); rowEx.hidden = true; trigEx.setAttribute("aria-expanded", "false"); trigEx.className = exLook; restoreDimmed();
     const was = AG.ex || {}; AG.ex = null; (async () => { if (was.fresh) await rpc("kad_agreement_delete", {p_id: was.fresh}); if (was.dirty) { AG.exStay = true; renderDealDetail(side, dealId); } })(); };
-  // only the step he is in is yellow, so the next one steps back while this is open
-  const openEx = () => { if (exLook !== "trigbtn plain") trigEx.className = "btn trigbtn"; const b = otherBright("ex_toggle"); if (b && exLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowEx.hidden = false; trigEx.setAttribute("aria-expanded", "true"); if (!AG.ex) AG.ex = {deal: d.id, past: exLook === "trigbtn plain"}; exBox($("#ex_box"), d, exAll, () => { if (AG.ex) renderDealDetail(side, dealId); }); };
+  const openEx = () => { trigEx.className = "btn trigbtn"; dimOther(trigEx); rowEx.hidden = false; trigEx.setAttribute("aria-expanded", "true"); if (!AG.ex) AG.ex = {deal: d.id, past: exLook === "trigbtn plain"}; exBox($("#ex_box"), d, exAll, () => { if (AG.ex) renderDealDetail(side, dealId); }); };
   const closeAllSteps = () => { closeEx(); closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeFu(); closeGenericStep(); };
   if (trigEx) { const back = !!AG.ex; trigEx.onclick = () => { if (!rowEx.hidden) return closeEx(); closeAllSteps(); syncTrig(); openEx(); };
     if ($("#ex_out")) $("#ex_out").onclick = () => { const q = $("#ex_out_row"); q.hidden = !q.hidden; $("#ex_out").setAttribute("aria-expanded", String(!q.hidden)); };
@@ -5817,28 +5822,37 @@ async function renderDealDetail(side, dealId, fromList) {
   }
   // reaching a step asks for its date, filled in with today; one further on may be picked too - a deal can come in halfway
   // Frans 2026-12-27: "where the fuck is the EXCLUSIVE tag" - this used to hide the trigger the
-  // moment its own ask-row opened, same as data-step-edit's past-date correction (where that's
-  // fine - the row below still names the field by context). Here it left nothing on screen saying
-  // what the date being asked for even was. Now it stays put and toggles, like Follow-up/Evaluation.
-  document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  // moment its own ask-row opened. Now it stays put and toggles, like Follow-up/Evaluation.
+  // Frans, 2026-12-31: "every single step should be accessible and shown black on yellow if
+  // selected" - any step, past or future, goes bright while its own row is open, same as Exclusive/
+  // Listing prep/Marketing; dataset.look is each button's own resting class, captured once here so
+  // closeGenericStep (used when some OTHER trigger forces this one shut) can restore it too.
+  document.querySelectorAll("[data-step]").forEach(b => { b.dataset.look = b.className; b.onclick = () => {
     const li = b.closest("li"), already = li.querySelector(".stdrop:not([id])");
     closeAllSteps(); syncTrig();
     b.setAttribute("aria-expanded", String(!already));
     if (already) return;
+    b.className = "btn trigbtn"; dimOther(b);
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
     save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: drop.querySelector("input").value || null});
-    no.onclick = () => { drop.remove(); b.setAttribute("aria-expanded", "false"); };
-  });
+    no.onclick = () => { drop.remove(); b.setAttribute("aria-expanded", "false"); b.className = b.dataset.look; restoreDimmed(); };
+  }; });
   // a step already past: only its date can be corrected, through kad_deal_step_edit, which (unlike
   // kad_deal_step_set above) never moves the deal - see the migration's comment for why that matters.
-  document.querySelectorAll("[data-step-edit]").forEach(b => b.onclick = () => {
-    const li = b.closest("li"); b.hidden = true;
+  // Stays visible and goes bright while open, same as every other step - it used to hide itself
+  // entirely, which is what "evaluation completely disappeared" (2026-12-31) actually was.
+  document.querySelectorAll("[data-step-edit]").forEach(b => { b.dataset.look = b.className; b.onclick = () => {
+    const li = b.closest("li"), already = li.querySelector(".stdrop:not([id])");
+    closeAllSteps(); syncTrig();
+    b.setAttribute("aria-expanded", String(!already));
+    if (already) return;
+    b.className = "btn trigbtn"; dimOther(b);
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${b.dataset.on || todayIso()}" max="${todayIso()}" required><button type="button" class="btn">Reschedule</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
     save.onclick = () => act("kad_deal_step_edit", {p_id: d.id, p_step: b.dataset.stepEdit, p_on: drop.querySelector("input").value || null});
-    no.onclick = () => { drop.remove(); b.hidden = false; };
-  });
+    no.onclick = () => { drop.remove(); b.setAttribute("aria-expanded", "false"); b.className = b.dataset.look; restoreDimmed(); };
+  }; });
   // Frans 2026-12-22: "the evaluation schedule a drop-down... with a simple calendar pop up, and a time
   // field" - this is the same calendar save the Calendar section's own "Add to the calendar" button uses
   // (kad_event_save), which already moves Initial contact -> Evaluation meeting scheduled by itself for a
@@ -5920,7 +5934,6 @@ async function renderDealDetail(side, dealId, fromList) {
     // black on yellow, the same way listing prep looks right now" - clicking it while it is still
     // upcoming moves the deal there for real (kad_deal_step_set, same RPC the generic future-step
     // buttons use), not just the dropdown opening with the deal left behind at Listing prep.
-    const mktOrd = d.steps.find(x => x.step === "marketing").ord;
     trigMkt.onclick = async () => {
       if (d.step_ord < mktOrd) {
         const r = await rpc("kad_deal_step_set", {p_id: d.id, p_step: "marketing", p_on: null});

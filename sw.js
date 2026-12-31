@@ -24,6 +24,6 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  if (e.request.mode === "navigate" && ["/", page, "/firm", "/accounting"].includes(u.pathname)) e.respondWith(serve(u.pathname + u.search, page, true));
+  if (e.request.mode === "navigate" && (u.pathname === "/" || u.pathname === page)) e.respondWith(serve(u.pathname + u.search, page, true));
   else if (u.pathname.startsWith("/geo/")) e.respondWith(serve(u.pathname, u.pathname, false));
 });
