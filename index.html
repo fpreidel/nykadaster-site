@@ -5337,6 +5337,15 @@ async function renderDealDetail(side, dealId, fromList) {
   const METHOD = {call:"Call", email:"E-mail", text:"Text", in_person:"In person"}, fc = d.first_contact || {}, fu = d.follow_up;
   const cell = (l, x) => x ? `<div class="dcell"><span class="l">${l}</span>${x}</div>` : "";
   const next = d.steps.find(x => x.ord === d.step_ord + 1);
+  // Frans, 2026-12-31: "we have not triggered the listings on yet... after listing prep the next step
+  // is marketing" - Showing was getting the upNext yellow pill the instant Marketing became "now",
+  // by the very "ball sits on the next thing to do" rule he set 2026-12-27 for every other step. That
+  // rule fits a step you simply REACH (first contact, an evaluation date) - there's nothing further to
+  // do there, so the ball rightly moves on. Exclusive/Listing prep/Marketing are different: becoming
+  // "now" is exactly when their own real, possibly unfinished work (the agreement, the checklist, the
+  // channels) starts, so unlike a milestone, "now" IS "the next thing to do" for these three - and the
+  // step after one of them stays dim until it actually finishes, instead of looking done early.
+  const nowChecklist = ["exclusive_sent", "listing_ready", "marketing"].includes(d.step);
   // The full "how you know them" story (referral by whom, which campaign) - shown only on the Initial
   // contact step's own hover/click detail now (Frans 2026-12-23: "that information is available on the
   // initial contact line"), not as its own dline cell anymore.
@@ -5394,7 +5403,7 @@ async function renderDealDetail(side, dealId, fromList) {
     <h3>Progress</h3>
     <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       const isNext = next && x.step === next.step && state !== "past";
-      const upNext = x.ord === d.step_ord + 1 && !inTx;
+      const upNext = x.ord === d.step_ord + 1 && !inTx && !nowChecklist;
       const evalSched = x.step === "evaluation_set" && upNext && side === "seller" && d.mine;
       // Frans, 2026-12-24: reaching Evaluation is where a CMA starts (placeholder only, until RLS comp
       // data is in) - same black-on-yellow treatment as Schedule evaluation, and for the same reason:
@@ -5444,11 +5453,11 @@ async function renderDealDetail(side, dealId, fromList) {
       const liState = x.step === "first_contact" || reached ? "past" : (evalSched || evalDoneTrig || upNext) ? "now" : state;
       return `<li class="${liState}${skipped ? " skip" : ""}"><div class="sthead">
         <span class="dot"></span>
-        ${exTrig ? `<span class="pcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="ex_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+        ${exTrig ? `<span class="pcp"><button type="button" class="${upNext || state === "now" ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="ex_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalSched ? `<span class="pcp evalpcp"><button type="button" class="btn trigbtn" id="eval_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : evalDoneTrig ? `<span class="pcp evaldonepcp"><button type="button" class="btn trigbtn" id="evaldone_sched" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
-          : lpTrig ? `<span class="pcp lppcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="lp_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
-          : mktStepTrig ? `<span class="pcp"><button type="button" class="${upNext ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="mktstep_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+          : lpTrig ? `<span class="pcp lppcp"><button type="button" class="${upNext || state === "now" ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="lp_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
+          : mktStepTrig ? `<span class="pcp"><button type="button" class="${upNext || state === "now" ? "btn trigbtn" : state === "todo" ? "sl slbtn" : "trigbtn plain"}" id="mktstep_toggle" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
           : x.step === "first_contact" && fc.on ? `<span class="sl fchover" tabindex="0">${escHtml(x.label)}<span class="fcdetail">${escHtml(METHOD[fc.method] || "")}${fc.on ? ", " + writtenDayOf(fc.on) : ""}${leadDetail ? " — " + leadDetail : ""}${fc.notes ? " — " + escHtml(fc.notes) : ""}</span></span>`
           : reached ? `<span class="pcp"><button type="button" class="trigbtn plain"${hasPop ? ` id="step_now_toggle" aria-haspopup="true" aria-expanded="false"` : ""}>${escHtml(x.label)}</button></span>`
           : upNext ? `<span class="pcp"><button type="button" class="btn trigbtn" data-step="${x.step}" aria-haspopup="true" aria-expanded="false">${escHtml(x.label)}</button></span>`
