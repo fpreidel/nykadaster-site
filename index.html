@@ -1480,6 +1480,13 @@ only this page's own DOM into an image, client-side - never the screen or other 
      span instead. justify-self:start makes this one hug its own text+padding the same way. */
   .steps3 .slbtn { background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; justify-self:start; }
   .steps3 .slbtn:is(:hover, :focus-visible) { text-decoration:underline; }
+  /* Frans, 2026-12-31: "that evaluation button is way too long" - same bug as the comment above, on a
+     button that starts life as .slbtn (justify-self:start, so it hugs its text) and is swapped to
+     "btn trigbtn" on open, same as Exclusive/Listing prep/Marketing - but unlike those, data-step and
+     data-step-edit sit directly in the grid, not inside a .pcp span, so the swap loses justify-self and
+     the grid stretches it to the full 1fr column. Scoped to a direct .sthead child only, so it never
+     touches trigEx/trigLp/trigMkt (always wrapped in .pcp) or data-step's own upNext .pcp-wrapped case. */
+  .steps3 .sthead > .btn.trigbtn { justify-self:start; }
   /* Frans 2026-12-26: "hovering over should make that piece yellow... but it doesn't mean it becomes
      active" - a jump-ahead preview only, pure CSS, no state change; the click still only opens the
      same confirm drop it always did. */
@@ -5513,7 +5520,7 @@ async function renderDealDetail(side, dealId, fromList) {
             </div>
         <div id="lpj"></div></div></div>
       </div>` : ""}
-      ${mktStepTrig ? `<div class="stdrop" id="mktstep_row" hidden>
+      ${mktStepTrig ? `<div class="stdrop exdrop" id="mktstep_row" hidden>
         <div class="mktoggles">
           <label class="mktog"><input type="checkbox" data-mch="active"> Active listing</label>
           <label class="mktog" data-mchlock><input type="checkbox" data-mch="bhs"> BHS</label>
@@ -5833,7 +5840,7 @@ async function renderDealDetail(side, dealId, fromList) {
     b.setAttribute("aria-expanded", String(!already));
     if (already) return;
     b.className = "btn trigbtn"; dimOther(b);
-    li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
+    li.insertAdjacentHTML("beforeend", `<div class="stdrop exdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
     save.onclick = () => act("kad_deal_step_set", {p_id: d.id, p_step: b.dataset.step, p_on: drop.querySelector("input").value || null});
     no.onclick = () => { drop.remove(); b.setAttribute("aria-expanded", "false"); b.className = b.dataset.look; restoreDimmed(); };
@@ -5848,7 +5855,7 @@ async function renderDealDetail(side, dealId, fromList) {
     b.setAttribute("aria-expanded", String(!already));
     if (already) return;
     b.className = "btn trigbtn"; dimOther(b);
-    li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${b.dataset.on || todayIso()}" max="${todayIso()}" required><button type="button" class="btn">Reschedule</button><button type="button" class="lnk">Cancel</button></span></div>`);
+    li.insertAdjacentHTML("beforeend", `<div class="stdrop exdrop"><span class="ask"><input type="date" value="${b.dataset.on || todayIso()}" max="${todayIso()}" required><button type="button" class="btn">Reschedule</button><button type="button" class="lnk">Cancel</button></span></div>`);
     const drop = li.querySelector(".stdrop:last-child"), [save, no] = drop.querySelectorAll("button");
     save.onclick = () => act("kad_deal_step_edit", {p_id: d.id, p_step: b.dataset.stepEdit, p_on: drop.querySelector("input").value || null});
     no.onclick = () => { drop.remove(); b.setAttribute("aria-expanded", "false"); b.className = b.dataset.look; restoreDimmed(); };
