@@ -629,6 +629,8 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .setgrid select { background:#1a1d20; }
   .setgrid input:focus, .setgrid select:focus { border-bottom-color:var(--brass); }
   .setgrid input::placeholder { color:#8f959b; }
+  .setgrid .setval { display:block; width:100%; margin-top:5px; padding:8px 2px; font:400 16px "Helvetica Neue", Arial, sans-serif; color:#f1f4f6;
+    border-bottom:1px solid #43474b; letter-spacing:.01em; }
   @media (max-width:760px) { .nav .tag { display:none; } .setgrid { grid-template-columns:1fr; } .settings { margin:14px -18px 0; padding:18px; }
     .navb { padding:8px 10px; letter-spacing:.1em; } }
   /* V23: icons instead of words; the count sits on the corner of the dashboard icon */
@@ -1771,6 +1773,10 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #cx_mkt h3.bfh { display:flex; justify-content:space-between; align-items:baseline; gap:16px; } #cx_mkt h3.bfh .lnk { font-weight:400; } .bfmail { max-width:600px; margin-top:8px; border:1px solid var(--k6); background:#fff; color:#222; } .bfmail .top, .bfmail .foot { display:block; width:100%; } .bfmail .tx { padding:24px 28px; font-size:15px; line-height:1.5; } .bfmail .tx p { margin:0 0 14px; } .bfmail .lg { display:block; max-width:180px; max-height:70px; margin-top:14px; }
   .bfc { display:flex; align-items:center; gap:10px; } .bfc input[type=color] { width:38px; height:38px; padding:0; border:1px solid var(--k5); background:none; cursor:pointer; }
   #deal_mk .mkr { padding-left:0; padding-right:0; } #deal_mk .btn { margin-top:14px; }
+  .mktabs { display:flex; gap:22px; margin:10px 0 14px; border-bottom:1px solid var(--k6); }
+  .mktabs button { background:none; border:0; padding:0 0 10px; margin-bottom:-1px; font:500 13px "Helvetica Neue", Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--k4); cursor:pointer; border-bottom:2px solid transparent; }
+  .mktabs button.on { color:var(--ink); border-bottom-color:var(--brass); }
+  .mktabs button:hover { color:var(--brass); }
   .mkday { font-size:14px !important; color:var(--k2) !important; } .mkday input { border:0; border-bottom:1px solid var(--k4); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
   .mksum { margin:20px 0 0; display:grid; grid-template-columns:max-content 1fr; gap:8px 24px; font-size:15px; line-height:1.45; } .mksum dt { color:var(--muted); } .mksum dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
   .mkask { margin-top:22px; padding-top:20px; border-top:1px solid var(--k5); } .mkask .tick { display:flex; align-items:baseline; gap:10px; margin:14px 0; font-size:15px; cursor:pointer; } .mkask .tick input { accent-color:var(--ink); } .mkask .tick small { display:block; margin-top:2px; font-size:13px; color:var(--muted); } .mkask .compose { border-top:0; padding-top:0; }
@@ -5355,7 +5361,7 @@ async function renderDealDetail(side, dealId, fromList) {
       : d.thanks ? (() => { const t = d.thanks, n = escHtml(t.to || "them"); return `<div class="nudge done"><div class="nq">${t.state === "sent" ? `You thanked ${n}, ${dayOf(t.on)}.` : t.state === "failed" ? `Not sent to ${n}.` : t.mac_on ? `Your text to ${n} is going out.` : `Your text to ${n} is waiting for your Mac.`}</div>
         ${t.body ? `<div class="bubble">${escHtml(t.body)}</div>` : ""}${t.error ? `<div class="tst">${escHtml(t.error)}</div>` : ""}${t.state === "waiting" || t.state === "failed" ? `<button type="button" class="lnk" id="nudge_again">${t.state === "waiting" ? "Undo" : "Back to writing"}</button>` : ""}</div>`; })() : ""}
     <h3>Progress</h3>
-    <ol class="steps3">${d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
+    <ol class="steps3">${(() => { const liArr = d.steps.filter(x => x.ord <= last).map(x => { const state = x.ord < d.step_ord || inTx ? "past" : x.ord === d.step_ord ? "now" : "todo";
       const isNext = next && x.step === next.step && state !== "past";
       const upNext = x.ord === d.step_ord + 1 && !inTx;
       const evalSched = x.step === "evaluation_set" && upNext && side === "seller" && d.mine;
@@ -5488,15 +5494,30 @@ async function renderDealDetail(side, dealId, fromList) {
           <button type="submit" class="btn">Save</button>
           <button type="button" class="lnk" id="fu_cancel">Cancel</button>
         </span>
-      </form>` : ""}</li>`; }).join("")}</ol>
-    ${side === "seller" && d.mine ? `<h3>Marketing</h3><div id="deal_mk"></div>` : ""}
+      </form>` : ""}</li>`; });
+      const lpIdx = d.steps.filter(x => x.ord <= last).findIndex(x => x.step === "listing_ready");
+      if (side === "seller" && d.mine && lpIdx !== -1) liArr.splice(lpIdx + 1, 0,
+        // Frans, 2026-12-31: "marketing is the next step after the prep, you can't market without the
+        // prep" - so it sits in the actual Progress sequence, right after Listing prep. But it stays
+        // non-blocking (his call, separately): no ord of its own in kad_deal_step, no past/now state,
+        // just a quiet todo-styled row that jumps down to the real Marketing section below.
+        `<li class="todo"><div class="sthead"><span class="dot"></span><button type="button" class="sl slbtn" id="mkt_jump">Marketing</button></div></li>`);
+      return liArr.join(""); })()}</ol>
+    ${side === "seller" && d.mine ? `<h3>Marketing</h3>
+      <div class="mktabs" role="tablist" aria-label="Marketing channel">
+        <button type="button" data-mktab="web">Web</button>
+        <button type="button" data-mktab="emails">Emails</button>
+        <button type="button" data-mktab="eblast">Eblast</button>
+        <button type="button" data-mktab="social">Social</button>
+      </div>
+      <div id="deal_mk"></div>` : ""}
     ${docCardHtml(docsByCat, d.mine)}
     ${dealActivityCardHtml()}
     <h3>Transaction</h3><div id="deal_tx"></div>
     <div class="btns"><button type="button" class="del" id="detail_del">Delete</button><span class="nnote" id="detail_msg"></span></div>
   </div></div>`;
   clientTransactions(d, side, txs);
-  if (side === "buyer") { wishCard(d); sharedListingsCard(d); if (d.mine) blindPacketCard(d); } else if (d.mine) dealMarketing(d);
+  if (side === "buyer") { wishCard(d); sharedListingsCard(d); if (d.mine) blindPacketCard(d); } else if (d.mine) mktShell(d);
   if (!d.mine) { document.querySelectorAll(".ddetail .lnk, .ddetail .del, #fu_new").forEach(e => e.remove());
     if (!fu && $("#fu_form")) $("#fu_form").innerHTML = `<span class="nnote">None set</span>`;
     if ($("#pfs_root")) $("#pfs_root").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = true);
@@ -5708,6 +5729,7 @@ async function renderDealDetail(side, dealId, fromList) {
   if ($("#mkplan_toggle")) { const trigMkplan = $("#mkplan_toggle"), rowMkplan = $("#mkplan_row");
     trigMkplan.onclick = () => { const open = rowMkplan.hidden; if (open) closeGenericStep(); rowMkplan.hidden = !open; trigMkplan.setAttribute("aria-expanded", String(open)); };
     rowMkplan.querySelectorAll("[data-bucket]").forEach(b => b.onchange = () => act("kad_marketing_bucket_set", {p_id: d.id, p_bucket: b.dataset.bucket, p_on: b.checked})); }
+  if ($("#mkt_jump")) $("#mkt_jump").onclick = () => $("#deal_mk").scrollIntoView({behavior: "smooth", block: "start"});
   // Frans 2026-12-27: "only one item is bright yellow... it either is the default we expect to be
   // clicked next, or the one hovered, or the one that's been clicked on - never both." The hover case
   // was already right (the :has() rule below swaps looks on hover alone); this covers the same swap
@@ -6444,7 +6466,7 @@ function showSignIn(note) {
   $("#si_go").onclick = go;
   $("#si_email").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
 }
-let started = false, MARKETING = false, ACCOUNTING = false;
+let started = false, MARKETING = false, ACCOUNTING = false, SUPPORT = false, SUPPORT_AGENT = null, SUPPORT_AGENTS = [];
 // Frans 2026-12-21: marketing signs in to "no real access to anything except for the listings ... and to
 // the brokers' individual information" - kad_department() is already granted to authenticated for this.
 // A visibly narrower shell, not just empty screens behind the ordinary one: no Sales/Rentals/Buildings/
@@ -6456,18 +6478,151 @@ function marketingShell() {
   if (!$("#nav_contacts").classList.contains("on")) openContacts();   // openContacts toggles closed if it is already open - home must never close this, only land on Listings
   cxView("listings");
 }
+// SUPPORT (Frans 2026-12-30: in-house support - "limited, somewhat limited access... we can curate that as
+// we go along" - should not log in "under our name" the way ReSource lets them; a new role the database
+// treats as a stranger everywhere else, same as accounting, with only this hand-built surface). First picks
+// which agent they've been curated into (kad_support_agents - a firm admin grants these), then sees that
+// agent's due/overdue/exclusive-ending counts and the firm's listing-prep steps. Contacts is left as the
+// ordinary shared panel - already safe to open as-is, since every private field there is keyed to true row
+// ownership, never to "is the viewer a user" - so it needed no shell of its own. No Sales/Rentals/Buildings/
+// Sellers/Buyers switcher, no raw deal access: this role fails kad_is_user() by design.
+function supportShell() {
+  for (const q of ["#tabs", "#find", "#dash", "#nav_dash", "#help_fab"]) if ($(q)) $(q).hidden = true;
+  if ($("#nav_cal")) $("#nav_cal").hidden = true;   // the ordinary Calendar panel calls RPCs this role can't use
+  (async () => { SUPPORT_AGENTS = (await rpc("kad_support_agents", {})) || []; if (!SUPPORT_AGENT && SUPPORT_AGENTS.length === 1) SUPPORT_AGENT = SUPPORT_AGENTS[0].id; supportPaint(); })();
+}
+// Contacts, read-only: the acting-as agent's own Rolodex (kad_support_contact_page), the firm's
+// shared directory (vendors/attorneys/etc), the outside-broker search, and the firm's own people.
+// No star/add/edit/delete here - those RPCs write under kad_uid() (the support login), not the
+// agent being acted for, which would misattribute the record. That needs its own design, not a
+// gate widen - left out of this increment on purpose.
+let SUP_CX_TAB = "mine", SUP_CX_Q = "";
+function openSupportContacts() {
+  if ($("#nav_contacts").classList.contains("on")) { showContacts(false); return; }
+  for (const q of ["#cx_words", "#cx_filters", "#cx_heading", "#so_heading"]) if ($(q)) $(q).hidden = true;
+  $("#cx_collapsed_search").closest(".personsearch-wrap").hidden = true;
+  showContacts(true);
+  supCxPaint();
+}
+function supCxRow(name, company, email, phones, type) {
+  return cardHtml({name, pic: "", own: false, emails: email ? [email] : [], phones: (phones || []).map(v => typeof v === "string" ? {v} : {v: v.v, l: v.l}), company: escHtml(company || ""), address: "", type: escHtml(type || ""), extra: "", sideText: false, side: ""});
+}
+function supCxPaint() {
+  const who = (SUPPORT_AGENTS.find(a => a.id === SUPPORT_AGENT) || {}).name || "";
+  $("#contactsbody").innerHTML = `<div class="cxwords" role="group" aria-label="Contacts">
+      <button type="button" data-supcv="mine" class="${SUP_CX_TAB === "mine" ? "on" : ""}">${esc(who)}'s contacts</button>
+      <button type="button" data-supcv="dir" class="${SUP_CX_TAB === "dir" ? "on" : ""}">Shared directory</button>
+      <button type="button" data-supcv="brokers" class="${SUP_CX_TAB === "brokers" ? "on" : ""}">Brokers</button>
+      <button type="button" data-supcv="people" class="${SUP_CX_TAB === "people" ? "on" : ""}">Firm people</button>
+    </div>
+    <div class="card cxcard"><div class="cxtop"><input type="text" id="sup_cx_q" placeholder="Search" value="${esc(SUP_CX_Q)}" autocomplete="off"><span class="cxn" id="sup_cx_n"></span></div>
+      <div id="sup_cx_list"><div class="loading">Loading</div></div>
+      <p class="sub">Read-only: this view is for looking somebody up, not for adding or changing contacts.</p></div>`;
+  document.querySelectorAll("[data-supcv]").forEach(b => b.onclick = () => { SUP_CX_TAB = b.dataset.supcv; SUP_CX_Q = ""; supCxPaint(); });
+  let t; $("#sup_cx_q").oninput = () => { clearTimeout(t); t = setTimeout(() => { SUP_CX_Q = $("#sup_cx_q").value.trim(); supCxLoad(); }, 200); };
+  supCxLoad();
+}
+async function supCxLoad() {
+  const list = $("#sup_cx_list"), n = $("#sup_cx_n"), q = SUP_CX_Q; if (!list) return;
+  if (SUP_CX_TAB === "mine") {
+    const r = await rpc("kad_support_contact_page", {p_agent_id: SUPPORT_AGENT, p: {q, limit: 200}}); if (!list.isConnected) return;
+    if (!r || !r.rows) { list.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
+    n.textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " contact" : " contacts");
+    list.innerHTML = r.rows.map(c => `<div class="cxrow pcrow still">${supCxRow(c.name, c.company, c.email, c.phones || (c.phone ? [c.phone] : []), [TYPE_LABEL[c.bucket] || c.bucket, c.licensed ? licText(c.licensed) : ""].filter(Boolean).join(" · "))}</div>`).join("") || `<p class="nodata">${q ? "Nobody found." : "No contacts yet."}</p>`;
+  } else if (SUP_CX_TAB === "dir") {
+    const r = await rpc("kad_directory_page", {p: {q, limit: 200}}); if (!list.isConnected) return;
+    if (!r || !r.rows) { list.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
+    n.textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " card" : " cards");
+    list.innerHTML = r.rows.map(c => `<div class="cxrow pcrow still">${supCxRow(c.name, c.company, c.email, c.phones, TYPE_LABEL[c.kind] || c.kind)}</div>`).join("") || `<p class="nodata">${q ? "Nobody found." : "No cards yet."}</p>`;
+  } else if (SUP_CX_TAB === "brokers") {
+    const r = await rpc("kad_broker_page", {p: {q, limit: 200}}); if (!list.isConnected) return;
+    if (!r || !r.rows) { list.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
+    n.textContent = r.total.toLocaleString("en-US") + (r.total === 1 ? " broker" : " brokers");
+    list.innerHTML = r.rows.map(b => { const w = b.reach || {}; return `<div class="cxrow pcrow still">${supCxRow(`${b.first} ${b.last}`.trim(), b.company, (w.emails || [])[0], w.phones, licText(b))}</div>`; }).join("") || `<p class="nodata">${q ? "Nobody found." : "No brokers found."}</p>`;
+  } else {
+    const r = await rpc("kad_people", {}); if (!list.isConnected) return;
+    const people = ((r && r.people) || []).filter(p => !q || p.name.toLowerCase().includes(q.toLowerCase()) || (p.email || "").toLowerCase().includes(q.toLowerCase()));
+    n.textContent = people.length.toLocaleString("en-US") + (people.length === 1 ? " person" : " people");
+    list.innerHTML = people.map(p => `<div class="cxrow pcrow still">${supCxRow(p.name, "", p.email, [], p.role)}</div>`).join("") || `<p class="nodata">${q ? "Nobody found." : "Nobody listed."}</p>`;
+  }
+}
+// Settings, read-only: just the Details tab (profile/license/bio fields), via
+// kad_support_settings_details - scoped down in conversation from the whole Settings area
+// (Frans: "Just Details, view-only", then "Profile/license/bio only" once Commission entries and
+// the Access log turned out to also live on that tab). No Team/Proposals/Agreements/Directors/
+// Firm here, and no headshot or CE certificate (both read via a signed storage URL whose RLS has
+// no support carve-out - see the migration's own comment).
+function openSupportSettings() {
+  if ($("#nav_set").classList.contains("on")) { showSettings(false); return; }
+  if ($("#nav_contacts").classList.contains("on")) showContacts(false);
+  showCalendar(false); showSettings(true);
+  $("#stabs").hidden = true; $("#stabs").innerHTML = "";
+  supSetPaint();
+}
+async function supSetPaint() {
+  const box = $("#setbody"), who = (SUPPORT_AGENTS.find(a => a.id === SUPPORT_AGENT) || {}).name || "";
+  box.innerHTML = `<div class="loading">Loading</div>`;
+  const d = await rpc("kad_support_settings_details", {p_agent_id: SUPPORT_AGENT}); if (!box.isConnected) return;
+  if (!d) { box.innerHTML = `<p class="nodata">This did not load.</p>`; return; }
+  const b = d.broker || {};
+  const row = (label, val) => val ? `<label>${esc(label)}<span class="setval">${esc(val)}</span></label>` : "";
+  box.innerHTML = `<h3 class="pph">${esc([b.first_name, b.last_name].filter(Boolean).join(" ") || who)}</h3>
+    <p class="sub" style="margin:0 0 14px">Read-only: ${esc(who)}&#8217;s own Settings &gt; Details, for looking something up, not for changing it.</p>
+    <div class="setgrid">${row("Sign-in e-mail", d.email)}${row("Pronouns", b.pronouns)}${row("Title", b.title)}${row("Firm", b.firm)}
+      ${row("Office", b.office_address)}${row("Office telephone", b.office_phone)}${row("Mobile", b.mobile)}${row("Website", b.website)}${row("Public e-mail", b.public_email)}
+      ${row("License number", b.license_number)}${row("Licensed as", b.licensed_as)}${row("License type", b.license_type)}
+      ${row("License since", b.license_since ? cityDay(b.license_since) : "")}${row("License expires", b.license_expires ? cityDay(b.license_expires) : "")}</div>
+    ${b.bio ? `<h3 class="pph">Bio</h3><p class="sub" style="white-space:pre-wrap;margin:0 0 14px">${esc(b.bio)}</p>` : ""}
+    <h3 class="pph">Additional licenses</h3>
+    ${(d.licenses || []).length ? d.licenses.map(l => `<div class="broker-rec"><div class="setgrid">${row("State", l.state)}${row("Company", l.company)}${row("License number", l.license_number)}
+        ${row("Licensed as", l.licensed_as)}${row("License type", l.license_type)}${row("Since", l.license_since ? cityDay(l.license_since) : "")}${row("Expires", l.license_expires ? cityDay(l.license_expires) : "")}</div></div>`).join("")
+      : `<p class="offempty">None logged.</p>`}
+    <h3 class="pph">Continuing education</h3>
+    ${(d.ce_courses || []).length ? `<table class="ltable"><tr><th>COURSE</th><th>DATE</th><th>HOURS</th></tr>
+        ${d.ce_courses.map(c => `<tr><td>${esc(c.course_title || "")}</td><td>${c.course_date ? cityDay(c.course_date) : ""}</td><td>${esc(c.hours != null ? c.hours : "")}</td></tr>`).join("")}</table>`
+      : `<p class="offempty">Nothing logged yet.</p>`}`;
+}
+function supportPaint() {
+  if (!SUPPORT_AGENT) {
+    $("#view").innerHTML = `<div class="signin"><span class="lbl">Support</span><h2>Who are you looking at?</h2>
+      <div class="sub">Pick the agent you have been given access to.</div>
+      ${SUPPORT_AGENTS.map(a => `<button type="button" class="btn" data-sup-pick="${esc(a.id)}">${esc(a.name || "")}</button>`).join("") || '<p class="sub">Nobody has given you access to an agent yet.</p>'}</div>`;
+    document.querySelectorAll("[data-sup-pick]").forEach(b => { b.onclick = () => { SUPPORT_AGENT = b.dataset.supPick; supportPaint(); }; });
+    return;
+  }
+  const who = (SUPPORT_AGENTS.find(a => a.id === SUPPORT_AGENT) || {}).name || "";
+  $("#view").innerHTML = `<div class="books"><div class="bkt">
+      <button type="button" data-sk="cal">Calendar &amp; dashboard</button>
+      <button type="button" data-sk="prep">Listing prep</button>
+    </div><div id="sup_box"></div>
+    <p class="sub">Acting as <b>${esc(who)}</b>${SUPPORT_AGENTS.length > 1 ? ` &middot; <a href="#" id="sup_switch">switch</a>` : ""}. Contacts and Settings (top right) are read-only for now.</p></div>`;
+  const go = async k => { stab = k; document.querySelectorAll("[data-sk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sk === k));
+    const x = $("#sup_box"); x.innerHTML = '<div class="loading">Loading</div>';
+    if (k === "cal") { const t = await rpc("kad_support_agent_tiles", {p_agent_id: SUPPORT_AGENT});
+      x.innerHTML = !t || t.code ? '<p class="sub">That did not work.</p>' : `<div class="vbs">
+        <div class="vb"><div class="vbh"><b>${t.due}</b><span>due today or before</span></div></div>
+        <div class="vb" data-s="${t.overdue ? "red" : ""}"><div class="vbh"><b>${t.overdue}</b><span>overdue</span></div></div>
+        <div class="vb"><div class="vbh"><b>${t.ending}</b><span>exclusives ending within 30 days</span></div></div>
+      </div>`;
+    } else { const r = await rpc("kad_support_listing_steps", {});
+      x.innerHTML = Array.isArray(r) ? `<div class="vbs">${r.map(s => `<div class="vb"><div class="vbh"><b>${esc(s.headline)}</b><span>${esc(s.agent)}</span></div><div class="vbb"><span>${esc(s.label)}</span></div></div>`).join("") || '<p class="sub">No listings in prep.</p>'}</div>` : '<p class="sub">That did not work.</p>'; }
+  };
+  document.querySelectorAll("[data-sk]").forEach(b => { b.onclick = () => go(b.dataset.sk); }); go("cal");
+  if ($("#sup_switch")) $("#sup_switch").onclick = e => { e.preventDefault(); SUPPORT_AGENT = null; supportPaint(); };
+}
 async function startApp() {
   if (started) return; started = true;
   $("#tabs").hidden = false; $("#find").hidden = false; $("#nav_dash").hidden = false; $("#nav_contacts").hidden = false; $("#nav_cal").hidden = false; $("#cal_day").textContent = +cityToday().slice(8); $("#nav_set").hidden = false; $("#view").innerHTML = "";
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
-  const [dep, role] = await Promise.all([rpc("kad_department", {}), rpc("kad_my_role", {})]); MARKETING = dep === "marketing"; ACCOUNTING = role === "accounting";
-  if (ACCOUNTING) accountingShell(); else if (MARKETING) marketingShell(); else { dashboard(); stArrive(byMail); }
+  const [dep, role] = await Promise.all([rpc("kad_department", {}), rpc("kad_my_role", {})]); MARKETING = dep === "marketing"; ACCOUNTING = role === "accounting"; SUPPORT = role === "support";
+  if (ACCOUNTING) accountingShell(); else if (MARKETING) marketingShell(); else if (SUPPORT) supportShell(); else { dashboard(); stArrive(byMail); }
 }
 // the name goes back to the main screen: choices closed, results cleared, dashboard in view
 $("#home").onclick = () => {
   if (!started) return;
   if (ACCOUNTING) { accountingShell(); return; }
   if (MARKETING) { marketingShell(); return; }
+  if (SUPPORT) { supportPaint(); return; }
   tab = null; $("#panel").hidden = true; $("#panelbar").hidden = true; $("#qmain").hidden = true;
   document.querySelectorAll("#tabs .choice").forEach(b => b.classList.remove("on"));
   $("#tabs").classList.remove("picked");
@@ -6985,9 +7140,11 @@ function showSettings(on) {
   if (on) openPanel("#setview", "#set_backdrop"); else closePanel("#setview", "#set_backdrop");
 }
 async function openSettings() {
+  if (SUPPORT) return openSupportSettings();
   if ($("#nav_set").classList.contains("on")) { showSettings(false); return; }
   if ($("#nav_contacts").classList.contains("on")) showContacts(false);
   showCalendar(false); showSettings(true);
+  $("#stabs").hidden = false;
   $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
   const [set, firm] = await Promise.all([rpc("kad_settings", {}), rpc("kad_people", {})]); SET = set || {};
@@ -8445,6 +8602,25 @@ function agMail(box, x, d, form, after, low) {
     room.querySelectorAll("input").forEach(i => i.onchange = () => { if (i.name === "agm_who") who = i.value; else what = i.value; go(); }); go(); if (copy) room.scrollIntoView({block: "nearest"}); };
   return {open: () => open(null), signed: open, shut: () => { if (which) shut(); }};
 }
+// Marketing, one deal's own section (Frans, 2026-12-31: "a section between listing prep, and
+// showing... web, emails, eblast, social and any other way you can think of marketing"). Non-
+// blocking, parallel - it doesn't gate the Progress stepper from reaching Showing, so it stays
+// its own shell here rather than a step in kad_deal_step, and keeps its own tab memory (MKTAB)
+// across a re-render of the same deal. Eblast is the pre-existing mailer campaign tool
+// (dealMarketing, below), just moved under a tab; Web, Emails and Social are placeholders for
+// their own increments - Web especially, since it means deciding what "published" means (this
+// site, StreetEasy, the firm's own site) and who approves it, not just wiring a toggle.
+let MKTAB = "eblast";
+function mktShell(d) {
+  const bar = document.querySelector(".mktabs"); if (!bar) return;
+  bar.querySelectorAll("[data-mktab]").forEach(b => { b.classList.toggle("on", b.dataset.mktab === MKTAB); b.onclick = () => { MKTAB = b.dataset.mktab; mktShell(d); }; });
+  const box = $("#deal_mk"); if (!box) return;
+  if (MKTAB === "eblast") return dealMarketing(d);
+  const soon = {web: "Publishing this listing to the web \u2014 this site, StreetEasy, the rest \u2014 isn\u2019t built yet.",
+    emails: "Sending a one-off e-mail about this listing to a contact isn\u2019t built yet.",
+    social: "Posting this listing to social media isn\u2019t built yet."};
+  box.innerHTML = `<p class="nnote">${esc(soon[MKTAB] || "")}</p>`;
+}
 // the mailers of one listing, on the seller's file, and the start of a new one
 async function dealMarketing(d) {
   const box = $("#deal_mk"); if (!box) return;
@@ -8462,10 +8638,10 @@ async function dealMarketing(d) {
     "Commission Agreement (Off-Market Sellers Agreement  no Co-Broker)", "Commission Agreement (Off-Market Sellers Agreement  with Co-Broker)"];
   const [ag, r] = await Promise.all([rpc("kad_agreements", {p_deal: d.id}), mktLoad()]);
   const signed = !!((ag && ag.rows) || []).find(a => MKT_AUTH_KINDS.includes(a.kind) && exSigned(a) && (!a.fields.end || a.fields.end >= cityToday()));
-  if (!box.isConnected) return;
+  if (!box.isConnected || MKTAB !== "eblast") return;   // the Eblast tab may no longer be the one showing by the time this lands
   const mine = Array.isArray(r) ? r.filter(m => m.deal_id === d.id) : [], go = async (m, seed) => { if (!$("#nav_contacts").classList.contains("on")) await openContacts(); cxView("mkt"); mktOpen(m, false, seed); };
   box.innerHTML = `${Array.isArray(r) ? "" : `<p class="nnote">The mailers did not load.</p>`}${mine.map(m => { const [t, c] = mkSay(m); return `<button type="button" class="mkr" data-mk="${m.id}"><span><b>${escHtml(mkKind(m))}</b><i>${m.count ? mkPeople(m.count) : ""}</i></span><em class="${c}">${t}</em></button>`; }).join("")}
-    ${signed ? `<button type="button" class="btn" data-mkgo>Market this listing</button>` : `<p class="nnote">A mailer can start here once the exclusive is signed.</p>`}`;
+    ${signed ? `<button type="button" class="btn" data-mkgo>Market this listing</button>` : ""}`;
   box.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => go(mine.find(m => m.id === b.dataset.mk)));
   if (signed) box.querySelector("[data-mkgo]").onclick = async e => { e.target.disabled = true; const l = {};
     // bedrooms, bathrooms and sizes from the offering plan, when it has this apartment; said to be so, and his to correct
@@ -8616,6 +8792,7 @@ async function cxCollapsedSearch(q) {
   });
 }
 async function openContacts() {
+  if (SUPPORT) return openSupportContacts();
   if ($("#nav_contacts").classList.contains("on")) { showContacts(false); return; }
   if ($("#nav_set").classList.contains("on")) showSettings(false);
   showCalendar(false); showContacts(true);
@@ -9468,7 +9645,7 @@ async function adBudgets(box, tab) {
 const EXTRA = {rows: []};
 // WORK THAT CAME IN (Frans 2026-12-30: "a dashboard tile is lit up to indicate the pictures are available for review"): one tile for each, a click opens it in Listing prep
 const WORK = {rows: []}, WORK_SAY = {photos: "Photographs to review", floorplan: "Floor plan to review", video: "Video to review", threed: "3D tour to review"};
-async function workLoad() { if (MARKETING || ACCOUNTING) return; const r = await rpc("kad_vendor_reviews", {}); WORK.rows = Array.isArray(r) ? r : []; actionCount(); const at = $("#d_extra"); if (!at) return; document.querySelectorAll(".d_work").forEach(x => x.remove());
+async function workLoad() { if (MARKETING || ACCOUNTING || SUPPORT) return; const r = await rpc("kad_vendor_reviews", {}); WORK.rows = Array.isArray(r) ? r : []; actionCount(); const at = $("#d_extra"); if (!at) return; document.querySelectorAll(".d_work").forEach(x => x.remove());
   at.insertAdjacentHTML("beforebegin", WORK.rows.map((w, i) => `<div class="tile mgtile d_work" data-w="${i}" role="button" tabindex="0"><div class="v num">${w.n}</div><div class="k">${WORK_SAY[w.item]}</div><div class="s">${esc(w.address)}</div></div>`).join(""));
   document.querySelectorAll(".d_work").forEach(t => { t.onclick = () => workOpen(WORK.rows[t.dataset.w]); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; }); }
 async function workOpen(w) { Object.assign(LPJ, {deal: w.deal, open: {[w.item]: true}, pick: {}, again: {}, text: {}, no: {}}); openClient("seller", w.deal);
