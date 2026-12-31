@@ -230,7 +230,9 @@ const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1Ni
 // Same anon key as site/index.html (Frans 2026-12-06's own comment there applies here too): RLS, not this
 // key, is what gates access - kad_guest/kad_maintainer policies answer only a signed-in vendor account,
 // scoped to exactly their own invites and grants (docs/deal-guest-portal-design.md).
-const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+// UPLOADS (Frans 2026-12-30: "it is very slow"): the storage has its own address that takes a file two to three times as fast. When a network does not let it through, the ordinary one takes it
+const upFetch = (u, o) => { const s = String((u && u.url) || u); return !o || !/^(POST|PUT)$/i.test(o.method || "") || !s.startsWith(SB + "/storage/v1/object/") || /^\/storage\/v1\/object\/(sign|list|move|copy|info|upload)\b/.test(s.slice(SB.length)) ? fetch(u, o) : fetch(s.replace(".supabase.co/", ".storage.supabase.co/"), o).catch(e => o.signal && o.signal.aborted ? Promise.reject(e) : fetch(u, o)); };
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}, global: {fetch: upFetch}});
 // A FILE DROPPED ON THE PAGE NEVER OPENS IN THE BROWSER (Frans 2026-12-30). On a button that takes files it is taken, as if chosen there; anywhere else nothing happens. A place with its own drop comes first.
 const dropFiles = e => !e.defaultPrevented && e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !(e.target.matches && e.target.matches('input[type="file"]:not(:disabled)'));
 const dropInput = e => { const l = e.target.closest && e.target.closest("label"), i = l && l.querySelector('input[type="file"]'); return i && !i.disabled ? i : null; };
