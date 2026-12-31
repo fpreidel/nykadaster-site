@@ -2199,7 +2199,9 @@ const byMail = location.hash.includes("access_token");   // this page was opened
 // UPLOADS (Frans 2026-12-30: "it is very slow"): the storage has its own address that takes a file two to three times as fast. When a network does not let it through, the ordinary one takes it
 const upFetch = (u, o) => { const s = String((u && u.url) || u); return !o || !/^(POST|PUT)$/i.test(o.method || "") || !s.startsWith(SB + "/storage/v1/object/") || /^\/storage\/v1\/object\/(sign|list|move|copy|info|upload)\b/.test(s.slice(SB.length)) ? fetch(u, o) : fetch(s.replace(".supabase.co/", ".storage.supabase.co/"), o).catch(e => o.signal && o.signal.aborted ? Promise.reject(e) : fetch(u, o)); };
 const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: !PLACE, ...(PLACE ? {storageKey: `kad-${PLACE[0]}`} : {})}, global: {fetch: upFetch}});
-if (PLACE) document.querySelector(".band .name .tag").textContent = TITLE;
+// whose app this is: from the link (?who=), kept for the next time
+let WHO = null; const whoKey = PLACE && `kad-${PLACE[0]}-who`, whoSet = id => { WHO = id; try { if (id) localStorage.setItem(whoKey, id); else localStorage.removeItem(whoKey); } catch (e) { /* no storage: asked again next time */ } };
+if (PLACE) { document.querySelector(".band .name .tag").textContent = TITLE; const q = new URLSearchParams(location.search).get("who"); if (/^[0-9a-f-]{36}$/i.test(q || "")) { whoSet(q.toLowerCase()); history.replaceState(null, "", location.pathname); } else try { WHO = localStorage.getItem(whoKey); } catch (e) {} }
 // A FILE DROPPED ON THE PAGE NEVER OPENS IN THE BROWSER (Frans 2026-12-30). On a button that takes files it is taken, as if chosen there; anywhere else nothing happens. A place with its own drop comes first.
 const dropFiles = e => !e.defaultPrevented && e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !(e.target.matches && e.target.matches('input[type="file"]:not(:disabled)'));
 const dropInput = e => { const l = e.target.closest && e.target.closest("label"), i = l && l.querySelector('input[type="file"]'); return i && !i.disabled ? i : null; };
@@ -6536,23 +6538,29 @@ function showSignIn(note) {
     $("#si_go").disabled = true; $("#si_msg").textContent = "Sending…"; stKeep();
     const {error} = await sbc.auth.signInWithOtp({email, options: {shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname}});
     $("#si_go").disabled = false;
+    if (!error) try { localStorage.setItem("kad_mail", email); } catch (e) {}
     $("#si_msg").textContent = error ? "Not sent: " + error.message
       : `A sign-in link is on its way to ${email}. Open it on this computer; you stay signed in afterwards.`;
   };
+  try { $("#si_email").value = localStorage.getItem("kad_mail") || ""; } catch (e) {}   // his address from last time
   $("#si_go").onclick = go;
   $("#si_email").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
 }
-// Firm and Accounting: a code by e-mail, typed here. A link would open in the browser, as whoever is signed in there
-function codeSignIn(note) {
+// Firm and Accounting: a code by e-mail, typed here. A link would open in the browser, as whoever is signed in there. WHO came with the link or the app, or signed in here before: then the
+// code goes out by itself and nobody types an address (Frans 2026-12-31: "you're sending it to a fucking email. So why are you asking me to put the email in"). Only a bare page has to ask, once
+async function codeSignIn(note) {
   const ask = body => fetch(SB + "/functions/v1/firm-invite", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
-  $("#view").innerHTML = `<form class="signin" novalidate><span class="lbl">${TITLE}</span><h2>Sign in</h2><input type="email" id="si_email" placeholder="E-mail address" aria-label="E-mail address" autocomplete="email"><input id="si_code" inputmode="numeric" maxlength="10" placeholder="Code from the e-mail" aria-label="Code from the e-mail" autocomplete="one-time-code" hidden>
-    <button class="btn" id="si_go">E-mail me a code</button><div class="msg" id="si_msg" role="status">${note || ""}</div></form>`;
-  const form = $("#view form"), m = $("#si_msg"), b = $("#si_go"), c = $("#si_code"), at = $("#si_email"); let to = "";
-  at.oninput = () => { if (to) { to = ""; c.hidden = true; c.value = ""; b.textContent = "E-mail me a code"; m.textContent = ""; } };
-  form.onsubmit = async e => { e.preventDefault(); const mail = at.value.trim(), code = c.value.replace(/\D/g, ""); if (!mail) return at.focus(); if (to && !code) return c.focus(); b.disabled = true; m.textContent = "One moment\u2026";
-    if (to) { const {error} = await sbc.auth.verifyOtp({email: to, token: code, type: "email"}); if (error) { b.disabled = false; m.textContent = "That is not the code, or it has run out."; c.select(); } return; }
-    const q = await ask({code_for: mail}); b.disabled = false; if (!q || !q.ok) { m.textContent = "That did not work. Try again."; return; }
-    to = mail; c.hidden = false; b.textContent = "Sign in"; m.textContent = `We sent a code to ${mail}.`; c.focus(); };
+  $("#view").innerHTML = `<form class="signin" novalidate><span class="lbl">${TITLE}</span><h2>Sign in</h2><input type="email" id="si_email" placeholder="E-mail address" aria-label="E-mail address" autocomplete="email"${WHO ? " hidden" : ""}><p class="sub" id="si_to" hidden></p><input id="si_code" inputmode="numeric" maxlength="10" placeholder="Code from the e-mail" aria-label="Code from the e-mail" autocomplete="one-time-code" hidden>
+    <button class="btn" id="si_go"${WHO ? " hidden" : ""}>E-mail me a code</button> <button type="button" id="si_new" style="margin-left:14px;padding:8px 0;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer" hidden>Send a new code</button><div class="msg" id="si_msg" role="status">${note || ""}</div></form>`;
+  const form = $("#view form"), m = $("#si_msg"), b = $("#si_go"), c = $("#si_code"), at = $("#si_email"), t = $("#si_to"), n = $("#si_new"); let to = "";
+  const came = x => { to = x; at.hidden = true; t.hidden = c.hidden = n.hidden = b.hidden = false; t.textContent = `We e-mailed a code to ${x}.`; b.textContent = "Sign in"; m.textContent = ""; c.value = ""; c.focus(); };
+  const send = async again => { b.disabled = n.disabled = true; m.textContent = "One moment\u2026"; const mail = at.value.trim(), q = await ask(WHO ? {who: WHO, again} : {code_for: to || mail}); b.disabled = n.disabled = false; if (!form.isConnected) return;
+    if (q && q.ok) { came(q.to || to || mail); if (again) m.textContent = "Sent again."; } else if (q && q.gone) { whoSet(null); codeSignIn(); } else { m.textContent = "That did not work. Try again."; n.hidden = !WHO; } };
+  n.onclick = () => send(true);
+  form.onsubmit = async e => { e.preventDefault(); if (b.disabled) return; const code = c.value.replace(/\D/g, ""); if (!to) return at.value.trim() ? send() : at.focus(); if (!code) return c.focus(); b.disabled = true; m.textContent = "One moment\u2026";
+    const q = WHO ? await ask({who: WHO, code}) : null, {error} = WHO ? q && q.ok ? await sbc.auth.setSession({access_token: q.access_token, refresh_token: q.refresh_token}) : {error: true} : await sbc.auth.verifyOtp({email: to, token: code, type: "email"});
+    if (error) { b.disabled = false; m.textContent = WHO && !q ? "That did not work. Try again." : "That is not the code, or it has run out."; c.select(); } };
+  if (WHO) send(false);
 }
 let started = false, MARKETING = false, ACCOUNTING = false, SUPPORT = false, SUPPORT_AGENT = null, SUPPORT_AGENTS = [];
 // Frans 2026-12-21: marketing signs in to "no real access to anything except for the listings ... and to
@@ -10321,8 +10329,10 @@ async function saveBrokerFields() {
   $("#set_msg").textContent = error ? "Not saved: " + error.message : "Saved.";
 }
 $("#set_save").onclick = () => queueSave("broker-fields", saveBrokerFields);
-sbc.auth.onAuthStateChange((ev, session) => { if (session) startApp(); });
-sbc.auth.getSession().then(({data: {session}}) => session ? startApp() : (location.hash.includes("access_token") ? null : showSignIn()));
+// in Firm and Accounting only the person it belongs to; somebody else who signed in there is signed out there, not in his own Kadaster
+const itsMine = s => !!s && (!WHO || s.user.id === WHO), enter = s => { if (PLACE) whoSet(s.user.id); startApp(); };
+sbc.auth.onAuthStateChange((ev, session) => { if (itsMine(session)) enter(session); });
+sbc.auth.getSession().then(async ({data: {session}}) => { if (session && !itsMine(session)) { await sbc.auth.signOut({scope: "local"}); session = null; } return session; }).then(session => session ? enter(session) : (location.hash.includes("access_token") ? null : showSignIn()));
 </script>
 <footer>Early preview. Sales and rental listings are not loaded yet. Building facts from NYC PLUTO and the Department of Finance; addresses from the city's Property Address Directory; street map from NYC Open Data. Figures are the city's, shown with their source; DOF market value is an assessment, not a sale price.</footer>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", {updateViaCache: "none"});</script>
