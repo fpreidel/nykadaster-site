@@ -5762,8 +5762,10 @@ async function renderDealDetail(side, dealId, fromList) {
     if (stepTrig) stepTrig.classList.toggle("plain", fuOpen); };
   const closeEval = () => { if (rowEval && !rowEval.hidden) { rowEval.hidden = true; if (trigEval) trigEval.setAttribute("aria-expanded", "false"); } };
   const closeEvalDone = () => { if (rowEvalDone && !rowEvalDone.hidden) { rowEvalDone.hidden = true; if (trigEvalDone) trigEvalDone.setAttribute("aria-expanded", "false"); } };
-  const closeListingPrep = () => { if (rowLp && !rowLp.hidden) { rowLp.hidden = true; if (trigLp) trigLp.setAttribute("aria-expanded", "false"); } };
-  const closeMktStep = () => { if (rowMkt && !rowMkt.hidden) { rowMkt.hidden = true; if (trigMkt) trigMkt.setAttribute("aria-expanded", "false"); } };
+  const closeListingPrep = () => { if (!rowLp || rowLp.hidden) return; rowLp.hidden = true; trigLp.setAttribute("aria-expanded", "false"); trigLp.className = lpLook; const b = otherBright("lp_toggle"); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); } };
+  const openLp = () => { if (lpLook !== "trigbtn plain") trigLp.className = "btn trigbtn"; const b = otherBright("lp_toggle"); if (b && lpLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowLp.hidden = false; trigLp.setAttribute("aria-expanded", "true"); };
+  const closeMktStep = () => { if (!rowMkt || rowMkt.hidden) return; rowMkt.hidden = true; trigMkt.setAttribute("aria-expanded", "false"); trigMkt.className = mktLook; const b = otherBright("mktstep_toggle"); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); } };
+  const openMkt = () => { if (mktLook !== "trigbtn plain") trigMkt.className = "btn trigbtn"; const b = otherBright("mktstep_toggle"); if (b && mktLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowMkt.hidden = false; trigMkt.setAttribute("aria-expanded", "true"); mktStepOpen(d); };
   const closeFu = () => { if (rowFu && !rowFu.hidden) { rowFu.hidden = true;
     if (trigFu) { trigFu.setAttribute("aria-expanded", "false"); trigFu.classList.remove("btn", "trigbtn"); trigFu.classList.add("lnk", "nx"); } } };
   // Frans 2026-12-27: "only one pop-over at a time" - the rule above (closeEval/closeEvalDone/closeFu)
@@ -5773,12 +5775,19 @@ async function renderDealDetail(side, dealId, fromList) {
   const closeGenericStep = () => { document.querySelectorAll(".stdrop:not([id])").forEach(drop => {
     const b = drop.closest("li").querySelector("[data-step]"); if (b) b.setAttribute("aria-expanded", "false"); drop.remove(); }); closeEx(); };
   const trigEx = $("#ex_toggle"), rowEx = $("#ex_row"), exLook = trigEx && trigEx.className;
-  const exNext = () => document.querySelector(".steps3 .sthead .btn.trigbtn:not(#ex_toggle), .steps3 .sthead .trigbtn[data-exoff]");
-  const closeEx = () => { if (!rowEx || rowEx.hidden) return; if (AG.ex && AG.ex.flush) AG.ex.flush(); rowEx.hidden = true; trigEx.setAttribute("aria-expanded", "false"); trigEx.className = exLook; const b = exNext(); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); }
+  // Frans, 2026-12-31: "only one drop down should be open at a time... the button that shows it is
+  // the one that should pop up yellow... when none are down, the next one in progress is yellow" -
+  // one shared rule, not a per-step reinvention. otherBright() finds whichever OTHER trigger is
+  // currently wearing the yellow "what's next" look (or was already dimmed for an earlier swap);
+  // closeAllSteps() is the one list of every step's own close(), called before any step opens, so
+  // "only one at a time" can never again be missed for a given trigger.
+  const otherBright = selfId => document.querySelector(`.steps3 .sthead .btn.trigbtn:not(#${selfId}), .steps3 .sthead .trigbtn[data-exoff]`);
+  const closeEx = () => { if (!rowEx || rowEx.hidden) return; if (AG.ex && AG.ex.flush) AG.ex.flush(); rowEx.hidden = true; trigEx.setAttribute("aria-expanded", "false"); trigEx.className = exLook; const b = otherBright("ex_toggle"); if (b && b.dataset.exoff) { delete b.dataset.exoff; b.classList.remove("plain"); }
     const was = AG.ex || {}; AG.ex = null; (async () => { if (was.fresh) await rpc("kad_agreement_delete", {p_id: was.fresh}); if (was.dirty) { AG.exStay = true; renderDealDetail(side, dealId); } })(); };
   // only the step he is in is yellow, so the next one steps back while this is open
-  const openEx = () => { if (exLook !== "trigbtn plain") trigEx.className = "btn trigbtn"; const b = exNext(); if (b && exLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowEx.hidden = false; trigEx.setAttribute("aria-expanded", "true"); if (!AG.ex) AG.ex = {deal: d.id, past: exLook === "trigbtn plain"}; exBox($("#ex_box"), d, exAll, () => { if (AG.ex) renderDealDetail(side, dealId); }); };
-  if (trigEx) { const back = !!AG.ex; trigEx.onclick = () => { if (!rowEx.hidden) return closeEx(); closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeFu(); closeGenericStep(); syncTrig(); openEx(); };
+  const openEx = () => { if (exLook !== "trigbtn plain") trigEx.className = "btn trigbtn"; const b = otherBright("ex_toggle"); if (b && exLook === "sl slbtn") { b.dataset.exoff = 1; b.classList.add("plain"); } rowEx.hidden = false; trigEx.setAttribute("aria-expanded", "true"); if (!AG.ex) AG.ex = {deal: d.id, past: exLook === "trigbtn plain"}; exBox($("#ex_box"), d, exAll, () => { if (AG.ex) renderDealDetail(side, dealId); }); };
+  const closeAllSteps = () => { closeEx(); closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeFu(); closeGenericStep(); };
+  if (trigEx) { const back = !!AG.ex; trigEx.onclick = () => { if (!rowEx.hidden) return closeEx(); closeAllSteps(); syncTrig(); openEx(); };
     if ($("#ex_out")) $("#ex_out").onclick = () => { const q = $("#ex_out_row"); q.hidden = !q.hidden; $("#ex_out").setAttribute("aria-expanded", String(!q.hidden)); };
     $("#ex_out_row button").onclick = () => { const on = $("#ex_out_row input").value || null; act(...($("#ex_out_row").dataset.edit ? ["kad_deal_step_edit", {p_id: d.id, p_step: "exclusive_sent", p_on: on}] : ["kad_deal_step_set", {p_id: d.id, p_step: "exclusive_sent", p_on: on}])); };
     if (back) openEx(); }
@@ -5787,9 +5796,9 @@ async function renderDealDetail(side, dealId, fromList) {
     act("kad_follow_up_set", {p_id: d.id, p_type: $("#fu_type").value, p_on: $("#fu_on").value, p_notes: $("#fu_notes").value}); };
   if (fu && $("#fu_done")) {
     $("#fu_done").onclick = () => act("kad_follow_up_done", {p_id: d.id});
-    $("#fu_change").onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeGenericStep(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
+    $("#fu_change").onclick = () => { closeAllSteps(); $("#fu_new").hidden = false; $("#fu_type").value = fu.type; $("#fu_on").value = fu.on; $("#fu_notes").value = fu.notes || ""; $("#fu_type").focus(); syncTrig(); };
   }
-  if (trigFu) trigFu.onclick = () => { closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeGenericStep(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
+  if (trigFu) trigFu.onclick = () => { closeAllSteps(); rowFu.hidden = false; trigFu.setAttribute("aria-expanded", "true");
     trigFu.classList.remove("lnk", "nx"); trigFu.classList.add("btn", "trigbtn"); syncTrig(); $("#fu_type").focus(); };
   if ($("#fu_cancel")) $("#fu_cancel").onclick = () => { closeFu(); syncTrig(); };
   if ($("#step_undo")) $("#step_undo").onclick = () => act("kad_deal_step_undo", {p_id: d.id});
@@ -5807,7 +5816,7 @@ async function renderDealDetail(side, dealId, fromList) {
   // what the date being asked for even was. Now it stays put and toggles, like Follow-up/Evaluation.
   document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
     const li = b.closest("li"), already = li.querySelector(".stdrop:not([id])");
-    closeEval(); closeEvalDone(); closeListingPrep(); closeMktStep(); closeFu(); closeGenericStep(); syncTrig();
+    closeAllSteps(); syncTrig();
     b.setAttribute("aria-expanded", String(!already));
     if (already) return;
     li.insertAdjacentHTML("beforeend", `<div class="stdrop"><span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span></div>`);
@@ -5830,21 +5839,20 @@ async function renderDealDetail(side, dealId, fromList) {
   // seller deal (see kad_event_save, "moved"). One start time is asked for; the end is an hour later.
   if (trigEval) {
     const addHour = v => { const [h, m] = v.split(":").map(Number), t = (h * 60 + m + 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
-    trigEval.onclick = () => { const open = rowEval.hidden; if (open) { closeFu(); closeGenericStep(); }
+    trigEval.onclick = () => { const open = rowEval.hidden; if (open) closeAllSteps();
       rowEval.hidden = !open; trigEval.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#eval_on").focus(); };
     $("#eval_save").onclick = () => act("kad_event_save", {p: {kind: "evaluation", title: "", on: $("#eval_on").value, to_on: $("#eval_on").value, from: $("#eval_time").value, to: addHour($("#eval_time").value),
       place: mkStreet(d.headline), notes: $("#eval_notes").value, repeats: "", repeats_until: "", team_id: null, deal_id: d.id, transaction_id: null, contact_id: null}});
     $("#eval_cancel").onclick = () => { closeEval(); syncTrig(); };
   }
   if (trigEvalDone) {
-    trigEvalDone.onclick = () => { const open = rowEvalDone.hidden; if (open) { closeFu(); closeGenericStep(); }
+    trigEvalDone.onclick = () => { const open = rowEvalDone.hidden; if (open) closeAllSteps();
       rowEvalDone.hidden = !open; trigEvalDone.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) $("#evaldone_on").focus(); };
     $("#evaldone_save").onclick = () => act("kad_deal_evaluation_done", {p_id: d.id, p_on: $("#evaldone_on").value || null});
     $("#evaldone_cancel").onclick = () => { closeEvalDone(); syncTrig(); };
   }
   if (trigLp) {
-    trigLp.onclick = () => { const open = rowLp.hidden; if (open) { closeFu(); closeMktStep(); closeGenericStep(); }
-      rowLp.hidden = !open; trigLp.setAttribute("aria-expanded", String(open)); syncTrig(); };
+    trigLp.onclick = () => { if (!rowLp.hidden) return closeListingPrep(); closeAllSteps(); syncTrig(); openLp(); };
     // photographs, floor plan, video, 3D tour: lpjBox() has all of it. "whole": the page again, with Listing prep as it stood - the step can move and the counts can change
     lpjBox($("#lpj"), d.id, got1, async () => { await renderDealDetail(side, dealId); if ($("#lp_toggle") && $("#lp_ask_row") && $("#lp_ask_row").hidden) $("#lp_toggle").click(); const box = $("#lpj"); if (box) box.scrollIntoView({block: "center"}); });
     if ($("#lp_details_name")) $("#lp_details_name").onclick = () => $("#lp_details_toggle").click();
@@ -5915,8 +5923,8 @@ async function renderDealDetail(side, dealId, fromList) {
         if ($("#mktstep_toggle") && $("#mktstep_row") && $("#mktstep_row").hidden) $("#mktstep_toggle").click();
         return;
       }
-      const open = rowMkt.hidden; if (open) { closeFu(); closeListingPrep(); closeGenericStep(); }
-      rowMkt.hidden = !open; trigMkt.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) mktStepOpen(d);
+      if (!rowMkt.hidden) return closeMktStep();
+      closeAllSteps(); syncTrig(); openMkt();
     };
   }
   const mktToggle = $("#mkt_toggle");
