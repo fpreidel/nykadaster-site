@@ -216,7 +216,7 @@
   .log { width:100%; border-collapse:collapse; background:#fff; } .log th { padding:10px 14px; font-size:15px; font-weight:400; color:var(--k3); text-align:left; border-bottom:2px solid var(--k5); } .log td { padding:12px 14px; border-bottom:1px solid var(--k7); } .log tr[data-s] td:first-child { border-left:6px solid var(--c); white-space:nowrap; } .log .n { text-align:right; } .lk { min-height:36px; padding:0; border:0; background:none; font-weight:500; text-align:left; text-decoration:underline; text-underline-offset:3px; }
   @media (max-width:640px) { .tabs button { flex:1; padding:0 6px; font-size:17px; } .cal { grid-template-columns:minmax(0,1fr); } .wd, .d:not(.has) { display:none; } .d { min-height:0; padding:12px; } .dn em { display:inline; } .ap { font-size:17px; padding:10px; } .mon h1 { min-width:0; flex:1; font-size:23px; } .log thead { display:none; } .log tr { display:block; padding:10px 14px; border-left:6px solid var(--c); border-bottom:1px solid var(--k6); } .log td, .log tr[data-s] td:first-child { display:block; padding:1px 0; border:0; text-align:left; } .log td.n { text-align:left; } .log .n:empty { display:none; } }
   @media (max-width:640px) { header { padding:14px 16px; } .word { font-size:16px; } .wrap { padding:20px 12px 70px; } section { padding:18px 16px 20px; } .cnt, .sf, .facts { grid-template-columns:minmax(0,1fr); } .job { grid-template-columns:minmax(0,1fr); } .job .r { text-align:left; } .bill td:last-child { width:120px; } .bill input.a { width:112px; } }
-  .job .nw, .up { color:var(--red); font-weight:500; } .up:empty { display:none; } .pic .un { position:absolute; inset:0; display:grid; place-items:center; background:rgba(255,255,255,.7); font-size:14px; } .wrap .out { display:block; margin:34px auto 0; } a { color:inherit; } .job[data-s=gray], .log tr[data-s=gray], .ap[data-s=gray] { --c:var(--k5); }
+  .job .nw, .up { color:var(--red); font-weight:500; } .up:empty { display:none; } .pic .un { position:absolute; inset:0; display:grid; place-items:center; background:rgba(255,255,255,.7); font-size:14px; } .wrap .out { display:block; margin:34px auto 0; } .wrap .off { display:block; margin:26px auto 0; font-weight:400; } .whose { margin:0 0 20px; } .whose h1 { margin:0; } .whose .sum { margin:4px 0 0; } a { color:inherit; } .job[data-s=gray], .log tr[data-s=gray], .ap[data-s=gray] { --c:var(--k5); }
  .fin { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; } .fin h4 { margin:0 0 8px; font-size:16px; font-weight:400; } .pic.no img { opacity:.4; } .pic.no em { background:#c0392b; } .pic em { position:absolute; top:6px; left:6px; padding:3px 8px; background:#2f7d4f; color:#fff; font-style:normal; font-size:13px; } .fin .pics { display:block; } @media (max-width:640px) { .fin { grid-template-columns:1fr; } }
  .fin .pic img, [data-sec=floorplan] .pic img { object-fit:contain; background:#fff; } .pic .pdf { display:flex; align-items:center; justify-content:center; top:0; right:0; width:100%; height:100%; border:1px solid var(--k7); background:#fff; font-size:18px; font-weight:500; cursor:pointer; position:static; color:inherit; }
 </style>
@@ -232,7 +232,7 @@ const SB = "https://wwifcbfrcrxakxxkyyjs.supabase.co", KEY = "eyJhbGciOiJIUzI1Ni
 // scoped to exactly their own invites and grants (docs/deal-guest-portal-design.md).
 // UPLOADS (Frans 2026-12-30: "it is very slow"): the storage has its own address that takes a file two to three times as fast. When a network does not let it through, the ordinary one takes it
 const upFetch = (u, o) => { const s = String((u && u.url) || u); return !o || !/^(POST|PUT)$/i.test(o.method || "") || !s.startsWith(SB + "/storage/v1/object/") || /^\/storage\/v1\/object\/(sign|list|move|copy|info|upload)\b/.test(s.slice(SB.length)) ? fetch(u, o) : fetch(s.replace(".supabase.co/", ".storage.supabase.co/"), o).catch(e => o.signal && o.signal.aborted ? Promise.reject(e) : fetch(u, o)); };
-const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}, global: {fetch: upFetch}});
+const sbc = supabase.createClient(SB, KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kad-guest"}, global: {fetch: upFetch}});
 // A FILE DROPPED ON THE PAGE NEVER OPENS IN THE BROWSER (Frans 2026-12-30). On a button that takes files it is taken, as if chosen there; anywhere else nothing happens. A place with its own drop comes first.
 const dropFiles = e => !e.defaultPrevented && e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !(e.target.matches && e.target.matches('input[type="file"]:not(:disabled)'));
 const dropInput = e => { const l = e.target.closest && e.target.closest("label"), i = l && l.querySelector('input[type="file"]'); return i && !i.disabled ? i : null; };
@@ -276,6 +276,20 @@ async function rpc(fn, body) {
   return d;
 }
 
+// WHOSE PAGE (Frans 2026-12-30: "can we have the photography log in say the photographer name"): the link in the e-mail carries its job; whose it is and what kind of work stands on the sign-in and on the page.
+// This page keeps a sign-in of its own (storageKey), so an agent stays himself in Kadaster on the same computer
+let WANT = (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get("job") || "") || [null])[0];
+const VKIND = {photos: "Photography", floorplan: "Floor plans", video: "Video", threed: "3D tours"}, vkinds = l => Object.keys(VKIND).filter(k => l.includes(k)).map(k => VKIND[k]).join(", ");
+const DOOR = WANT ? fetch(SB + "/rest/v1/rpc/kad_vendor_job_door", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({p_job: WANT})}).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+const signOff = async () => { await sbc.auth.signOut({scope: "local"}).catch(() => {}); VJ.jobs = []; showSignIn(); };
+// the link is for somebody else than who is signed in here
+function otherOne(door, me) {
+  vjStyle(false); $("#whoami").textContent = ""; $("#bkmk_note").hidden = true;
+  view.innerHTML = `<div class="signin"><h2>${esc(door.name)}</h2><div class="sub">${vkinds(door.items)}</div><p style="margin:18px 0">You are signed in as ${esc(me)}.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:14px"><button type="button" class="btn" id="oo_go">Sign in as ${esc(door.name)}</button><button type="button" class="btn ghost" id="oo_stay">Stay as ${esc(me)}</button></div></div>`;
+  $("#oo_go").onclick = signOff; $("#oo_stay").onclick = () => { WANT = null; history.replaceState(null, "", location.pathname); dashboard(); };
+}
+
 // Code, not link (Frans 2026-12-28, after the stock "Supabase Auth" e-mail: "nobody will trust this") - the
 // vendor-invite edge function now sends our own branded e-mail with a typed code, same as sign/index.ts
 // already does for site/client.html; this mirrors that page's own two-step e-mail/code form.
@@ -293,6 +307,7 @@ function showSignIn(note) {
       <div style="margin-top:16px;display:flex;gap:14px;align-items:center"><button class="btn" id="si_signin">Sign in</button>
       <button type="button" class="btn ghost" id="si_other">Use another address</button></div></form>
     <div class="msg" id="si_msg">${note || ""}</div></div>`;
+  DOOR.then(o => { const h = view.querySelector(".signin h2"); if (!WANT || !o || !h || !$("#si_email")) return; view.querySelector(".signin .lbl").textContent = "Sign in"; h.textContent = o.name; view.querySelector(".signin .sub").textContent = `${vkinds(o.items)}. Enter your e-mail address. We e-mail you a code.`; });
   const send = async () => {
     mail = $("#si_email").value.trim().toLowerCase(); if (!mail) return;
     $("#si_go").disabled = true; $("#si_msg").textContent = "One moment…";
@@ -369,9 +384,9 @@ const vjTone = (j, sec) => { const one = k => vin(j, k) ? "amber" : j.ok[k] || (
 // sent back, and complete again without a change the database can see
 const vjAgain = (j, k) => vopen(j) && !j.ok[k] && !vin(j, k) && !(k === "floorplan" && (j.ok.plan || !vjRooms(j))) && vWorkOk(j, k);
 function vjList() { const row = j => `<button type="button" class="job" data-job="${j.id}" data-s="${vcolor(j)}"><b>${esc(j.address)}</b><span class="r">${vstate(j)}</span><span>${vwork(j)}${vnew(j) ? ` <span class="nw">New message</span>` : ""}</span><span class="r">${vday(j.at)}</span></button>`, todo = VJ.jobs.filter(j => vtodo(j) && !vgone(j)), wait = VJ.jobs.filter(j => vopen(j) && !vtodo(j) && !vgone(j));
-  return `<div class="tabs">${[["todo", "To do"], ["cal", "Calendar"], ["log", "Job log"]].map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${VJ.tab === k}">${t}</button>`).join("")}</div>`
+  return `<div class="whose"><h1>${esc(VJ.name || "")}</h1><p class="sum">${vkinds(VJ.jobs.flatMap(j => j.items))}</p></div><div class="tabs">${[["todo", "To do"], ["cal", "Calendar"], ["log", "Job log"]].map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${VJ.tab === k}">${t}</button>`).join("")}</div>`
     + (VJ.tab === "cal" ? vjCal() : VJ.tab === "log" ? vjLog() : (todo.length ? todo.map(row).join("") : `<p class="sum">Nothing to do.</p>`) + (wait.length ? `<h2>With the agent</h2>${wait.map(row).join("")}` : "") + (w => w.length ? `<h2>New messages</h2>${w.map(row).join("")}` : "")(VJ.jobs.filter(j => !vopen(j) && vnew(j))))
-    + (VJ.more ? `<button type="button" class="btn2 out" data-plain>Your deals and buildings</button>` : ""); }
+    + (VJ.more ? `<button type="button" class="btn2 out" data-plain>Your deals and buildings</button>` : "") + `<button type="button" class="lk off" data-off>Sign out</button>`; }
 function vjCal() { const y = VJ.month.getFullYear(), m = VJ.month.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), now = new Date().toDateString(), cells = [], live = VJ.jobs.filter(j => !vgone(j));
   for (let i = 0; i < first; i++) cells.push('<div class="d no"></div>');
   for (let i = 1; i <= n; i++) { const d = new Date(y, m, i), L = live.filter(j => new Date(j.at).toDateString() === d.toDateString()); cells.push(`<div class="d${L.length ? " has" : ""}${d.toDateString() === now ? " now" : ""}"><span class="dn"><em>${d.toLocaleDateString("en-US", {weekday: "long"})}, ${d.toLocaleDateString("en-US", {month: "long"})} </em>${i}</span>${L.map(j => `<button type="button" class="ap" data-job="${j.id}" data-s="${vcolor(j)}"><b>${vhour(j.at)}</b> ${esc(j.address)}</button>`).join("")}</div>`); }
@@ -407,7 +422,7 @@ async function vjPaint() { const im = $$("#view img[data-path]").filter(i => !i.
   const small = x => /\/vendor_photos\//.test(x) ? x.replace(/[^/]+$/, "_small.jpg") : x, sign = async l => l.length ? ((await sbc.storage.from("listing-prep-files").createSignedUrls(l, 3600)).data || []).filter(x => x.signedUrl) : [];
   const put = (x, u) => { const f = VJ.jobs.flatMap(j => j.files).find(f => f.path === x); if (f) VJ.url[f.id] = u; im.filter(i => i.dataset.path === x).forEach(i => { i.src = u; }); }, all = [...new Set(p)], got = Object.fromEntries((await sign(all.map(small))).map(x => [x.path, x.signedUrl]));
   all.filter(x => got[small(x)]).forEach(x => put(x, got[small(x)])); (await sign(all.filter(x => !got[small(x)] && small(x) !== x))).forEach(x => put(x.path, x.signedUrl)); }
-function vjDraw(keep) { const y = scrollY, j = vcur(); $("#whoami").textContent = VJ.name || "";
+function vjDraw(keep) { const y = scrollY, j = vcur(); $("#whoami").textContent = j ? [VJ.name, vkinds(VJ.jobs.flatMap(x => x.items))].filter(Boolean).join(", ") : "";
   view.innerHTML = `<p class="up" id="vj_bad" role="status">${esc(VJ.bad)}</p>` + (!j ? vjList() : `<button type="button" class="back" data-list>‹ Back</button><h1>${esc(j.address)}</h1><p class="sum">${esc(j.agent)}${j.phone ? `, <a href="tel:${esc(j.phone.replace(/[^\d+]/g, ""))}">${esc(j.phone)}</a>` : ""}</p>` + vjJob(j)); scrollTo(0, keep ? y : 0); vjPaint(); }
 const vjMarks = () => { const j = vcur(); if (!j) return; $$("#view [data-sec]").forEach(e => { e.dataset.s = vjTone(j, e.dataset.sec); }); $$("#view [data-ready]").forEach(b => { b.hidden = !vjAgain(j, b.dataset.ready); }); const t = $("[data-total]"); if (t) t.textContent = vusd(vtotal(j)); const m = $("[data-miss]"); if (m) m.hidden = true; };
 // the small copy the agent chooses from; the photograph itself opens for him after the approval
@@ -436,7 +451,7 @@ function vjStart(home, more) { VJ.jobs = []; VJ.more = more; VJ.open = null; VJ.
   document.onclick = async e => { if (e.target.closest(".sync a")) { clearInterval(VJ.wait); let n = 0; VJ.wait = setInterval(async () => { if (++n > 60 || VJ.synced || $("#vj_css").media !== "all") return clearInterval(VJ.wait); if (VJ.tab !== "cal" || vcur() || VJ.busy) return; await vjLoad(); if (VJ.synced) { clearInterval(VJ.wait); vjDraw(true); } }, 5000); return; }
     const b = e.target.closest("button"); if (!b || !view.contains(b)) return; const d = b.dataset, j = vcur(), miss = t => { const m = $("[data-miss]"); m.textContent = t; m.hidden = false; };
     if (d.tab) { VJ.tab = d.tab; vjDraw(); again(); } else if ("cal" in d) { b.disabled = true; const k = await rpc("kad_vendor_calendar_link"); if (k) VJ.cal = k; vjDraw(true); } else if (d.mon) { VJ.month = new Date(VJ.month.getFullYear(), VJ.month.getMonth() + +d.mon, 1); vjDraw(true); }
-    else if (d.job) vjOpen(d.job, true); else if ("list" in d) { if (history.state && history.state.job) history.back(); else { VJ.open = null; vjDraw(); again(); } } else if ("plain" in d) { await vjSave(); dashboard(true); }
+    else if (d.job) vjOpen(d.job, true); else if ("list" in d) { if (history.state && history.state.job) history.back(); else { VJ.open = null; vjDraw(); again(); } } else if ("plain" in d) { await vjSave(); dashboard(true); } else if ("off" in d) { await vjSave(); signOff(); }
     else if ("ok" in d) { b.disabled = true; if (await vjDo("kad_vendor_job_time", {p_job: j.id, p_at: null})) j.confirmed = true; vjDraw(true); } else if ("other" in d) { const f = $("[data-newtime]"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("input").focus(); }
     else if (d.rm) { b.disabled = true; const g = await vjDo("kad_vendor_job_file_remove", {p_job: j.id, p_id: d.rm}); if (g) { j.files = j.files.filter(f => f.id !== d.rm); vjNow(j.id, g); if (g.path) sbc.storage.from("listing-prep-files").remove([g.path, ...(/\/vendor_photos\//.test(g.path) ? ["_review.jpg", "_small.jpg", "_large.jpg"].map(n => g.path.replace(/[^/]+$/, n)) : [])]); } vjDraw(true); }
     else if (d.see) { const w = window.open("", "_blank"), f = j.files.find(f => f.id === d.see), {data} = f.path ? await sbc.storage.from("listing-prep-files").createSignedUrl(f.path, 3600) : {}; if (data && data.signedUrl) w.location = data.signedUrl; else w.close(); }
@@ -471,6 +486,8 @@ async function dashboard(plain) {
     rpc("kad_vendor_home", {}),
   ]);
   if (deals === null || maint === null || home === null) return;   // showSignIn already took over
+  if (WANT && !plain) { const o = await DOOR, id = WANT; if (o && !home.jobs.some(j => j.id === id)) return otherOne(o, home.name || user.email);
+    WANT = null; history.replaceState(null, "", location.pathname); if (o) { vjStart(home, deals.length + maint.length > 0); return vjOpen(id, true); } }
   if (home.jobs.length && !plain) return vjStart(home, deals.length + maint.length > 0);
   if (!deals.length && !maint.length) {
     view.innerHTML = `<div class="card"><h3>Nothing here yet</h3>
