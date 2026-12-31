@@ -48,7 +48,8 @@
   .signin input { width:100%; padding:11px 2px; font:400 18px "Helvetica Neue", Arial, sans-serif; border:0; border-bottom:2px solid var(--k4);
                   background:transparent; margin:14px 0 18px; outline:0; color:var(--ink); }
   .signin input:focus { border-bottom-color:var(--brass); }
-  .signin .msg { margin-top:14px; font-size:15px; }
+  .signin .msg { margin-top:14px; font-size:17px; } .signin .msg:empty { display:none; }
+  .signin p, .signin .kind { font-size:18px; line-height:1.45; color:var(--ink); } .signin p { margin:14px 0 0; } .signin h2 { font-size:30px; font-weight:500; } .signin input { font-size:22px; } .signin .btn { min-height:48px; font-size:17px; } .again { margin-top:18px; padding:8px 0; border:0; background:none; font:400 17px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .field { margin-bottom:14px; }
   .field label { display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px; }
   .field input, .field select, .field textarea { width:100%; padding:9px 10px; font:400 15px "Helvetica Neue", Arial, sans-serif;
@@ -280,12 +281,30 @@ async function rpc(fn, body) {
 // This page keeps a sign-in of its own (storageKey), so an agent stays himself in Kadaster on the same computer
 let WANT = (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get("job") || "") || [null])[0];
 const VKIND = {photos: "Photography", floorplan: "Floor plans", video: "Video", threed: "3D tours"}, vkinds = l => Object.keys(VKIND).filter(k => l.includes(k)).map(k => VKIND[k]).join(", ");
-const DOOR = WANT ? fetch(SB + "/rest/v1/rpc/kad_vendor_job_door", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({p_job: WANT})}).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+const doorOf = (id, key) => fetch(SB + "/rest/v1/rpc/kad_vendor_job_door", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + key, "Content-Type": "application/json"}, body: JSON.stringify({p_job: id})}).then(r => r.ok ? r.json() : null).catch(() => null);
+const DOOR = WANT ? doorOf(WANT, KEY) : Promise.resolve(null);
+// THE LINK KNOWS WHO HE IS (Frans 2026-12-29: "you have the email address ... why are you asking for the email address"): the code goes out at once, he fills in only that. An address is asked only of somebody who comes without a link
+const knock = body => fetch(SB + "/functions/v1/vendor-invite", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({door: WANT, ...body})}).then(r => r.json()).catch(() => null);
+const held = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch {} return ""; };
+async function showCode() {
+  const id = WANT, o = await DOOR; if (WANT !== id || INSIDE) return; if (!o) { WANT = null; return showSignIn(); }
+  view.innerHTML = `<div class="signin"><h2>${esc(o.name || "Sign in")}</h2>${o.items.length ? `<div class="kind">${vkinds(o.items)}</div>` : ""}<p id="dc_to" role="status">One moment…</p>
+    <form id="dc_f"><input type="text" id="dc_code" placeholder="Your code" aria-label="Your code" inputmode="numeric" autocomplete="one-time-code" maxlength="12"><button class="btn" id="dc_go">Sign in</button></form>
+    <p class="msg" id="dc_msg" role="alert"></p><button type="button" class="again" id="dc_more">Send a new code</button></div>`;
+  const told = to => { const e = $("#dc_to"); if (e) e.textContent = `We e-mailed a code to ${to}.`; }, say = t => { const e = $("#dc_msg"); if (e) e.textContent = t; };
+  const send = async () => { const r = await knock({}); if (!r || !r.ok) { if ($("#dc_to")) $("#dc_to").textContent = "The code could not be sent."; return false; } held("kad-guest-code", JSON.stringify({id, to: r.to, at: Date.now()})); told(r.to); return true; };
+  $("#dc_f").onsubmit = async e => { e.preventDefault(); const c = $("#dc_code").value.replace(/\D/g, ""), b = $("#dc_go"); if (!c) return $("#dc_code").focus(); b.disabled = true; say("");
+    const r = await knock({code: c}), {data} = r && r.ok ? await sbc.auth.setSession({access_token: r.access_token, refresh_token: r.refresh_token}) : {};
+    if (data && data.session) { held("kad-guest-code", ""); return enter(data.session); } b.disabled = false; if ($("#dc_code")) $("#dc_code").select(); say(r ? "That is not the code, or it has run out." : "No internet. Try again."); };
+  $("#dc_more").onclick = async e => { e.target.disabled = true; say(""); if (await send()) say("A new code is on its way."); e.target.disabled = false; };
+  $("#dc_code").focus();
+  let was = null; try { was = JSON.parse(held("kad-guest-code")); } catch {} if (was && was.id === id && Date.now() - was.at < 600000) told(was.to); else await send();
+}
 const signOff = async () => { await sbc.auth.signOut({scope: "local"}).catch(() => {}); VJ.jobs = []; showSignIn(); };
 // the link is for somebody else than who is signed in here
 function otherOne(door, me) {
   vjStyle(false); $("#whoami").textContent = ""; $("#bkmk_note").hidden = true;
-  view.innerHTML = `<div class="signin"><h2>${esc(door.name)}</h2><div class="sub">${vkinds(door.items)}</div><p style="margin:18px 0">You are signed in as ${esc(me)}.</p>
+  view.innerHTML = `<div class="signin"><h2>${esc(door.name)}</h2><div class="kind">${vkinds(door.items)}</div><p style="margin:18px 0">You are signed in as ${esc(me)}.</p>
     <div style="display:flex;flex-wrap:wrap;gap:14px"><button type="button" class="btn" id="oo_go">Sign in as ${esc(door.name)}</button><button type="button" class="btn ghost" id="oo_stay">Stay as ${esc(me)}</button></div></div>`;
   $("#oo_go").onclick = signOff; $("#oo_stay").onclick = () => { WANT = null; history.replaceState(null, "", location.pathname); dashboard(); };
 }
@@ -297,17 +316,17 @@ function showSignIn(note) {
   vjStyle(false); INSIDE = null;
   $("#whoami").textContent = "";
   $("#bkmk_note").hidden = true;
+  if (WANT && !note) { view.innerHTML = ""; showCode(); return; }
   let mail = "";
   view.innerHTML = `<div class="signin"><span class="lbl">Private</span><h2>Sign in</h2>
-    <div class="sub">This page is for photographers, floor plan vendors, attorneys, mortgage brokers, building managers and others an agent has
-    given access to. Enter your e-mail address. We e-mail you a code, so there is no password to remember.</div>
+    <p>We e-mail you a code.</p>
     <form id="ef"><input type="email" id="si_email" placeholder="E-mail address" autocomplete="email">
       <div style="margin-top:16px"><button class="btn" id="si_go">E-mail me a code</button></div></form>
     <form id="cf" hidden><input type="text" id="si_code" placeholder="Code from the e-mail" inputmode="numeric" autocomplete="one-time-code" maxlength="12">
       <div style="margin-top:16px;display:flex;gap:14px;align-items:center"><button class="btn" id="si_signin">Sign in</button>
       <button type="button" class="btn ghost" id="si_other">Use another address</button></div></form>
     <div class="msg" id="si_msg">${note || ""}</div></div>`;
-  DOOR.then(o => { const h = view.querySelector(".signin h2"); if (!WANT || !o || !h || !$("#si_email")) return; view.querySelector(".signin .lbl").textContent = "Sign in"; h.textContent = o.name; view.querySelector(".signin .sub").textContent = `${vkinds(o.items)}. Enter your e-mail address. We e-mail you a code.`; });
+  $("#si_email").value = held("kad-guest-mail");   // his address from last time
   const send = async () => {
     mail = $("#si_email").value.trim().toLowerCase(); if (!mail) return;
     $("#si_go").disabled = true; $("#si_msg").textContent = "One moment…";
@@ -486,8 +505,8 @@ async function dashboard(plain) {
     rpc("kad_vendor_home", {}),
   ]);
   if (deals === null || maint === null || home === null) return;   // showSignIn already took over
-  if (WANT && !plain) { const o = await DOOR, id = WANT; if (o && !home.jobs.some(j => j.id === id)) return otherOne(o, home.name || user.email);
-    WANT = null; history.replaceState(null, "", location.pathname); if (o) { vjStart(home, deals.length + maint.length > 0); return vjOpen(id, true); } }
+  if (WANT && !plain) { const o = await DOOR, id = WANT; const now = o && await sbc.auth.getSession(), me = now && now.data.session ? await doorOf(id, now.data.session.access_token) : null; if (o && me && !me.mine) return otherOne(o, home.name || user.email);
+    WANT = null; history.replaceState(null, "", location.pathname); if (o && !home.jobs.some(j => j.id === id)) return dashboard(!o.items.length); if (o) { vjStart(home, deals.length + maint.length > 0); return vjOpen(id, true); } }
   if (home.jobs.length && !plain) return vjStart(home, deals.length + maint.length > 0);
   if (!deals.length && !maint.length) {
     view.innerHTML = `<div class="card"><h3>Nothing here yet</h3>
@@ -841,7 +860,7 @@ async function buildingView(buildingId, canWrite) {
 
 // the sign-in service says SIGNED_IN again each time somebody comes back to this tab: only a new person starts the page over, or half-done work would be gone
 let INSIDE = null;
-function enter(session) { const id = session && session.user && session.user.id; if (!id || id === INSIDE) return; INSIDE = id; dashboard(); }
+function enter(session) { const id = session && session.user && session.user.id; if (!id || id === INSIDE) return; INSIDE = id; if (session.user.email) held("kad-guest-mail", session.user.email); dashboard(); }
 (async () => {
   const {data: {session}} = await sbc.auth.getSession();
   if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname);
