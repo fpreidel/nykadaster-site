@@ -5891,8 +5891,22 @@ async function renderDealDetail(side, dealId, fromList) {
     };
   }
   if (trigMkt) {
-    trigMkt.onclick = () => { const open = rowMkt.hidden; if (open) { closeFu(); closeListingPrep(); closeGenericStep(); }
-      rowMkt.hidden = !open; trigMkt.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) mktStepOpen(d); };
+    // Frans, 2026-12-31: "if I click on marketing, marketing has to open, and marketing has to be
+    // black on yellow, the same way listing prep looks right now" - clicking it while it is still
+    // upcoming moves the deal there for real (kad_deal_step_set, same RPC the generic future-step
+    // buttons use), not just the dropdown opening with the deal left behind at Listing prep.
+    const mktOrd = d.steps.find(x => x.step === "marketing").ord;
+    trigMkt.onclick = async () => {
+      if (d.step_ord < mktOrd) {
+        const r = await rpc("kad_deal_step_set", {p_id: d.id, p_step: "marketing", p_on: null});
+        if (!r || r.code) { $("#detail_msg").textContent = "Not saved: " + ((r && r.message) || "no answer"); return; }
+        await renderDealDetail(side, dealId);
+        if ($("#mktstep_toggle") && $("#mktstep_row") && $("#mktstep_row").hidden) $("#mktstep_toggle").click();
+        return;
+      }
+      const open = rowMkt.hidden; if (open) { closeFu(); closeListingPrep(); closeGenericStep(); }
+      rowMkt.hidden = !open; trigMkt.setAttribute("aria-expanded", String(open)); syncTrig(); if (open) mktStepOpen(d);
+    };
   }
   const mktToggle = $("#mkt_toggle");
   if (mktToggle) {
