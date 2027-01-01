@@ -19,6 +19,12 @@
 const PLACE = {"/buyer": ["buyer", "Buyer"], "/seller": ["seller", "Seller"]}[location.pathname.replace(/(\.html)?\/?$/, "")] || null, KEEP = PLACE ? `kad-${PLACE[0]}` : "kad-guest";
 if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manifest"]').href = `/${PLACE[0]}.webmanifest`; document.querySelectorAll('link[rel$="icon"]').forEach(l => { l.href = `/${PLACE[0]}-192.png`; }); }
 </script>
+<style>
+  /* the question or the message in place, under what was clicked; never the browser's own message box (Frans 2027-01-01: "I dont like it, create a pop-up in place instead") */
+  .askb { position:fixed; z-index:3000; box-sizing:border-box; width:min(400px, calc(100vw - 24px)); max-height:calc(100vh - 24px); overflow:auto; padding:20px 22px; background:#fff; border:1px solid #b9bec5; box-shadow:0 10px 30px rgba(0,0,0,.24); font:400 15px/22px "Helvetica Neue", Arial, sans-serif; color:#16191c; text-align:left; letter-spacing:0; text-transform:none; }
+  .askb b { display:block; font-size:17px; line-height:24px; font-weight:600; overflow-wrap:anywhere; } .askb p { margin:8px 0 0; white-space:pre-line; overflow-wrap:anywhere; } .askb div { display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; margin-top:18px; }
+  .askb button { cursor:pointer; margin:0; border:0; border-radius:0; font:400 15px "Helvetica Neue", Arial, sans-serif; color:#16191c; } .askb [data-yes] { min-height:42px; padding:8px 24px; background:var(--brass, #FFD400); font-weight:700; } .askb [data-no] { padding:8px 0; background:none; text-decoration:underline; text-underline-offset:3px; } .askb button:focus-visible { outline:2px solid #16191c; outline-offset:2px; }
+</style>
 <style id="g_css">
   :root {
     --k0:#0a0b0d; --k1:#15171a; --k4:#666b71; --k8:#e9edf1; --k9:#f3f5f8; --line:#d3d9df;
@@ -37,9 +43,30 @@ if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manife
   .btn:disabled { opacity:.5; cursor:default; }
   .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--ink); font-weight:500; padding:9px 18px; }
   .wrap { max-width:720px; margin:0 auto; padding:24px 20px 80px; }
-  header.top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+  header.top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
   header.top .word { font-size:18px; letter-spacing:.01em; }
   header.top .word b { font-weight:600; }
+  /* Buyer/seller portal header (Frans 2026-12-31: "the left should have the company logo... then Buyer
+     portal, with the names of the purchasers below, to the right we have the same icons" as the agent
+     app's own .band/.navb.icon - adapted here for this page's light header, not the agent's dark band). */
+  .bhdr { display:flex; align-items:center; gap:14px; }
+  .bhdr .bhslogo { height:30px; width:auto; display:block; }
+  .bhdr .bhdrtxt { display:flex; flex-direction:column; }
+  .bhdr .bhtitle { font-size:17px; font-weight:600; letter-spacing:.02em; }
+  .bhdr .bhname { font-size:13px; color:var(--muted); letter-spacing:.02em; }
+  #ghdr_nav { display:flex; align-items:center; gap:10px; }
+  #ghdr_nav .navb.icon { position:relative; width:40px; height:40px; padding:0; border:1px solid var(--line); border-radius:50%;
+    background:transparent; color:var(--ink); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  #ghdr_nav .navb.icon:hover { border-color:var(--ink); }
+  #ghdr_nav .navb.icon.on { border-color:var(--k1); background:var(--k1); color:#fff; }
+  #ghdr_nav .navb.icon:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
+  @media (max-width:560px) { .bhdr .bhslogo { height:24px; } .bhdr .bhtitle { font-size:15px; } #ghdr_nav .navb.icon { width:36px; height:36px; } }
+  /* Tabbed dashboard (Frans: "create a dashboard like the staff" - site/index.html's supportPaint: a row of
+     tab buttons switching a content box). The content itself is unchanged - built once, same as always - only
+     grouped into data-tab sections; plain (non-PLACE) guest access keeps seeing every section stacked, exactly
+     as before, since the hide/show rule only applies under body.place. */
+  body.place [data-tab] { display:none; }
+  body.place [data-tab].on { display:block; }
   .bkmk { background:var(--k1); color:#fff; font-size:13px; letter-spacing:.02em; padding:10px 20px; text-align:center; }
   .bkmk b { color:var(--brass); }
   .card { background:var(--k9); border:1px solid var(--line); padding:20px 22px; margin-bottom:16px; }
@@ -236,7 +263,18 @@ if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manife
 </style>
 </head>
 <body>
-<header class="top"><div class="word">New York <b>Kadaster</b></div><div class="sub" id="whoami"></div></header>
+<header class="top" id="ghdr">
+  <div class="word" id="ghdr_default">New York <b>Kadaster</b></div>
+  <div class="bhdr" id="ghdr_place" hidden><img src="bhs-logo.png" alt="Brown Harris Stevens" class="bhslogo">
+    <div class="bhdrtxt"><b class="bhtitle">Buyer portal</b><span class="bhname" id="bh_name"></span></div></div>
+  <div class="sub" id="whoami"></div>
+  <div id="ghdr_nav" hidden>
+    <button class="navb icon" id="g_nav_dash" type="button" aria-label="Dashboard" title="Dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg></button>
+    <button class="navb icon" id="g_nav_contacts" type="button" aria-label="Contacts" title="Contacts" data-tab="contacts"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
+    <button class="navb icon" id="g_nav_cal" type="button" aria-label="Calendar" title="Calendar" data-tab="calendar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 5.5h17v15h-17zM3.5 9.5h17M8 3v4M16 3v4"/></svg></button>
+    <button class="navb icon" id="g_nav_set" type="button" aria-label="Settings" title="Settings" data-tab="settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
+  </div>
+</header>
 <div class="bkmk" id="bkmk_note" hidden>You're signed in on this device - <b>bookmark this page</b> or add it to your favorites. You won't need to wait for another e-mail to get back in.</div>
 <div class="wrap" id="view"></div>
 <script>
@@ -273,6 +311,22 @@ const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":
 const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits: 0});
 const $ = s => document.querySelector(s);
 const view = $("#view");
+// Buyer/seller header (Frans 2026-12-31): logo+"Buyer portal"+the deal's own name on the left, the same
+// four icon buttons the agent app's .band uses on the right, switching data-tab sections of the current
+// deal - set up once, here, since it never changes for the life of the page (PLACE itself never changes).
+if (PLACE) {
+  document.body.classList.add("place");
+  $("#ghdr_default").hidden = true; $("#ghdr_place").hidden = false; $("#ghdr_nav").hidden = false; $("#whoami").hidden = true;
+  let gTab = "dashboard";
+  const gShowTab = k => { gTab = k; document.querySelectorAll("[data-tab]").forEach(el => el.classList.toggle("on", el.dataset.tab === k));
+    document.querySelectorAll("#ghdr_nav .navb").forEach(b => b.classList.toggle("on", b.dataset.tab === k));
+    window.scrollTo({top: 0, behavior: "smooth"}); };
+  $("#ghdr_nav").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) gShowTab(b.dataset.tab); });
+  // dealView rebuilds #view (and its data-tab sections) from scratch on every render - re-apply whichever
+  // tab was showing, each time, via a MutationObserver instead of threading this through every call site.
+  new MutationObserver(() => { if (view.querySelector("[data-tab]")) gShowTab(gTab); }).observe(view, {childList: true});
+}
+
 // Per-card save queue (site/index.html's own queueSave, copied - two cards (purchaser/guarantor) can be open
 // and edited on the same page, each its own key, so one card's save in flight never clobbers the other's).
 const SAVE_QUEUE = {};
@@ -286,7 +340,7 @@ async function rpc(fn, body) {
   if (r.status === 204) return true;   // done, with nothing to tell: null means it failed
   const d = await r.json().catch(() => null);
   if (r.status === 401 || r.status === 403) { showSignIn("This account has no access to New York Kadaster."); return null; }
-  if (!r.ok) { alert((d && (d.message || d.error)) || "Something went wrong."); return null; }
+  if (!r.ok) { tellHere((d && (d.message || d.error)) || "Something went wrong."); return null; }
   return d;
 }
 
@@ -459,6 +513,25 @@ function micGo(id) {
   r.onresult = e => { let t = ""; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript; t = t.trim(); if (!t) return; const was = VJ.say[id] || "", i = VJ.open === id && $("[data-say] input"); VJ.say[id] = was + (was && !/\s$/.test(was) ? " " : "") + t; if (i) { i.value = VJ.say[id]; i.scrollLeft = i.scrollWidth; $("[data-say] [data-go]").hidden = false; } };
   r.onerror = r.onend = () => { if (MIC.rec !== r) return; MIC.rec = MIC.job = null; show(false); }; r.start();
 }
+// ASKED IN PLACE (Frans 2027-01-01: not the standard message box, "create a pop-up in place instead"). askHere: true for yes, false for the other button, null when closed by Escape or a click elsewhere.
+// tellHere: a message with OK. Both open under what was last clicked. publish_site.py refuses a page with the browser's own boxes.
+const HERE = {el: null, x: 0, y: 0, r: null, shut: null};
+["pointerdown", "click", "change", "drop", "keydown"].forEach(t => document.addEventListener(t, e => { const q = e.target; if (!q || !q.closest || q.closest(".askb")) return; HERE.el = q.closest("button, a, select, input, label, summary, [role=button]") || q; HERE.r = HERE.el.getBoundingClientRect(); if (e.clientX || e.clientY) { HERE.x = e.clientX; HERE.y = e.clientY; } else { HERE.x = HERE.r.left; HERE.y = HERE.r.bottom; } }, true));
+function hereBox(html) {
+  if (HERE.shut) HERE.shut(null); const el = HERE.el, pt = {x: HERE.x, y: HERE.y}; let last = HERE.r;
+  return new Promise(done => { const q = document.createElement("div"); q.className = "askb"; q.setAttribute("role", "dialog"); q.setAttribute("aria-live", "polite"); q.innerHTML = html; ((el && el.closest("dialog[open]")) || document.body).appendChild(q);
+    const put = () => { if (el && el.isConnected && el.getClientRects().length) last = el.getBoundingClientRect(); const w = q.offsetWidth, h = q.offsetHeight, big = !last || last.height > 80, top = last && !big ? last.top : pt.y, low = last && !big ? last.bottom : pt.y, left = last && !big ? last.left : pt.x;
+      q.style.left = Math.max(12, Math.min(left, innerWidth - w - 12)) + "px"; q.style.top = Math.max(12, low + 8 + h <= innerHeight - 12 ? low + 8 : top - 8 - h >= 12 ? top - 8 - h : innerHeight - h - 12) + "px"; };
+    const shut = v => { if (HERE.shut !== shut) return; HERE.shut = null; q.remove(); document.removeEventListener("pointerdown", out, true); document.removeEventListener("keydown", key, true); removeEventListener("scroll", put, true); removeEventListener("resize", put); if (!v && el && el.isConnected && el.focus) el.focus({preventScroll: true}); done(v); };
+    const out = e => { if (!q.contains(e.target)) shut(null); }, key = e => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); shut(null); } };
+    HERE.shut = shut; ["pointerdown", "mousedown", "click", "keydown"].forEach(t => q.addEventListener(t, e => e.stopPropagation()));
+    q.querySelector("[data-yes]").onclick = () => shut(true); const no = q.querySelector("[data-no]"); if (no) no.onclick = () => shut(false);
+    document.addEventListener("pointerdown", out, true); document.addEventListener("keydown", key, true); addEventListener("scroll", put, true); addEventListener("resize", put); put(); q.querySelector("[data-yes]").focus({preventScroll: true}); });
+}
+const hereEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+// the question is the first sentence; the yes button says what it does: the first word of the question, unless given
+function askHere(text, yes, no) { const m = /^([\s\S]*?\?)(?:\s+([\s\S]*))?$/.exec(text) || [0, text, ""]; return hereBox(`<b>${hereEsc(m[1])}</b>${m[2] ? `<p>${hereEsc(m[2])}</p>` : ""}<div><button type="button" data-yes>${hereEsc(yes || m[1].split(/[\s?]/)[0])}</button><button type="button" data-no>${hereEsc(no || "Cancel")}</button></div>`); }
+function tellHere(text) { hereBox(`<p style="margin-top:0">${hereEsc(text)}</p><div><button type="button" data-yes>OK</button></div>`); }
 // the microphone inside any other box of this page: ${micBox(`<textarea ...></textarea>`)}
 const micBox = h => MIC.SR ? `<div class="micin">${h}<button type="button" data-mict aria-label="Speak" title="Speak"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button></div>` : h;
 document.addEventListener("click", async e => { const m = e.target.closest("[data-mict]"), b = e.target.closest("button"); if (!m) { if (!MIC.rec || !b || !view.querySelector("[data-mict].rec")) return; e.preventDefault(); e.stopPropagation(); await micDone(); MIC.rec = null; if (b.isConnected) b.click(); return; }   // Send while speaking: his last words come along
@@ -522,7 +595,7 @@ function vjStart(home, more) { VJ.jobs = []; VJ.more = more; VJ.open = null; VJ.
   document.onclick = async e => { if (e.target.closest(".sync a")) { clearInterval(VJ.wait); let n = 0; VJ.wait = setInterval(async () => { if (++n > 60 || VJ.synced || $("#vj_css").media !== "all") return clearInterval(VJ.wait); if (VJ.tab !== "cal" || vcur() || VJ.busy) return; await vjLoad(); if (VJ.synced) { clearInterval(VJ.wait); vjDraw(true); } }, 5000); return; }
     const b = e.target.closest("button"); if (!b || !view.contains(b)) return; const d = b.dataset, j = vcur(); if ("mic" in d) return micGo(j.id);
     if ("pnew" in d) return vjFormOpen({}); if ("pstop" in d) { VJ.form = null; return vjDraw(true); } if (d.pedit) { const p = VJ.people.find(p => p.id === d.pedit); return vjFormOpen({...p, phone: p.phone || "", email: p.email || ""}); }
-    if (d.prm) { if (!confirm(`Remove ${VJ.people.find(p => p.id === d.prm).name}?`)) return; b.disabled = true; if (await vjDo("kad_vendor_person_remove", {p_id: d.prm})) await vjLoad(); return vjDraw(true); }
+    if (d.prm) { if (!await askHere(`Remove ${VJ.people.find(p => p.id === d.prm).name}?`)) return; b.disabled = true; if (await vjDo("kad_vendor_person_remove", {p_id: d.prm})) await vjLoad(); return vjDraw(true); }
     if (d.does) { const was = VJ.does, now = was.includes(d.does) ? was.filter(k => k !== d.does) : [...was, d.does]; if (!now.length) { $("[data-dmiss]").textContent = "Choose at least one."; return; } VJ.does = now; vjDraw(true); $(`[data-does="${d.does}"]`).focus({preventScroll: true});
       VJ.said = (VJ.said || Promise.resolve()).then(async () => { if (!await vjDo("kad_vendor_services_save", {p_services: now})) { VJ.does = was; vjDraw(true); } }); return; }
     if (d.tab || d.job || "list" in d) VJ.form = null; const miss = t => { const m = $("[data-miss]"); m.textContent = t; m.hidden = false; };
@@ -637,7 +710,9 @@ async function dealView(dealId, alone) {
         <button type="button" class="btn" id="${item}_upload">Upload</button>
         <div class="sub" id="${item}_msg" style="margin-top:8px"></div>` : ""}
       </div>`; };
+  if (PLACE) $("#bh_name").textContent = d.headline || "";
   let html = `<span class="back" id="back"${alone ? ' style="display:none"' : ""}>&larr; Your deals</span>
+    <div data-tab="dashboard" class="on">
     <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(gWord(d.side))}</div>
     ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(gWord(d.status.stage))}</div></div>` : ""}
     </div>`;
@@ -690,22 +765,38 @@ async function dealView(dealId, alone) {
         <button type="button" class="btn" data-shl-send="${l.id}" style="margin-top:6px">Send</button></div></div>`).join("")
       : `<div class="placeholder">Nothing shared yet.</div>`) + `</div>`;
   }
+  html += `</div><div data-tab="contacts">`;
   if (participants && participants.length) {
-    html += `<div class="card"><h3>Messages</h3><div class="tabs2" id="msg_tabs">` +
+    html += `<div class="card"><h3>Deal team</h3>` + participants.map(p => `<div class="row" style="margin:8px 0">
+        <div>${esc(p.name)}</div><div class="sub">${esc(gWord(p.kind === "agent" ? "Agent" : p.party_type || "Contact"))}</div></div>`).join("") + `</div>
+      <div class="card"><h3>Messages</h3><div class="tabs2" id="msg_tabs">` +
       participants.map((p, i) => `<button data-kind="${p.kind}" data-id="${p.id}" class="${i === 0 ? "on" : ""}">${esc(p.name)}</button>`).join("") +
       `</div><div class="msgs" id="msgs"></div>
       ${micBox(`<textarea id="msg_body" placeholder="Write a message…" style="width:100%;padding:9px 10px;border:1px solid var(--line);min-height:50px"></textarea>`)}
       <button class="btn" id="msg_send" style="margin-top:8px">Send</button></div>`;
+  } else { html += `<div class="card"><h3>Deal team</h3><div class="placeholder">Nobody to show yet.</div></div>`; }
+  html += `</div>`;
+  // Calendar/Settings: new tabs for the icon-nav header (2026-12-31) - only for the buyer/seller portal
+  // (PLACE), not plain vendor/maintainer guest access, which has no use for either and keeps seeing exactly
+  // what it saw before this change.
+  if (PLACE) {
+    html += `<div data-tab="calendar"><div class="card"><h3>Calendar</h3>
+      ${d.status && d.status.stage_changed_at ? `<div class="row"><div class="lbl">${esc(gWord(d.status.stage))} since</div><div>${new Date(d.status.stage_changed_at).toLocaleDateString("en-US")}</div></div>`
+        : `<div class="placeholder">Nothing scheduled yet.</div>`}</div></div>`;
+    html += `<div data-tab="settings"><div class="card"><h3>Account</h3>
+      <div class="row"><div class="lbl">Signed in as</div><div id="set_email"></div></div>
+      <button type="button" class="btn ghost" id="set_signout" style="margin-top:14px">Sign out</button></div></div>`;
   }
   view.innerHTML = html;
   $("#back").onclick = dashboard;
+  if (PLACE) { $("#set_email").textContent = $("#whoami").textContent; $("#set_signout").onclick = signOff; }
   view.querySelectorAll("[data-shl-send]").forEach(b => b.onclick = async () => {
     const id = b.dataset.shlSend, sel = view.querySelector(`[data-shl-sel="${id}"]`), note = view.querySelector(`[data-shl-note="${id}"]`);
-    if (!sel.value) { alert("Choose an answer first."); return; }
+    if (!sel.value) { tellHere("Choose an answer first."); return; }
     b.disabled = true;
     const r = await rpc("kad_guest_shared_listing_respond", {p_deal_id: dealId, p_listing_id: id, p_status: sel.value, p_buyer_note: note.value.trim() || null});
     b.disabled = false;
-    if (!r || !r.ok) { alert("Not sent: " + ((r && r.message) || "no answer")); return; }
+    if (!r || !r.ok) { tellHere("Not sent: " + ((r && r.message) || "no answer")); return; }
     dealView(dealId, alone);
   });
   // Blank tab opened synchronously on the click, then pointed at the signed URL once it comes back, so a
@@ -714,7 +805,7 @@ async function dealView(dealId, alone) {
     e.preventDefault();
     const w = window.open("", "_blank");
     sbc.storage.from("deal-documents").createSignedUrl(a.dataset.path, 60).then(({data, error}) => {
-      if (error || !data) { if (w) w.close(); alert("Could not open that document."); return; }
+      if (error || !data) { if (w) w.close(); tellHere("Could not open that document."); return; }
       if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
     });
   });
@@ -722,7 +813,7 @@ async function dealView(dealId, alone) {
     e.preventDefault();
     const w = window.open("", "_blank");
     sbc.storage.from(a.dataset.bucket).createSignedUrl(a.dataset.path, 60).then(({data, error}) => {
-      if (error || !data) { if (w) w.close(); alert("Could not open that file."); return; }
+      if (error || !data) { if (w) w.close(); tellHere("Could not open that file."); return; }
       if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
     });
   });
@@ -731,7 +822,7 @@ async function dealView(dealId, alone) {
     const category = "listing_prep_" + item;
     const saveBtn = $(`#${item}_when_save`);
     if (saveBtn) saveBtn.onclick = async () => {
-      const date = $(`#${item}_date`).value; if (!date) { alert("Pick a date first."); return; }
+      const date = $(`#${item}_date`).value; if (!date) { tellHere("Pick a date first."); return; }
       const time = $(`#${item}_time`).value;
       saveBtn.disabled = true;
       const r = await rpc("kad_guest_prep_set_when", {p_deal_id: dealId, p_item: item, p_when: date + (time ? " " + time : "")});
@@ -741,7 +832,7 @@ async function dealView(dealId, alone) {
     const upBtn = $(`#${item}_upload`);
     if (upBtn) upBtn.onclick = async () => {
       const fileEl = $(`#${item}_file`), f = fileEl.files[0], msg = $(`#${item}_msg`);
-      if (!f) { alert("Choose a file first."); return; }
+      if (!f) { tellHere("Choose a file first."); return; }
       upBtn.disabled = true; msg.textContent = "Uploading…";
       const id = crypto.randomUUID(), path = `${dealId}/${category}/${id}/${f.name}`;
       const up = await sbc.storage.from("listing-prep-files").upload(path, f, {contentType: f.type});
