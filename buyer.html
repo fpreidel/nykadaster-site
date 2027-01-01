@@ -46,27 +46,35 @@ if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manife
   header.top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
   header.top .word { font-size:18px; letter-spacing:.01em; }
   header.top .word b { font-weight:600; }
-  /* Buyer/seller portal header (Frans 2026-12-31: "the left should have the company logo... then Buyer
-     portal, with the names of the purchasers below, to the right we have the same icons" as the agent
-     app's own .band/.navb.icon - adapted here for this page's light header, not the agent's dark band). */
-  .bhdr { display:flex; align-items:center; gap:14px; }
-  .bhdr .bhslogo { height:30px; width:auto; display:block; }
+  /* Buyer/seller portal header (Frans 2027-01-01: "mimic the header of the agent profile... as clean as
+     that one is... start on the lighter side... a couple of buttons on the bottom... going from darker
+     to lighter") - a gradient band like the agent app's own .band, lighter than its near-black, ending in
+     a row of labeled buttons along its own bottom edge (replacing the small icon circles tried first). */
+  body.place header.top { display:block; padding:0; border-bottom:0; }
+  #ghdr_band { background:linear-gradient(180deg, var(--k2), var(--k5)); padding:18px 20px 0; }
+  .bhdr { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+  .bhdr .bhslogowrap { background:#fff; padding:5px 10px; display:inline-flex; align-items:center; flex:none; }
+  .bhdr .bhslogo { height:26px; width:auto; display:block; }
   .bhdr .bhdrtxt { display:flex; flex-direction:column; }
-  .bhdr .bhtitle { font-size:17px; font-weight:600; letter-spacing:.02em; }
-  .bhdr .bhname { font-size:13px; color:var(--muted); letter-spacing:.02em; }
-  #ghdr_nav { display:flex; align-items:center; gap:10px; }
-  #ghdr_nav .navb.icon { position:relative; width:40px; height:40px; padding:0; border:1px solid var(--line); border-radius:50%;
-    background:transparent; color:var(--ink); display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  #ghdr_nav .navb.icon:hover { border-color:var(--ink); }
-  #ghdr_nav .navb.icon.on { border-color:var(--k1); background:var(--k1); color:#fff; }
-  #ghdr_nav .navb.icon:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
-  @media (max-width:560px) { .bhdr .bhslogo { height:24px; } .bhdr .bhtitle { font-size:15px; } #ghdr_nav .navb.icon { width:36px; height:36px; } }
+  .bhdr .bhtitle { font-size:17px; font-weight:600; letter-spacing:.02em; color:#fff; }
+  .bhdr .bhname { font-size:13px; color:var(--k6); letter-spacing:.02em; }
+  .bhdr .bhsignout { background:none; border:0; padding:2px 0; font:400 12px "Helvetica Neue", Arial, sans-serif; color:var(--k6); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .bhdr .bhsignout:hover { color:#fff; }
+  #ghdr_nav { display:grid; grid-template-columns:repeat(4, 1fr); margin-top:18px; }
+  #ghdr_nav .navb { border:0; padding:13px 6px; font:600 12px "Helvetica Neue", Arial, sans-serif; letter-spacing:.06em; text-transform:uppercase; text-align:center; cursor:pointer; }
+  #ghdr_nav .navb:nth-child(1) { background:var(--k3); color:#fff; }
+  #ghdr_nav .navb:nth-child(2) { background:var(--k4); color:#fff; }
+  #ghdr_nav .navb:nth-child(3) { background:var(--k5); color:#fff; }
+  #ghdr_nav .navb:nth-child(4) { background:var(--k6); color:var(--ink); }
+  #ghdr_nav .navb.on { box-shadow:inset 0 -3px 0 var(--brass); }
+  #ghdr_nav .navb:focus-visible { outline:2px solid var(--brass); outline-offset:-2px; }
+  @media (max-width:560px) { .bhdr .bhslogo { height:20px; } .bhdr .bhtitle { font-size:15px; } #ghdr_nav .navb { font-size:10.5px; padding:11px 4px; letter-spacing:.03em; } }
   /* Tabbed dashboard (Frans: "create a dashboard like the staff" - site/index.html's supportPaint: a row of
      tab buttons switching a content box). The content itself is unchanged - built once, same as always - only
      grouped into data-tab sections; plain (non-PLACE) guest access keeps seeing every section stacked, exactly
      as before, since the hide/show rule only applies under body.place. */
-  body.place [data-tab] { display:none; }
-  body.place [data-tab].on { display:block; }
+  body.place #view [data-tab] { display:none; }   /* scoped to #view - the nav buttons carry data-tab too, to name what they switch to */
+  body.place #view [data-tab].on { display:block; }
   .bkmk { background:var(--k1); color:#fff; font-size:13px; letter-spacing:.02em; padding:10px 20px; text-align:center; }
   .bkmk b { color:var(--brass); }
   .card { background:var(--k9); border:1px solid var(--line); padding:20px 22px; margin-bottom:16px; }
@@ -265,14 +273,17 @@ if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manife
 <body>
 <header class="top" id="ghdr">
   <div class="word" id="ghdr_default">New York <b>Kadaster</b></div>
-  <div class="bhdr" id="ghdr_place" hidden><img src="bhs-logo.png" alt="Brown Harris Stevens" class="bhslogo">
-    <div class="bhdrtxt"><b class="bhtitle">Buyer portal</b><span class="bhname" id="bh_name"></span></div></div>
   <div class="sub" id="whoami"></div>
-  <div id="ghdr_nav" hidden>
-    <button class="navb icon" id="g_nav_dash" type="button" aria-label="Dashboard" title="Dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg></button>
-    <button class="navb icon" id="g_nav_contacts" type="button" aria-label="Contacts" title="Contacts" data-tab="contacts"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.2" r="3.3"/><path d="M5 19.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg></button>
-    <button class="navb icon" id="g_nav_cal" type="button" aria-label="Calendar" title="Calendar" data-tab="calendar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 5.5h17v15h-17zM3.5 9.5h17M8 3v4M16 3v4"/></svg></button>
-    <button class="navb icon" id="g_nav_set" type="button" aria-label="Settings" title="Settings" data-tab="settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.6 7.6 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.6 7.6 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
+  <div id="ghdr_band" hidden>
+    <div class="bhdr"><div class="bhslogowrap"><img src="bhs-logo.png" alt="Brown Harris Stevens" class="bhslogo"></div>
+      <div class="bhdrtxt"><b class="bhtitle">Buyer portal</b><span class="bhname" id="bh_name"></span></div>
+      <button type="button" class="bhsignout" id="bh_signout">Sign out</button></div>
+    <div id="ghdr_nav">
+      <button class="navb" type="button" data-tab="search">Search</button>
+      <button class="navb" type="button" data-tab="pfs">PFS</button>
+      <button class="navb" type="button" data-tab="documents">Documents</button>
+      <button class="navb" type="button" data-tab="shared">Shared listings</button>
+    </div>
   </div>
 </header>
 <div class="bkmk" id="bkmk_note" hidden>You're signed in on this device - <b>bookmark this page</b> or add it to your favorites. You won't need to wait for another e-mail to get back in.</div>
@@ -311,17 +322,20 @@ const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":
 const money = v => v == null || v === "" ? "—" : "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits: 0});
 const $ = s => document.querySelector(s);
 const view = $("#view");
-// Buyer/seller header (Frans 2026-12-31): logo+"Buyer portal"+the deal's own name on the left, the same
-// four icon buttons the agent app's .band uses on the right, switching data-tab sections of the current
-// deal - set up once, here, since it never changes for the life of the page (PLACE itself never changes).
+// Buyer/seller header (Frans 2027-01-01): a gradient band, logo+"Buyer portal"+the deal's own name, four
+// labeled buttons (Search/PFS/Documents/Shared listings) along its own bottom edge, switching data-tab
+// sections of the current deal - set up once, here, since it never changes for the life of the page
+// (PLACE itself never changes).
 if (PLACE) {
   document.body.classList.add("place");
-  $("#ghdr_default").hidden = true; $("#ghdr_place").hidden = false; $("#ghdr_nav").hidden = false; $("#whoami").hidden = true;
-  let gTab = "dashboard";
+  $("#ghdr_default").hidden = true; $("#ghdr_band").hidden = false; $("#whoami").hidden = true;
+  $("#bh_signout").onclick = () => signOff();   // signOff is declared further down (const, TDZ) - deferred to the click
+  let gTab = "search";
   const gShowTab = k => { gTab = k; document.querySelectorAll("[data-tab]").forEach(el => el.classList.toggle("on", el.dataset.tab === k));
     document.querySelectorAll("#ghdr_nav .navb").forEach(b => b.classList.toggle("on", b.dataset.tab === k));
     window.scrollTo({top: 0, behavior: "smooth"}); };
   $("#ghdr_nav").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) gShowTab(b.dataset.tab); });
+  gShowTab(gTab);   // the active button shows from the start, even before any deal has loaded
   // dealView rebuilds #view (and its data-tab sections) from scratch on every render - re-apply whichever
   // tab was showing, each time, via a MutationObserver instead of threading this through every call site.
   new MutationObserver(() => { if (view.querySelector("[data-tab]")) gShowTab(gTab); }).observe(view, {childList: true});
@@ -711,11 +725,27 @@ async function dealView(dealId, alone) {
         <div class="sub" id="${item}_msg" style="margin-top:8px"></div>` : ""}
       </div>`; };
   if (PLACE) $("#bh_name").textContent = d.headline || "";
+  // The headline/stage card and the deal team/messages card sit above the four tabs (Frans 2027-01-01's
+  // Search/PFS/Documents/Shared-listings nav has no slot for either) - always visible, whichever tab is open.
   let html = `<span class="back" id="back"${alone ? ' style="display:none"' : ""}>&larr; Your deals</span>
-    <div data-tab="dashboard" class="on">
     <div class="card"><h3>${esc(d.headline || "Deal")}</h3><div class="sub">${esc(gWord(d.side))}</div>
     ${d.status ? `<div class="row" style="margin-top:14px"><div class="lbl">Stage</div><div>${esc(gWord(d.status.stage))}</div></div>` : ""}
     </div>`;
+  if (participants && participants.length) {
+    html += `<div class="card"><h3>Deal team</h3>` + participants.map(p => `<div class="row" style="margin:8px 0">
+        <div>${esc(p.name)}</div><div class="sub">${esc(gWord(p.kind === "agent" ? "Agent" : p.party_type || "Contact"))}</div></div>`).join("") + `</div>
+      <div class="card"><h3>Messages</h3><div class="tabs2" id="msg_tabs">` +
+      participants.map((p, i) => `<button data-kind="${p.kind}" data-id="${p.id}" class="${i === 0 ? "on" : ""}">${esc(p.name)}</button>`).join("") +
+      `</div><div class="msgs" id="msgs"></div>
+      ${micBox(`<textarea id="msg_body" placeholder="Write a message…" style="width:100%;padding:9px 10px;border:1px solid var(--line);min-height:50px"></textarea>`)}
+      <button class="btn" id="msg_send" style="margin-top:8px">Send</button></div>`;
+  }
+  // Search: the buyer/seller portal's own tab (PLACE only, same as the nav itself) - the buyer's saved
+  // search criteria, but no guest-facing data for this exists yet (kad_wishes is agent-only), so this is
+  // an honest placeholder, not invented content, until that's built for real.
+  if (PLACE) html += `<div data-tab="search" class="on"><div class="card"><h3>Search</h3>
+    <div class="placeholder">Nothing set up yet.</div></div></div>`;
+  html += `<div data-tab="pfs">`;
   // The agent's own PFS, shared with this guest (read-only note only - rendering it in full is a separate,
   // pre-existing gap, out of scope for today's build: see docs/buyer-ownership-expansion-design.md section 1).
   const pfsFullNoteHtml = (title, full) => full ? `<div class="card"><h3>${title}</h3>
@@ -746,13 +776,20 @@ async function dealView(dealId, alone) {
     if (d.pfs_guarantor_full !== undefined) html += pfsFullNoteHtml("Personal financial statement \u2014 Guarantor", d.pfs_guarantor_full);
     if (d.can_write_pfs_guarantor) html += pfsClientCardHtml("pfsg_", "pfs_guarantor_client", "guarantor", "Personal financial statement \u2014 Guarantor", d.pfs_guarantor_client_shared_at);
   }
+  if (PLACE && d.pfs_full === undefined && !d.can_write_pfs && !d.has_guarantor) html += `<div class="card"><h3>Personal financial statement</h3><div class="placeholder">Nothing shared yet.</div></div>`;
+  html += `</div><div data-tab="documents">`;
   const docs = docRow("Contract (draft)", d.contract_draft) + docRow("Contract (executed)", d.contract_executed) + docRow("Building application", d.building_application);
   if (docs) html += `<div class="card"><h3>Documents</h3>${docs}</div>`;
   // Listing-prep: photographer/floor-plan vendor's own narrow card (Frans, 2026-12-27: "they can share
   // there work directly into the system... only allow them to upload and audit the photos / plans") -
   // set the requested date/time themselves, see what's already there, upload what site/index.html's own
   // Order flow is waiting on. Present only when kad_guest_deal_view actually granted the category.
-  html += prepCardHtml("photos", "Photographs", d.listing_prep_photos) + prepCardHtml("floorplan", "Floor plan", d.listing_prep_floorplan);
+  const prep = prepCardHtml("photos", "Photographs", d.listing_prep_photos) + prepCardHtml("floorplan", "Floor plan", d.listing_prep_floorplan);
+  html += prep;
+  // Documents is now its own tab (2027-01-01), not one card among several - an empty tab with nothing in
+  // it at all would look broken, the way a missing card never did when others sat beside it.
+  if (PLACE && !docs && !prep) html += `<div class="card"><h3>Documents</h3><div class="placeholder">Nothing shared yet.</div></div>`;
+  html += `</div><div data-tab="shared">`;
   const SHL_STATUS = [["interested", "Interested"], ["pass", "Not interested"], ["more_info", "I'd like more information"], ["showing_requested", "I'd like to see it"]];
   if (d.shared_listings !== null) {
     html += `<div class="card"><h3>Shared listings</h3>` + (d.shared_listings.length ? d.shared_listings.map(l => `<div class="row" style="display:block;margin:10px 0;padding-bottom:10px;border-bottom:1px solid var(--line)">
@@ -765,31 +802,9 @@ async function dealView(dealId, alone) {
         <button type="button" class="btn" data-shl-send="${l.id}" style="margin-top:6px">Send</button></div></div>`).join("")
       : `<div class="placeholder">Nothing shared yet.</div>`) + `</div>`;
   }
-  html += `</div><div data-tab="contacts">`;
-  if (participants && participants.length) {
-    html += `<div class="card"><h3>Deal team</h3>` + participants.map(p => `<div class="row" style="margin:8px 0">
-        <div>${esc(p.name)}</div><div class="sub">${esc(gWord(p.kind === "agent" ? "Agent" : p.party_type || "Contact"))}</div></div>`).join("") + `</div>
-      <div class="card"><h3>Messages</h3><div class="tabs2" id="msg_tabs">` +
-      participants.map((p, i) => `<button data-kind="${p.kind}" data-id="${p.id}" class="${i === 0 ? "on" : ""}">${esc(p.name)}</button>`).join("") +
-      `</div><div class="msgs" id="msgs"></div>
-      ${micBox(`<textarea id="msg_body" placeholder="Write a message…" style="width:100%;padding:9px 10px;border:1px solid var(--line);min-height:50px"></textarea>`)}
-      <button class="btn" id="msg_send" style="margin-top:8px">Send</button></div>`;
-  } else { html += `<div class="card"><h3>Deal team</h3><div class="placeholder">Nobody to show yet.</div></div>`; }
   html += `</div>`;
-  // Calendar/Settings: new tabs for the icon-nav header (2026-12-31) - only for the buyer/seller portal
-  // (PLACE), not plain vendor/maintainer guest access, which has no use for either and keeps seeing exactly
-  // what it saw before this change.
-  if (PLACE) {
-    html += `<div data-tab="calendar"><div class="card"><h3>Calendar</h3>
-      ${d.status && d.status.stage_changed_at ? `<div class="row"><div class="lbl">${esc(gWord(d.status.stage))} since</div><div>${new Date(d.status.stage_changed_at).toLocaleDateString("en-US")}</div></div>`
-        : `<div class="placeholder">Nothing scheduled yet.</div>`}</div></div>`;
-    html += `<div data-tab="settings"><div class="card"><h3>Account</h3>
-      <div class="row"><div class="lbl">Signed in as</div><div id="set_email"></div></div>
-      <button type="button" class="btn ghost" id="set_signout" style="margin-top:14px">Sign out</button></div></div>`;
-  }
   view.innerHTML = html;
   $("#back").onclick = dashboard;
-  if (PLACE) { $("#set_email").textContent = $("#whoami").textContent; $("#set_signout").onclick = signOff; }
   view.querySelectorAll("[data-shl-send]").forEach(b => b.onclick = async () => {
     const id = b.dataset.shlSend, sel = view.querySelector(`[data-shl-sel="${id}"]`), note = view.querySelector(`[data-shl-note="${id}"]`);
     if (!sel.value) { tellHere("Choose an answer first."); return; }
