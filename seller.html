@@ -46,39 +46,44 @@ if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manife
   header.top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
   header.top .word { font-size:18px; letter-spacing:.01em; }
   header.top .word b { font-weight:600; }
-  /* Buyer/seller portal header (Frans 2027-01-01): mirrors the agent app's own .band/.brand/.tag and the
-     homescreen's flat-colored Sales/Rentals/.../Transactions row (.choice) - flat colors, no gradient,
-     darker to lighter left to right, the same design language already live elsewhere in the app. */
+  /* Buyer/seller portal header (Frans 2027-01-01: "rip out the whole entire header and use the complete
+     header from the regular cadastre login... as is, and then we'll start tweaking it from there") - the
+     exact .band/.brand/.tag/.navb.icon/.choices.stabs-cx/.choice rules from site/index.html, copied
+     verbatim (same selectors, same values), not a lookalike rebuilt from scratch. */
   body.place header.top { display:block; padding:0; border-bottom:0; }
-  /* One flat color for the whole band (Frans, 2027-01-01: "I never asked you to make the color fade... I
-     want solid colors... that solid color needs to be the color of the entire portal") - var(--k3), the
-     same "gray percentage of BUILDINGS" he first pointed to, no gradient anywhere. */
-  #ghdr_band { background:var(--k3); padding:16px 20px 0; }
-  .bhdr { display:flex; align-items:center; justify-content:space-between; gap:14px; }
-  .bhdr .bhslogo { height:28px; width:auto; display:block; }
-  .bhdr .bhdrtxt { display:flex; flex-direction:column; }
-  /* Mirrors .band .brand/.tag exactly (the "New York Kadaster" word mark): the title heavy and tracked
-     out, the person's name below it in the same light, tracked, muted style as "Every fact, on solid
-     ground". */
-  .bhdr .bhtitle { font-size:20px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:#f1f4f6; }
-  .bhdr .bhname { display:block; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:#b4bac0; font-weight:400; margin-top:3px; }
-  .bhdr .bhsignout { flex:none; width:36px; height:36px; padding:0; border:1px solid #4f555b; border-radius:50%;
-    background:transparent; color:#eef1f4; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  .bhdr .bhsignout:hover { border-color:var(--brass); color:var(--brass); }
-  .bhdr .bhsignout:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
-  /* The Search/PFS/Documents/Shared-listings row - same flat, stepped-color, tracked-uppercase treatment
-     as the homescreen's own Sales/Rentals/.../Transactions row (.choice), not a row I invented from scratch. */
-  #ghdr_nav { display:grid; grid-template-columns:repeat(4, 1fr); margin-top:16px; }
-  #ghdr_nav .navb { border:0; border-bottom:4px solid transparent; padding:12px 6px 10px; font:300 15px "Helvetica Neue", Arial, sans-serif;
-    letter-spacing:.12em; text-transform:uppercase; text-align:center; cursor:pointer; }
-  #ghdr_nav .navb:nth-child(1) { background:var(--k3); color:#eef1f4; }
-  #ghdr_nav .navb:nth-child(2) { background:var(--k4); color:#fff; }
-  #ghdr_nav .navb:nth-child(3) { background:var(--k5); color:var(--ink); }
-  #ghdr_nav .navb:nth-child(4) { background:var(--k6); color:var(--ink); }
-  #ghdr_nav .navb:hover, #ghdr_nav .navb:active { color:var(--brass); }
-  #ghdr_nav .navb.on { border-bottom-color:var(--brass); }
-  #ghdr_nav .navb:focus-visible { outline:2px solid var(--brass); outline-offset:-2px; }
-  @media (max-width:560px) { .bhdr .bhslogo { height:22px; } .bhdr .bhtitle { font-size:16px; letter-spacing:.12em; } #ghdr_nav .navb { font-size:11px; padding:10px 4px 8px; letter-spacing:.05em; } }
+  /* .band's own rule is a gradient (var(--k0)->var(--k1)) between two near-identical near-blacks - reads as
+     flat already, but Frans was explicit ("I never asked you to make the color fade... I want solid
+     colors"), so this one rule is flat var(--k1) instead of the two-stop gradient - everything else here
+     is copied unchanged. */
+  #ghdr_band.band { position:static; background:var(--k1); color:#e8ecef; padding:15px 20px 6px; }
+  .band .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:15px; }
+  .band .brand { font-size:24px; letter-spacing:.24em; text-transform:uppercase; font-weight:400; cursor:default; color:#f1f4f6;
+    background:none; border:0; padding:0; font-family:inherit; }
+  .band .brand b { font-weight:600; }
+  .band .tag { font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:#b4bac0; font-weight:400; }
+  .navb { background:transparent; color:#f1f4f6; border:1px solid #6d737a; padding:9px 16px; font:500 12px "Helvetica Neue", Arial, sans-serif;
+    letter-spacing:.18em; text-transform:uppercase; cursor:pointer; display:inline-flex; align-items:center; gap:9px; }
+  .navb:hover, .navb:active { color:var(--brass); }
+  .navb.icon { position:relative; padding:0; width:46px; height:46px; justify-content:center; border-radius:50%; border-color:#4f555b; }
+  .navb.icon:focus-visible { outline:2px solid var(--brass); outline-offset:3px; }
+  @media (max-width:760px) { .navb.icon { width:40px; height:40px; padding:0; } }
+  .choices { display:grid; margin:0 -20px 0; }
+  .choices.stabs-cx { grid-template-columns:repeat(4, 1fr); }
+  .stabs-cx .choice { padding-left:24px; padding-right:8px; }
+  .stabs-cx .choice:nth-child(4n+1) { padding-left:32px; }
+  .choice { border:0; text-align:left; cursor:pointer; padding:22px 32px 20px; font-family:inherit; border-bottom:4px solid transparent;
+    display:flex; flex-direction:column; justify-content:flex-start; }
+  .stabs-cx .choice .t { font-size:17px; letter-spacing:.12em; }
+  .choice .t { display:block; font-size:24px; font-weight:300; letter-spacing:.14em; text-transform:uppercase; }
+  .stabs-cx .choice:nth-child(1) { background:var(--k0); color:#eef1f4; }
+  .stabs-cx .choice:nth-child(2) { background:var(--k1); color:#eef1f4; }
+  .stabs-cx .choice:nth-child(3) { background:var(--k2); color:#eef1f4; }
+  .stabs-cx .choice:nth-child(4) { background:var(--k3); color:#fff; }
+  .choice:hover, .choice:active { color:var(--brass); }
+  .choice.on { border-bottom-color:var(--brass); }
+  :is(.stabs-cx) .choice:focus { outline:0; } :is(.stabs-cx) .choice:focus-visible { outline:2px solid var(--brass); outline-offset:-2px; }
+  .bhslogo { height:28px; width:auto; display:block; }
+  @media (max-width:560px) { .band .brand { font-size:18px; } .bhslogo { height:22px; } .navb.icon { width:40px; height:40px; } .stabs-cx .choice { padding:16px 14px; } .stabs-cx .choice .t { font-size:12px; letter-spacing:.05em; } }
   /* Tabbed dashboard (Frans: "create a dashboard like the staff" - site/index.html's supportPaint: a row of
      tab buttons switching a content box). The content itself is unchanged - built once, same as always - only
      grouped into data-tab sections; plain (non-PLACE) guest access keeps seeing every section stacked, exactly
@@ -284,15 +289,17 @@ if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manife
 <header class="top" id="ghdr">
   <div class="word" id="ghdr_default">New York <b>Kadaster</b></div>
   <div class="sub" id="whoami"></div>
-  <div id="ghdr_band" hidden>
-    <div class="bhdr"><img src="bhs-logo.png" alt="Brown Harris Stevens" class="bhslogo">
-      <div class="bhdrtxt"><b class="bhtitle">Buyer portal</b><span class="bhname" id="bh_name"></span></div>
-      <button type="button" class="bhsignout" id="bh_signout" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15.5 16.5 20 12l-4.5-4.5M20 12H9"/></svg></button></div>
-    <div id="ghdr_nav">
-      <button class="navb" type="button" data-tab="search">Search</button>
-      <button class="navb" type="button" data-tab="pfs">PFS</button>
-      <button class="navb" type="button" data-tab="documents">Documents</button>
-      <button class="navb" type="button" data-tab="shared">Shared listings</button>
+  <div id="ghdr_band" class="band" hidden>
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:14px"><img src="bhs-logo.png" alt="Brown Harris Stevens" class="bhslogo">
+        <div class="name"><button class="brand" type="button"><b>Buyer</b> portal</button><span class="tag" id="bh_name"></span></div></div>
+      <div class="nav"><button type="button" class="navb icon" id="bh_signout" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15.5 16.5 20 12l-4.5-4.5M20 12H9"/></svg></button></div>
+    </div>
+    <div class="choices stabs-cx" id="ghdr_nav">
+      <button class="choice" type="button" data-tab="search"><span class="t">Search</span></button>
+      <button class="choice" type="button" data-tab="pfs"><span class="t">PFS</span></button>
+      <button class="choice" type="button" data-tab="documents"><span class="t">Documents</span></button>
+      <button class="choice" type="button" data-tab="shared"><span class="t">Shared listings</span></button>
     </div>
   </div>
 </header>
