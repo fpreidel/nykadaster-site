@@ -1799,11 +1799,14 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .bfc { display:flex; align-items:center; gap:10px; } .bfc input[type=color] { width:38px; height:38px; padding:0; border:1px solid var(--k5); background:none; cursor:pointer; }
   #deal_mk .mkr { padding-left:0; padding-right:0; } #deal_mk .btn { margin-top:14px; }
   /* the same line of dots as the steps themselves (Frans 2026-12-31: "put them in vertical order and make it look like" the steps), red, amber or green */
+  /* the question or the message in place, under what was clicked; never the browser's own message box (Frans 2027-01-01: "I dont like it, create a pop-up in place instead") */
+  .askb { position:fixed; z-index:3000; box-sizing:border-box; width:min(400px, calc(100vw - 24px)); max-height:calc(100vh - 24px); overflow:auto; padding:20px 22px; background:#fff; border:1px solid #b9bec5; box-shadow:0 10px 30px rgba(0,0,0,.24); font:400 15px/22px "Helvetica Neue", Arial, sans-serif; color:#16191c; text-align:left; letter-spacing:0; text-transform:none; }
+  .askb b { display:block; font-size:17px; line-height:24px; font-weight:600; overflow-wrap:anywhere; } .askb p { margin:8px 0 0; white-space:pre-line; overflow-wrap:anywhere; } .askb div { display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; margin-top:18px; }
+  .askb button { cursor:pointer; margin:0; border:0; border-radius:0; font:400 15px "Helvetica Neue", Arial, sans-serif; color:#16191c; } .askb [data-yes] { min-height:42px; padding:8px 24px; background:var(--brass, #FFD400); font-weight:700; } .askb [data-no] { padding:8px 0; background:none; text-decoration:underline; text-underline-offset:3px; } .askb button:focus-visible { outline:2px solid #16191c; outline-offset:2px; }
   .mkdots { list-style:none; margin:6px 0 22px; padding:0; } .mkdots li { position:relative; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin:0; padding:0 0 26px 30px; } .mkdots li:last-child { padding-bottom:0; } .steps3 .mkdots li:last-child::after { display:none; } .steps3 .mkdots li { margin:0; } .steps3 .mkdots li:not(:last-child)::after { content:""; position:absolute; left:6px; top:12px; bottom:-14px; height:auto; width:2px; background:var(--k3); }
   .mkdots button { padding:0; border:0; background:none; font:600 17px/24px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .mkdots button:is(:hover, :focus-visible):not(:disabled) { text-decoration:underline; text-underline-offset:3px; } .mkdots button:disabled { cursor:default; }
   .mkdots i { position:absolute; left:0; top:5px; z-index:1; width:14px; height:14px; border-radius:50%; background:#c0392b; } .mkdots [data-s=amber] i { background:#e69a00; } .mkdots [data-s=green] i { background:#2f7d4f; } .mkdots .locked i { background:var(--k5); } .mkdots .locked button { color:var(--k4); }
   .mkdots p { flex:1 0 100%; margin:0; font-size:15px; line-height:22px; overflow-wrap:anywhere; } .mkdots p:empty { display:none; } .mkdots p a, .rvend p a { color:var(--ink); text-underline-offset:3px; }
-  .mkdots .mksure { position:absolute; left:30px; top:32px; z-index:20; box-sizing:border-box; width:min(400px, calc(100% - 30px)); padding:20px 22px; background:#fff; border:1px solid var(--k5); box-shadow:0 10px 30px rgba(0,0,0,.22); } .mksure b { font-size:17px; color:var(--ink); } .mkdots .mksure p { margin:8px 0 18px; } .mksure div { display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; } .mkdots .mksure .btn { padding:0 24px; height:42px; background:var(--brass); font:700 14px "Helvetica Neue", Arial, sans-serif; } .mkdots .mksure .lnk { font-weight:400; font-size:15px; text-decoration:underline; text-underline-offset:3px; }
   .mkdots span { font-size:15px; font-weight:400; color:var(--k2); white-space:pre-line; } .mkdots span .lnk { margin-left:12px; font:inherit; text-decoration:underline; }
   .rvh { margin:30px 0 8px; font-size:20px; font-weight:500; color:var(--ink); } .rvl { margin:0; padding:4px 18px; background:#fff; } .rvl p { display:flex; justify-content:space-between; gap:20px; margin:0; padding:10px 0; border-bottom:1px solid var(--k7); font-size:16px; color:var(--k3); } .rvl p:last-child { border-bottom:0; } .rvl b { font-weight:500; color:var(--ink); text-align:right; } .rvl b.no { color:#c0392b; }
   .rvt { margin:12px 0 0; padding:16px 18px; background:#fff; font-size:16px; line-height:1.5; white-space:pre-line; color:var(--ink); } .rvp { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:10px; margin-top:12px; } .rvb { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; } .rvl .lnk { padding:2px 0; border:0; background:none; font:500 16px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .rvb .btn { background:#fff; border:1px solid var(--k4); color:var(--ink); text-decoration:none; } .rvb .btn:hover { border-color:var(--ink); }
@@ -2178,6 +2181,25 @@ const $ = s => document.querySelector(s);
 // <section>, away from the textarea, so it silently did nothing. forId names the field explicitly.
 const micHtml = forId => (window.SpeechRecognition || window.webkitSpeechRecognition)
   ? `<button type="button" class="micbtn" aria-label="Dictate" title="Dictate"${forId ? ` data-mic-for="${forId}"` : ""}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button>` : "";
+// ASKED IN PLACE (Frans 2027-01-01: not the standard message box, "create a pop-up in place instead"). askHere: true for yes, false for the other button, null when closed by Escape or a click elsewhere.
+// tellHere: a message with OK. Both open under what was last clicked. publish_site.py refuses a page with the browser's own boxes.
+const HERE = {el: null, x: 0, y: 0, r: null, shut: null};
+["pointerdown", "click", "change", "drop", "keydown"].forEach(t => document.addEventListener(t, e => { const q = e.target; if (!q || !q.closest || q.closest(".askb")) return; HERE.el = q.closest("button, a, select, input, label, summary, [role=button]") || q; HERE.r = HERE.el.getBoundingClientRect(); if (e.clientX || e.clientY) { HERE.x = e.clientX; HERE.y = e.clientY; } else { HERE.x = HERE.r.left; HERE.y = HERE.r.bottom; } }, true));
+function hereBox(html) {
+  if (HERE.shut) HERE.shut(null); const el = HERE.el, pt = {x: HERE.x, y: HERE.y}; let last = HERE.r;
+  return new Promise(done => { const q = document.createElement("div"); q.className = "askb"; q.setAttribute("role", "dialog"); q.setAttribute("aria-live", "polite"); q.innerHTML = html; ((el && el.closest("dialog[open]")) || document.body).appendChild(q);
+    const put = () => { if (el && el.isConnected && el.getClientRects().length) last = el.getBoundingClientRect(); const w = q.offsetWidth, h = q.offsetHeight, big = !last || last.height > 80, top = last && !big ? last.top : pt.y, low = last && !big ? last.bottom : pt.y, left = last && !big ? last.left : pt.x;
+      q.style.left = Math.max(12, Math.min(left, innerWidth - w - 12)) + "px"; q.style.top = Math.max(12, low + 8 + h <= innerHeight - 12 ? low + 8 : top - 8 - h >= 12 ? top - 8 - h : innerHeight - h - 12) + "px"; };
+    const shut = v => { if (HERE.shut !== shut) return; HERE.shut = null; q.remove(); document.removeEventListener("pointerdown", out, true); document.removeEventListener("keydown", key, true); removeEventListener("scroll", put, true); removeEventListener("resize", put); if (!v && el && el.isConnected && el.focus) el.focus({preventScroll: true}); done(v); };
+    const out = e => { if (!q.contains(e.target)) shut(null); }, key = e => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); shut(null); } };
+    HERE.shut = shut; ["pointerdown", "mousedown", "click", "keydown"].forEach(t => q.addEventListener(t, e => e.stopPropagation()));
+    q.querySelector("[data-yes]").onclick = () => shut(true); const no = q.querySelector("[data-no]"); if (no) no.onclick = () => shut(false);
+    document.addEventListener("pointerdown", out, true); document.addEventListener("keydown", key, true); addEventListener("scroll", put, true); addEventListener("resize", put); put(); q.querySelector("[data-yes]").focus({preventScroll: true}); });
+}
+const hereEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+// the question is the first sentence; the yes button says what it does: the first word of the question, unless given
+function askHere(text, yes, no) { const m = /^([\s\S]*?\?)(?:\s+([\s\S]*))?$/.exec(text) || [0, text, ""]; return hereBox(`<b>${hereEsc(m[1])}</b>${m[2] ? `<p>${hereEsc(m[2])}</p>` : ""}<div><button type="button" data-yes>${hereEsc(yes || m[1].split(/[\s?]/)[0])}</button><button type="button" data-no>${hereEsc(no || "Cancel")}</button></div>`); }
+function tellHere(text) { hereBox(`<p style="margin-top:0">${hereEsc(text)}</p><div><button type="button" data-yes>OK</button></div>`); }
 // the microphone INSIDE the box, at its right end (Frans 2026-12-31: "as always, add a microphone for speech"). Every box somebody writes in gets one: ${micBox(`<textarea ...></textarea>`)}.
 // One that is not for speech (names, addresses, the wording of an agreement) says data-nomic; tools/publish_site.py refuses a page with a box that has neither
 const micBox = h => { const m = micHtml(); return m ? `<span class="micin">${h}${m}</span>` : h; };
@@ -4690,7 +4712,7 @@ function wireGuestPopover(pop, dealId, side, initialGuests) {
   const wireRows = fresh => {
     pop.querySelectorAll("[data-toggle]").forEach(el => el.onclick = () => { openId = openId === el.dataset.toggle ? null : el.dataset.toggle; refresh(); });
     pop.querySelectorAll("[data-revoke]").forEach(b => b.onclick = async e => { e.stopPropagation();
-      if (!confirm("Revoke this guest's access to the deal?")) return;
+      if (!await askHere("Revoke this guest's access to the deal?")) return;
       await rpc("kad_guest_revoke", {p_deal_guest_id: b.dataset.revoke, p_reason: "revoked from deal page"}); refresh(); });
     if (openId) { const g = fresh.find(x => x.id === openId); if (g) {
       GUEST_CATS.forEach(c => { const box = pop.querySelector("#g" + g.id + "_" + c.key); if (!box) return;
@@ -4706,13 +4728,13 @@ function wireGuestPopover(pop, dealId, side, initialGuests) {
     const sendBtn = pop.querySelector("#gi_send"); sendBtn.disabled = true; sendBtn.textContent = "Sending\u2026";
     const partyType = typeEl.value;
     const inv = await rpc("kad_guest_invite_db", {p_deal_id: dealId, p_email: email, p_party_type: partyType, p_display_name: null});
-    if (!inv || !inv.vendor_id) { sendBtn.disabled = false; sendBtn.textContent = "Send invite"; alert("Not sent: " + ((inv && inv.message) || "no answer")); return; }
+    if (!inv || !inv.vendor_id) { sendBtn.disabled = false; sendBtn.textContent = "Send invite"; tellHere("Not sent: " + ((inv && inv.message) || "no answer")); return; }
     // reconcile any category the agent changed away from kad_guest_invite_db's own hard-coded defaults
     const def = guestDefaults(partyType, side);
     for (const c of GUEST_CATS) { const box = pop.querySelector("#gi_new_" + c.key), want = !!(box && box.checked), d2 = def[c.key] || {r: false, w: false};
       if (want !== d2.r) await rpc("kad_guest_grant_set", {p_deal_guest_id: inv.deal_guest_id, p_category: c.key, p_can_read: want, p_can_write: want && d2.w, p_reason: "agent changed at invite"}); }
     const edge = await callEdge("vendor-invite", {vendor_id: inv.vendor_id, deal_id: dealId}).catch(() => null);
-    if (!edge || !edge.ok) alert("Invited, but the sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer"));
+    if (!edge || !edge.ok) tellHere("Invited, but the sign-in e-mail could not be sent: " + ((edge && edge.error) || "no answer"));
     emailEl.value = ""; hintEl.innerHTML = ""; sendBtn.disabled = false; sendBtn.textContent = "Send invite"; applyDefaults();
     refresh();
   };
@@ -4838,13 +4860,13 @@ function wireDocCard(dealId, canWrite, onChange) {
   root.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
     const row = b.closest(".docrow"), w = window.open("", "_blank");
     sbc.storage.from("deal-documents").createSignedUrl(row.dataset.path, 60).then(({data, error}) => {
-      if (error || !data) { if (w) w.close(); alert("Could not open: " + ((error && error.message) || "no answer")); return; }
+      if (error || !data) { if (w) w.close(); tellHere("Could not open: " + ((error && error.message) || "no answer")); return; }
       if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
     });
   });
   if (!canWrite) return;
   root.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    if (!confirm("Delete this document?")) return;
+    if (!await askHere("Delete this document?")) return;
     const row = b.closest(".docrow");
     await sbc.storage.from("deal-documents").remove([row.dataset.path]);
     const r = await rpc("kad_deal_document_delete", {p_id: b.dataset.del});
@@ -4936,7 +4958,7 @@ async function wishCard(d) {
     inp.oninput = () => { const t = skey(inp.value); hi = 0; hits = t.trim() ? WAREAS.filter(p => fits(t, p.key) && !p.codes.every(c => areas.includes(c))).sort((a, b) => (b.key.startsWith(t) - a.key.startsWith(t))).slice(0, 8) : []; show(); };
     inp.onblur = shut; inp.onkeydown = e => { if (sug.hidden) return; if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; show(); } else if (e.key === "Enter") { e.preventDefault(); take(hi); } else if (e.key === "Escape") { e.stopPropagation(); shut(); } };
     g("[data-wdone]").onclick = async () => { if (await save()) { editing = null; draw(); } };
-    g("[data-wdel]").onclick = async e => { if (!confirm("Remove this search? It cannot be brought back.")) return; e.target.disabled = true; await queue; const r = await rpc("kad_wish_delete", {p_id: id}); if (!r || !r.ok) { e.target.disabled = false; say("Not removed: " + ((r && r.message) || "no answer"), true); return; } list = list.filter(w => w.id !== id); editing = list.length ? null : "new"; draw(); };
+    g("[data-wdel]").onclick = async e => { if (!await askHere("Remove this search? It cannot be brought back.")) return; e.target.disabled = true; await queue; const r = await rpc("kad_wish_delete", {p_id: id}); if (!r || !r.ok) { e.target.disabled = false; say("Not removed: " + ((r && r.message) || "no answer"), true); return; } list = list.filter(w => w.id !== id); editing = list.length ? null : "new"; draw(); };
   };
   draw();
 }
@@ -4965,9 +4987,9 @@ async function sharedListingsCard(d) {
       + (adding ? form() : d.mine ? `<p style="margin:12px 0 0"><button type="button" class="lnk" data-shlnew>Share a listing</button></p>` : "");
     if (!d.mine) return;
     box.querySelectorAll("[data-shldel]").forEach(b => b.onclick = async () => {
-      if (!confirm("Remove this shared listing?")) return; b.disabled = true;
+      if (!await askHere("Remove this shared listing?")) return; b.disabled = true;
       const r = await rpc("kad_shared_listing_delete", {p_id: b.dataset.shldel});
-      if (!r || !r.ok) { b.disabled = false; alert("Not removed: " + ((r && r.message) || "no answer")); return; }
+      if (!r || !r.ok) { b.disabled = false; tellHere("Not removed: " + ((r && r.message) || "no answer")); return; }
       list = list.filter(x => x.id !== b.dataset.shldel); draw();
     });
     if (box.querySelector("[data-shlnew]")) box.querySelector("[data-shlnew]").onclick = () => { adding = true; draw(); };
@@ -6017,7 +6039,7 @@ async function renderDealDetail(side, dealId, fromList) {
   if (side === "buyer") { wirePfs(d, "", "pfs", "buyer", "kad_deal_pfs_save");
     if (pfsHasGuarantor(d)) wirePfs(d, "pfsg_", "pfs_guarantor", "guarantor", "kad_deal_pfs_guarantor_save"); }
   $("#detail_del").onclick = async () => {
-    if (!confirm("Delete this deal?")) return;
+    if (!await askHere("Delete this deal?")) return;
     const r = await rpc("kad_deal_delete", {p_id: d.id}); if (!r || r.code) { $("#detail_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; }
     renderPipeline(side);
   };
@@ -6158,8 +6180,8 @@ async function renderTransaction(id) {
     $("#tx_other button").onclick = () => renderTransaction(id); $("#tx_other input").focus(); };
   if ($("#tx_undo")) $("#tx_undo").onclick = () => act("kad_transaction_step_undo", {p_id: id});
   if ($("#tx_reopen")) $("#tx_reopen").onclick = () => act("kad_transaction_reopen", {p_id: id});
-  document.querySelectorAll("[data-end]").forEach(b => b.onclick = () => { if (confirm(`${TX_ENDED[b.dataset.end]}: end this transaction? It stays on record and can be reopened.`)) act("kad_transaction_end", {p_id: id, p_reason: b.dataset.end}); });
-  if ($("#tx_del")) $("#tx_del").onclick = async () => { if (!confirm("Delete this transaction for good? Only for one entered by mistake; one that fell through is better kept.")) return;
+  document.querySelectorAll("[data-end]").forEach(b => b.onclick = async () => { if (await askHere(`${TX_ENDED[b.dataset.end]}: end this transaction? It stays on record and can be reopened.`, "End it")) act("kad_transaction_end", {p_id: id, p_reason: b.dataset.end}); });
+  if ($("#tx_del")) $("#tx_del").onclick = async () => { if (!await askHere("Delete this transaction for good? Only for one entered by mistake; one that fell through is better kept.")) return;
     const r = await rpc("kad_transaction_delete", {p_id: id}); if (!r || r.code) { $("#tx_msg").textContent = "Not deleted: " + ((r && r.message) || "no answer"); return; } renderTransactions(); };
   document.querySelectorAll(".steps2 [data-step]").forEach(b => b.onclick = () => { const li = b.parentElement; b.hidden = true;
     li.insertAdjacentHTML("beforeend", `<span class="ask"><input type="date" value="${todayIso()}" max="${todayIso()}" aria-label="Date"><button type="button" class="btn">Save</button><button type="button" class="lnk">Cancel</button></span>`);
@@ -6939,7 +6961,7 @@ function renderCommissionList() {
   el.querySelectorAll("[data-mf]").forEach(inp => inp.onblur = () => saveCommissionField(inp));
   el.querySelectorAll("[data-mf-remove]").forEach(btn => btn.onclick = async () => {
     const id = btn.closest("[data-id]").dataset.id;
-    if (!confirm("Remove this commission entry? This cannot be undone here.")) return;
+    if (!await askHere("Remove this commission entry? This cannot be undone here.")) return;
     await rpc("kad_commission_entry_delete", {p_id: id});
     COMMISSION_ENTRIES = COMMISSION_ENTRIES.filter(x => x.id !== id); renderCommissionList();
   });
@@ -6979,7 +7001,7 @@ function renderLicenseList() {
   el.querySelectorAll("[data-lf]").forEach(inp => inp.onblur = () => saveLicenseField(inp));
   el.querySelectorAll("[data-lf-remove]").forEach(btn => btn.onclick = async () => {
     const id = btn.closest("[data-id]").dataset.id;
-    if (!confirm("Remove this license? This cannot be undone here.")) return;
+    if (!await askHere("Remove this license? This cannot be undone here.")) return;
     await rpc("kad_broker_license_delete", {p_id: id});
     ADD_LICENSES = ADD_LICENSES.filter(x => x.id !== id); renderLicenseList();
   });
@@ -7022,7 +7044,7 @@ const saveCeField = inp => {
 async function attachCertificate(id, file) {
   const ext = (file.name.split(".").pop() || "pdf").toLowerCase(), path = `cert/${id}.${ext}`;
   const {error} = await sbc.storage.from("ce-certificates").upload(path, file, {upsert: true, contentType: file.type || undefined});
-  if (error) { alert("Could not upload certificate: " + error.message); return; }
+  if (error) { tellHere("Could not upload certificate: " + error.message); return; }
   const c = CE_COURSES.find(x => x.id === id);
   if (c) c.certificate_path = path;
   await queueSave(id, () => rpc("kad_broker_ce_course_save", {p: {id, course_title: c ? (c.course_title || "") : "",
@@ -7041,7 +7063,7 @@ function renderCeList() {
   el.querySelectorAll("[data-cf]").forEach(inp => inp.onblur = () => saveCeField(inp));
   el.querySelectorAll("[data-cf-remove]").forEach(btn => btn.onclick = async () => {
     const id = btn.closest("[data-id]").dataset.id;
-    if (!confirm("Remove this course from the log? This cannot be undone here.")) return;
+    if (!await askHere("Remove this course from the log? This cannot be undone here.")) return;
     await rpc("kad_broker_ce_course_delete", {p_id: id});
     CE_COURSES = CE_COURSES.filter(x => x.id !== id); renderCeList();
   });
@@ -7141,7 +7163,7 @@ function renderBioImages() {
   });
   el.querySelectorAll("[data-bi-remove]").forEach(btn => btn.onclick = async () => {
     const id = btn.closest("[data-id]").dataset.id;
-    if (!confirm("Remove this image? This cannot be undone here.")) return;
+    if (!await askHere("Remove this image? This cannot be undone here.")) return;
     await rpc("kad_broker_bio_image_delete", {p_id: id});
     BIO_IMAGES = BIO_IMAGES.filter(x => x.id !== id);
     renderBioImages(); renderProfilePhoto();
@@ -7160,7 +7182,7 @@ async function uploadBioImage(file) {
   const id = crypto.randomUUID(), ext = (file.name.split(".").pop() || "jpg").toLowerCase(), path = `img/${id}.${ext}`;
   const {error} = await sbc.storage.from("bio-images").upload(path, file, {contentType: file.type || undefined});
   dz.textContent = original;
-  if (error) { alert("Could not upload image: " + error.message); return; }
+  if (error) { tellHere("Could not upload image: " + error.message); return; }
   const r = await rpc("kad_broker_bio_image_add", {p: {id, storage_path: path}});
   if (!r) return;
   BIO_IMAGES = [...BIO_IMAGES, {id: r.id, storage_path: path, created_at: new Date().toISOString()}];
@@ -7355,7 +7377,7 @@ function calName(x) {
 }
 const calSub = x => x.src === "visit" ? [x.vendor, ...(x.person ? [x.person.name === x.vendor ? "" : x.person.name, x.person.phone, x.person.email] : [])].filter(Boolean).join(" \u00b7 ") : [x.moving ? "Moving\u2026" : "", x.age ? "turns " + x.age : "", x.src === "event" && x.title ? CAL_KIND[x.kind] : "", x.src === "event" && x.title && x.about ? calHome(x.about) : x.src === "follow_up" && x.side === "seller" ? calHome(x.about) : "", x.place && x.place !== calHome(x.about || "") ? x.place : "", x.owner ? "by " + x.owner : x.team ? "shared with " + x.team : "", x.repeats ? CAL_REP[x.repeats].toLowerCase() : "", x.notes || ""].filter(Boolean).join(" \u00b7 ");
 function showCalendar(on) { $("#nav_cal").classList.toggle("on", on); if (on) openPanel("#calview", "#cal_backdrop"); else { CAL.dirty = false; if (!$("#calview").hidden) closePanel("#calview", "#cal_backdrop"); } }
-function calLeave(go) { if (CAL.dirty && !confirm("Leave without saving this event?")) return; CAL.dirty = false; go(); }
+async function calLeave(go) { if (CAL.dirty && !await askHere("Leave without saving this event?", "", "Stay")) return; CAL.dirty = false; go(); }
 async function calOpen(o) {
   if ($("#nav_contacts").classList.contains("on")) showContacts(false); if ($("#nav_set").classList.contains("on")) showSettings(false);
   CAL.at = o.at || cityToday(); if (o.view) CAL.view = o.view; CAL.pick = null; showCalendar(true); $("#calview").scrollTop = 0; $("#cal_day").textContent = +cityToday().slice(8);
@@ -7424,15 +7446,15 @@ async function calMove(x, patch) {
   if (x.src === "outlook") {
     const p = {on: x.on, to_on: x.to_on, from: x.from || null, to: x.to || null, ...patch};
     const s = await rpc("kad_outside_move_set", {p_uid: x.uid, p_starts_at: x.starts_at, p_on: p.on, p_to_on: p.to_on, p_from: p.from, p_to: p.to});
-    if (!s || !s.ok) return alert("Not moved: " + ((s && s.message) || "no answer"));
+    if (!s || !s.ok) return tellHere("Not moved: " + ((s && s.message) || "no answer"));
     // shows at its new slot right away (Frans 2026-12-21: waiting minutes for his Mac to write it to Outlook "doesn't work") - x.starts_at
     // is untouched, since that is still how a second drag or the real reading finds this same pending move
     Object.assign(x, {on: p.on, to_on: p.to_on, from: p.from || "", to: p.to || "", moving: true});
     return calPaint();
   }
   const p = {id: x.id, kind: x.kind, title: x.title, on: x.on, to_on: x.to_on || x.on, from: x.from || "", to: x.to || "", place: x.place, notes: x.notes, repeats: x.repeats, repeats_until: x.repeats_until, team_id: x.team_id, deal_id: x.deal_id, transaction_id: x.transaction_id, contact_id: x.contact_id, ...patch};
-  if (x.repeats && confirm(`Move only ${dayOf(x.on)}? Cancel moves the whole series instead.`)) p.only = x.on;
-  const s = await rpc("kad_event_save", {p}); if (!s || !s.ok) return alert("Not moved: " + ((s && s.message) || "no answer"));
+  if (x.repeats) { const one = await askHere(`Move only ${dayOf(x.on)}?`, "Only this one", "All of them"); if (one === null) return; if (one) p.only = x.on; }
+  const s = await rpc("kad_event_save", {p}); if (!s || !s.ok) return tellHere("Not moved: " + ((s && s.message) || "no answer"));
   await calDraw(); const bar = $("#cal_body .calbar"), notes = (s.clash || []).map(c => `At the same time: ${calName(c)}, ${calSpan(c)}.`);
   if (bar && notes.length) bar.insertAdjacentHTML("afterend", `<div class="callate" role="status"><b>Moved</b><span>${escHtml(notes.join(" "))}</span></div>`);
 }
@@ -7494,7 +7516,7 @@ async function calForm(x) {
     const p = {kind: body.querySelector("[name=cal_k]:checked").value, title: q("title").value, on: q("on").value, to_on: w ? q("to_on").value : q("on").value, from: w ? "" : q("from").value, to: w ? "" : q("to").value, place: q("place").value, notes: q("notes").value, repeats: one() ? "" : q("repeats").value, repeats_until: q("repeats_until").value, team_id: q("team_id") ? q("team_id").value : x.team_id, ...about};
     if (old) p.id = x.id; if (one()) p.only = x.on; b.disabled = true; say("Saving"); const s = await rpc("kad_event_save", {p}); if (!s || !s.ok) { b.disabled = false; return say("Not saved: " + ((s && s.message) || "no answer"), true); }
     CAL.dirty = false; calDay(); calBack(); CAL.at = p.on; CAL.pick = p.on; await calDraw(); const bar = body.querySelector(".calbar"), same = p.from && !p.only && !p.repeats ? (CAL.data.rows || []).filter(c => c.src === "outlook" && c.from && c.on === p.on && c.from < (p.to || p.from + "~") && (c.to || c.from + "~") > p.from) : [], notes = [...[...s.clash, ...same].map(c => `At the same time: ${calName(c)}, ${calSpan(c)}.`), s.moved ? "The client\u2019s file now says: Evaluation meeting scheduled." : ""].filter(Boolean); if (bar && notes.length) bar.insertAdjacentHTML("afterend", `<div class="callate" role="status"><b>Saved</b><span>${escHtml(notes.join(" "))}</span></div>`); };
-  if (old) body.querySelector("[data-del]").onclick = async () => { const single = one(); if (!confirm(x.repeats ? (single ? `Remove only ${calLong(x.on)}? The others stay.` : "Remove all of them, past and future?") : "Remove this event?")) return; const s = await rpc("kad_event_delete", {p_id: x.id, p_only: single ? x.on : null}); if (!s || !s.ok) return say("Not removed: " + ((s && s.message) || "no answer"), true); CAL.dirty = false; calDay(); calBack(); calDraw(); };
+  if (old) body.querySelector("[data-del]").onclick = async () => { const single = one(); if (!await askHere(x.repeats ? (single ? `Remove only ${calLong(x.on)}? The others stay.` : "Remove all of them, past and future?") : "Remove this event?")) return; const s = await rpc("kad_event_delete", {p_id: x.id, p_only: single ? x.on : null}); if (!s || !s.ok) return say("Not removed: " + ((s && s.message) || "no answer"), true); CAL.dirty = false; calDay(); calBack(); calDraw(); };
 }
 // the client, transaction or contact it is about: typed, then picked from the list
 function calAbout(inp, about, onPlace) {
@@ -7582,7 +7604,7 @@ function drawDocs() {
       ${sorted.map(x => `<div class="mkr docrow" data-deal="${x.deal_id || ""}" data-side="${x.side || "seller"}" role="button" tabindex="0"><span><b>${escHtml(x.title)}</b><i>${escHtml((x.people || []).join(", ") || "\u2014")}</i></span><span><em class="docstate ${x.state}">${DOC_SAY[x.state] || x.state}</em><i>${dayOf(x.created_at)}</i></span></div>`).join("")}`
       : `<p class="nodata">No e-signed documents yet.</p>`}</div>`;
   box.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; if (DOCS.sort === k) DOCS.dir *= -1; else { DOCS.sort = k; DOCS.dir = k === "created_at" ? -1 : 1; } drawDocs(); });
-  box.querySelectorAll(".docrow").forEach(row => { const go = () => { const id = row.dataset.deal; if (!id) return; if (!confirm("Go to this deal? You will leave the documents list.")) return;
+  box.querySelectorAll(".docrow").forEach(row => { const go = async () => { const id = row.dataset.deal; if (!id) return; if (!await askHere("Go to this deal? You will leave the documents list.")) return;
     openClient(row.dataset.side, id); }; row.onclick = go; row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
 }
 // LISTINGS (Frans 2026-12-21: marketing's own narrow view - "no real access to anything except for the
@@ -7846,7 +7868,7 @@ async function mlrOpen(m) {
     if (n === MK.ask) { if (!bad) say(""); drawPics(); draw(); } };
   g("[data-save]").onclick = async e => { e.target.disabled = true; const x = await rpc("kad_mailer_save", {p: {...(m ? {id: m.id} : {}), style_id: v.style_id, title: v.title.trim(), body: v.body.trim(), images: v.images, file_path: v.file_path, file_name: v.file_name}});
     if (n !== MK.ask) return; e.target.disabled = false; if (x && x.id) mlrOpen(x); else say("Not saved: " + ((x && x.message) || "no answer"), true); };
-  if (g("[data-off]")) g("[data-off]").onclick = async () => { if (!confirm("Delete this mailer? It cannot be brought back.")) return; const x = await rpc("kad_mailer_delete", {p_id: m.id}); if (x && x.ok) mlrList(); else say("Not deleted: " + ((x && x.message) || "no answer"), true); };
+  if (g("[data-off]")) g("[data-off]").onclick = async () => { if (!await askHere("Delete this mailer? It cannot be brought back.")) return; const x = await rpc("kad_mailer_delete", {p_id: m.id}); if (x && x.ok) mlrList(); else say("Not deleted: " + ((x && x.message) || "no answer"), true); };
   if (g("[data-get]")) g("[data-get]").onclick = async () => { g("[data-get]").disabled = true; say("Putting it together\u2026");
     const html = await mlrEmailHtml(v, styles, items, sig); if (n !== MK.ask) return; g("[data-get]").disabled = false;
     if (!html) { say("It did not come together. Try again.", true); return; }
@@ -7957,7 +7979,7 @@ async function bfOpen(s, told) {
     q("[data-name]").onchange = async e => { const v = e.target.value.trim(); if (v && await save({id: i.id, name: v}, "Saved.")) i.name = v; else if (!v) e.target.value = i.name; };
     if (q("[data-dark]")) q("[data-dark]").onchange = async e => { const v = e.target.checked ? "dark" : "light"; if (await save({id: i.id, ground: v}, "Saved.")) q(".bfp").className = "bfp " + v; else e.target.checked = !e.target.checked; };
     q("[data-swap]").onclick = () => { job = {id: i.id}; file.multiple = false; file.click(); };
-    q("[data-off]").onclick = async () => { if (!confirm(`Remove "${i.name}"?`)) return; const x = await rpc("kad_brand_remove", {p_id: i.id}); if (x && x.ok) bfOpen(s, "Removed."); else say("Not removed. " + ((x && x.message) || "No answer") + ".", true); }; });
+    q("[data-off]").onclick = async () => { if (!await askHere(`Remove "${i.name}"?`)) return; const x = await rpc("kad_brand_remove", {p_id: i.id}); if (x && x.ok) bfOpen(s, "Removed."); else say("Not removed. " + ((x && x.message) || "No answer") + ".", true); }; });
   if (g("[data-newstyle]")) g("[data-newstyle]").onclick = () => bfStyle(s, null, r, u); box.querySelectorAll("[data-style]").forEach(b => b.onclick = () => bfStyle(s, here.find(i => i.id === b.dataset.style), r, u));
 }
 // a style: which header, footer and logo, the color and the letter type; beside it the e-mail as it will look
@@ -7976,7 +7998,7 @@ async function bfStyle(s, i, r, u) {
   box.querySelectorAll("[data-d]").forEach(e => e.onchange = () => { d[e.dataset.d] = e.value || null; draw(); }); const c = g("[type=color]"), hx = g("[data-hex]"); c.oninput = () => { d.accent = hx.value = c.value; draw(); };
   hx.onchange = () => { let v = hx.value.trim().toLowerCase(); if (!v.startsWith("#")) v = "#" + v; if (/^#[0-9a-f]{6}$/.test(v)) { d.accent = hx.value = c.value = v; draw(); say(""); } else { hx.value = d.accent; say("A color code looks like #14171b.", true); } };
   g("[data-save]").onclick = async e => { const name = g("[data-nm]").value.trim(); if (!name) { say("Give it a name.", true); return; } e.target.disabled = true; const x = await rpc("kad_brand_save", {p: {...(i ? {id: i.id} : {level: s.level, scope: s.scope, kind: "style"}), name, design: d}}); if (n !== MK.ask) return; e.target.disabled = false; if (x && x.ok) bfOpen(s, "Style saved."); else say("Not saved: " + ((x && x.message) || "no answer"), true); };
-  if (g("[data-off]")) g("[data-off]").onclick = async () => { if (!confirm(`Remove "${i.name}"?`)) return; const x = await rpc("kad_brand_remove", {p_id: i.id}); if (x && x.ok) bfOpen(s, "Removed."); else say("Not removed: " + ((x && x.message) || "no answer"), true); };
+  if (g("[data-off]")) g("[data-off]").onclick = async () => { if (!await askHere(`Remove "${i.name}"?`)) return; const x = await rpc("kad_brand_remove", {p_id: i.id}); if (x && x.ok) bfOpen(s, "Removed."); else say("Not removed: " + ((x && x.message) || "no answer"), true); };
 }
 function mktOpen(m, form, seed) {
   MK.ask++; MK.open = m ? m.id : "new"; mktTidy(); const box = $("#cx_mkt"); $("#contactsview").scrollTop = 0;
@@ -8080,7 +8102,7 @@ async function mkLight(blob, max) {
     out = await new Promise(ok => c.toBlob(ok, "image/jpeg", q)); if (out && out.size <= max) break; }
   im.close(); c.width = c.height = 0; return out || blob;
 }
-async function mktDrop(id, say, queue) { if (!confirm("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) mktList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
+async function mktDrop(id, say, queue) { if (!await askHere("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) mktList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
 // a request that is with the department: where it stands, what he can do now, and what was asked
 function mktShow(box, m) {
   const S = {asked: ["Marketing is working on it", `Asked ${dayOf(m.state_on)}. The mailer comes to your e-mail; press the button when it is there.`, `<button type="button" class="btn" data-to="ready">The mailer is here</button>${m.answered ? `<button type="button" class="btn ghost" data-mail>Open the e-mail</button><button type="button" class="lnk" data-to="asked">Not the mailer yet</button>` : ""}<button type="button" class="lnk" data-w="ask">Write to them again</button>`],
@@ -8257,7 +8279,7 @@ function itShow(box, m) {
   box.querySelector("[data-w]").onclick = () => ITR.desk ? itSend(m, say) : itAsk(box.querySelector("[data-ask]"), m);
   box.querySelector("[data-del]").onclick = () => itDrop(m.id, say);
 }
-async function itDrop(id, say, queue) { if (!confirm("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) itList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
+async function itDrop(id, say, queue) { if (!await askHere("Remove this request? It cannot be brought back. E-mails you already sent stay sent.")) return; await queue; const r = await rpc("kad_marketing_delete", {p_id: id}); if (r && r.ok) itList(); else say("Not removed: " + ((r && r.message) || "no answer")); }
 
 // AN AGREEMENT MADE FROM A LISTING (Frans 2026-12-19: "Draft making an agreement from a listing"). Plan: docs/all-in-one-plan.md, pieces 6 and 7.
 // The database chooses the wording, fills in the blanks and names what is missing (kad_agreement_save); here are only the questions, and how a number or a date reads. A finished one keeps its text and forms.
@@ -8336,7 +8358,7 @@ function agTrack(box, x, form, after) {
     w.innerHTML = `<label>When<input type="date" name="on" value="${cityToday()}" max="${cityToday()}"></label>${q.mark === "sent" ? `<label>How<select name="how"><option value="">Choose</option>${["E-mail", "On paper", "In person", "DocuSign"].map(h => `<option>${h}</option>`).join("")}</select></label>` : ""}${q.mark === "signed" && !form && sig.length ? `<fieldset><legend>Signed at the same time. Untick what did not come back.</legend>${sig.map(p => `<label><input type="checkbox" value="${p.id}" checked>${escHtml(p.name)}</label>`).join("")}</fieldset>` : ""}<button type="submit" class="btn">Save</button><button type="button" class="lnk nx" data-no>Cancel</button><span class="nnote" role="status"></span>`;
     li.append(w); w.querySelector("input, select").focus({preventScroll: true}); w.querySelector("[data-no]").onclick = () => { w.remove(); box.querySelectorAll("[data-mark]").forEach(z => z.hidden = false); };
     w.onsubmit = e => { e.preventDefault(); const t = w.querySelector(".nnote"), p = {step: q.mark, on: w.elements.on.value || null}; if (q.mark === "sent") p.how = w.elements.how.value; if (q.who) { p.who = q.who; if (!form) p.forms = [...w.querySelectorAll("fieldset input:checked")].map(z => z.value); } const k = w.querySelector("[type=submit]"); k.disabled = true; put(p, m => { k.disabled = false; t.textContent = m; t.classList.add("bad"); }); }; });
-  if (last) box.querySelector("[data-undo]").onclick = async () => { const e = x.progress[last - 1], what = e.step === "sent" ? "that it was sent" : e.step === "firm" ? "that the firm signed" : `that ${e.who} signed`; if (confirm(`Take back ${what}?`)) put({step: "undo"}, m => box.querySelector("[role=status]").textContent = m); };
+  if (last) box.querySelector("[data-undo]").onclick = async () => { const e = x.progress[last - 1], what = e.step === "sent" ? "that it was sent" : e.step === "firm" ? "that the firm signed" : `that ${e.who} signed`; if (await askHere(`Take back ${what}?`, "Take back")) put({step: "undo"}, m => box.querySelector("[role=status]").textContent = m); };
 }
 // SENDING FOR SIGNATURE, our own (Frans 2026-12-20: "Instead of working with DocuSign, can we create our own digital signature system" ... "Draft it"). The client signs on sign.html; the database and the server function "sign" keep the proof.
 // Until legal agrees everything goes to himself and every page of the PDF says TEST; the page does not talk about it (Frans 2026-12-29: "I do not need warnings"). With the switch on it goes to the signers, and the test way is gone from the page.
@@ -8369,7 +8391,7 @@ function agSigning(box, x, d, form, moved, told = () => {}) {
       await start(Object.fromEntries(p.map(q => [q.role, q.mail])), "real"); });
     box.querySelectorAll("[data-more]").forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = "Sending"; const r = await rpc("kad_sign_again", {p_person: b.dataset.more}); if (!r || r.code || !r.ok) note = (r && r.message) || "No answer. Try again."; else { const {error} = await sbc.functions.invoke("sign", {body: {act: "seal", id: s.id}}); l = []; await look(); const now = l[0] && l[0].people.find(p => p.id === b.dataset.more); note = error || !now || !now.told || !now.told.ok ? "It did not go out. Try again in two minutes." : now.account ? "Sent again." : "Sent again. The old link no longer works."; } if (box.isConnected) draw(); });
     on("[data-again]", async () => { const {error} = await sbc.functions.invoke("sign", {body: {act: "seal", id: s.id}}); if (error) throw new Error("That did not work. Try again."); await look(); });
-    on("[data-stop]", async () => { if (confirm("Withdraw it? Nobody can sign it any more.")) { must(await rpc("kad_sign_cancel", {p_sign: s.id})); await look(); } });
+    on("[data-stop]", async () => { if (await askHere("Withdraw it? Nobody can sign it any more.")) { must(await rpc("kad_sign_cancel", {p_sign: s.id})); await look(); } });
   };
   const look = async () => { clearTimeout(timer); const r = await rpc("kad_sign_list", {p_id: x.id}).catch(() => 0); if (!box.isConnected) return; if (!Array.isArray(r)) { told(sealed()); if (r !== null) timer = setTimeout(look, 10000); return false; } if (Array.isArray(r) && JSON.stringify(r) !== JSON.stringify(l)) { l = r; const s0 = l[0]; x.sign = s0 ? {state: s0.state, on: new Date(s0.done_at || s0.created_at).toLocaleDateString("en-CA", {timeZone: "America/New_York"}), signed: s0.people.filter(p => p.signed).length, of: s0.people.length} : null; const ear = box.closest("#ex_box"); if (ear && ear.agHear) ear.agHear(x.id, x.sign); if (!fresh) draw(); told(sealed()); if (moved && (l.some(s => s.mode === "real") || x.online)) { const q = await rpc("kad_paper_progress", {p_what: form ? "form" : "agreement", p_id: x.id}); if (q && q.progress && box.isConnected) { x.progress = q.progress; x.copies = q.copies; x.online = q.online; moved(); } } } else told(sealed()); if (l[0] && l[0].state === "sealing" && Date.now() - poked > 20000) { poked = Date.now(); sbc.functions.invoke("sign", {body: {act: "seal", id: l[0].id}}); } if (l[0] && (["out", "sealing"].includes(l[0].state) || (l[0].state === "done" && l[0].people[0].mail && !l[0].copy && Date.now() - new Date(l[0].done_at) < 120000))) timer = setTimeout(look, 3000); };
   // who signs this paper: the clients, he himself where his name is on it, the director on an agreement
@@ -8399,7 +8421,7 @@ function agCopies(box, x, form, after, mail) {
     const pick = box.querySelector("input"); box.querySelector("[data-add]").onclick = () => { if (!busy) pick.click(); }; pick.onchange = () => { const f = pick.files[0]; pick.value = ""; if (f) add(f); };
     box.querySelectorAll("[data-see]").forEach(b => b.onclick = async () => { const w = window.open("", "_blank"), {data, error} = await store().createSignedUrl(l[b.dataset.see].path, 60); if (error || !data) { if (w) w.close(); return say("Not opened: " + ((error && error.message) || "no answer"), true); } if (w) w.location = data.signedUrl; else location.href = data.signedUrl; });
     box.querySelectorAll("[data-back]").forEach(b => b.onclick = () => mail.signed(l[b.dataset.back]));
-    box.querySelectorAll("[data-off]").forEach(b => b.onclick = async () => { const c = l[b.dataset.off]; if (busy || !confirm(`Remove ${c.name}? Kadaster keeps no other copy.`)) return; busy = true; mail.shut(); say("Removing"); const f = await store().remove([c.path]), q = f.error ? null : await rpc("kad_deal_document_delete", {p_id: c.id}); busy = false; if (!q || !q.ok) return say("Not removed: " + ((f.error || q || {}).message || "no answer"), true); l = l.filter(y => y !== c); draw(); after(l.length, l); }); };
+    box.querySelectorAll("[data-off]").forEach(b => b.onclick = async () => { const c = l[b.dataset.off]; if (busy || !await askHere(`Remove ${c.name}? Kadaster keeps no other copy.`)) return; busy = true; mail.shut(); say("Removing"); const f = await store().remove([c.path]), q = f.error ? null : await rpc("kad_deal_document_delete", {p_id: c.id}); busy = false; if (!q || !q.ok) return say("Not removed: " + ((f.error || q || {}).message || "no answer"), true); l = l.filter(y => y !== c); draw(); after(l.length, l); }); };
   const add = async f => {
     if (f.size > 20 * MB) return say(`${f.name} is too large: at most 20 MB.`, true); if (!f.size || !(await f.slice(0, 1024).text()).includes("%PDF-")) return say(`${f.name} is not a PDF. Save the scan as a PDF first.`, true);
     busy = true; const b = box.querySelector("[data-add]"); b.disabled = true; say("Attaching"); const doc = crypto.randomUUID(), path = `${x.deal_id}/agreement_signed/${doc}/signed.pdf`, up = await store().upload(path, f, {contentType: "application/pdf"}), q = up.error ? null : await rpc("kad_paper_copy_add", {p: {what: form ? "form" : "agreement", id: x.id, doc, name: f.name.slice(-200), size: f.size}}); busy = false;
@@ -8427,7 +8449,7 @@ function agForm(d, q) {
     <div class="wend" style="margin-top:14px"><button type="button" class="btn" data-mail>E-mail it</button>${q.paper.signs ? `<button type="button" class="lnk" data-sign>Send for signature</button>` : ""}<button type="button" class="lnk" data-print>Print or save as PDF</button><button type="button" class="lnk" data-del>Remove</button><span class="nnote" role="status"></span></div><div data-mailbox></div><div data-signing></div><div data-track></div><div data-copies></div><div data-copymail></div></div></div></div>`;
   const g = x => view.querySelector(x), say = (t, bad) => { const m = g(".wend .nnote"); m.textContent = t; m.classList.toggle("bad", !!bad); }; let sl = null, cs = []; const track = () => agTrack(g("[data-track]"), q, true); track(); g(".back").onclick = back; const mail = agMail(g("[data-mailbox]"), q, d, true, track, g("[data-copymail]")); g("[data-mail]").onclick = mail.open; const copies = () => agCopies(g("[data-copies]"), q, true, (n, l) => { cs = l; g("[data-del]").hidden = n > 0 || !!sl; g("[data-copies]").hidden = !agOwnCopies(cs, sl); }, mail); if (g("[data-sign]")) { const sg = g("[data-sign]").onclick = agSigning(g("[data-signing]"), q, d, true, () => { track(); copies(); }, s => { sl = s; g("[data-copies]").hidden = !agOwnCopies(cs, sl); agSealed(g, say, sg, mail, s); }); } copies();
   if (!sl) g("[data-print]").onclick = async () => { const w = window.open("", "_blank"); if (!w) return say("Your browser did not let the page open. Allow pop-ups for Kadaster.", true); await agPrint(w, {kind: q.paper.name, only: true, state: "done", papers: [q.paper], filled: q.filled, fields: q.fields}, d); };
-  g("[data-del]").onclick = async () => { if (!confirm("Remove this form? You can request it again.")) return; const x = await rpc("kad_form_unask", {p_id: q.id}); if (x && x.ok) back(); else say((x && x.message) || "Not removed. No answer", true); };
+  g("[data-del]").onclick = async () => { if (!await askHere("Remove this form? You can request it again.")) return; const x = await rpc("kad_form_unask", {p_id: q.id}); if (x && x.ok) back(); else say((x && x.message) || "Not removed. No answer", true); };
 }
 async function dealAgreements(d, side) {
   const box = $("#deal_ag"); if (!box) return; agSide(d, side); const r = await rpc("kad_agreements", {p_deal: d.id}); if (!box.isConnected) return; if (!r || !r.rows) { box.innerHTML = `<p class="nnote">The agreements did not load.</p>`; return; } dealForms(d, r);
@@ -8481,11 +8503,11 @@ async function agOpen(d, r, id, got) {
   let tm = 0, chain = Promise.resolve(), dirty = false; const put = x => { clearTimeout(tm); dirty = false; return chain = chain.then(async () => { const s = await rpc("kad_agreement_save", {p: {...read(), ...x}}); if (s && s.id) { a = s; if (body.isConnected && g("[data-paper]")) { const sc = g(".agscroll").scrollTop; paper(); g(".agscroll").scrollTop = sc; say("Saved"); } return s; } dirty = true; say("Not saved. " + ((s && s.message) || "No answer"), true); return null; }); };
   const later = () => { dirty = true; say(""); clearTimeout(tm); tm = setTimeout(() => put(), 600); };
   const asked = () => { const q = g("[data-dual]"); if (q) q.hidden = !must.some(x => x.asks) && !more.some(x => x.asks && g(`[data-x="${x.id}"]`).checked); }; if (!done) { asked(); agDualWire(body); body.querySelectorAll("[data-x]").forEach(i => i.addEventListener("change", asked)); body.querySelectorAll("[data-f], [data-x], [data-dn], [name=ag_dual]").forEach(i => i.addEventListener("input", later)); body.querySelectorAll("[data-f]").forEach(i => i.addEventListener("change", () => { if (i.closest(".mis")) i.closest(".mis").classList.remove("mis"); })); }
-  g(".back").onclick = async () => { if (dirty && !(await put()) && !confirm("Your last changes are not saved. Leave anyway?")) return; back(); };
-  g("[data-del]").onclick = async () => { if (!confirm(`Remove this ${done ? "finished agreement" : "draft"}? It cannot be brought back.`)) return; clearTimeout(tm); await chain; const x = await rpc("kad_agreement_delete", {p_id: a.id}); if (x && x.ok) back(); else say("Not removed. " + ((x && x.message) || "No answer"), true); };
+  g(".back").onclick = async () => { if (dirty && !(await put()) && !await askHere("Leave anyway? Your last changes are not saved.", "", "Stay")) return; back(); };
+  g("[data-del]").onclick = async () => { if (!await askHere(`Remove this ${done ? "finished agreement" : "draft"}? It cannot be brought back.`)) return; clearTimeout(tm); await chain; const x = await rpc("kad_agreement_delete", {p_id: a.id}); if (x && x.ok) back(); else say("Not removed. " + ((x && x.message) || "No answer"), true); };
   g("[data-print]").onclick = async () => { const w = window.open("", "_blank"); if (!w) return say("Your browser did not let the page open. Allow pop-ups for Kadaster.", true); if (!done) { read(); const no = agDualMiss(body, f); if (no) { w.close(); return say(no, true); } } if (dirty && !(await put())) { w.close(); return; } await agPrint(w, a, d); };
   if (done) { const x = {...a, owners: agLines(f.owners)}, shut = () => { const on = x.progress.length > 0 || x.copies > 0; ["[data-reopen]", "[data-del]"].forEach(q => g(q).hidden = on || !!sl); g("[data-copies]").hidden = !agOwnCopies(cs, sl); }; let sl = null, cs = []; const track = () => { agTrack(g("[data-track]"), x, false, r => { shut(); say(r.moved ? `The file now says: ${r.moved}.` : "Saved"); }); shut(); }; track(); const mail = agMail(g("[data-mailbox]"), x, d, false, track, g("[data-copymail]")); g("[data-mail]").onclick = mail.open; const copies = () => agCopies(g("[data-copies]"), x, false, (n, l) => { x.copies = n; cs = l; shut(); }, mail); const sg = g("[data-sign]").onclick = agSigning(g("[data-signing]"), x, d, false, () => { track(); copies(); }, s => { sl = s; shut(); agSealed(g, say, sg, mail, s); }); copies(); }
-  if (g("[data-reopen]")) g("[data-reopen]").onclick = async () => { if (!confirm("Open it again? It then follows the wording in use today, until you finish it.")) return; const s = await rpc("kad_agreement_save", {p: {id: a.id, open: true}}); if (s && s.id) agOpen(d, r, a.id, s); else say("Not opened. " + ((s && s.message) || "No answer"), true); };
+  if (g("[data-reopen]")) g("[data-reopen]").onclick = async () => { if (!await askHere("Open it again? It then follows the wording in use today, until you finish it.")) return; const s = await rpc("kad_agreement_save", {p: {id: a.id, open: true}}); if (s && s.id) agOpen(d, r, a.id, s); else say("Not opened. " + ((s && s.message) || "No answer"), true); };
   if (g("[data-done]")) g("[data-done]").onclick = async e => { const b = e.target; b.disabled = true; const s0 = await put(); if (!s0) { b.disabled = false; return; } body.querySelectorAll(".mis").forEach(x => x.classList.remove("mis"));
     const miss = F.filter(x => x[0] !== "owners" && x[3] && x[3].some(y => s0.missing.includes(y))).map(x => x[0]); if (!agLines(f.owners).length) miss.unshift("owners"); if (miss.length) { b.disabled = false; miss.forEach(k => { const i = g(`[data-f="${k}"]`); if (i) i.closest("label").classList.add("mis"); }); const i = g(".mis :is(input, textarea, select)"); if (i) i.focus(); const left = miss.length ? miss : s0.missing; return say(`${left.length === 1 ? "One thing is" : left.length + " things are"} still to fill in.`, true); }
     if (s0.missing.length) { b.disabled = false; return say("Still to fill in: " + s0.missing.map(wdBlank).join(", ") + ".", true); }
@@ -8602,7 +8624,7 @@ async function exOne(host, d, r, id, got, on, then) {
     q.innerHTML = !flOn ? `<p class="excap">${f.flip ? `<b>${escHtml(f.flip)}</b>` : "No flip tax. Set one only if this building has one."}</p>` : `<div class="exflip"><label>Amount<input data-fl="a" inputmode="decimal" autocomplete="off"${usd ? ' data-fmt="usd"' : ""} value="${escHtml(usd ? kadShow(fl.a, "usd") : String(fl.a || "").replace(/[$,]/g, ""))}"></label><label>% or $<select data-fl="u">${o("u", [["pct", "%"], ["usd", "$"]])}</select></label><label>Of<select data-fl="b">${o("b", usd ? [["share", "per share"], ["flat", "flat, one amount"]] : [["price", "of the sale price"], ["profit", "of the profit"]])}</select></label><label>Paid by<select data-fl="p">${o("p", [["", "Not said"], ["seller", "the seller"], ["buyer", "the buyer"], ["negotiable", "negotiable"]])}</select></label></div><p class="excap" data-fs>${escHtml(f.flip || "Nothing set")}</p>`; };
   const word = () => { const b = g("[data-wb]"), q = g("[data-word]"), std = a.standard || a.raw || "", ownW = f.wording || "", n = ownW ? exDiffer(std, ownW) : 0; b.textContent = wdOn ? "Done" : "Adjust the wording"; b.hidden = !!a.gone || !a.standard;   // without it the database does not use words of its own yet
     q.innerHTML = !wdOn ? `<p class="excap">${ownW ? `<b>Adjusted for this agreement only.</b> ${n === 1 ? "One paragraph differs" : n + " paragraphs differ"} from the standard <b>${escHtml(a.kind)}, ${(AG_PROP[a.property] || "").toLowerCase()}</b> wording.` : `The standard <b>${escHtml(a.kind)}, ${(AG_PROP[a.property] || "").toLowerCase()}</b> wording, ${std.trim().split(/\s+/).length.toLocaleString("en-US")} words. It fills itself in from the answers above.`}</p>` : `<p class="excap">Changes here are for this agreement only. What stands in [brackets] fills itself in from the answers above.</p><textarea data-nomic class="exwt" data-wt spellcheck="true" aria-label="Agreement wording">${escHtml(W.show(ownW || std))}</textarea><p><button type="button" class="lnk" data-std>Back to the standard</button></p>`;
-    if (wdOn) g("[data-std]").onclick = () => { if (f.wording && !confirm("Put the standard wording back? Your changes to this agreement are lost.")) return; g("[data-wt]").value = W.show(std); later(); }; };
+    if (wdOn) g("[data-std]").onclick = async () => { if (f.wording && !await askHere("Put back the standard wording? Your changes to this agreement are lost.", "Put back")) return; g("[data-wt]").value = W.show(std); later(); }; };
   let tm = 0, chain = Promise.resolve(), dirty = false; const put = x => { clearTimeout(tm); dirty = false; return chain = chain.then(async () => { const s = await rpc("kad_agreement_save", {p: {...read(), ...x}}); if (s && s.id) { a = s; if (host.isConnected && g("[data-paper]") && !(x && x.finish)) { paper(); checks(); say("Saved"); on.line(a); } return s; } dirty = true; say("Not saved. " + ((s && s.message) || "No answer"), true); return null; }); };
   const later = () => { dirty = true; if (EX.fresh === a.id) { EX.fresh = null; EX.dirty = true; } say(""); read(); checks(); clearTimeout(tm); tm = setTimeout(() => put(), 700); }; EX.flush = () => { if (dirty) return put(); };
   exMon(); flip(); word(); paper(); read(); checks(); all("[data-xm]").forEach(b => b.onclick = () => { exMon(b.dataset.xm); later(); });
@@ -8618,9 +8640,9 @@ async function exOne(host, d, r, id, got, on, then) {
   // other words can ask for other answers: then the form is drawn again
   g("[data-wb]").onclick = async () => { if (!wdOn) { wdOn = true; word(); return; } read(); if (dirty && !(await put())) return; wdOn = false; if (exBlanks(a.raw).sort().join() !== exBlanks(raw0).sort().join()) return on.again(a.id, a); word(); };
   // another type keeps what is filled in, not words written for the old one; the new draft is there before the old one goes
-  g("[data-k]").onchange = async e => { const k = e.target.value; read(); if (!k || (f.wording && !confirm("Another agreement has another wording. Your changes to this wording are lost. Go on?"))) { e.target.value = a.kind; return; } e.target.disabled = true; clearTimeout(tm); await chain; const p = read(), s = await rpc("kad_agreement_save", {p: {deal_id: d.id, kind: k, property: a.property, fields: {...p.fields, wording: ""}, filled: p.filled}}); if (!s || !s.id) { e.target.disabled = false; e.target.value = a.kind; return say("Not changed. " + ((s && s.message) || "No answer"), true); } await rpc("kad_agreement_delete", {p_id: a.id}); on.again(s.id, s); };
+  g("[data-k]").onchange = async e => { const k = e.target.value; read(); if (!k || (f.wording && !await askHere("Change the agreement? Another agreement has another wording. Your changes to this wording are lost."))) { e.target.value = a.kind; return; } e.target.disabled = true; clearTimeout(tm); await chain; const p = read(), s = await rpc("kad_agreement_save", {p: {deal_id: d.id, kind: k, property: a.property, fields: {...p.fields, wording: ""}, filled: p.filled}}); if (!s || !s.id) { e.target.disabled = false; e.target.value = a.kind; return say("Not changed. " + ((s && s.message) || "No answer"), true); } await rpc("kad_agreement_delete", {p_id: a.id}); on.again(s.id, s); };
   g("[data-print]").onclick = async () => { const w = window.open("", "_blank"); if (!w) return say("Your browser did not let the page open. Allow pop-ups for Kadaster.", true); if (dirty && !(await put())) { w.close(); return; } await agPrint(w, a, d); };
-  g("[data-del]").onclick = async () => { if (!confirm("Remove this draft? It cannot be brought back.")) return; clearTimeout(tm); await chain; const x = await rpc("kad_agreement_delete", {p_id: a.id}); if (x && x.ok) on.again(null); else say("Not removed. " + ((x && x.message) || "No answer"), true); };
+  g("[data-del]").onclick = async () => { if (!await askHere("Remove this draft? It cannot be brought back.")) return; clearTimeout(tm); await chain; const x = await rpc("kad_agreement_delete", {p_id: a.id}); if (x && x.ok) on.again(null); else say("Not removed. " + ((x && x.message) || "No answer"), true); };
   // sending fixes the wording first; until it is really out it can be opened again
   // every empty box by the name that stands above it on the form
   const boxOf = (k, t) => { if (k === "owners") return "Owner\u2019s name"; if (k === "dual") return f.dual ? "Who represents the seller" : "Dual agency answer"; const i = g(`[data-f="${k}"]`), q = i && i.closest("label"), n = q && [...q.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); return n ? n.textContent.trim() : t; },
@@ -8644,7 +8666,7 @@ function exDone(host, d, r, a, on, then) {
     if (signed && main) { if (kinds.includes("Extension")) add("ext", "Extend it", !sl, () => next("Extension")); if (kinds.includes("Expiration")) add("exp", "Expiration letter", 0, () => next("Expiration")); }
     if (sl) add("print", "Print", 0, tryIt(sign.print)); else add("print", "Print", 0, async () => { const w = window.open("", "_blank"); if (!w) return say("Your browser did not let the page open. Allow pop-ups for Kadaster.", true); await agPrint(w, a, d); });
     if (!sl && !out && !live && !x.copies) { add("open", "Change it", 0, async () => { const s = await rpc("kad_agreement_save", {p: {id: a.id, open: true}}); if (s && s.id) on.again(a.id, s); else say("Not opened. " + ((s && s.message) || "No answer"), true); });
-      add("del", "Remove", 0, async () => { if (!confirm("Remove this agreement? It cannot be brought back.")) return; const s = await rpc("kad_agreement_delete", {p_id: a.id}); if (s && s.ok) on.again(null); else say("Not removed. " + ((s && s.message) || "No answer"), true); }); }
+      add("del", "Remove", 0, async () => { if (!await askHere("Remove this agreement? It cannot be brought back.")) return; const s = await rpc("kad_agreement_delete", {p_id: a.id}); if (s && s.ok) on.again(null); else say("Not removed. " + ((s && s.message) || "No answer"), true); }); }
     l.sort((p, q) => (q[2] ? 1 : 0) - (p[2] ? 1 : 0)); g("[data-acts]").innerHTML = l.map(([k, t, y]) => `<button type="button" class="${y ? "btn" : "lnk"}" data-act="${k}">${t}</button>`).join(""); l.forEach(([k, , , go]) => g(`[data-act="${k}"]`).onclick = go); };
   const track = () => { agTrack(g("[data-track]"), x, false, q => { acts(); on.told(q.moved); }); acts(); }; track();
   mail = agMail(g("[data-mailbox]"), x, d, false, () => { track(); on.told(); }, g("[data-copymail]")); const copies = () => agCopies(g("[data-copies]"), x, false, (n, l) => { const was = x.copies; x.copies = n; cs = l; acts(); if (was !== n) on.told(); }, mail);
@@ -8740,16 +8762,11 @@ function agMail(box, x, d, form, after, low) {
 async function mktStepOpen(d) {
   const box = $("#mktstep_row"); if (!box) return; dealMarketing(d); let c = null, timer;
   const row = k => box.querySelector(`[data-mch="${k}"]`), note = (k, h) => row(k).querySelector("span").innerHTML = h;
-  // no BHS address yet: asked right under the step, never in the browser's own message box
-  const sure = on => { const li = row("streeteasy"), b = li.querySelector("button"), old = li.querySelector(".mksure"); if (old) old.remove(); document.removeEventListener("mousedown", away); if (!on) return;
-    li.insertAdjacentHTML("beforeend", `<div class="mksure" role="dialog" aria-label="Activate on StreetEasy without the BHS link?"><b>Activate without the BHS link?</b><p>There is no BHS web address yet, so the StreetEasy listing will not link to BHS.</p><div><button type="button" class="btn" data-yes>Activate</button><button type="button" class="lnk" data-no>Cancel</button></div></div>`);
-    const q = li.querySelector(".mksure"), no = () => { sure(false); b.focus(); }; q.querySelector("[data-yes]").onclick = () => { sure(false); set("streeteasy", true); }; q.querySelector("[data-no]").onclick = no; q.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); no(); } }; document.addEventListener("mousedown", away); q.querySelector("[data-yes]").focus({preventScroll: true}); q.scrollIntoView({block: "nearest"}); };
-  const away = e => { if (!box.isConnected || !e.target.closest('[data-mch="streeteasy"]')) sure(false); };
   const draw = () => { const r = c.review || {}; ["bhs", "streeteasy", "social"].forEach(k => { const li = row(k), on = !!c[k]; li.dataset.s = k === "bhs" ? r.state || "red" : on ? "green" : "red"; const wait = !on && !!c.locked; li.classList.toggle("locked", wait); li.querySelector("button").disabled = wait || (k === "bhs" && li.dataset.s !== "red") || (k === "streeteasy" && on); if (k !== "bhs") li.querySelector("button").setAttribute("aria-pressed", String(on)); note(k, ""); });
     note("bhs", r.state === "green" ? `Approved by ${escHtml(r.by || "staff")}, ${writtenDayOf(r.at)}` : r.state === "amber" ? 'Being reviewed<button type="button" class="lnk" data-unask>Undo</button>' : r.note ? `${escHtml(r.by || "Staff")} sent it back: ${escHtml(r.note)}` : "");
     // the address BHS gave the listing: under BHS, and the same one with StreetEasy. Nothing goes to StreetEasy yet: there is no connection, and the page says so
     const at = r.url && /^https?:\/\//i.test(r.url) ? `<a href="${escHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escHtml(r.url.replace(/^https?:\/\/(www\.)?/i, ""))}</a>` : ""; row("bhs").querySelector("[data-url]").innerHTML = at; row("streeteasy").querySelector("[data-url]").innerHTML = c.streeteasy ? at : "";
-    if (c.streeteasy) { note("streeteasy", 'Test, not sent to StreetEasy<button type="button" class="lnk" data-unse>Undo</button>'); box.querySelector("[data-unse]").onclick = () => set("streeteasy", false); } if (c.streeteasy || c.locked || r.url) sure(false);
+    if (c.streeteasy) { note("streeteasy", 'Test, not sent to StreetEasy<button type="button" class="lnk" data-unse>Undo</button>'); box.querySelector("[data-unse]").onclick = () => set("streeteasy", false); }
     const u = box.querySelector("[data-unask]"); if (u) u.onclick = () => set("bhs", false);
     const n = $("#mkt_locked_note"); n.hidden = !c.locked; if (c.locked) n.textContent = "This agreement does not allow public marketing. A mailer to one contact is fine."; };
   const set = async (k, v) => { box.querySelectorAll(".mkdots button").forEach(b => b.disabled = true); const r = await rpc("kad_marketing_channels_set", {p_id: d.id, p_channel: k, p_val: v}).catch(() => null); if (!box.isConnected) return; const bad = !r || r.code; if (!bad) c = r; draw(); if (bad) { note(k, "Not saved. " + escHtml((r && r.message) || "Try again.")); return; }
@@ -8757,7 +8774,7 @@ async function mktStepOpen(d) {
   // the answer comes in by itself while this is open
   const look = () => { clearTimeout(timer); if (!box.isConnected || !(c.review || {}).state || c.review.state === "red" || c.review.url) return; timer = setTimeout(async () => { if (box.isConnected && !box.hidden && document.visibilityState === "visible") { const r = await rpc("kad_marketing_channels_get", {p_id: d.id}).catch(() => null); if (r && !r.code && box.isConnected && JSON.stringify(r) !== JSON.stringify(c)) { c = r; draw(); } } look(); }, 20000); };
   c = await rpc("kad_marketing_channels_get", {p_id: d.id}).catch(() => null); if (!box.isConnected) return; if (!c || c.code) { c = null; note("bhs", "This did not load. Close it and try again."); return; } draw(); look();
-  ["bhs", "streeteasy", "social"].forEach(k => row(k).querySelector("button").onclick = () => k === "streeteasy" && !c[k] && !(c.review || {}).url ? sure(!row(k).querySelector(".mksure")) : set(k, k === "bhs" || !c[k]));
+  ["bhs", "streeteasy", "social"].forEach(k => row(k).querySelector("button").onclick = async () => { if (k === "streeteasy" && !c[k] && !(c.review || {}).url && !(await askHere("Activate without the BHS link? There is no BHS web address yet, so the StreetEasy listing will not link to BHS."))) return; set(k, k === "bhs" || !c[k]); });
 }
 const reviewMail = deal => callEdge("vendor-invite", {review_id: deal}).catch(() => null);
 // the mailers of one listing, on the seller's file, and the start of a new one
@@ -9151,7 +9168,7 @@ function reachHtml(c) {
   if (!em.length && !ph.length && !u) return "";
   return `<div class="cxreach">${u ? `<span class="brph"><img ${u} alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>` : ""}${em.length || ph.length ? `<div class="br1">Also from ${escHtml(c.licensed.company)}: ${[...em.map(x => `<a href="mailto:${esc(x)}">${escHtml(x)}</a>`), ...ph.map(x => phoneAsk(x, "", c.name, false))].join(" · ")}</div>` : ""}</div>`;
 }
-async function answerBroker(id, yes, lic) { const r = await rpc("kad_broker_link", {p_contact: id, p_license: yes ? lic : null}); if (!r || !r.id) { alert("Not saved: " + ((r && r.message) || "no answer")); return null; } showRow(r); return r; }
+async function answerBroker(id, yes, lic) { const r = await rpc("kad_broker_link", {p_contact: id, p_license: yes ? lic : null}); if (!r || !r.id) { tellHere("Not saved: " + ((r && r.message) || "no answer")); return null; } showRow(r); return r; }
 function setCxOfficeContext(mode) {
   cxOfficeMode = mode;
   renderCxCollapsed();
@@ -9240,7 +9257,7 @@ function drawContacts() {
 async function setFavorite(id) {
   const c = CONTACTS.find(x => x.id === id), btn = () => document.querySelector(`#cx_list [data-fav="${id}"]`); if (!c || btn().disabled) return; btn().disabled = true;
   const r = await rpc("kad_contact_edit", {p_id: id, p_field: "favorite", p_value: !c.favorite}); if (btn()) btn().disabled = false;
-  if (!r || !r.id) { alert("Not saved: " + ((r && r.message) || "no answer")); return; }
+  if (!r || !r.id) { tellHere("Not saved: " + ((r && r.message) || "no answer")); return; }
   showRow(r); if (btn()) btn().focus({preventScroll: true});
 }
 // (moved out of the office roster 2026-12-11: the contact's card trims e-mails the same way)
@@ -9458,7 +9475,7 @@ async function askDelete(id) {
 let CX_GONE = null, cxGoneTimer = 0, cxDelOpen = false;
 async function bringBack(id, b) {
   b.disabled = true; const r = await rpc("kad_contact_undelete", {p_id: id});
-  if (r && r.ok) { if (CX_GONE && CX_GONE.id === id) CX_GONE = null; CX_OPEN = id; loadContacts(); } else { alert("Not brought back: " + ((r && r.message) || "no answer")); loadContacts(); }
+  if (r && r.ok) { if (CX_GONE && CX_GONE.id === id) CX_GONE = null; CX_OPEN = id; loadContacts(); } else { tellHere("Not brought back: " + ((r && r.message) || "no answer")); loadContacts(); }
 }
 // what he just deleted, with Undo, and the list of everybody he deleted
 async function drawDeleted() {
@@ -9489,9 +9506,9 @@ async function openCard(id, write) {
   // LEAVE SOMEONE OUT (Frans 2026-12-11: "Yes, add it" - family, doctors): his messages are removed here and no new ones collected; the Mac keeps them.
   const th = box.querySelector(".thread");
   const leaveOut = async (b, out) => {
-    if (out && !confirm(`Leave ${c.name} out?\n\nTheir e-mails and texts are removed from Kadaster and new ones are no longer collected. An e-mail that also went to another contact stays on that contact's card. Your Mac keeps everything.`)) return;
+    if (out && !await askHere(`Leave ${c.name} out?\n\nTheir e-mails and texts are removed from Kadaster and new ones are no longer collected. An e-mail that also went to another contact stays on that contact's card. Your Mac keeps everything.`)) return;
     b.disabled = true; const r = await rpc("kad_contact_leave_out", {p_id: id, p_out: out});
-    if (r && r.ok) { box.hidden = true; openCard(id); } else { b.disabled = false; alert("Not changed: " + ((r && r.message) || "no answer")); } };
+    if (r && r.ok) { box.hidden = true; openCard(id); } else { b.disabled = false; tellHere("Not changed: " + ((r && r.message) || "no answer")); } };
   if (c.left_out) {
     th.innerHTML = `<span class="l">E-mails and texts</span><div>Left out: their messages are not kept here.</div><button type="button" class="lnk" data-letin>Collect their messages again</button>`;
     th.querySelector("[data-letin]").onclick = e => leaveOut(e.target, false);
@@ -9505,7 +9522,7 @@ async function openCard(id, write) {
   drawDetails(box.querySelector(".cxed"), c, (x, f) => { showRow(x); if (f === "phones" || f === "emails") { compose(x); if (!x.left_out) drawThread(th, id, {kind: "all", rows: [], open: new Set()}); } });
   if (box.querySelector("[data-leave]")) box.querySelector("[data-leave]").onclick = e => leaveOut(e.target, true);
   box.querySelectorAll("[data-team]").forEach(b => b.onclick = async () => { const r = await rpc("kad_share_set", {p_kind: "contact", p_id: id, p_team: b.dataset.team, p_on: !b.classList.contains("on")});
-    if (r && r.ok) { CX_OPEN = id; loadContacts(); } else alert("Not shared: " + ((r && r.message) || "no answer")); });
+    if (r && r.ok) { CX_OPEN = id; loadContacts(); } else tellHere("Not shared: " + ((r && r.message) || "no answer")); });
   box.querySelector("[data-kill]").onclick = () => askDelete(id);
 }
 // THE DETAILS, ALL OF THEM TO CHANGE (Frans 2026-12-11: "when I click on the contact, I need the detail card to open allowing me the change the details"). A field is saved when he
@@ -9567,7 +9584,7 @@ function wireContactForm() {
       bucket: $("#cx_bucket").value, notes: $("#cx_notes").value.trim()};
     if ($("#cx_id").value) p.id = $("#cx_id").value;
     const r = await rpc("kad_contact_save", {p});
-    if (!r || !r.id) { alert("Not saved: " + ((r && r.message) || "no answer")); return; }
+    if (!r || !r.id) { tellHere("Not saved: " + ((r && r.message) || "no answer")); return; }
     for (const [f, v] of [["first", first], ["last", last]]) await rpc("kad_contact_edit", {p_id: r.id, p_field: f, p_value: v});
     if (cxFilter === "favorites") await rpc("kad_contact_edit", {p_id: r.id, p_field: "favorite", p_value: true});
     renderContacts();
@@ -9670,12 +9687,12 @@ async function wdOpen(box, id, told) {
   const g = q => box.querySelector(q), say = (t, bad) => { g("[data-say]").textContent = t; g("[data-say]").style.color = bad ? "var(--bad)" : ""; }, paper = () => { g("[data-p]").innerHTML = wdShow(see.body); box.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", String(w.texts[+b.dataset.t] === see))); }; paper();
   g("[data-back]").onclick = () => wdList(box); box.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { see = w.texts[+b.dataset.t]; paper(); g("[data-p]").scrollIntoView({block: "nearest"}); }); if (!w.may) return;
   const put = async (p, ok) => { const r = await rpc("kad_wording_save", {p: {id, no: top.no, ...p}}); if (r && r.ok) wdOpen(box, id, ok); else say("Not saved. " + ((r && r.message) || "No answer"), true); };
-  if (g("[data-use]")) g("[data-use]").onclick = () => put({starts_on: w.today}, "In use from today."); if (g("[data-stop]")) g("[data-stop]").onclick = () => { if (confirm(`Stop using "${w.kind}"? No new agreement can be made with it.`)) put({stop: true}, "No longer in use."); };
+  if (g("[data-use]")) g("[data-use]").onclick = () => put({starts_on: w.today}, "In use from today."); if (g("[data-stop]")) g("[data-stop]").onclick = async () => { if (await askHere(`Stop using "${w.kind}"? No new agreement can be made with it.`)) put({stop: true}, "No longer in use."); };
   g("[data-edit]").onclick = () => { const d = new Date(w.today + "T12:00"); d.setDate(d.getDate() + 1); const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, names = [...new Set((top.body.match(/\{\{[^}]+\}\}/g) || []))];
     g(".wd").innerHTML = `<button type="button" class="lnk" data-back>&lsaquo; Back without saving</button><h2>${escHtml(w.kind)}</h2><p class="mkn">${escHtml(wdFor(w))}</p><div class="wform" style="margin-top:14px"><div class="wrow"><label class="wl wide">Wording<textarea data-nomic class="wdt" data-b spellcheck="true"></textarea></label></div>
       ${names.length ? `<p class="mkn" style="margin:-12px 0 20px">Words between {{ }} are filled in from the file. Leave them as they are.</p>` : ""}${top.loose ? `<p class="mkn" style="margin:-12px 0 20px">With the blanks from Word still in it, it is kept but not used.</p>` : `<div class="wrow"><label class="wl" style="flex:0 1 220px">Use it from<input type="date" data-d min="${w.today}" value="${top.starts_on > w.today ? top.starts_on : next}" style="display:block;width:100%;height:38px;box-sizing:border-box;border:0;border-bottom:1px solid var(--k4);background:none;font:400 16px Helvetica Neue,Arial,sans-serif;color:var(--ink)"></label></div><p class="mkn" style="margin:-12px 0 20px">Agreements already sent keep the wording they were sent with.</p>`}
       <div class="wend"><button type="button" class="btn" data-ok>Save</button><span class="nnote" role="status"></span></div></div>`;
-    const ta = g("[data-b]"), no = t => { const m = g(".wend .nnote"); m.textContent = t; m.classList.add("bad"); }; ta.value = top.body; g("[data-back]").onclick = () => { if (ta.value === top.body || confirm("Leave without saving your changes?")) wdOpen(box, id); };
+    const ta = g("[data-b]"), no = t => { const m = g(".wend .nnote"); m.textContent = t; m.classList.add("bad"); }; ta.value = top.body; g("[data-back]").onclick = async () => { if (ta.value === top.body || await askHere("Leave without saving your changes?", "", "Stay")) wdOpen(box, id); };
     g("[data-ok]").onclick = async e => { const day = g("[data-d]"); if (day && !day.value && !top.loose) return no("Choose the day it starts."); e.target.disabled = true; const r = await rpc("kad_wording_save", {p: {id, no: top.no, body: ta.value, starts_on: day && day.value || null}}); if (!ta.isConnected) return; e.target.disabled = false; if (r && r.ok) wdOpen(box, id, day ? `Saved. It starts ${dayOf(day.value)}.` : "Saved."); else no("Not saved. " + ((r && r.message) || "No answer")); }; };
 }
 // DISCLOSURE FORMS (Frans 2026-12-19: "Bring the 19 disclosure forms over from TTE too"; "The legal department can also say, these are the disclosures that come with a legal agreement").
@@ -9707,7 +9724,7 @@ async function fdOpen(box, r, id, told) {
     box.querySelectorAll("[data-k] button").forEach(b => b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")));
     box.querySelectorAll("[data-h] button").forEach(b => b.onclick = () => box.querySelectorAll("[data-h] button").forEach(x => x.setAttribute("aria-pressed", String(x === b))));
     g("[data-ok]").onclick = e => put({goes_with: [...box.querySelectorAll('[data-k] [aria-pressed="true"]')].map(b => b.textContent), by_itself: !!g('[data-h] [aria-pressed="true"]').dataset.v}, "Saved.", e.target);
-    g("[data-on]").onclick = e => { if (!f.on || confirm(`Stop using "${f.name}"? It will not go with any new agreement.`)) put({on: !f.on}, f.on ? "No longer in use." : "In use.", e.target); };
+    g("[data-on]").onclick = async e => { if (!f.on || await askHere(`Stop using "${f.name}"? It will not go with any new agreement.`)) put({on: !f.on}, f.on ? "No longer in use." : "In use.", e.target); };
   }
   const {data} = await sbc.storage.from("agreement-forms").createSignedUrls([...new Set(f.pages.map(p => p.file))], 3600); if (n !== WD.ask || !g("[data-p]")) return; const url = Object.fromEntries((data || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]));
   const word = t => escHtml(t.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => wdBlank(k)).replace(/\\([sdik])(\d)[a-f]?\\/g, (_, k, who) => `${FD_WHO[who] || who} ${FD_DO[k]}`));
@@ -9728,7 +9745,7 @@ async function teamList(box) {
       ${rows.length || adding ? `<table class="ltable tmt"><tr>${["Name", "E-mail", "Mobile", "Phone"].map(t => `<th>${t.toUpperCase()}</th>`).join("")}<th></th></tr>${rows.map((r, i) => `<tr><td><b>${esc(name(r))}</b><small>${esc(r.office)}</small></td><td>${esc(r.email)}<small>${r.license ? "License # " + esc(r.license) : ""}</small></td><td>${esc(phoneFmt(r.mobile || ""))}</td><td>${esc(phoneFmt(r.office_phone || ""))}</td><td><button class="x" type="button" data-del="${i}" title="Remove" aria-label="Take ${esc(name(r))} off the team">\u00d7</button></td></tr>`).join("")}
         ${adding ? `<tr><td colspan="4"><div class="tmpick"><input type="text" id="tm_q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="tm_menu" aria-label="Choose an agent" placeholder="Choose an agent, or type a name"><div class="brmenu" id="tm_menu" role="listbox" aria-label="Agents of the company"></div></div></td><td><button class="x" type="button" data-no title="Close" aria-label="Close">\u00d7</button></td></tr>` : ""}</table>` : ""}
       <div class="go" style="margin-top:16px"><button class="btn ghost" id="sv_add" type="button" ${adding ? "disabled" : ""}>Add a team member</button><span class="sub" id="sv_msg" role="status">${SET.team ? savedLine("team") : "Nobody on your team yet"}</span></div></div>`;
-    box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const r = rows[+b.dataset.del]; if (!confirm(`Take ${name(r)} off your team?`)) return; if (await keep(rows.filter(x => x !== r)) && here()) draw(); });
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const r = rows[+b.dataset.del]; if (!await askHere(`Take ${name(r)} off your team?`, "Take off")) return; if (await keep(rows.filter(x => x !== r)) && here()) draw(); });
     $("#sv_add").onclick = async () => { $("#sv_add").disabled = true; say("Loading the agents\u2026"); if (!(await load())) { $("#sv_add").disabled = false; return say("The agents did not load. Try again.", true); } if (!here()) return; adding = true; draw(); $("#tm_q").focus(); };
     if (adding) pick(); };
   const shut = () => { adding = false; draw(); $("#sv_add").focus(); };
@@ -9776,7 +9793,7 @@ async function adBudgets(box, tab) {
   box.querySelectorAll("[data-ad]").forEach(b => { b.onclick = async () => { ADB.open = ADB.open === b.dataset.ad ? null : b.dataset.ad; await again(); const y = box.querySelector(`[data-ad="${b.dataset.ad}"]`); if (y) y.focus({preventScroll: true}); }; });
   const f = box.querySelector("[data-adform]"); if (f) f.onsubmit = async e => { e.preventDefault(); const out = e.submitter && e.submitter.name === "out", a = Number(f.querySelector("[data-ada]").value.replace(/[$,\s]/g, "")), m = box.querySelector("[data-admsg]"); if (!(a > 0)) { m.textContent = "Type the amount."; f.querySelector("[data-ada]").focus(); return; }
     f.querySelectorAll("button").forEach(b => { b.disabled = true; }); const q = await rpc("kad_ad_entry_add", {p_agent: ADB.open, p_amount: out ? -a : a, p_note: f.querySelector("[data-adw]").value}); if (q && !q.code) return again(); f.querySelectorAll("button").forEach(b => { b.disabled = false; }); m.textContent = (q && q.message) || "That did not work. Try again."; };
-  box.querySelectorAll("[data-adrm]").forEach(b => { b.onclick = async () => { if (!confirm("Remove this line?")) return; const q = await rpc("kad_ad_entry_remove", {p_id: b.dataset.adrm}); if (q && !q.code) again(); else box.querySelector("[data-admsg]").textContent = (q && q.message) || "That did not work. Try again."; }; });
+  box.querySelectorAll("[data-adrm]").forEach(b => { b.onclick = async () => { if (!await askHere("Remove this line?")) return; const q = await rpc("kad_ad_entry_remove", {p_id: b.dataset.adrm}); if (q && !q.code) again(); else box.querySelector("[data-admsg]").textContent = (q && q.message) || "That did not work. Try again."; }; });
 }
 // EXTRA PHOTOGRAPHS: the sales manager says how many (Frans 2026-12-30)
 const EXTRA = {rows: []};
@@ -9882,7 +9899,7 @@ async function settingsTab(k) {
       ${teams.map(t => `<div class="ppteam"><b>${esc(t.name)}</b> ${t.members.map(m => `<span class="ppm">${esc(m.name)}${m.role === "lead" ? ", lead" : ""}${t.can_edit && m.role !== "lead" ? ` <button type="button" data-out="${t.id}" data-who="${m.id}" aria-label="Take ${esc(m.name)} out">&times;</button>` : ""}</span>`).join("")}
         ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => p.role !== "accounting" && !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
       <div class="go" style="margin-top:16px"><input type="text" id="pp_new" placeholder="New team name" style="max-width:260px"><button class="btn" id="pp_add" type="button">Add team</button><span class="sub" id="pp_msg"></span></div>`;
-    box.querySelectorAll("[data-role]").forEach(e => e.onchange = async () => { if (e.value === "none" && !confirm("Take this sign-in away?")) return settingsTab("people"); again(await rpc("kad_firm_role_set", {p_user: e.dataset.role, p_role: e.value})); });
+    box.querySelectorAll("[data-role]").forEach(e => e.onchange = async () => { if (e.value === "none" && !await askHere("Take this sign-in away?", "Take away")) return settingsTab("people"); again(await rpc("kad_firm_role_set", {p_user: e.dataset.role, p_role: e.value})); });
     if ($("#fi")) $("#fi").onsubmit = async e => { e.preventDefault(); const m = $("#fi_m"), to = $("#fi_e").value.trim(); if (!$("#fi_n").value.trim() || !to) { m.textContent = "Type the name and the e-mail address."; return; } $("#fi_go").disabled = true; m.textContent = "One moment\u2026"; const q = await callEdge("firm-invite", {email: to, name: $("#fi_n").value.trim(), role: $("#fi_r").value}).catch(() => null);
       if (!q || !q.ok) { $("#fi_go").disabled = false; m.textContent = (q && q.message) || "That did not work. Try again."; return; } await settingsTab("people"); if ($("#fi_m")) $("#fi_m").textContent = q.sent ? `Added. An e-mail went to ${to}.` : `Added, but the e-mail to ${to} did not go out. They can sign in at nykadaster.com.`; };
     box.querySelectorAll("[data-sg]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_support_grant_add", {p_support_email: e.dataset.sg, p_agent_id: e.value})); });
@@ -10100,7 +10117,7 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
       const next = !rec.kad_sync_wanted;
       if (next) {
         const cfg = SRC_CFG[src], nm = [rec[cfg.first], rec[cfg.last]].filter(Boolean).join(" ") || "this person";
-        if (!confirm(`Sync ${nm}'s information to your Mac's Contacts? A background job checks for this every minute.`)) return;
+        if (!await askHere(`Sync ${nm}'s information to your Mac's Contacts? A background job checks for this every minute.`)) return;
       }
       const r = await rpc("kad_contact_sync_toggle", {p_source: src, p_id: id, p_wanted: next});
       if (!r) return;
@@ -10119,7 +10136,7 @@ async function renderOfficeRoster(hostBox, initialMode, initialFocus) {
     const removeRecord = async detail => {
       const src = detail.dataset.dsrc, id = detail.dataset.did; if (src !== "office_person") return;
       const rec = findRecord(src, id), nm = rec ? [rec.name_first, rec.name_last].filter(Boolean).join(" ") || "this person" : "this person";
-      if (!confirm(`Remove ${nm} from the office roster? This cannot be undone here.`)) return;
+      if (!await askHere(`Remove ${nm} from the office roster? This cannot be undone here.`)) return;
       await rpc("kad_office_person_delete", {p_id: id}); rows = rows.filter(x => x.id !== id); openKey = null; renderBody();
     };
     // Face crop (V52) picked object-position%/transform:scale() live from bhs_agent's photo_crop_x/y/
@@ -10363,7 +10380,7 @@ document.querySelectorAll("#cx_words [data-cv]").forEach(b => b.onclick = () => 
 $("#cx_backdrop").onclick = () => showContacts(false);
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if ($("#nav_cal").classList.contains("on")) { if (!CAL.dirty || confirm("Leave without saving this event?")) showCalendar(false); }
+  if ($("#nav_cal").classList.contains("on")) calLeave(() => showCalendar(false));
   else if ($("#nav_set").classList.contains("on")) showSettings(false);
   else if ($("#nav_contacts").classList.contains("on")) showContacts(false);
 });
