@@ -5940,7 +5940,7 @@ async function renderDealDetail(side, dealId, fromList) {
       box.addEventListener("mouseover", show); box.addEventListener("mouseleave", off); box.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) show(e); }); box.addEventListener("focusout", off);
       const gone = () => { if (!box.isConnected) removeEventListener("scroll", gone, true); else off(); }; addEventListener("scroll", gone, true);
       box.querySelectorAll('[name="ldf_cooling"]').forEach(x => x.addEventListener("change", () => { const c = x.value === "central"; $("#ldf_central").hidden = !c; if (!c) box.querySelectorAll('[name="ldf_central"]').forEach(y => y.checked = false); })); }
-    if ($("#lp_details_save")) $("#lp_details_save").onclick = () => {
+    if ($("#lp_details_save")) $("#lp_details_save").onclick = async () => {
       const radioVal = name => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; };
       const pills = key => Array.from(document.querySelectorAll(`[data-ldf="${key}"]:checked`)).map(el => el.value);
       // only what was changed is sent; an emptied box goes back to the agreement or the file
@@ -5952,10 +5952,15 @@ async function renderDealDetail(side, dealId, fromList) {
       const rooms = {}; document.querySelectorAll("#lp_details_drop [data-room]").forEach(el => {
         const v = el.tagName === "SELECT" ? (el.value || null) : el.checked;
         if (v) (rooms[el.dataset.room] = rooms[el.dataset.room] || {})[el.dataset.rk] = v; });
-      act("kad_listing_facts_save", {p_id: d.id, p_terms: terms, p_description: $("#ldf_description").value.trim() || null,
+      const btn = $("#lp_details_save"); btn.disabled = true; msg.textContent = "";
+      const r = await rpc("kad_listing_facts_save", {p_id: d.id, p_terms: terms, p_description: $("#ldf_description").value.trim() || null,
         p_condition: radioVal("ldf_condition"), p_views_list: pills("views_list"),
         p_washer_dryer: radioVal("ldf_wd"), p_cooling: radioVal("ldf_central") || radioVal("ldf_cooling"), p_fireplace: radioVal("ldf_fp"),
-        p_exterior_list: pills("exterior_list"), p_true_penthouse: $("#ldf_ph").checked, p_full_floor: $("#ldf_ff").checked, p_rooms: rooms});
+        p_exterior_list: pills("exterior_list"), p_true_penthouse: $("#ldf_ph").checked, p_full_floor: $("#ldf_ff").checked, p_rooms: rooms}).catch(() => null);
+      if (!r || r.code) { btn.disabled = false; msg.textContent = "Not saved. " + ((r && r.message) || "Try again."); return; }
+      // saved = Listing prep is done: the database moves the step to Marketing and puts the listing with staff (Frans 2026-12-31); the notice goes out here, and Marketing opens
+      reviewMail(d.id); if (!msg.isConnected) return; await renderDealDetail(side, dealId);
+      const t = $("#mktstep_toggle"), row = $("#mktstep_row"); if (t && row && row.hidden && d.step_ord <= mktOrd && d.step_ord >= mktOrd - 2) { t.click(); t.scrollIntoView({block: "center"}); }
     };
     // Frans 2026-12-29: "the ability to have AI rewrite it" - sends the draft (if any) plus the apartment/
     // building facts already on this screen to a server-side Claude call (listing-description-rewrite),
