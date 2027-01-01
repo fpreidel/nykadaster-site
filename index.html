@@ -5331,9 +5331,10 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfBuilding = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`, has = [["elevator", "Elevator"], ["laundry", "laundry"], ["parking", "parking"], ["gym", "gym"], ["pool", "pool"]].filter(([k]) => o[k]).map(x => x[1]).join(", ");
     return `<div class="ldov"><p class="who">Up to building management${o.manager ? ": " + escHtml(o.manager) : ""}</p>${line("Ownership", o.ownership && ({coop: "Co-op", condo: "Condo", condop: "Condop", rental: "Rental"}[o.ownership] || escHtml(o.ownership)))}${line("Neighborhood", o.area && escHtml(o.area))}${line("Built", o.year_built && `${o.year_built}${o.year_built < 1940 ? ", pre-war" : ""}`)}${line("Size", o.floors && o.units && `${Number(o.floors)} floors, ${n(o.units)} apartments`)}${line("Has", has && has[0].toUpperCase() + has.slice(1))}${o.district ? line("Historic district", escHtml(o.district)) : ""}${o.land_lease ? line("Land lease", "Yes") : ""}${o.bbl ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-bqask="${escHtml(o.bbl)}">Suggest a change</button></p>` : ""}</div>`; };
-  const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", "fireplace", ...(ldfExt ? ["exterior_list"] : [])]
+  // a fireplace is there or it is not: not chosen means none, never an open answer (Frans 2026-12-31)
+  const ldfFilled = ["description", "condition", "views_list", "washer_dryer", "cooling", ...(ldfExt ? ["exterior_list"] : [])]
     .filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;   // central without its kind is half an answer
-  const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === (ldfExt ? 7 : 6) ? "green" : "amber";
+  const ldfStatus = ldfFilled === 0 ? "red" : ldfFilled === (ldfExt ? 6 : 5) ? "green" : "amber";
   // Frans 2026-12-29: "a line next to each section that is either red, amber, or green" - one count per
   // section, not the single brass line every section used to share.
   const ldfPriceFields = ["price", "monthly", ldfO.ownership === "coop" ? "shares" : "tax", "start", "end"];
@@ -5345,7 +5346,7 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfBldgChecks = [!!ldfO.ownership, !!ldfO.area, !!ldfO.year_built, !!(ldfO.floors && ldfO.units)];
   const ldfBldgFilled = ldfBldgChecks.filter(Boolean).length;
   const ldfBldgStatus = ldfBldgFilled === 0 ? "red" : ldfBldgFilled === ldfBldgChecks.length ? "green" : "amber";
-  const ldfCondFields = ["condition", "views_list", "washer_dryer", "cooling", "fireplace", ...(ldfExt ? ["exterior_list"] : [])];
+  const ldfCondFields = ["condition", "views_list", "washer_dryer", "cooling", ...(ldfExt ? ["exterior_list"] : [])];
   const ldfCondFilled = ldfCondFields.filter(k => Array.isArray(lpFacts[k]) ? lpFacts[k].length > 0 : !!lpFacts[k] && !(k === "cooling" && lpFacts[k] === "central")).length;
   const ldfCondStatus = ldfCondFilled === 0 ? "red" : ldfCondFilled === ldfCondFields.length ? "green" : "amber";
   const exAll = side === "seller" && d.mine ? got1.agreements : null, exRows = (exAll && exAll.rows) || [];
@@ -5553,7 +5554,7 @@ async function renderDealDetail(side, dealId, fromList) {
               ${ldfSwitch("Full floor", "ldf_ff", lpFacts.full_floor, "The apartment takes up the whole floor. There is no other apartment on it.")}
               ${ldfRow("Washer/dryer", ldfPick("ldf_wd", LDF_WD, v => lpFacts.washer_dryer === v))}
               ${ldfRow("Cooling", ldfPick("ldf_cooling", LDF_COOLING, v => v === "central" ? ldfCentral : lpFacts.cooling === v) + `<div class="ldsub" id="ldf_central"${ldfCentral ? "" : " hidden"}><span>Kind</span>${ldfPick("ldf_central", LDF_CENTRAL, v => lpFacts.cooling === v)}</div>`)}
-              ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
+              ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => (lpFacts.fireplace || "none") === v))}
               ${ldfRoomsHtml()}
               </div></section>
               <section class="exsec lpplain gray"><h3><i>5</i>Listing description${micHtml("ldf_description")}</h3>
@@ -6665,7 +6666,7 @@ async function revOpen(deal) {
   box.innerHTML = `<h2 style="margin:0;font-size:28px;font-weight:500">${escHtml(mkStreet(v.address))}</h2><p class="sub" style="margin:4px 0 0;font-size:17px">${escHtml(v.agent)}</p>
     <h3 class="rvh">Listing prep</h3><div class="rvl">${line("Asking price", m(o.price))}${line(own === "coop" ? "Maintenance" : own === "condo" ? "Common charges" : "Monthly charges", m(o.monthly))}${own === "coop" ? line("Shares", n(o.shares)) : line("Taxes a month", m(o.tax))}
       ${line("Bedrooms", Number(o.beds) === 0 && o.beds != null && o.beds !== "" ? "Studio" : n(o.beds))}${line("Bathrooms", n(o.baths))}${line("Half bathrooms", n(o.half_baths))}${line("Rooms", n(o.rooms))}${line("Interior square feet", n(o.interior_sf))}${line("Max ceiling height", o.ceiling_in ? feetIn(o.ceiling_in) : "", true)}${line("Exterior", (f.exterior_list || []).map(x => x[0].toUpperCase() + x.slice(1)).join(", "), true)}${line("Exterior square feet", n(o.exterior_sf), true)}
-      ${line("Condition", say[f.condition])}${line("Views", (f.views_list || []).join(", "))}${line("Washer/dryer", say[f.washer_dryer])}${line("Cooling", say[f.cooling])}${line("Fireplace", say[f.fireplace])}${f.true_penthouse ? line("True penthouse", "Yes") : ""}${f.full_floor ? line("Full floor", "Yes") : ""}${f.description ? "" : line("Description", "")}${L.photos.length ? "" : line("Photographs", "")}${L.plans.length ? "" : line("Floor plan", "")}</div>
+      ${line("Condition", say[f.condition])}${line("Views", (f.views_list || []).join(", "))}${line("Washer/dryer", say[f.washer_dryer])}${line("Cooling", say[f.cooling])}${line("Fireplace", ["wood", "gas", "decorative"].includes(f.fireplace) ? say[f.fireplace] : "No")}${f.true_penthouse ? line("True penthouse", "Yes") : ""}${f.full_floor ? line("Full floor", "Yes") : ""}${f.description ? "" : line("Description", "")}${L.photos.length ? "" : line("Photographs", "")}${L.plans.length ? "" : line("Floor plan", "")}</div>
     ${f.description ? `<div class="rvt">${escHtml(f.description)}</div>` : ""}
     ${L.photos.length ? `<div class="rvp">${L.photos.map((x, i) => `<button type="button" class="lpjpic" data-ph="${i}" aria-label="Photograph ${i + 1}"><img alt="" data-p="${escHtml(x.path)}"></button>`).join("")}</div>` : ""}
     ${L.plans.length || links.length ? `<div class="rvb">${L.plans.map((x, i) => `<button type="button" class="btn" data-pl="${i}">${L.plans.length > 1 ? `Floor plan ${i + 1}` : "Open the floor plan"}</button>`).join("")}${links.map(([t, u]) => `<a class="btn" href="${escHtml(u)}" target="_blank" rel="noopener">${t}</a>`).join("")}</div>` : ""}
