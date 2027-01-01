@@ -367,7 +367,7 @@ function showSignIn(note) {
 // ---- THE VENDORS' JOBS (Frans 2026-12-29, "Build it"; drafts V363-V368): photographer, video, 3D, floor plan ----
 // To do, Calendar and Job log; one job: the appointment, the work, the rooms and measurements, messages. What he uploads is with the agent at once; after the approval comes the bill (Frans 2026-12-30).
 // Everything typed is kept as he goes (kad_vendor_job_save); the database decides what he may see and change, this page only shows it.
-const VJ = {say: {}, jobs: [], does: [], people: [], form: null, name: "", open: null, tab: "todo", month: new Date(), more: false, dirty: {}, timer: null, url: {}, busy: 0, bad: ""};
+const VJ = {did: 0, out: 0, say: {}, jobs: [], does: [], people: [], form: null, name: "", open: null, tab: "todo", month: new Date(), more: false, dirty: {}, timer: null, url: {}, busy: 0, bad: ""};
 const VNAMES = {photos: "Photographs", video: "Video", threed: "3D tour", floorplan: "Floor plan"}, $$ = q => [...document.querySelectorAll(q)];
 const VCOUNT = [["beds", "Bedrooms"], ["other", "Other rooms", "Dining room, maid’s room, den, office"], ["baths", "Bathrooms"], ["half_baths", "Half bathrooms"]];
 // The room count is worked out from what the vendor finds, never typed and never the broker's (Frans 2026-12-30): bedrooms, living room, kitchen and the other rooms. What is on file, from an earlier Kadaster listing or
@@ -387,7 +387,7 @@ const vin = (j, k) => !!(j.review && j.review[k]), vbill = j => vopen(j) && j.it
 const vcolor = j => vgone(j) ? "gray" : j.paid ? "green" : vtodo(j) ? "red" : "amber", vstate = j => vgone(j) ? "Withdrawn" : j.paid ? "Paid" : j.sent ? "Bill sent" : vbill(j) ? "Approved, submit your bill" : !vtodo(j) ? "With the agent" : vfin(j) ? "Final files" : j.confirmed ? "To do" : "New", vwork = j => j.items.map(k => VNAMES[k]).join(", "), vnew = j => j.messages.some(m => m.new);
 const vtotal = j => !vopen(j) ? Number(j.total || 0) : j.bill.reduce((a, b) => a + vnum(b[1]), 0);
 // what the page keeps next to what came from the database
-function vjTake(home) { const was = Object.fromEntries(VJ.jobs.map(j => [j.id, j])); VJ.name = home.name; VJ.price = home.price ?? null; VJ.does = home.services || []; VJ.people = home.people || []; VJ.synced = !!home.synced;
+function vjTake(home) { VJ.seen = JSON.stringify(home); const was = Object.fromEntries(VJ.jobs.map(j => [j.id, j])); VJ.name = home.name; VJ.price = home.price ?? null; VJ.does = home.services || []; VJ.people = home.people || []; VJ.synced = !!home.synced;
   VJ.jobs = home.jobs.map(j => { j.links = j.links || {}; const old = was[j.id]; if (old && vopen(old) && vopen(j) && VJ.dirty[j.id]) { j.links = old.links; j.now = old.now; j.bill = old.bill; }
     else { if (vhas(j, "floorplan")) { const q = j.rooms || {}, k = j.known || {}; j.now = {outdoor: q.outdoor || ""}; j.now.other = q.other ?? null; for (const c of ["beds", "baths", "half_baths"]) j.now[c] = q[c] ?? (k[c] == null ? c === "half_baths" ? 0 : null : Number(k[c])); j.now.interior_sf = q.interior_sf || ""; j.now.exterior_sf = q.exterior_sf || ""; const c = Number(q.ceiling_in ?? k.ceiling_in) || 0; j.now.ft = c ? Math.floor(c / 12) : ""; j.now.inch = c ? c % 12 : ""; }
       if (!j.bill.length) j.bill = j.items.map(k => [VNAMES[k], ""]); else j.bill = j.bill.map(([t, a]) => [t, a || ""]); }
@@ -395,7 +395,8 @@ function vjTake(home) { const was = Object.fromEntries(VJ.jobs.map(j => [j.id, j
 async function vjLoad() { await vjSave(); const home = await rpc("kad_vendor_home", {}); if (home) vjTake(home); return !!home; }
 const vjTell = t => { VJ.bad = t || ""; const e = $("#vj_bad"); if (e) e.textContent = VJ.bad; };
 // one call that says in the page itself what went wrong
-async function vjDo(fn, body) { const {data: {session}} = await sbc.auth.getSession(); if (!session) { showSignIn(); return null; }
+async function vjDo(fn, body) { VJ.did++; VJ.out++; try { return await vjAsk(fn, body); } finally { VJ.out--; VJ.did++; } }
+async function vjAsk(fn, body) { const {data: {session}} = await sbc.auth.getSession(); if (!session) { showSignIn(); return null; }
   let q, d; try { q = await fetch(SB + "/rest/v1/rpc/" + fn, {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json"}, body: JSON.stringify(body)}); d = await q.json().catch(() => ({})); } catch { vjTell("There is no connection. Try again."); return null; }
   if (!q.ok) { vjTell((d && d.message) || "That did not work. Try again."); return null; } vjTell(""); return d || {}; }
 // what the database answers after a change: which parts are with the agent now. He gets one e-mail, a few seconds after the last file or change
@@ -497,7 +498,8 @@ async function vjCopy(blob) { const b = await createImageBitmap(blob, {imageOrie
 const vjCopyUp = async (j, id, blob) => { const [c, t, l] = await vjCopy(blob), up = (n, b) => sbc.storage.from("listing-prep-files").upload(`${j.deal}/vendor_photos/${id}/${n}.jpg`, b, {contentType: "image/jpeg"}), [u] = await Promise.all([c && up("_review", c), t && up("_small", t).catch(() => null), l && up("_large", l).catch(() => null)]); return !!u && (!u.error || /exist|duplicate/i.test(u.error.message || "")); };
 // photographs from before the copies, or whose copy did not arrive
 async function vjHeal() { for (const j of VJ.jobs.filter(j => vopen(j) && !vgone(j))) for (const f of j.files.filter(f => f.copy === false && f.path)) { f.copy = true; try { const {data} = await sbc.storage.from("listing-prep-files").createSignedUrl(f.path, 600); await vjCopyUp(j, f.id, await (await fetch(data.signedUrl)).blob()); } catch {} } }
-function vjOpen(id, push) { VJ.open = id; VJ.form = null; VJ.bad = ""; if (push) history.pushState({job: id}, ""); vjDraw(); const j = vcur(); if (j && vnew(j)) { j.messages.forEach(m => { m.new = false; }); vjDo("kad_vendor_job_read", {p_job: id}); } }
+function vjOpen(id, push) { VJ.open = id; VJ.form = null; VJ.bad = ""; if (push) history.pushState({job: id}, ""); vjDraw(); vjRead(); }
+const vjRead = () => { const j = vcur(); if (j && vnew(j)) { j.messages.forEach(m => { m.new = false; }); vjDo("kad_vendor_job_read", {p_job: j.id}); } };
 async function vjAdd(list, k) { const j = vcur(), all = [...list], take = all.filter(f => vtake(k).includes(f.type) && f.size <= 20971520).slice(0, /^plan_/.test(k) ? 1 : 200), no = all.length - take.length;
   const jobs = take.map(f => { const id = crypto.randomUUID(), x = {id, item: k, name: f.name.slice(0, 200), up: true, file: f}; VJ.url[id] = URL.createObjectURL(f); j.files.push(x); return x; }); VJ.busy += jobs.length;
   const say = t => vjTell(t), bad = []; let turn = Promise.resolve(); if (no) bad.push(`${no === 1 ? "1 file was" : no + " files were"} not added: only ${vtake(k).length > 2 ? "JPG, PNG or PDF" : "JPG or PNG"}, up to 20 MB each.`); vjDraw(true); say(bad.join(" "));
@@ -543,7 +545,20 @@ function vjStart(home, more) { VJ.jobs = []; VJ.more = more; VJ.open = null; VJ.
   vjDraw(); vjHeal(); vjPing(); }
 // coming back to the page: what the agent did meanwhile; leaving it: nothing typed is lost
 document.addEventListener("visibilitychange", async () => { if (!VJ.jobs.length || $("#vj_css").media !== "all") return; if (document.hidden) { vjSave().then(() => { if (!VJ.busy) vjPing(true); }); return; } if (VJ.busy || VJ.form) return; if (!vcur()) { if (await vjLoad()) vjDraw(true); return; }
-  const a = document.activeElement; if (a && view.contains(a) && /INPUT|SELECT/.test(a.tagName)) return; if (await vjLoad()) { if (!vcur()) VJ.open = null; vjDraw(true); } });
+  vjLook(); });
+
+// WHAT THE AGENT DID MEANWHILE (Frans 2026-12-31: "I approved it, seth page is active and nothing changed in it"): the page only looked when its window had been hidden and came back, so never with two windows side by side.
+// Now every 10 seconds, and at a click on the window. It redraws only when there is news; what he is typing stays, the cursor too. Anything he did while it was looking (VJ.did) makes that answer old, and it looks again the next time
+const vjIdle = () => !VJ.out && $("#vj_css").media === "all" && !document.hidden && !VJ.busy && !VJ.form && !MIC.rec && !Object.keys(VJ.dirty).length && (document.activeElement || {}).tagName !== "SELECT" && !$("#view [data-newtime]:not([hidden])") && !$("#view button:disabled");
+async function vjLook() {
+  if (VJ.looking || !vjIdle()) return; VJ.looking = true; const at = VJ.did, home = await rpc("kad_vendor_home", {}).catch(() => null); VJ.looking = false; if (!home || !home.jobs || at !== VJ.did || !vjIdle() || JSON.stringify(home) === VJ.seen) return;
+  const was = vcur(), step = j => !j ? "" : vfin(j) ? "final" : vbill(j) ? "bill" : "", before = step(was), a = document.activeElement, on = a && a.tagName === "INPUT" && view.contains(a) ? $$("#view input").filter(i => i.getAttribute("aria-label") === a.getAttribute("aria-label") && JSON.stringify(i.dataset) === JSON.stringify(a.dataset)).indexOf(a) : -1, like = a && [a.getAttribute && a.getAttribute("aria-label"), JSON.stringify((a && a.dataset) || {})], spot = on < 0 ? null : a.selectionStart;
+  vjTake(home); if (!vcur()) VJ.open = null; vjDraw(true); if (document.hasFocus()) vjRead();
+  const back = on < 0 ? null : $$("#view input").filter(i => i.getAttribute("aria-label") === like[0] && JSON.stringify(i.dataset) === like[1])[on]; if (back) { back.focus({preventScroll: true}); try { back.setSelectionRange(spot, spot); } catch {} }
+  // the next thing for him to do has just appeared: show it, unless he is typing
+  const now = step(vcur()); if (!back && now && now !== before) { const e = $(`#view [data-sec="${now}"]`); if (e) e.scrollIntoView({block: "start", behavior: "smooth"}); }
+}
+for (const t of ["input", "click", "submit", "change"]) document.addEventListener(t, () => { VJ.did++; }, true); setInterval(vjLook, 10000); addEventListener("focus", vjLook);
 
 async function dashboard(plain) {
   vjStyle(false);
