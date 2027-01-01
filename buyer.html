@@ -177,6 +177,7 @@ if (PLACE) { document.title = PLACE[1]; document.querySelector('link[rel="manife
   .pfsshare { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px;
     background:var(--k9); border:1px solid var(--k7); margin-bottom:14px; font-size:13px; }
   .pfsshare .btn.ghost { padding:6px 14px; font-size:12px; }
+  .micin { position:relative; margin-top:6px; } .micin > textarea { display:block; box-sizing:border-box; padding-right:54px !important; font:inherit; } .micin button { position:absolute; right:12px; top:8px; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; padding:0; border:1px solid #9aa1a8; border-radius:50%; background:#fff; color:#3d4146; cursor:pointer; } .micin button:is(:hover, :focus-visible) { border-color:#15171a; color:#15171a; } .micin button.rec { border-color:#c0392b; background:#c0392b; color:#fff; animation:micin 1.2s ease-in-out infinite; } @keyframes micin { 50% { opacity:.6; } } @media (prefers-reduced-motion:reduce) { .micin button.rec { animation:none; } }
 </style>
 <!-- photographers and floor plan vendors: a page of its own, in its own style; one of the two is on -->
 <style id="vj_css" media="not all">
@@ -458,6 +459,12 @@ function micGo(id) {
   r.onresult = e => { let t = ""; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript; t = t.trim(); if (!t) return; const was = VJ.say[id] || "", i = VJ.open === id && $("[data-say] input"); VJ.say[id] = was + (was && !/\s$/.test(was) ? " " : "") + t; if (i) { i.value = VJ.say[id]; i.scrollLeft = i.scrollWidth; $("[data-say] [data-go]").hidden = false; } };
   r.onerror = r.onend = () => { if (MIC.rec !== r) return; MIC.rec = MIC.job = null; show(false); }; r.start();
 }
+// the microphone inside any other box of this page: ${micBox(`<textarea ...></textarea>`)}
+const micBox = h => MIC.SR ? `<div class="micin">${h}<button type="button" data-mict aria-label="Speak" title="Speak"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button></div>` : h;
+document.addEventListener("click", async e => { const m = e.target.closest("[data-mict]"), b = e.target.closest("button"); if (!m) { if (!MIC.rec || !b || !view.querySelector("[data-mict].rec")) return; e.preventDefault(); e.stopPropagation(); await micDone(); MIC.rec = null; if (b.isConnected) b.click(); return; }   // Send while speaking: his last words come along
+  e.stopPropagation(); const on = m.classList.contains("rec"); if (MIC.rec) await micDone(); MIC.rec = null; if (on) return; const t = m.previousElementSibling, r = new MIC.SR(); r.continuous = true; r.interimResults = false; r.lang = "en-US"; MIC.rec = r; m.classList.add("rec");
+  r.onresult = x => { let w = ""; for (let i = x.resultIndex; i < x.results.length; i++) if (x.results[i].isFinal) w += x.results[i][0].transcript; w = w.trim(); if (w) t.value += (t.value && !/\s$/.test(t.value) ? " " : "") + w; };
+  r.onerror = r.onend = () => { m.classList.remove("rec"); if (MIC.rec === r) MIC.rec = null; }; r.start(); }, true);
 // he goes on to something else: the microphone stops
 document.addEventListener("click", e => { if (MIC.rec && e.target.closest("button, a") && !e.target.closest("[data-say]")) MIC.rec.stop(); }, true);
 const vjMsgs = j => `<section><h3>Messages</h3>${j.messages.length ? `<div class="msgs">${j.messages.map(m => `<div class="m${m.me ? " me" : ""}"><small>${m.me ? "You" : esc(j.agent)}, ${new Date(m.at).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}</small>${esc(m.text)}</div>`).join("")}</div>` : ""}${j.closed ? "" : `<form class="say" data-say><div class="mic"><input aria-label="Message" maxlength="4000" placeholder="Message to the agent" value="${esc(VJ.say[j.id] || "")}">${MIC.SR ? `<button type="button" data-mic class="${MIC.job === j.id ? "rec" : ""}" aria-label="Speak" title="Speak"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button>` : ""}</div><button class="btn2" data-go${(VJ.say[j.id] || "").trim() ? "" : " hidden"}>Send</button></form>`}</section>`;
@@ -679,7 +686,7 @@ async function dealView(dealId, alone) {
         ${l.notes ? `<div class="sub">${esc(l.notes)}</div>` : ""}
         <div class="sub" data-shl-status="${l.id}">${l.status === "shared" ? "Not yet answered" : SHL_STATUS.find(s => s[0] === l.status)?.[1] || l.status}${l.buyer_note ? `: \u201c${esc(l.buyer_note)}\u201d` : ""}</div>
         <div style="margin-top:8px"><select data-shl-sel="${l.id}"><option value="">Your answer\u2026</option>${SHL_STATUS.map(([v, lb]) => `<option value="${v}" ${l.status === v ? "selected" : ""}>${lb}</option>`).join("")}</select>
-        <textarea data-shl-note="${l.id}" placeholder="A note (optional)" style="width:100%;margin-top:6px;padding:7px 8px;border:1px solid var(--line);min-height:40px">${esc(l.buyer_note || "")}</textarea>
+        ${micBox(`<textarea data-shl-note="${l.id}" placeholder="A note (optional)" style="width:100%;padding:7px 8px;border:1px solid var(--line);min-height:48px">${esc(l.buyer_note || "")}</textarea>`)}
         <button type="button" class="btn" data-shl-send="${l.id}" style="margin-top:6px">Send</button></div></div>`).join("")
       : `<div class="placeholder">Nothing shared yet.</div>`) + `</div>`;
   }
@@ -687,7 +694,7 @@ async function dealView(dealId, alone) {
     html += `<div class="card"><h3>Messages</h3><div class="tabs2" id="msg_tabs">` +
       participants.map((p, i) => `<button data-kind="${p.kind}" data-id="${p.id}" class="${i === 0 ? "on" : ""}">${esc(p.name)}</button>`).join("") +
       `</div><div class="msgs" id="msgs"></div>
-      <textarea id="msg_body" placeholder="Write a message…" style="width:100%;padding:9px 10px;border:1px solid var(--line);min-height:50px"></textarea>
+      ${micBox(`<textarea id="msg_body" placeholder="Write a message…" style="width:100%;padding:9px 10px;border:1px solid var(--line);min-height:50px"></textarea>`)}
       <button class="btn" id="msg_send" style="margin-top:8px">Send</button></div>`;
   }
   view.innerHTML = html;
