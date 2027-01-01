@@ -1972,11 +1972,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
         <div id="bio_dropzone" class="ce-drop">Drop an image here, or click to choose one - added to the collection below, nothing is overwritten</div>
       </div>
     </details>
-    <details class="officegrp" id="soc_section" style="background:var(--k6);color:var(--ink)">
-      <summary><h3>Social media</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
-      <div class="officegrp-body"><div id="soc_mine"></div></div>
-    </details>
-    <details class="officegrp" id="al_section" style="background:var(--k7);color:var(--ink)">
+    <details class="officegrp" id="al_section" style="background:var(--k6);color:var(--ink)">
       <summary><h3>Access log</h3><span class="chev-wrap"><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="officegrp-body">
         <div class="alscope" id="al_scope">
@@ -7224,7 +7220,7 @@ if (bioDropzone) {
 // tab with its own panel shade (k3, "when I click on Team... the panel underneath it should be the same
 // color") - looked up by key, not array position, so this doesn't shift again if the order changes.
 const STABS = [["details", "Details"], ["team", "Team"], ["proposal", "Proposals"], ["wordings", "Agreements"],
-  ["directors", "Directors"], ["people", "Firm"]];
+  ["directors", "Directors"], ["social", "Social media"]];
 const LISTS = {
   directors: {what: "Who signs for the firm is chosen on the agreement: first the sales managers of your office (Settings, Office), then every other managing director of the firm. Add somebody here only when they are not among them.",
     cols: [["name_first", "First"], ["name_last", "Last"], ["title", "Title"], ["email", "E-mail - their signed copy goes here", "email"]], active: true},
@@ -7309,11 +7305,13 @@ async function openSettings() {
   if ($("#nav_contacts").classList.contains("on")) showContacts(false);
   showCalendar(false); showSettings(true);
   $("#stabs").hidden = false;
-  $("#stabs").innerHTML = STABS.map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
+  // who has which access is set by IT, and by management where there is no IT; never on the agent's own page (Frans 2027-01-01). IT has it in the place of Social media
+  $("#stabs").innerHTML = STABS.map(t => ITDESK && t[0] === "social" ? ["people", "Access"] : t).map(([k, l]) => `<button class="choice" type="button" data-st="${k}"><span class="t">${l}</span></button>`).join("");
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.onclick = () => settingsTab(b.dataset.st));
   const [set, firm] = await Promise.all([rpc("kad_settings", {}), rpc("kad_people", {})]); SET = set || {};
   // the vendors' bills go to the broker: only an administrator of the firm has this one (the database refuses anybody else)
   const more = firm && firm.admin ? [["bills", "Vendor bills"], ["ads", "Photographs and ad budgets"], ["extra", "Extra photographs"]] : firm && firm.manager ? [["extra", "Extra photographs"]] : [];
+  if (firm && firm.access && (PLACE || !firm.admin)) more.unshift(["people", "Access"]);
   more.forEach(([k, t]) => { if ($(`#stabs [data-st="${k}"]`)) return; $("#stabs").insertAdjacentHTML("beforeend", `<button class="choice" type="button" data-st="${k}"><span class="t">${t}</span></button>`); $(`#stabs [data-st="${k}"]`).onclick = () => settingsTab(k); });
   settingsTab(stab);
   $("#setview").scrollTop = 0;
@@ -9995,6 +9993,18 @@ function deskPaint() {
     (r.attachments || []).forEach(async a => { const {data} = await sbc.storage.from("it-files").createSignedUrl(a.path, 3600); if (data && data.signedUrl) c.querySelector("[data-pics]").insertAdjacentHTML("beforeend", `<a href="${esc(data.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(data.signedUrl)}" alt="${esc(a.name)}" style="display:block;height:150px;max-width:100%;object-fit:cover;border:1px solid var(--k6)"></a>`); });
     if (b) b.onclick = async () => { b.disabled = true; const q = await rpc("kad_it_answer", {p_id: r.id, p_answer: c.querySelector("textarea").value}); if (!q || !q.ok) { b.disabled = false; c.querySelector("[role=status]").textContent = "That did not work. Try again."; return; } r.answered = new Date().toISOString(); c.remove(); await deskLoad(); if (!x.querySelector("[data-it]")) deskPaint(); }; });
 }
+// the teams one shares deals and contacts with (they stood under Firm until 2027-01-01)
+async function teamShare(box) {
+  const [F, T] = await Promise.all([rpc("kad_people", {}), rpc("kad_teams", {})]), people = (F && F.people) || [], teams = Array.isArray(T) ? T : []; if (!box.isConnected) return;
+  const again = r => { if (r && !r.code) teamShare(box); else box.querySelector("#pp_msg").textContent = "Not done: " + ((r && r.message) || "no answer"); };
+  box.innerHTML = `<h3 class="pph" style="margin-top:34px">Sharing</h3><p class="sub" style="margin:0 0 12px">A team sees only what one of its members shares with it, one deal or contact at a time.</p>
+      ${teams.map(t => `<div class="ppteam"><b>${esc(t.name)}</b> ${t.members.map(m => `<span class="ppm">${esc(m.name)}${m.role === "lead" ? ", lead" : ""}${t.can_edit && m.role !== "lead" ? ` <button type="button" data-out="${t.id}" data-who="${m.id}" aria-label="Take ${esc(m.name)} out">&times;</button>` : ""}</span>`).join("")}
+        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => p.role !== "accounting" && !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
+      <div class="go" style="margin-top:16px"><input type="text" id="pp_new" placeholder="New team name" style="max-width:260px"><button class="btn" id="pp_add" type="button">Add team</button><span class="sub" id="pp_msg"></span></div>`;
+  box.querySelectorAll("[data-in]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_team_member_set", {p_team: e.dataset.in, p_user: e.value, p_in: true})); });
+  box.querySelectorAll("[data-out]").forEach(e => e.onclick = async () => again(await rpc("kad_team_member_set", {p_team: e.dataset.out, p_user: e.dataset.who, p_in: false})));
+  $("#pp_add").onclick = async () => { const n = $("#pp_new").value.trim(); if (n) again(await rpc("kad_team_add", {p_name: n})); else $("#pp_new").focus(); };
+}
 async function settingsTab(k) {
   stab = k;
   document.querySelectorAll("#stabs [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === k));
@@ -10030,32 +10040,26 @@ async function settingsTab(k) {
     document.querySelectorAll('#settings input[type="tel"]').forEach(i => { i.oninput = () => { i.value = phoneFmtLive(i.value); }; });
     document.querySelectorAll("#settings [data-k]").forEach(i => { i.onblur = () => queueSave("broker-fields", saveBrokerFields); });
     $("#set_msg").textContent = b.saved_at ? "Last saved " + when(b.saved_at) : "";
-    renderBrokerExtras(); socPick($("#soc_mine"));
+    renderBrokerExtras();
     return;
   }
   if (k === "people") {
     box.innerHTML = '<div class="loading">Loading</div>';
-    const [F, T, G] = await Promise.all([rpc("kad_people", {}), rpc("kad_teams", {}), rpc("kad_support_grant_list", {})]), people = (F && F.people) || [], teams = Array.isArray(T) ? T : [];
+    const [F, G] = await Promise.all([rpc("kad_people", {}), rpc("kad_support_grant_list", {})]), people = (F && F.people) || [];
     const again = r => { if (r && !r.code) settingsTab("people"); else $("#pp_msg").textContent = "Not done: " + ((r && r.message) || "no answer"); };
     const ROLE = {admin: "Administrator", manager: "Sales manager", agent: "Agent"}, OWN = {accounting: "Accounting", support: "Staff", it: "IT"}, staff = people.filter(p => p.role === "support"), agents = people.filter(p => !OWN[p.role]), grants = Array.isArray(G) ? G : [];
     box.innerHTML = `<h3 class="pph">${esc((F && F.firm) || "Your firm")}</h3>
-      <p class="sub" style="margin:0 0 12px">Administrators can change the firm&#8217;s agent list and roles. Contacts and deals are private to each person unless they share them. E-mails and texts are always private.</p>
-      <table class="ltable"><tr><th>NAME</th><th>E-MAIL</th><th>ROLE</th>${F && F.admin ? "<th>LAST SIGNED IN</th>" : ""}</tr>
-      ${people.map(p => `<tr><td>${esc(p.name)}${p.me ? " (you)" : ""}</td><td>${esc(p.email)}</td><td>${F.admin && !p.me ? `<select data-role="${p.id}">${Object.entries(OWN[p.role] ? {[p.role]: OWN[p.role], none: "Remove"} : ROLE).map(([k2, t]) => `<option value="${k2}" ${p.role === k2 ? "selected" : ""}>${t}</option>`).join("")}</select>` : ROLE[p.role] || OWN[p.role]}</td>${F.admin ? `<td>${when(p.last_sign_in_at)}</td>` : ""}</tr>`).join("")}</table>
-      ${F.admin ? `<form class="adf" id="fi" style="margin-top:14px"><label>Name<input type="text" id="fi_n" autocomplete="off"></label><label>E-mail<input type="email" id="fi_e" autocomplete="off"></label><label>Role<select id="fi_r"><option value="accounting">Accounting</option><option value="it">IT</option><option value="manager">Sales manager</option><option value="support">Staff</option></select></label><button class="btn" id="fi_go">Add and e-mail</button></form><p class="sub" id="fi_m" role="status"></p>` : ""}
-      ${F.admin && staff.length ? `<h3 class="pph">Staff helps</h3>${staff.map(s => { const has = grants.filter(g => g.support_id === s.id), rest = agents.filter(a => !has.some(g => g.agent_id === a.id)); return `<div class="ppteam"><b>${esc(s.name || s.email)}</b> ${has.map(g => `<span class="ppm">${esc(g.agent_name)} <button type="button" data-sgx="${g.id}" aria-label="Take ${esc(g.agent_name)} away">&times;</button></span>`).join("")}${rest.length ? `<select data-sg="${esc(s.email)}" aria-label="Add somebody"><option value="">Add an agent</option>${rest.map(a => `<option value="${a.id}">${esc(a.name || a.email)}</option>`).join("")}</select>` : ""}</div>`; }).join("")}` : ""}
-      <h3 class="pph">Teams</h3><p class="sub" style="margin:0 0 12px">A team sees only what one of its members shares with it, one deal or contact at a time.</p>
-      ${teams.map(t => `<div class="ppteam"><b>${esc(t.name)}</b> ${t.members.map(m => `<span class="ppm">${esc(m.name)}${m.role === "lead" ? ", lead" : ""}${t.can_edit && m.role !== "lead" ? ` <button type="button" data-out="${t.id}" data-who="${m.id}" aria-label="Take ${esc(m.name)} out">&times;</button>` : ""}</span>`).join("")}
-        ${t.can_edit ? (x => x.length ? `<select data-in="${t.id}"><option value="">Add a colleague</option>${x.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<span class="sub">No colleagues to add yet</span>`)(people.filter(p => p.role !== "accounting" && !t.members.some(m => m.id === p.id))) : ""}</div>`).join("")}
-      <div class="go" style="margin-top:16px"><input type="text" id="pp_new" placeholder="New team name" style="max-width:260px"><button class="btn" id="pp_add" type="button">Add team</button><span class="sub" id="pp_msg"></span></div>`;
+      <p class="sub" style="margin:0 0 12px">Contacts and deals are private to each person unless they share them. E-mails and texts are always private.</p>
+      <table class="ltable"><tr><th>NAME</th><th>E-MAIL</th><th>ROLE</th>${F && F.access ? "<th>LAST SIGNED IN</th>" : ""}</tr>
+      ${people.map(p => `<tr><td>${esc(p.name)}${p.me ? " (you)" : ""}</td><td>${esc(p.email)}</td><td>${F.access && !p.me ? `<select data-role="${p.id}">${Object.entries(OWN[p.role] ? {[p.role]: OWN[p.role], none: "Remove"} : ROLE).map(([k2, t]) => `<option value="${k2}" ${p.role === k2 ? "selected" : ""}>${t}</option>`).join("")}</select>` : ROLE[p.role] || OWN[p.role]}</td>${F.access ? `<td>${when(p.last_sign_in_at)}</td>` : ""}</tr>`).join("")}</table>
+      ${F.access ? `<form class="adf" id="fi" style="margin-top:14px"><label>Name<input type="text" id="fi_n" autocomplete="off"></label><label>E-mail<input type="email" id="fi_e" autocomplete="off"></label><label>Role<select id="fi_r"><option value="accounting">Accounting</option><option value="it">IT</option><option value="manager">Sales manager</option><option value="support">Staff</option></select></label><button class="btn" id="fi_go">Add and e-mail</button></form><p class="sub" id="fi_m" role="status"></p>` : ""}
+      ${F.access && staff.length ? `<h3 class="pph">Staff helps</h3>${staff.map(s => { const has = grants.filter(g => g.support_id === s.id), rest = agents.filter(a => !has.some(g => g.agent_id === a.id)); return `<div class="ppteam"><b>${esc(s.name || s.email)}</b> ${has.map(g => `<span class="ppm">${esc(g.agent_name)} <button type="button" data-sgx="${g.id}" aria-label="Take ${esc(g.agent_name)} away">&times;</button></span>`).join("")}${rest.length ? `<select data-sg="${esc(s.email)}" aria-label="Add somebody"><option value="">Add an agent</option>${rest.map(a => `<option value="${a.id}">${esc(a.name || a.email)}</option>`).join("")}</select>` : ""}</div>`; }).join("")}` : ""}
+      <p class="sub" id="pp_msg" role="status"></p>`;
     box.querySelectorAll("[data-role]").forEach(e => e.onchange = async () => { if (e.value === "none" && !await askHere("Take this sign-in away?", "Take away")) return settingsTab("people"); again(await rpc("kad_firm_role_set", {p_user: e.dataset.role, p_role: e.value})); });
     if ($("#fi")) $("#fi").onsubmit = async e => { e.preventDefault(); const m = $("#fi_m"), to = $("#fi_e").value.trim(); if (!$("#fi_n").value.trim() || !to) { m.textContent = "Type the name and the e-mail address."; return; } $("#fi_go").disabled = true; m.textContent = "One moment\u2026"; const q = await callEdge("firm-invite", {email: to, name: $("#fi_n").value.trim(), role: $("#fi_r").value}).catch(() => null);
       if (!q || !q.ok) { $("#fi_go").disabled = false; m.textContent = (q && q.message) || "That did not work. Try again."; return; } await settingsTab("people"); if ($("#fi_m")) $("#fi_m").textContent = q.sent ? `Added. An e-mail went to ${to}.` : `Added, but the e-mail to ${to} did not go out. They can sign in at nykadaster.com.`; };
     box.querySelectorAll("[data-sg]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_support_grant_add", {p_support_email: e.dataset.sg, p_agent_id: e.value})); });
     box.querySelectorAll("[data-sgx]").forEach(e => e.onclick = async () => again(await rpc("kad_support_grant_remove", {p_id: e.dataset.sgx})));
-    box.querySelectorAll("[data-in]").forEach(e => e.onchange = async () => { if (e.value) again(await rpc("kad_team_member_set", {p_team: e.dataset.in, p_user: e.value, p_in: true})); });
-    box.querySelectorAll("[data-out]").forEach(e => e.onclick = async () => again(await rpc("kad_team_member_set", {p_team: e.dataset.out, p_user: e.dataset.who, p_in: false})));
-    $("#pp_add").onclick = async () => { const n = $("#pp_new").value.trim(); if (n) again(await rpc("kad_team_add", {p_name: n})); else $("#pp_new").focus(); };
     return;
   }
   if (k === "wordings") return FD.on ? fdList(box) : wdList(box);
@@ -10070,7 +10074,8 @@ async function settingsTab(k) {
     };
     return;
   }
-  if (k === "team") return teamList(box);
+  if (k === "team") { box.innerHTML = '<div></div><div id="tm_share"></div>'; teamShare(box.lastElementChild); return teamList(box.firstElementChild); }
+  if (k === "social") { box.innerHTML = '<p class="sub" style="margin:0 0 14px">Choose every site you are on.</p><div id="soc_mine"></div>'; return socPick(box.lastElementChild); }
   if (k === "bills") return vendorBills(box);
   if (k === "ads") return adBudgets(box, "ads");
   if (k === "extra") return extraList(box);
