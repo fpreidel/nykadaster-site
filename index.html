@@ -1572,6 +1572,7 @@ only this page's own DOM into an image, client-side - never the screen or other 
   .steps3 .ldov .who { justify-content:flex-start; margin:0 0 6px; color:var(--k3); }
   .steps3 .ldov label.l { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:3px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov label.l input { box-sizing:border-box; width:110px; height:28px; margin:0; padding:0 8px; border:1px solid var(--k5); border-radius:0; background:#fff; font:500 14px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:right; } .steps3 .ldov label.l input:focus { outline:2px solid var(--k3); outline-offset:0; }
   .steps3 .ldov .ext { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; padding:6px 0 0; font-size:14px; color:var(--k3); } .steps3 .ldov .ext[hidden] { display:none; }
+  .steps3 .ldov p[hidden] { display:none; }
   /* Frans 2026-12-29: "the spacing...needs to be bigger...the same space as...condition and views" */
   .steps3 .ldov p { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0; padding:10px 0; font-size:14px; line-height:1.4; color:var(--k3); } .steps3 .ldov p b { font-size:18px; line-height:1.3; font-weight:500; color:var(--ink); text-align:right; } .steps3 .ldov p b.no { font-weight:400; color:var(--k4); }
   .steps3 .ldrow { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:start; gap:0 20px; padding:10px 0; border-bottom:1px solid var(--k7); } .steps3 .ldrow:last-child { border-bottom:0; padding-bottom:0; } .steps3 h3 + .ldrow { padding-top:0; }
@@ -1789,10 +1790,14 @@ only this page's own DOM into an image, client-side - never the screen or other 
   #cx_mkt h3.bfh { display:flex; justify-content:space-between; align-items:baseline; gap:16px; } #cx_mkt h3.bfh .lnk { font-weight:400; } .bfmail { max-width:600px; margin-top:8px; border:1px solid var(--k6); background:#fff; color:#222; } .bfmail .top, .bfmail .foot { display:block; width:100%; } .bfmail .tx { padding:24px 28px; font-size:15px; line-height:1.5; } .bfmail .tx p { margin:0 0 14px; } .bfmail .lg { display:block; max-width:180px; max-height:70px; margin-top:14px; }
   .bfc { display:flex; align-items:center; gap:10px; } .bfc input[type=color] { width:38px; height:38px; padding:0; border:1px solid var(--k5); background:none; cursor:pointer; }
   #deal_mk .mkr { padding-left:0; padding-right:0; } #deal_mk .btn { margin-top:14px; }
-  .mktoggles { display:flex; flex-wrap:wrap; gap:8px 22px; margin:4px 0 10px; }
-  .mktog { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--k2); cursor:pointer; }
-  .mktog input { accent-color:var(--ink); }
-  .mktog.locked { color:var(--k5); cursor:default; }
+  /* the same line of dots as the steps themselves (Frans 2026-12-31: "put them in vertical order and make it look like" the steps), red, amber or green */
+  .mkdots { list-style:none; margin:6px 0 22px; padding:0; } .mkdots li { position:relative; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin:0; padding:0 0 26px 30px; } .mkdots li:last-child { padding-bottom:0; } .steps3 .mkdots li:last-child::after { display:none; } .steps3 .mkdots li { margin:0; } .steps3 .mkdots li:not(:last-child)::after { content:""; position:absolute; left:6px; top:12px; bottom:-14px; height:auto; width:2px; background:var(--k3); }
+  .mkdots button { padding:0; border:0; background:none; font:600 17px/24px "Helvetica Neue", Arial, sans-serif; color:var(--ink); text-align:left; cursor:pointer; } .mkdots button:is(:hover, :focus-visible):not(:disabled) { text-decoration:underline; text-underline-offset:3px; } .mkdots button:disabled { cursor:default; }
+  .mkdots i { position:absolute; left:0; top:5px; z-index:1; width:14px; height:14px; border-radius:50%; background:#c0392b; } .mkdots [data-s=amber] i { background:#e69a00; } .mkdots [data-s=green] i { background:#2f7d4f; } .mkdots .locked i { background:var(--k5); } .mkdots .locked button { color:var(--k4); }
+  .mkdots span { font-size:15px; font-weight:400; color:var(--k2); white-space:pre-line; } .mkdots span .lnk { margin-left:12px; font:inherit; text-decoration:underline; }
+  .rvh { margin:30px 0 8px; font-size:20px; font-weight:500; color:var(--ink); } .rvl { margin:0; padding:4px 18px; background:#fff; } .rvl p { display:flex; justify-content:space-between; gap:20px; margin:0; padding:10px 0; border-bottom:1px solid var(--k7); font-size:16px; color:var(--k3); } .rvl p:last-child { border-bottom:0; } .rvl b { font-weight:500; color:var(--ink); text-align:right; } .rvl b.no { color:#c0392b; }
+  .rvt { margin:12px 0 0; padding:16px 18px; background:#fff; font-size:16px; line-height:1.5; white-space:pre-line; color:var(--ink); } .rvp { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:10px; margin-top:12px; } .rvb { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; } .rvb .btn { background:#fff; border:1px solid var(--k4); color:var(--ink); text-decoration:none; } .rvb .btn:hover { border-color:var(--ink); }
+  .rvend { margin-top:34px; padding:20px 18px; background:#fff; border-left:6px solid #e69a00; } .rvend[data-s=green] { border-left-color:#2f7d4f; } .rvend[data-s=red] { border-left-color:#c0392b; } .rvend p { margin:0; font-size:17px; white-space:pre-line; } .rvend .btn { min-height:44px; } .rvend .btn.ghost { color:var(--ink); border-color:var(--k4); } .rvend textarea { display:block; width:100%; min-height:70px; margin:22px 0 12px; padding:10px 12px; border:1px solid var(--k5); font:400 16px/1.4 "Helvetica Neue", Arial, sans-serif; } .rvend .say { margin-top:12px; color:#c0392b; }
   .mkday { font-size:14px !important; color:var(--k2) !important; } .mkday input { border:0; border-bottom:1px solid var(--k4); background:none; padding:4px 2px; font:400 15px "Helvetica Neue", Arial, sans-serif; color:var(--ink); }
   .mksum { margin:20px 0 0; display:grid; grid-template-columns:max-content 1fr; gap:8px 24px; font-size:15px; line-height:1.45; } .mksum dt { color:var(--muted); } .mksum dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
   .mkask { margin-top:22px; padding-top:20px; border-top:1px solid var(--k5); } .mkask .tick { display:flex; align-items:baseline; gap:10px; margin:14px 0; font-size:15px; cursor:pointer; } .mkask .tick input { accent-color:var(--ink); } .mkask .tick small { display:block; margin-top:2px; font-size:13px; color:var(--muted); } .mkask .compose { border-top:0; padding-top:0; }
@@ -2156,8 +2161,11 @@ const $ = s => document.querySelector(s);
 // notes field (it finds the field itself by walking up to the nearest label/row, not by id - every
 // notes field here identifies itself differently: id, data-c, data-f, data-w...). Chrome-only (webkit
 // speech recognition); the button simply doesn't render where that's not available.
-const micHtml = () => (window.SpeechRecognition || window.webkitSpeechRecognition)
-  ? `<button type="button" class="micbtn" aria-label="Dictate" title="Dictate"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button>` : "";
+// forId (2026-12-31): the sibling/label-ancestor lookup below can't find a field that isn't right next
+// to the button or wrapped in label/.wrow/.ask - the listing description's mic sits in a plain
+// <section>, away from the textarea, so it silently did nothing. forId names the field explicitly.
+const micHtml = forId => (window.SpeechRecognition || window.webkitSpeechRecognition)
+  ? `<button type="button" class="micbtn" aria-label="Dictate" title="Dictate"${forId ? ` data-mic-for="${forId}"` : ""}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg></button>` : "";
 let micRec = null, micBtn = null;
 document.addEventListener("click", e => {
   const btn = e.target.closest(".micbtn");
@@ -2166,7 +2174,8 @@ document.addEventListener("click", e => {
   if (micRec && micBtn === btn) { micRec.stop(); return; }
   if (micRec) micRec.stop();
   const prev = btn.previousElementSibling;
-  const field = prev && prev.matches("textarea, input[type=text]") ? prev : btn.closest("label, .wrow, .ask")?.querySelector("textarea, input[type=text]");
+  const field = (btn.dataset.micFor && document.getElementById(btn.dataset.micFor))
+    || (prev && prev.matches("textarea, input[type=text]") ? prev : btn.closest("label, .wrow, .ask")?.querySelector("textarea, input[type=text]"));
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!field || !SR) return;
   micRec = new SR(); micRec.continuous = true; micRec.interimResults = false; micRec.lang = "en-US";
@@ -5281,7 +5290,7 @@ async function renderDealDetail(side, dealId, fromList) {
   const ldfSwitch = (label, id, on, means) => `<div class="ldrow" data-means="${escHtml(means)}"><div class="lbl">${label}</div><div><label class="ldsw"><input type="checkbox" role="switch" id="${id}" aria-label="${label}" aria-description="${escHtml(means)}"${on ? " checked" : ""}><i></i><b></b></label></div></div>`;
   const ldfCentral = String(lpFacts.cooling || "").startsWith("central");
   // price and terms come from the agreement by themselves and can be typed over; what was typed says so, with what the agreement has (Frans 2026-12-28: "the ones that probably change")
-  const ldfO = lpFacts.overview || {}, ldfExt = Number(ldfO.exterior_sf) > 0,   // no exterior square feet on file: no exterior type to ask for
+  const ldfO = lpFacts.overview || {}, ldfExt = Number(ldfO.exterior_sf) > 0,   // no exterior square feet on file: the exterior pick isn't required for "Condition and features" to count as complete (the picker itself always shows now - see ldfApartment)
      ldfNum = x => { const v = String(x ?? "").replace(/[$,\s]/g, ""); return v && !isNaN(v) ? Number(v) : null; }, ldfMoney = x => { const m = agMoney(x); return m ? "$" + m : String(x ?? ""); };
   const ldfTerm = (k, t, kind) => { const v = ldfO[k] == null ? "" : String(ldfO[k]), c = (ldfO.changed || {})[k], show = x => kind === "date" ? writtenDayOf(x) : kind === "money" ? ldfMoney(x) : (ldfNum(x) ?? x).toLocaleString("en-US"), text = kind === "date" ? v : v && show(v);
     const note = c ? `Changed ${writtenDayOf(c.on)}.${c.was ? ` The agreement says ${show(c.was)}.` : ""}` : "";
@@ -5291,11 +5300,17 @@ async function renderDealDetail(side, dealId, fromList) {
   // as the building (Frans 2026-12-29: "by the time this property goes live, the detailed apartment
   // information will be in the system... printed the same way that the building details are"); the
   // building: from building management, on the building's own record
-  const ldfApartment = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
-    const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`;
+  // Frans, 2026-12-31: "rooms should be counted automatically" (it already is, straight from the floor
+  // plan vendor) "so that goes into the 4th spot" - beds/baths/half baths first, then rooms, interior
+  // square feet, ceiling height, then an Exterior line (balcony/terrace, either or both, nothing picked
+  // reads as none) - exterior square feet moves below it and only shows once something is picked there,
+  // the opposite of before (exterior square feet on file used to be what revealed the picker).
+  const ldfApartment = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US"), hasExt = (lpFacts.exterior_list || []).length > 0;
+    const line = (t, v, opts) => `<p${opts && opts.id ? ` id="${opts.id}"` : ""}${opts && opts.hide ? " hidden" : ""}><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`;
     const val = (k, show) => o[k] == null ? "" : show ? show(o[k]) : n(o[k]);
-    return `<div class="ldov">${line("Rooms", val("rooms"))}${line("Bedrooms", val("beds", x => Number(x) === 0 ? "Studio" : n(x)))}${line("Bathrooms", val("baths"))}${line("Half bathrooms", val("half_baths"))}${line("Interior square feet", val("interior_sf"))}${line("Exterior square feet", val("exterior_sf"))}${line("Ceiling height", val("ceiling_in", feetIn))}
-      <div class="ext"${ldfExt ? "" : " hidden"}><span>Exterior type</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div>
+    return `<div class="ldov">${line("Bedrooms", val("beds", x => Number(x) === 0 ? "Studio" : n(x)))}${line("Bathrooms", val("baths"))}${line("Half bathrooms", val("half_baths"))}${line("Rooms", val("rooms"))}${line("Interior square feet", val("interior_sf"))}${line("Max ceiling height", val("ceiling_in", feetIn))}
+      <div class="ext"><span>Exterior</span>${ldfPick("exterior_list", LDF_EXT, v => (lpFacts.exterior_list || []).includes(v), true)}</div>
+      ${line("Exterior square feet", val("exterior_sf"), {id: "ldf_ext_sf", hide: !hasExt})}
       ${o.bbl && d.unit ? `<p class="bqask" style="display:block">Something wrong or missing? <button type="button" class="lnk" data-aqask data-aq-bbl="${escHtml(o.bbl)}" data-aq-unit="${escHtml(d.unit)}">Suggest a change</button></p>` : ""}</div>`; };
   const ldfBuilding = () => { const o = ldfO, n = x => Number(x).toLocaleString("en-US");
     const line = (t, v) => `<p><span>${t}</span><b${v ? "" : ' class="no"'}>${v || "\u2014"}</b></p>`, has = [["elevator", "Elevator"], ["laundry", "laundry"], ["parking", "parking"], ["gym", "gym"], ["pool", "pool"]].filter(([k]) => o[k]).map(x => x[1]).join(", ");
@@ -5525,21 +5540,16 @@ async function renderDealDetail(side, dealId, fromList) {
               ${ldfRow("Fireplace", ldfPick("ldf_fp", LDF_FP, v => lpFacts.fireplace === v))}
               ${ldfRoomsHtml()}
               </div></section>
-              <section class="exsec lpplain gray"><h3><i>5</i>Listing description</h3>
+              <section class="exsec lpplain gray"><h3><i>5</i>Listing description${micHtml("ldf_description")}</h3>
               <textarea id="ldf_description" aria-label="Listing description" placeholder="Write the listing description…">${escHtml(lpFacts.description || "")}</textarea>
-              <div class="ldescbar">${micHtml()}<button type="button" class="lnk" id="ldf_ai_rewrite">Rewrite with AI</button><span class="nnote" id="ldf_ai_msg" role="status"></span></div>
+              <div class="ldescbar"><button type="button" class="lnk" id="ldf_ai_rewrite">Rewrite with AI</button><span class="nnote" id="ldf_ai_msg" role="status"></span></div>
               <div class="lpsave"><button type="button" class="btn" id="lp_details_save">Save</button><span class="nnote" id="lp_details_msg" role="status"></span></div></section>
               <div class="ldtip" id="ldf_tip" role="tooltip" hidden></div>
             </div>
         <div id="lpj"></div></div></div>
       </div>` : ""}
       ${mktStepTrig ? `<div class="stdrop exdrop" id="mktstep_row" hidden>
-        <div class="mktoggles">
-          <label class="mktog"><input type="checkbox" data-mch="active"> Active listing</label>
-          <label class="mktog" data-mchlock><input type="checkbox" data-mch="bhs"> BHS</label>
-          <label class="mktog" data-mchlock><input type="checkbox" data-mch="streeteasy"> Activate on StreetEasy</label>
-          <label class="mktog" data-mchlock><input type="checkbox" data-mch="social"> Social media posting</label>
-        </div>
+        <ol class="mkdots">${[["bhs", "Activate on BHS"], ["streeteasy", "Activate on StreetEasy"], ["social", "Post on social media"]].map(([k, t]) => `<li data-mch="${k}" data-s="red"><button type="button" disabled><i></i>${t}</button><span role="status"></span></li>`).join("")}</ol>
         <p class="nnote" id="mkt_locked_note" hidden></p>
         <h4>Mailer</h4>
         <div id="deal_mk"></div>
@@ -5913,6 +5923,9 @@ async function renderDealDetail(side, dealId, fromList) {
         box.querySelectorAll('[data-rkfor="fireplace"]').forEach(y => { y.hidden = !has; if (!has) y.querySelector("input").checked = false; }); }));
       box.querySelectorAll('[data-ldf="exterior_list"]').forEach(x => x.addEventListener("change", () => { const has = [...box.querySelectorAll('[data-ldf="exterior_list"]')].some(y => y.checked && y.value === "terrace");
         box.querySelectorAll('[data-rkfor="terrace"]').forEach(y => { y.hidden = !has; if (!has) y.querySelector("input").checked = false; }); }));
+      // Frans, 2026-12-31: exterior square feet now shows only once something is picked above (balcony or terrace, either counts).
+      box.querySelectorAll('[data-ldf="exterior_list"]').forEach(x => x.addEventListener("change", () => { const extBox = $("#ldf_ext_sf");
+        if (extBox) extBox.hidden = ![...box.querySelectorAll('[data-ldf="exterior_list"]')].some(y => y.checked); }));
       const show = e => { let l = e.target.closest("[data-means]"); if (!l) { off(); return; }
         tip.textContent = l.dataset.means; tip.hidden = false; if (l.matches(".ldrow")) l = l.querySelector(".ldsw"); const a = l.getBoundingClientRect(), t = tip.getBoundingClientRect();
         tip.style.left = Math.max(12, Math.min(a.left, innerWidth - t.width - 12)) + "px"; tip.style.top = (a.bottom + 8 + t.height > innerHeight ? a.top - t.height - 8 : a.bottom + 8) + "px"; };
@@ -6454,7 +6467,7 @@ const ACTIONS = ["Website leads",
   "Owners to call back", "Listings to price", "Buyers to connect"];
 function actionCount() {
   // made-up numbers today (SAMPLE); when real counts replace them, this adds up the real ones
-  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0) + MK.due.length + (CAL.day ? CAL.day.due + CAL.day.ending : 0) + (AG.out || []).length + BQ.waiting + EXTRA.rows.length + WORK.rows.length;   // and the mailers he has to approve, a real number
+  const n = ACTIONS.reduce((a, k) => a + (SAMPLE[k] ? Number(String(SAMPLE[k][0]).replace(/,/g, "")) || 0 : 0), 0) + MK.due.length + (CAL.day ? CAL.day.due + CAL.day.ending : 0) + (AG.out || []).length + BQ.waiting + EXTRA.rows.length + WORK.rows.length + REV.rows.filter(x => x.mine).length;   // and the mailers he has to approve, a real number
   $("#dashcount").textContent = n; $("#dashcount").hidden = !n;
   $("#nav_dash").title = n ? "Dashboard - " + n + " things need your action" : "Dashboard";
   $("#nav_dash").setAttribute("aria-label", $("#nav_dash").title);
@@ -6518,7 +6531,7 @@ async function dashboard() {
   // search criteria"). The tile's filter becomes the whole of the criteria - the default Manhattan comes off, because the tile
   // counts all five boroughs - and the search reads them from the form, so the list and the criteria cannot differ. The form
   // folds to its one line (Expand search opens it, the choice still ticked), so the list comes right under the search box.
-  document.querySelectorAll("#dash .tile.live").forEach(t => t.onclick = () => {
+  document.querySelectorAll("#dash_b .tile.live, #dash_boro .tile.live").forEach(t => t.onclick = () => {   // the building tiles only: staff and IT have tiles of their own above
     setTab("buildings", true); document.querySelector("#panel").reset();
     document.querySelectorAll("input[name=boro]:checked, input[name=own]:checked").forEach(i => i.checked = false);
     if (t.dataset.own) document.querySelector(`input[name=own][value=${t.dataset.own}]`).checked = true;
@@ -6587,16 +6600,60 @@ function marketingShell() {
 }
 // STAFF AND IT (Frans 2026-12-31: "The staff and the IT need to start from an agent version ... they need to have all the tools that an agent does"): the whole agent app, and one section more on the dashboard.
 // So nothing here ever hides or replaces a part of the app; what is changed for agents is theirs too. Staff: the agents he was given to help (kad_support_agents), to look at only. IT: the questions people sent (further down, DESK)
-const helper = () => SUPPORT || ITDESK, helpSection = () => helper() ? `<section class="dsec s-day s-help"><h2 class="sec">${SUPPORT ? "Agents you help" : "Questions to IT"}</h2><div class="tiles" id="dash_help"></div></section>` : "";
+const helper = () => SUPPORT || ITDESK, helpSection = () => helper() ? `${SUPPORT ? '<section class="dsec s-day s-help" id="s_review" hidden><h2 class="sec">To review</h2><div class="tiles" id="dash_review"></div></section>' : ""}<section class="dsec s-day s-help"><h2 class="sec">${SUPPORT ? "Agents you help" : "Questions to IT"}</h2><div class="tiles" id="dash_help"></div></section>` : "";
 // a page of its own in the main view, the menus stay
 function helpPage(html) { $("#home").click(); $("#dash").hidden = true; $("#view").innerHTML = `<div class="books"><button type="button" class="lnk" data-help-back>&lsaquo; Dashboard</button>${html}</div>`; $("#view [data-help-back]").onclick = () => $("#nav_dash").click(); }
 async function helpTiles() {
-  if (ITDESK) return deskLoad(); if (!SUPPORT) return;
+  if (ITDESK) return deskLoad(); if (!SUPPORT) return; revLoad();
   SUPPORT_AGENTS = (await rpc("kad_support_agents", {})) || []; const box = $("#dash_help"); if (!box) return;
-  if (!SUPPORT_AGENTS.length) { box.innerHTML = '<div class="tile"><div class="k">Nobody yet</div></div>'; return; }
-  const T = await Promise.all(SUPPORT_AGENTS.map(a => rpc("kad_support_agent_tiles", {p_agent_id: a.id})));
-  box.innerHTML = SUPPORT_AGENTS.map((a, i) => { const t = T[i] && !T[i].code ? T[i] : null; return `<div class="tile live" role="button" tabindex="0" data-helpa="${esc(a.id)}"><div class="v num">${t ? t.due : "&mdash;"}</div><div class="k">${esc(a.name || "")}</div><div class="s">${t ? `due today or before${t.overdue ? `, ${t.overdue} overdue` : ""}` : ""}</div></div>`; }).join("");
+  const his = SUPPORT_AGENTS.filter(a => a.mine), T = await Promise.all(his.map(a => rpc("kad_support_agent_tiles", {p_agent_id: a.id})));
+  box.innerHTML = his.map((a, i) => { const t = T[i] && !T[i].code ? T[i] : null; return `<div class="tile live" role="button" tabindex="0" data-helpa="${esc(a.id)}"><div class="v num">${t ? t.due : "&mdash;"}</div><div class="k">${esc(a.name || "")}</div><div class="s">${t ? `due today or before${t.overdue ? `, ${t.overdue} overdue` : ""}` : ""}</div></div>`; }).join("") + `<div class="tile live" role="button" tabindex="0" data-helpall><div class="v num">${SUPPORT_AGENTS.length}</div><div class="k">All agents</div><div class="s"></div></div>`;
+  tileDo(box.querySelector("[data-helpall]"), allAgents);
   box.querySelectorAll("[data-helpa]").forEach(t => { t.onclick = () => supportPaint(t.dataset.helpa); t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } }; });
+}
+const tileDo = (t, go) => { t.onclick = go; t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; };
+// every agent of the firm (Frans 2026-12-31: "the rest of the staff should have access to every broker info in case they need to assist"); "Agents you help" are the ones he gets the notices of
+function allAgents() {
+  helpPage('<h2 style="margin:0 0 14px;font-size:28px;font-weight:500">All agents</h2><input type="text" id="sup_cx_q" placeholder="Search" aria-label="Search" autocomplete="off" style="margin-bottom:18px"><div id="sup_all" class="vbs"></div>');
+  const draw = () => { const q = $("#sup_cx_q").value.trim().toLowerCase(), l = SUPPORT_AGENTS.filter(a => (a.name || "").toLowerCase().includes(q)); $("#sup_all").innerHTML = l.map(a => `<div class="vb"><button type="button" class="vbh" data-a="${esc(a.id)}"><b>${esc(a.name || "")}</b><span>${a.mine ? "You help" : ""}</span></button></div>`).join("") || '<p class="sub">Nobody found.</p>'; $("#sup_all").querySelectorAll("[data-a]").forEach(b => b.onclick = () => supportPaint(b.dataset.a)); };
+  $("#sup_cx_q").oninput = draw; draw();
+}
+// TO REVIEW (Frans 2026-12-31: "mark it on the staff page to review and activate the listing, the info they need in order to review is the exclusive, and the listing prep"): every listing an agent wants on BHS.
+// Of his own agents it counts on the dashboard button and he got an e-mail; of the others it is only in the list
+const REV = {rows: [], timer: null};
+async function revLoad() {
+  if (!SUPPORT) return; if (!REV.timer) { REV.timer = setInterval(() => { if (document.visibilityState === "visible") revLoad(); }, 60000); addEventListener("focus", revLoad); }
+  const r = await rpc("kad_listing_reviews", {}).catch(() => null); if (!Array.isArray(r)) return; REV.rows = r; actionCount(); const sec = $("#s_review"), box = $("#dash_review"); if (!sec) return; sec.hidden = !r.length; const mine = r.filter(x => x.mine), rest = r.filter(x => !x.mine);
+  box.innerHTML = mine.map(x => `<div class="tile live" role="button" tabindex="0" data-rv="${esc(x.deal)}"><div class="k" style="font-size:18px">${esc(mkStreet(x.address))}</div><div class="s">${esc(x.agent)}</div></div>`).join("") + (rest.length ? `<div class="tile live" role="button" tabindex="0" data-rvrest><div class="v num">${rest.length}</div><div class="k">Of other agents</div><div class="s"></div></div>` : "");
+  box.querySelectorAll("[data-rv]").forEach(t => tileDo(t, () => revOpen(t.dataset.rv))); const o = box.querySelector("[data-rvrest]"); if (o) tileDo(o, () => { helpPage(`<h2 style="margin:0 0 14px;font-size:28px;font-weight:500">To review, of other agents</h2><div class="vbs">${rest.map(x => `<div class="vb" data-s="amber"><button type="button" class="vbh" data-rv="${esc(x.deal)}"><b>${esc(mkStreet(x.address))}</b><span>${esc(x.agent)}</span></button></div>`).join("")}</div>`); $("#view").querySelectorAll("[data-rv]").forEach(b => b.onclick = () => revOpen(b.dataset.rv)); });
+}
+// one listing of an agent: the exclusive, the listing prep, and the answer when he asked for one
+async function revOpen(deal) {
+  helpPage('<div id="rv"><div class="loading">Loading</div></div>'); const box = $("#rv"), docs = k => rpc("kad_listing_prep_documents", {p_id: deal, p_category: DEAL_LP[k]});
+  const [v, f, L, jobs] = await Promise.all([rpc("kad_listing_review_get", {p_deal: deal}), rpc("kad_listing_facts_get", {p_id: deal}), mkListed(deal), rpc("kad_vendor_jobs_for", {p_deal: deal})]).catch(() => []); if (!box.isConnected) return;
+  if (!v || v.code || !f || f.code || !L) { box.innerHTML = '<p class="sub">This did not load. Go back and try again.</p>'; return; }
+  const o = f.overview || {}, n = x => x == null || x === "" ? "" : isNaN(Number(x)) ? String(x) : Number(x).toLocaleString("en-US"), m = x => { const t = agMoney(x); return t ? "$" + t : x ? String(x) : ""; }, day = x => x ? writtenDayOf(x) : "", line = (t, x, may) => x || !may ? `<p><span>${t}</span><b${x ? "" : ' class="no"'}>${escHtml(x || "Missing")}</b></p>` : "";
+  const say = {new: "New", excellent: "Excellent", good: "Good", fair: "Fair", poor: "Poor", gut: "Gut renovation", yes: "Present", allowed: "Allowed", not_allowed: "Not allowed", central: "Central", central_ducted: "Central, ducted", central_4pipe: "Central, 4-pipe", central_2pipe: "Central, 2-pipe", central_ptac: "PTAC", wall: "Wall", window: "Window", none: "None", wood: "Wood", gas: "Gas", decorative: "Decorative"}, own = o.ownership;
+  const ags = v.agreements.filter(a => a.state === "done"), drafts = v.agreements.length - ags.length, links = (Array.isArray(jobs) ? jobs : []).flatMap(j => Object.entries(j.links || {}).filter(([k, u]) => (j.approved || {})[k] && /^https:\/\//.test(u)).map(([k, u]) => [k === "video" ? "Video" : k === "threed" ? "3D tour" : k, u]));
+  box.innerHTML = `<h2 style="margin:0;font-size:28px;font-weight:500">${escHtml(mkStreet(v.address))}</h2><p class="sub" style="margin:4px 0 0;font-size:17px">${escHtml(v.agent)}</p>
+    <h3 class="rvh">Exclusive</h3>${ags.map((a, i) => { const g = a.fields, sg = exSigned(a); return `<div class="rvl"${i ? ' style="margin-top:12px"' : ""}>${line("Agreement", a.kind)}<p><span>Signed</span><b${sg ? "" : ' class="no"'}>${sg ? "Yes" : "Not yet"}</b></p>${line("Owner", a.owners.join(", "))}${line("Asking price", m(g.price))}${line("From", day(g.start))}${line("Until", day(g.end))}</div>
+      <div class="rvb"><button type="button" class="btn" data-ag="${i}">Open the agreement</button>${a.signed_files.map((x, k) => `<button type="button" class="btn" data-agf="${i}.${k}">${a.signed_files.length > 1 ? `Signed copy ${k + 1}` : "Open the signed copy"}</button>`).join("")}</div>`; }).join("") || `<div class="rvl"><p><span>Agreement</span><b class="no">${drafts ? "Not finished" : "Missing"}</b></p></div>`}
+    <h3 class="rvh">Listing prep</h3><div class="rvl">${line("Asking price", m(o.price))}${line(own === "coop" ? "Maintenance" : own === "condo" ? "Common charges" : "Monthly charges", m(o.monthly))}${own === "coop" ? line("Shares", n(o.shares)) : line("Taxes a month", m(o.tax))}
+      ${line("Bedrooms", Number(o.beds) === 0 && o.beds != null && o.beds !== "" ? "Studio" : n(o.beds))}${line("Bathrooms", n(o.baths))}${line("Half bathrooms", n(o.half_baths))}${line("Rooms", n(o.rooms))}${line("Interior square feet", n(o.interior_sf))}${line("Max ceiling height", o.ceiling_in ? feetIn(o.ceiling_in) : "", true)}${line("Exterior", (f.exterior_list || []).map(x => x[0].toUpperCase() + x.slice(1)).join(", "), true)}${line("Exterior square feet", n(o.exterior_sf), true)}
+      ${line("Condition", say[f.condition])}${line("Views", (f.views_list || []).join(", "))}${line("Washer/dryer", say[f.washer_dryer])}${line("Cooling", say[f.cooling])}${line("Fireplace", say[f.fireplace])}${f.true_penthouse ? line("True penthouse", "Yes") : ""}${f.full_floor ? line("Full floor", "Yes") : ""}${f.description ? "" : line("Description", "")}${L.photos.length ? "" : line("Photographs", "")}${L.plans.length ? "" : line("Floor plan", "")}</div>
+    ${f.description ? `<div class="rvt">${escHtml(f.description)}</div>` : ""}
+    ${L.photos.length ? `<div class="rvp">${L.photos.map((x, i) => `<button type="button" class="lpjpic" data-ph="${i}" aria-label="Photograph ${i + 1}"><img alt="" data-p="${escHtml(x.path)}"></button>`).join("")}</div>` : ""}
+    ${L.plans.length || links.length ? `<div class="rvb">${L.plans.map((x, i) => `<button type="button" class="btn" data-pl="${i}">${L.plans.length > 1 ? `Floor plan ${i + 1}` : "Open the floor plan"}</button>`).join("")}${links.map(([t, u]) => `<a class="btn" href="${escHtml(u)}" target="_blank" rel="noopener">${t}</a>`).join("")}</div>` : ""}<p class="say" role="status" data-bad style="color:#c0392b"></p><div data-end></div>`;
+  const bad = t => box.querySelector("[data-bad]").textContent = t, open = async (b, get) => { const w = window.open("", "_blank"); b.disabled = true; bad(""); try { const u = await get(); if (!u) throw new Error("It did not open. Try again."); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); bad(e.message || "It did not open. Try again."); } b.disabled = false; }, link = async (bucket, path) => { const {data} = await sbc.storage.from(bucket).createSignedUrl(path, 3600); return data && data.signedUrl; };
+  box.querySelectorAll("[data-ag]").forEach(b => b.onclick = () => { const a = ags[+b.dataset.ag]; open(b, async () => a.sign && a.sign.state === "done" && a.sign.mode === "real" ? link("signatures", `${a.sign.id}/final.pdf`) : URL.createObjectURL(await agPdf(a, `${a.kind}, ${mkStreet(v.address)}`))); });
+  box.querySelectorAll("[data-agf]").forEach(b => b.onclick = () => { const [i, k] = b.dataset.agf.split("."); open(b, () => link("deal-documents", ags[i].signed_files[k].path)); });
+  box.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => open(b, () => link(L.plans[+b.dataset.pl].bucket, L.plans[+b.dataset.pl].path)));
+  box.querySelectorAll("[data-ph]").forEach(b => b.onclick = () => lpjView(L.photos, +b.dataset.ph)); smallShow(L.photos.map(x => x.path), (p, u) => box.querySelectorAll("[data-p]").forEach(i => { if (i.dataset.p === p) i.src = u; }));
+  const end = box.querySelector("[data-end]"), r = v.review; if (r.state === "green") end.innerHTML = `<div class="rvend" data-s="green"><p>Approved for BHS by ${escHtml(r.by || "staff")}, ${day(r.at)}</p></div>`; else if (r.state === "red") end.innerHTML = r.note ? `<div class="rvend" data-s="red"><p>${escHtml(r.by || "Staff")} sent it back, ${day(r.at)}: ${escHtml(r.note)}</p></div>` : "";
+  else if (!v.own) { end.innerHTML = `<div class="rvend"><button type="button" class="btn" data-yes>Approve for BHS</button><textarea maxlength="2000" placeholder="What is missing" aria-label="What is missing"></textarea><button type="button" class="btn ghost" data-no>Send back</button><p class="say" role="status"></p></div>`;
+    const t = end.querySelector("textarea"), go = async yes => { const s = end.querySelector(".say"); if (!yes && !t.value.trim()) { s.textContent = "Write what is missing."; t.focus(); return; } s.textContent = ""; end.querySelectorAll("button").forEach(b => b.disabled = true); const q = await rpc("kad_listing_review_answer", {p_deal: deal, p_ok: yes, p_note: yes ? null : t.value.trim()}).catch(() => null);
+      if (!q || q.code) { s.textContent = "Not saved. " + ((q && q.message) || "Try again."); end.querySelectorAll("button").forEach(b => b.disabled = false); return; } reviewMail(deal); revLoad(); revOpen(deal); };
+    end.querySelector("[data-yes]").onclick = () => go(true); end.querySelector("[data-no]").onclick = () => go(false); }
 }
 let SUP_CX_Q = "", SUP_TAB = "cal";
 function supCxRow(name, company, email, phones, type) {
@@ -6644,7 +6701,7 @@ function supportPaint(id) {
     const r = await rpc(...(k === "cal" ? ["kad_support_agent_tiles", {p_agent_id: id}] : ["kad_support_listing_steps", {}])); if (!x.isConnected || SUP_TAB !== k) return;
     if (!r || r.code) { x.innerHTML = '<p class="sub">This did not load. Try again.</p>'; return; }
     x.innerHTML = `<div class="vbs">${k === "cal" ? [[r.due, "due today or before"], [r.overdue, "overdue", r.overdue ? "red" : ""], [r.ending, "exclusives ending within 30 days"]].map(([n, t, s]) => `<div class="vb" data-s="${s || ""}"><div class="vbh" style="cursor:default"><b>${n}</b><span>${t}</span></div></div>`).join("")
-      : r.filter(s => s.agent_id === id).map(s => `<div class="vb"><div class="vbh" style="cursor:default"><b>${esc(s.headline)}</b><span>${esc(s.label)}</span></div></div>`).join("") || '<p class="sub">No listings in prep.</p>'}</div>`; };
+      : r.filter(s => s.agent_id === id).map(s => `<div class="vb"><button type="button" class="vbh" data-rv="${esc(s.deal_id)}"><b>${esc(mkStreet(s.headline))}</b><span>${esc(s.label)}</span></button></div>`).join("") || '<p class="sub">No listings in prep.</p>'}</div>`; x.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => revOpen(b.dataset.rv)); };
   document.querySelectorAll("[data-sk]").forEach(b => { b.onclick = () => go(b.dataset.sk); }); go("cal");
 }
 async function startApp() {
@@ -8642,30 +8699,24 @@ function agMail(box, x, d, form, after, low) {
   return {open: () => open(null), signed: open, shut: () => { if (which) shut(); }};
 }
 // Marketing's own dropdown, opened from its step row (mktstep_toggle, in renderDealDetail).
-// Active listing / BHS / StreetEasy / Social are just a saved on/off each (his call: no real
-// posting integration yet); BHS/StreetEasy/Social grey out with an explanation when the deal's
-// signed agreement is PSO, PSO w. Exclusions or RLS OptOut (kad_marketing_public_locked, server-
-// enforced too, not just this UI) - "those mean that no marketing can be done" except a targeted
-// mailer, which is the existing Eblast tool below, unchanged (dealMarketing).
+// BHS goes past staff (Frans 2026-12-31): a click asks, the dot is amber while it is being reviewed, and green with the name of who approved it. StreetEasy and social media are
+// a saved on or off (no real posting yet). Nothing public when the signed agreement is PSO, PSO w. Exclusions or RLS OptOut (kad_marketing_public_locked; the database refuses it too):
+// "those mean that no marketing can be done" except a targeted mailer, the tool below (dealMarketing).
 async function mktStepOpen(d) {
-  const box = $("#mktstep_row"); if (!box) return;
-  const c = await rpc("kad_marketing_channels_get", {p_id: d.id});
-  if (!box.isConnected || !c) return;
-  box.querySelectorAll("[data-mch]").forEach(i => { i.checked = !!c[i.dataset.mch]; });
-  box.querySelectorAll("[data-mchlock]").forEach(l => { l.classList.toggle("locked", !!c.locked); l.querySelector("input").disabled = !!c.locked; });
-  const note = $("#mkt_locked_note");
-  note.hidden = !c.locked;
-  if (c.locked) note.textContent = "This agreement does not allow public marketing. A targeted mailer, to one contact, is still fine — not a broadcast.";
-  box.querySelectorAll("[data-mch]").forEach(i => i.onchange = async () => {
-    i.disabled = true;
-    const r = await rpc("kad_marketing_channels_set", {p_id: d.id, p_channel: i.dataset.mch, p_val: i.checked});
-    if (!box.isConnected) return;
-    i.disabled = false;
-    if (!r) { i.checked = !i.checked; return; }
-    box.querySelectorAll("[data-mch]").forEach(x => { x.checked = !!r[x.dataset.mch]; });
-  });
-  dealMarketing(d);
+  const box = $("#mktstep_row"); if (!box) return; dealMarketing(d); let c = null, timer;
+  const row = k => box.querySelector(`[data-mch="${k}"]`), note = (k, h) => row(k).querySelector("span").innerHTML = h;
+  const draw = () => { const r = c.review || {}; ["bhs", "streeteasy", "social"].forEach(k => { const li = row(k), on = !!c[k]; li.dataset.s = k === "bhs" ? r.state || "red" : on ? "green" : "red"; li.classList.toggle("locked", !!c.locked && !on); li.querySelector("button").disabled = (!!c.locked && !on) || (k === "bhs" && li.dataset.s !== "red"); if (k !== "bhs") li.querySelector("button").setAttribute("aria-pressed", String(on)); note(k, ""); });
+    note("bhs", r.state === "green" ? `Approved by ${escHtml(r.by || "staff")}, ${writtenDayOf(r.at)}` : r.state === "amber" ? 'Being reviewed<button type="button" class="lnk" data-unask>Undo</button>' : r.note ? `${escHtml(r.by || "Staff")} sent it back: ${escHtml(r.note)}` : "");
+    const u = box.querySelector("[data-unask]"); if (u) u.onclick = () => set("bhs", false);
+    const n = $("#mkt_locked_note"); n.hidden = !c.locked; if (c.locked) n.textContent = "This agreement does not allow public marketing. A mailer to one contact is fine."; };
+  const set = async (k, v) => { box.querySelectorAll(".mkdots button").forEach(b => b.disabled = true); const r = await rpc("kad_marketing_channels_set", {p_id: d.id, p_channel: k, p_val: v}).catch(() => null); if (!box.isConnected) return; const bad = !r || r.code; if (!bad) c = r; draw(); if (bad) { note(k, "Not saved. " + escHtml((r && r.message) || "Try again.")); return; }
+    if (k === "bhs" && v) reviewMail(d.id); look(); };
+  // the answer comes in by itself while this is open
+  const look = () => { clearTimeout(timer); if (!box.isConnected || (c.review || {}).state !== "amber") return; timer = setTimeout(async () => { if (box.isConnected && !box.hidden && document.visibilityState === "visible") { const r = await rpc("kad_marketing_channels_get", {p_id: d.id}).catch(() => null); if (r && !r.code && box.isConnected && JSON.stringify(r) !== JSON.stringify(c)) { c = r; draw(); } } look(); }, 20000); };
+  c = await rpc("kad_marketing_channels_get", {p_id: d.id}).catch(() => null); if (!box.isConnected) return; if (!c || c.code) { c = null; note("bhs", "This did not load. Close it and try again."); return; } draw(); look();
+  ["bhs", "streeteasy", "social"].forEach(k => row(k).querySelector("button").onclick = () => set(k, k === "bhs" || !c[k]));
 }
+const reviewMail = deal => callEdge("vendor-invite", {review_id: deal}).catch(() => null);
 // the mailers of one listing, on the seller's file, and the start of a new one
 async function dealMarketing(d) {
   const box = $("#deal_mk"); if (!box) return;
